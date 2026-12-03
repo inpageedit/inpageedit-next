@@ -11,6 +11,11 @@ import { WikiPageActionEditRequest, WikiPageActionEditResult } from './types/Wik
 
 export interface IWikiPage {
   pageInfo: PageInfo
+  /**
+   * Server time when this page was fetched (`curtimestamp`); sent as `starttimestamp` on edit.
+   * Undefined for blank pages that were never fetched.
+   */
+  fetchedAt?: string
   parse(params?: MwApiParams): Promise<FexiosFinalContext<MwApiResponse<{ parse: PageParseData }>>>
   preview(
     text: string,
@@ -98,6 +103,7 @@ export function createWikiPageModel(api: MediaWikiApi): WikiPageConstructor {
     private static readonly api = api
     readonly api = api
     public pageInfo: PageInfo
+    public fetchedAt?: string
     static readonly DEFAULT_QUERY_PARAMS: MwApiParams = {
       action: 'query',
       prop: 'info|templates|transcludedin|images|pageimages|revisions',
@@ -111,6 +117,7 @@ export function createWikiPageModel(api: MediaWikiApi): WikiPageConstructor {
       pilimit: 'max',
       rvprop: 'ids|timestamp|flags|comment|user|content',
       rvslots: 'main',
+      curtimestamp: 1,
     }
     static readonly DEFAULT_PAGE_INFO: PageInfo = {
       pageid: 0,
@@ -159,6 +166,7 @@ export function createWikiPageModel(api: MediaWikiApi): WikiPageConstructor {
     // Utils
     static async newFromApi(payload: MwApiParams) {
       const { data } = await this.api.get<{
+        curtimestamp?: string
         query: {
           pages: PageInfo[]
         }
@@ -170,7 +178,9 @@ export function createWikiPageModel(api: MediaWikiApi): WikiPageConstructor {
       if (!info || !info.title) {
         throw new Error('Invalid page info', { cause: data })
       }
-      return new WikiPage(info, true)
+      const page = new WikiPage(info, true)
+      page.fetchedAt = data.curtimestamp
+      return page
     }
     static newBlankPage(init: Partial<PageInfo> = {}) {
       return new WikiPage(init, false)
@@ -195,6 +205,7 @@ export function createWikiPageModel(api: MediaWikiApi): WikiPageConstructor {
     ) {
       const { titles, pageids, revids, ...rest } = params || {}
       const { data } = await this.api.post<{
+        curtimestamp?: string
         query: {
           pages: PageInfo[]
         }
@@ -205,7 +216,13 @@ export function createWikiPageModel(api: MediaWikiApi): WikiPageConstructor {
         revids: revids?.join('|') ?? undefined,
         ...rest,
       })
-      return data?.query?.pages?.map((page) => new WikiPage(page, true)) || []
+      return (
+        data?.query?.pages?.map((info: PageInfo) => {
+          const page = new WikiPage(info, true)
+          page.fetchedAt = data.curtimestamp
+          return page
+        }) || []
+      )
     }
 
     // Page actions
@@ -234,7 +251,9 @@ export function createWikiPageModel(api: MediaWikiApi): WikiPageConstructor {
       const response = await this.api.postWithEditToken<{ edit: WikiPageActionEditResult }>({
         action: 'edit',
         title: this.title,
-        starttimestamp: this.pageInfo.touched,
+        // Must be the fetch time, not `touched`: MediaWiki reports `pagedeleted` for deletions after it.
+        // Blank pages were never fetched, so they send neither timestamp.
+        starttimestamp: this.fetchedAt,
         basetimestamp: this.revisions[0]?.timestamp,
         ...payload,
         ...params,
@@ -336,6 +355,7 @@ export function createWikiPageModel(api: MediaWikiApi): WikiPageConstructor {
         )
       this.pageInfo = page.pageInfo
       this.pageInfo.revisions = revisions
+      this.fetchedAt = page.fetchedAt
       this._loaded = true
       return this
     }
