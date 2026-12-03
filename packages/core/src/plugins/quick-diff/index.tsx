@@ -101,6 +101,7 @@ export class PluginQuickDiff extends BasePlugin {
   protected start(): Promise<void> | void {
     this.ctx.set('quickDiff', this)
     this.ctx.on('quick-edit/wiki-page', this.injectQuickEdit.bind(this))
+    this.ctx.on('quick-edit/conflict', this.showQuickEditConflict.bind(this))
     window.RLQ.push(this.injectHistoryPage.bind(this))
   }
 
@@ -190,6 +191,40 @@ export class PluginQuickDiff extends BasePlugin {
     modal.on(modal.Event.Close, () => {
       latestDiffModal?.destroy()
       latestDiffModal = undefined
+    })
+  }
+
+  /**
+   * After a quick edit conflict, show what saving the user's text would change in the latest version,
+   * including edits by others it would remove.
+   */
+  private showQuickEditConflict({
+    modal,
+    wikiPage,
+    options,
+    text,
+  }: QuickEditEventPayload & { text: string }) {
+    // Nothing to compare against: deleted meanwhile, or appending a new section
+    if (wikiPage.pageid === 0 || options.section === 'new') return
+    const fromtext = wikiPage.revisions?.[0]?.content || ''
+    if (fromtext === text) return
+
+    const diffModal = this.comparePages(
+      {
+        fromtitle: wikiPage.title,
+        fromtext,
+        totitle: wikiPage.title,
+        totext: text,
+        topst: true,
+      },
+      undefined,
+      {
+        backdrop: false,
+        draggable: true,
+      }
+    )
+    modal.on(modal.Event.Close, () => {
+      diffModal.destroy()
     })
   }
 

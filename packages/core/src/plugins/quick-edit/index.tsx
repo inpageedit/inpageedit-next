@@ -18,6 +18,13 @@ declare module '@/InPageEdit' {
     'quick-edit/wiki-page'(payload: QuickEditEventPayload): void
     'quick-edit/edit-notice'(payload: QuickEditEventPayload & { editNotices: ReactNode[] }): void
     'quick-edit/submit'(payload: QuickEditSubmitPayload & { ctx: InPageEdit }): void
+    /**
+     * Saving failed because the page changed meanwhile. `wikiPage` already holds the latest version,
+     * `text` is what the user tried to save.
+     */
+    'quick-edit/conflict'(
+      payload: QuickEditEventPayload & { text: string; error: MediaWikiApiError }
+    ): void
   }
   interface PreferencesMap {
     'quickEdit.editSummary': string
@@ -383,7 +390,6 @@ export class PluginQuickEdit extends BasePlugin {
     ) as HTMLFormElement
     modal.setContent(editForm)
 
-    let dismissWarnings = false
     modal.addButton(
       {
         side: 'left',
@@ -407,9 +413,8 @@ export class PluginQuickEdit extends BasePlugin {
               minor: formData.get('minor') === 'on',
               section: options.section,
               watchlist: watchList,
-              // 如果无视风险，那么就不再尝试解决冲突，直接重建页面
-              createonly: wikiPage.pageid === 0 && !dismissWarnings,
-              recreate: wikiPage.pageid === 0 && dismissWarnings,
+              // Read at submit time: a conflict refresh may have changed whether the page exists
+              createonly: wikiPage.pageid === 0,
             })
 
             modal.setOptions({
@@ -429,27 +434,49 @@ export class PluginQuickEdit extends BasePlugin {
           } catch (error) {
             modal.setLoadingState(false)
 
-            if (MediaWikiApiError.is(error)) {
-              if (
-                error.code === 'pagedeleted' ||
-                error.code === 'editconflict' ||
-                error.code === 'articleexists'
-              ) {
-                dismissWarnings = true
-                this.ctx.modal.notify('warning', {
+            if (
+              MediaWikiApiError.is(error) &&
+              PluginQuickEdit.CONFLICT_CODES.includes(error.code)
+            ) {
+              try {
+                await this.refreshWikiPage(wikiPage, options)
+              } catch (refreshError) {
+                this.ctx.modal.notify('error', {
                   title: $`Submission Error`,
                   content: (
                     <div>
                       <p>
                         <strong>{error.message}</strong>
                       </p>
-                      <p>{$`You can try to submit again to dismiss the warnings.`}</p>
+                      <p>{$`Failed to load the latest version of the page.`}</p>
                     </div>
                   ),
-                  closeAfter: 15 * 1000,
                 })
-                return // can be dismissed by re-submission
+                return
               }
+              this.ctx.modal.notify('warning', {
+                title: $`Edit Conflict`,
+                content: (
+                  <div>
+                    <p>
+                      <strong>{error.message}</strong>
+                    </p>
+                    <p>
+                      {$`The latest version has been loaded. Review the differences; submitting again will save your text over the latest version.`}
+                    </p>
+                  </div>
+                ),
+                closeAfter: 15 * 1000,
+              })
+              this.ctx.emit('quick-edit/conflict', {
+                ctx: this.ctx,
+                options,
+                modal,
+                wikiPage,
+                text: (formData.get('text') as string) ?? '',
+                error,
+              })
+              return
             }
 
             // Errors not handled above
@@ -550,6 +577,24 @@ export class PluginQuickEdit extends BasePlugin {
         fontFamily: prefEditFont,
       }
     }
+  }
+
+  /**
+   * MediaWiki errors meaning the page changed after it was loaded:
+   * edited (editconflict), created (articleexists) or deleted (pagedeleted).
+   */
+  static readonly CONFLICT_CODES = ['editconflict', 'articleexists', 'pagedeleted']
+
+  /**
+   * Load the latest version into `wikiPage` in place, so every holder of the instance
+   * (diff button, unsaved-changes check, next submit) works against it.
+   */
+  async refreshWikiPage(wikiPage: IWikiPage, options: QuickEditOptions) {
+    const section = typeof options.section === 'number' ? options.section : undefined
+    const latest = await this.ctx.wikiPage.newFromTitle(wikiPage.title, false, section)
+    wikiPage.pageInfo = latest.pageInfo
+    wikiPage.fetchedAt = latest.fetchedAt
+    return wikiPage
   }
 
   async getWikiPageFromPayload(payload: Partial<QuickEditOptions>) {
