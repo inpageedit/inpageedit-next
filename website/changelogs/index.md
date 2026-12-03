@@ -32,6 +32,18 @@ import ChangeLog from '@/.vitepress/components/ChangeLog.vue'
 
 <!-- LATEST_CHANGELOG_HERE -->
 
+<ChangeLog version='0.19.1'>
+
+- fix(quick-edit): reload the latest version on edit conflict (#70)
+  - 遇到编辑冲突后不再反复提交失败：会自动载入页面最新版本，并显示“最新版本 → 你的文本”的差异，编辑框内容保留，再次提交即以最新版本为基准保存
+  - 段落编辑冲突时，只对比该段落
+  - 编辑期间页面被他人创建或删除时，同样按上述流程处理
+- fix(WikiPage): send fetch time as starttimestamp instead of touched (#69)
+  - 修复删除页面后不刷新、直接用快速编辑重建时提示“在您取得页面时间戳以来，页面已被删除”的问题
+  - 快速重定向、偏好设置导出到用户页不再因目标页面曾被删除而保存失败
+
+</ChangeLog>
+
 <ChangeLog version='0.19.0'>
 
 - feat(quick-upload): add license picker (#56 by @t7ru)
