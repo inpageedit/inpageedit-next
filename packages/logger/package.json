@@ -22,7 +22,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "run-p build:*",
+    "build": "run-s build:*",
     "build:import": "cross-env VITE_BUILD_FORMAT=import vite build",
     "build:bundle": "cross-env VITE_BUILD_FORMAT=bundle vite build",
     "prepublish": "npm run build",
