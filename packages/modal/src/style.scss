@@ -385,14 +385,27 @@ body.ipe-modal-no-scroll {
   }
 }
 
+/* A card with a rounded colour bar inside on the left; the title keeps a type-coloured icon */
 .ipe-modal-modal__window.ipe-modal-plugin--toast {
-  --type-color: var(--ipe-color-border);
+  --type-color: var(--ipe-color-muted);
 
   width: 320px;
   margin-top: 0;
   margin-bottom: 0;
+  padding-left: 18px;
+  border-radius: 10px;
   box-shadow: var(--ipe-shadow);
-  border-left: 4px solid var(--type-color);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 14px;
+    width: 4px;
+    border-radius: 2px;
+    background: var(--type-color);
+  }
 
   &.ipe-modal-type--info {
     --type-color: var(--ipe-color-primary);
@@ -408,16 +421,19 @@ body.ipe-modal-no-scroll {
   }
 
   .ipe-modal-modal__header {
-    padding: 10px 10px 0 12px;
+    padding: 12px 10px 0 10px;
     border-bottom: 0;
     .ipe-modal-modal__title {
       display: flex;
       align-items: center;
-      font-size: 0.95rem;
+      font-family: var(--ipe-font-body);
+      font-size: 14px;
+      font-weight: 600;
       .ipe-modal-notify-icon {
-        margin-right: 0.4em;
-        width: 18px;
-        height: 18px;
+        flex: none;
+        margin-right: 6px;
+        width: 16px;
+        height: 16px;
         color: var(--type-color);
       }
     }
@@ -430,19 +446,21 @@ body.ipe-modal-no-scroll {
   }
 
   .ipe-modal-modal__content {
-    padding: 4px 12px 12px;
+    padding: 2px 14px 12px 10px;
     color: var(--ipe-color-muted);
+    font-size: 13px;
   }
 
   .ipe-modal-modal__footer {
-    padding: 0 12px 10px;
+    padding: 0 14px 12px 10px;
     background-color: transparent;
     border-top: 0;
   }
 
   .ipe-modal-btn {
-    height: 30px;
+    height: 28px;
     padding: 0 12px;
+    font-size: 13px;
   }
 }
 

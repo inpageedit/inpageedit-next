@@ -341,12 +341,38 @@ function App() {
                     <div class="ipeps-plugin-desc">Says hello on every page.</div>
                     <div class="ipeps-plugin-meta">
                       <span class="ipeps-version">v1.1.0</span>
-                      <span class="ipeps-author">👤 someone</span>
+                      <span class="ipeps-author">dragon-fish</span>
+                      <span class="ipeps-license">MIT</span>
                     </div>
                   </div>
                   <div class="ipeps-actions">
                     <button class="ipeps-button ipe-is-ghost">停用</button>
                     <button class="ipeps-button ipe-is-danger">卸载</button>
+                  </div>
+                </div>
+                <div class="ipeps-item">
+                  <div class="ipeps-plugin-info">
+                    <div class="ipeps-plugin-header">
+                      <div class="ipeps-item-name">Wiki editor tools</div>
+                    </div>
+                    <div class="ipeps-tags">
+                      <span class="ipeps-tag ipeps-registry-tag">npm</span>
+                      <span class="ipeps-plugin-id ipeps-tag">ipe-plugin-tools</span>
+                      <span class="ipeps-tag">编辑</span>
+                      <span class="ipeps-tag ipe-is-deprecated">已弃用</span>
+                    </div>
+                    <div class="ipeps-plugin-upgrade">
+                      <span>有新的大版本 2.0.0</span>
+                      <button class="ipeps-button ipe-is-primary">升级到 2.0.0</button>
+                    </div>
+                    <div class="ipeps-plugin-meta">
+                      <span class="ipeps-version">v1.2.0</span>
+                      <span class="ipeps-downloads">1,234 次下载</span>
+                      <span class="ipeps-author">someone</span>
+                    </div>
+                  </div>
+                  <div class="ipeps-actions">
+                    <button class="ipeps-button ipe-is-primary">安装</button>
                   </div>
                 </div>
               </div>

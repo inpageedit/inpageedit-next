@@ -386,15 +386,13 @@ function PluginList(props: {
               <span class="ipeps-version">v{shown()!.version}</span>
             </Show>
             <Show when={row.pkg?.downloads}>
-              <span class="ipeps-downloads">
-                ⬇ {$('downloads', { count: row.pkg!.downloads })}
-              </span>
+              <span class="ipeps-downloads">{$('downloads', { count: row.pkg!.downloads })}</span>
             </Show>
             <Show when={row.pkg?.author}>
-              <span class="ipeps-author">👤 {row.pkg!.author}</span>
+              <span class="ipeps-author">{row.pkg!.author}</span>
             </Show>
             <Show when={row.pkg?.license}>
-              <span class="ipeps-license">📜 {row.pkg!.license}</span>
+              <span class="ipeps-license">{row.pkg!.license}</span>
             </Show>
           </div>
         </div>
