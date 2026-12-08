@@ -1,0 +1,136 @@
+name: Release @inpageedit/engine to npm
+
+on:
+  push:
+    tags:
+      - 'engine/*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The version to publish'
+        required: true
+      npm_tag:
+        description: 'The npm dist-tag to publish; empty derives it from the version (1.0.0-canary.1 -> canary, 1.0.0 -> latest)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  # npm trusted publishing (OIDC); this file name must be registered on npmjs.com, do not rename it.
+  id-token: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    outputs:
+      prerelease: ${{ steps.npm-tag.outputs.prerelease }}
+    env:
+      NPM_CONFIG_PROVENANCE: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: latest
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: pnpm
+          registry-url: https://registry.npmjs.org/
+
+      - name: Read package version
+        id: package-version
+        working-directory: packages/engine
+        run: echo "version=$(jq -r '.version' package.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Check version
+        shell: bash
+        run: |
+          PKG_VERSION='${{ steps.package-version.outputs.version }}'
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            WANT='${{ inputs.version }}'
+          else
+            WANT='${{ github.ref_name }}'
+            WANT="${WANT#engine/}"
+          fi
+          if [[ "$WANT" != "$PKG_VERSION" ]]; then
+            echo "Version mismatch: $WANT != $PKG_VERSION"
+            exit 1
+          fi
+
+      - name: Resolve npm dist-tag
+        id: npm-tag
+        env:
+          VERSION: ${{ steps.package-version.outputs.version }}
+          INPUT_TAG: ${{ inputs.npm_tag }}
+        run: |
+          # The prerelease identifier picks the dist-tag (1.0.0-canary.1 -> canary, 1.0.0 -> latest).
+          # Never hard-code latest here: CDN URLs are not version-pinned, so a prerelease on latest
+          # upgrades every user at once.
+          CORE="${VERSION%%+*}"
+          if [[ "$CORE" == *-* ]]; then
+            PRE="${CORE#*-}"
+            DERIVED="${PRE%%.*}"
+            PRERELEASE=true
+          else
+            DERIVED=latest
+            PRERELEASE=false
+          fi
+          TAG="${INPUT_TAG:-$DERIVED}"
+          if [[ ! "$TAG" =~ ^[a-z][a-z0-9-]*$ ]]; then
+            echo "Invalid npm dist-tag '$TAG' for version $VERSION"
+            exit 1
+          fi
+          echo "tag=$TAG, prerelease=$PRERELEASE"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: |
+          pnpm --filter @inpageedit/logger build
+          pnpm --filter @inpageedit/engine build
+
+      - name: Publish @inpageedit/engine
+        run: |
+          pnpm --filter @inpageedit/engine publish \
+            --no-git-checks \
+            --tag '${{ steps.npm-tag.outputs.tag }}'
+
+  release-notes:
+    needs: publish
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # Compare against the previous engine/* tag only; GitHub would otherwise pick the latest tag of another package.
+      - name: Find previous engine tag
+        id: previous
+        run: |
+          PREV=$(git tag --list 'engine/*' --sort=-v:refname | grep -vx '${{ github.ref_name }}' | head -n1)
+          echo "tag=$PREV" >> "$GITHUB_OUTPUT"
+
+      - name: GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          prerelease: ${{ needs.publish.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          previous_tag: ${{ steps.previous.outputs.tag }}
