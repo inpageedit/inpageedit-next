@@ -112,8 +112,8 @@ export default {
 
     // Mock InPageEdit
     if (typeof window !== 'undefined') {
-      import('./__mock__/mockInPageEdit.js').then(({ useMockInPageEdit }) => {
-        const ipe = (window.ipe = useMockInPageEdit())
+      import('./__mock__/mockInPageEdit.js').then(async ({ useMockInPageEdit }) => {
+        const ipe = await useMockInPageEdit()
 
         ipe.inject(['toolbox'], (ctx) => {
           const alreadySeen = localStorage.getItem('try-ipe-now-seen')
@@ -135,8 +135,8 @@ export default {
           document.body.appendChild(tryTag)
           document.body.appendChild(tryWave)
 
-          const toggler = ctx.toolbox.getContainer()
-          toggler.addEventListener('mouseenter', () => {
+          const toggler = document.getElementById('ipe-edit-toolbox')
+          toggler?.addEventListener('mouseenter', () => {
             localStorage.setItem('try-ipe-now-seen', 'true')
             stopLoopToggle()
             ;[tryTag, tryWave].forEach((el) => {

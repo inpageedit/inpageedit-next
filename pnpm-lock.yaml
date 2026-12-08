@@ -308,8 +308,8 @@ importers:
         version: 3.5.26(typescript@5.9.3)
     devDependencies:
       '@inpageedit/core':
-        specifier: ^0.17.0
-        version: 0.17.0(typescript@5.9.3)
+        specifier: workspace:*
+        version: link:../packages/core
       '@nolebase/vitepress-plugin-git-changelog':
         specifier: ^2.18.2
         version: 2.18.2(vitepress@2.0.0-alpha.12(@types/node@22.18.12)(async-validator@4.2.5)(idb-keyval@6.2.2)(jiti@2.6.1)(less@4.4.1)(lightningcss@1.30.2)(postcss@8.5.6)(sass-embedded@1.93.2)(sass@1.97.2)(tsx@4.20.6)(typescript@5.9.3))(vue@3.5.26(typescript@5.9.3))
@@ -1087,15 +1087,6 @@ packages:
 
   '@iconify/utils@3.0.2':
     resolution: {integrity: sha512-EfJS0rLfVuRuJRn4psJHtK2A9TqVnkxPpHY6lYHiB9+8eSuudsxbwMiavocG45ujOo6FJ+CIRlRnlOGinzkaGQ==}
-
-  '@inpageedit/core@0.17.0':
-    resolution: {integrity: sha512-/lamPOjbA0kNIcxMgCx4m/3nH6SNBiej6t/+qH9NXmt/gDi0/6PLwSYOOidOnBUzzBN/Ytn+Mu4xvzRlGSUAJQ==}
-
-  '@inpageedit/logger@0.1.0':
-    resolution: {integrity: sha512-6QwdbtkH/Bwg/P/+s0uVPzxbMpk8GSPzJmafyJKCEtUdgbNXSm22mqltCbN8k2EuSV45Dn+nwouHKTSqFY1A1A==}
-
-  '@inpageedit/modal@1.0.1':
-    resolution: {integrity: sha512-+aQ1Enja+TELDf3alTFqyfW8vcpo2O2x3/xV6lK215hodEVh/BYFAnxl47AuGBEgXEUtqXNH/P1QwbXt6U1Esw==}
 
   '@isaacs/balanced-match@4.0.1':
     resolution: {integrity: sha512-yzMTt9lEb8Gv7zRioUilSglI0c0smZ9k5D65677DLWLtWJaXIS3CqcGyUFByYKlnUj6TkjLVs54fBl6+TiGQDQ==}
@@ -3294,9 +3285,6 @@ packages:
 
   idb-keyval@6.2.2:
     resolution: {integrity: sha512-yjD9nARJ/jb1g+CvD0tlhUHOrJ9Sy0P8T9MF3YaLlHnSRpwPfpTX0XIvpmw3gAJUmEu3FiICLBDPXVwyEvrleg==}
-
-  idb-plus@0.2.0:
-    resolution: {integrity: sha512-ZOPVlIn9uq2JS9xuRY7cxIp4jYiTPM1s+IIDfVSbNGmgegc0Qa/BHvBlFcauy0mwLb9wKjYH0beABXHK2AKCfw==}
 
   ignore@5.3.0:
     resolution: {integrity: sha512-g7dmpshy+gD7mh88OC9NwSGTKoc3kyLAZQRU1mt53Aw/vnvfXnbC+F/7F7QoYVKbV+KNvJx8wArewKy1vXMtlg==}
@@ -6064,23 +6052,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@inpageedit/core@0.17.0(typescript@5.9.3)':
-    dependencies:
-      '@cordisjs/core': 3.18.1
-      '@inpageedit/logger': 0.1.0
-      '@inpageedit/modal': 1.0.1
-      idb-plus: 0.2.0
-      schemastery: 3.17.2
-      schemastery-form: 0.2.1(schemastery@3.17.2)(vue@3.5.26(typescript@5.9.3))
-      vue: 3.5.26(typescript@5.9.3)
-      wiki-saikou: 7.6.0
-    transitivePeerDependencies:
-      - typescript
-
-  '@inpageedit/logger@0.1.0': {}
-
-  '@inpageedit/modal@1.0.1': {}
-
   '@isaacs/balanced-match@4.0.1': {}
 
   '@isaacs/brace-expansion@5.0.0':
@@ -8467,8 +8438,6 @@ snapshots:
   idb-keyval@6.2.2:
     optional: true
 
-  idb-plus@0.2.0: {}
-
   ignore@5.3.0: {}
 
   ignore@7.0.5: {}
@@ -10072,11 +10041,6 @@ snapshots:
   schemastery-form@0.2.1(schemastery@3.17.1)(vue@3.5.26(typescript@5.9.3)):
     dependencies:
       schemastery: 3.17.1
-      vue: 3.5.26(typescript@5.9.3)
-
-  schemastery-form@0.2.1(schemastery@3.17.2)(vue@3.5.26(typescript@5.9.3)):
-    dependencies:
-      schemastery: 3.17.2
       vue: 3.5.26(typescript@5.9.3)
 
   schemastery@3.17.1:

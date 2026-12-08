@@ -17,7 +17,7 @@
     "access": "public"
   },
   "devDependencies": {
-    "@inpageedit/core": "^0.17.0",
+    "@inpageedit/core": "workspace:*",
     "@nolebase/vitepress-plugin-git-changelog": "^2.18.2",
     "@nolebase/vitepress-plugin-inline-link-preview": "^2.18.2",
     "@nolebase/vitepress-plugin-page-properties": "^2.18.2",
