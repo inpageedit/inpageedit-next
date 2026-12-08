@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest'
+import { renderTemplate } from '@inpageedit/engine'
 import { mapLegacyPreferences } from './migrate-0.19'
 
 describe('0.19 偏好迁移', () => {
   it('改名的字段按映射表迁移，其余保持 ns.key', () => {
     expect(
       mapLegacyPreferences({
-        'quickEdit.editSummary': 'my summary',
+        'quickEdit.editMinor': true,
         'quickEdit.keyshortcut.save': 'ctrl-shift-s',
         toolboxAlwaysShow: true,
         'quickMove.reason': 'move',
       })
     ).toEqual({
-      'quickEdit.summary': 'my summary',
+      'quickEdit.minor': true,
       'quickEditUI.keyshortcutSave': 'ctrl-shift-s',
       'toolbox.alwaysShow': true,
       'quickMove.reason': 'move',
@@ -57,5 +58,21 @@ describe('0.19 偏好迁移', () => {
       { registry: v2, id: 'a' },
       { registry: v2, id: 'b' },
     ])
+  })
+
+  it('旧摘要按字面转义后同时用于最新版本与历史版本的编辑', () => {
+    for (const summary of ['Tag {{Delete}} via IPE', 'Fix {typo}', 'a \\{b}']) {
+      const out = mapLegacyPreferences({ 'quickEdit.editSummary': summary })
+      expect(renderTemplate(out['quickEdit.summary'] as string)).toBe(summary)
+      expect(out['quickEdit.summaryOldRevision']).toBe(out['quickEdit.summary'])
+    }
+  })
+
+  it('旧摘要为 0.19 默认值时不迁移，沿用 1.0 默认模板', () => {
+    expect(mapLegacyPreferences({ 'quickEdit.editSummary': '[IPE-NEXT] Quick edit' })).toEqual({})
+  })
+
+  it('丢弃 1.0 不再使用的 i18n.index_url', () => {
+    expect(mapLegacyPreferences({ 'i18n.index_url': 'https://example.org/i18n' })).toEqual({})
   })
 })

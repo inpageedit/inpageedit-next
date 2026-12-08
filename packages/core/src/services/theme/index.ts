@@ -86,17 +86,17 @@ export class ThemeService extends Service {
       this.applyTheme()
       return () => {
         this.adapters = this.adapters.filter((a) => a !== adapter)
-        if (this.activeAdapter === adapter) {
-          adapter.stopObserving()
-          this.resolveActiveAdapter()
-        }
+        this.resolveActiveAdapter()
         this.applyTheme()
       }
     })
   }
 
+  /** An adapter that stops being active must stop observing, or its observer outlives it. */
   private resolveActiveAdapter() {
-    this.activeAdapter = this.adapters.find((a) => a.match()) ?? null
+    const next = this.adapters.find((a) => a.match()) ?? null
+    if (next !== this.activeAdapter) this.activeAdapter?.stopObserving()
+    this.activeAdapter = next
   }
 
   /**

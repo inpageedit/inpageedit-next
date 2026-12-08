@@ -23,6 +23,10 @@ const AUTOLOADED = Symbol.for('InPageEdit.autoloaded')
  * Releases ship the stylesheet as a sibling `style.css`, and a wiki loads only this script, so the
  * autoloader fetches it. Read the script URL now: `document.currentScript` (the UMD fallback) is
  * only set while the script is first evaluated.
+ *
+ * Only a script served as core's own `dist/index.js` or `lib/index.umd.js` has that sibling. When
+ * an app bundles core (the website), the URL is one of the app's chunks: never derive a stylesheet
+ * URL from it, the request 404s on every page.
  */
 // The UMD bundle has no import.meta (it becomes `{}`). Also keep `new URL('…', import.meta.url)`
 // off one line: Vite would treat that as a source asset to bundle.
@@ -30,8 +34,10 @@ const SCRIPT_URL =
   import.meta.env.VITE_BUILD_FORMAT === 'bundle'
     ? (document.currentScript as HTMLScriptElement | null)?.src
     : import.meta.url
+const IS_RELEASE_SCRIPT =
+  !!SCRIPT_URL && /\/(dist\/index|lib\/index\.umd)\.js$/.test(new URL(SCRIPT_URL).pathname)
 const STYLE_URL =
-  import.meta.env.PROD && SCRIPT_URL ? new URL('style.css', SCRIPT_URL).href : undefined
+  import.meta.env.PROD && IS_RELEASE_SCRIPT ? new URL('style.css', SCRIPT_URL).href : undefined
 
 async function autoload() {
   const w = window as any

@@ -57,28 +57,22 @@ importers:
 
   packages/core:
     dependencies:
-      '@cordisjs/core':
-        specifier: ^3.18.1
-        version: 3.18.1
       '@inpageedit/engine':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../engine
       '@inpageedit/modal':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../modal
       '@solidjs/web':
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
-      idb-plus:
-        specifier: workspace:^
-        version: link:../idb-plus
       solid-js:
         specifier: ^2.0.5
         version: 2.0.5
-      wiki-saikou:
-        specifier: ^7.8.0
-        version: 7.8.0
     devDependencies:
+      '@cordisjs/core':
+        specifier: ^3.18.1
+        version: 3.18.1
       '@microsoft/api-extractor':
         specifier: ^7.55.2
         version: 7.55.2(@types/node@24.10.7)
@@ -94,6 +88,9 @@ importers:
       happy-dom:
         specifier: ^20.0.0
         version: 20.14.6
+      idb-plus:
+        specifier: workspace:^
+        version: link:../idb-plus
       npm-run-all2:
         specifier: ^8.0.4
         version: 8.0.4
@@ -124,6 +121,9 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.10.7)(happy-dom@20.14.6)(vite@8.4.1(@types/node@24.10.7)(esbuild@0.27.2)(jiti@2.6.1)(less@4.4.1)(sass-embedded@1.97.2)(sass@1.97.2)(tsx@4.21.0))
+      wiki-saikou:
+        specifier: ^7.8.0
+        version: 7.8.0
 
   packages/engine:
     dependencies:

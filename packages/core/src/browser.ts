@@ -20,6 +20,7 @@ import './styles/index.scss'
 
 export * from '@inpageedit/engine'
 export * from './bootstrap/rlconf'
+export type { IPEModule } from './bootstrap/modules'
 export * from './providers/api'
 export * from './providers/storage'
 export * from './services/mount'
@@ -41,7 +42,8 @@ export type * from './plugins/quick-upload'
 export type * from './plugins/plugin-store'
 export type * from './plugins/pref-sync'
 export type * from './plugins/analytics'
-export { InArticleLinksService, type InArticleLink } from './plugins/in-article-links'
+// Type-only: a value export would pull the lazily loaded plugin into the main chunk
+export type { InArticleLinksService, InArticleLink } from './plugins/in-article-links'
 
 export const BROWSER_BUILTIN_SERVICES = ['dom', 'resourceLoader', 'modal', 'theme', 'currentPage']
 
@@ -67,8 +69,15 @@ export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPa
   ipe.plugin(ThemeService)
   ipe.plugin(CurrentPageService, { page })
   ipe.markBuiltin(BROWSER_BUILTIN_SERVICES)
-  // Installed plugins stack on top of whichever preset is active, so the store is not part of one
-  void import('./plugins/plugin-store').then((m) => ipe.plugin(m.default))
+  // Installed plugins stack on top of whichever preset is active, so the store is not part of one.
+  // Load it in its own scope: a failed import must not cancel the root, and nothing is installed
+  // once the instance is disposed.
+  ipe.inject([], (ctx) => {
+    ctx.scope.ensure(async () => {
+      const { default: pluginStore } = await import('./plugins/plugin-store')
+      if (ctx.scope.isActive) ctx.plugin(pluginStore)
+    })
+  })
   ipe.inject(['preferences', 'storage', 'wiki'], legacyPreferencesMigration)
   ipe.inject(['preset', 'i18n'], (ctx) => {
     ctx.i18n.define(

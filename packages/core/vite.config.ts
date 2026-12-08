@@ -7,7 +7,6 @@ import pkg from './package.json' with { type: 'json' }
 // Source import: `pnpm dev` works without building the workspace vite-plugin first
 import { ipeHmr } from '../vite-plugin/src/hmr.js'
 
-const DEV = process.env.NODE_ENV !== 'production'
 const BUILD_FORMAT = process.env.VITE_BUILD_FORMAT || 'import'
 const r = (p: string) => resolve(import.meta.dirname, p)
 
@@ -83,7 +82,6 @@ export default defineConfig(({ command }) => {
   config.build.rolldownOptions = {
     output: { minify: { compress: { dropConsole: true } } },
   }
-  if (!DEV) config.mode = 'production'
   return config
 })
 

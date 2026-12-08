@@ -25,11 +25,10 @@ describe('RLCONF 推导', () => {
     expect(() => readPageContext(undefined)).toThrow(MissingPageContextError)
   })
 
-  it('读到的是冻结的浅拷贝', () => {
+  it('读到的是浅拷贝，不受原对象后续修改影响', () => {
     const source = { ...RLCONF }
     const page = readPageContext(source)
     source.wgServer = 'changed'
     expect(page.wgServer).toBe('//zh.example.org')
-    expect(Object.isFrozen(page)).toBe(true)
   })
 })

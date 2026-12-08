@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keyComboOf, normalizeKeyCombos } from './key-combo'
+import { formatKeyCombo, keyComboOf, normalizeKeyCombos } from './key-combo'
 
 const press = (
   key: string,
@@ -24,5 +24,14 @@ describe('快捷键匹配', () => {
   it('空值不产生任何组合', () => {
     expect(normalizeKeyCombos('')).toEqual([])
     expect(normalizeKeyCombos('ctrl')).toEqual([])
+  })
+
+  it('分隔符本身作为按键时以名称记录，存储后仍能匹配', () => {
+    for (const key of ['-', '+', ',', '|', ' ']) {
+      const e = { ctrlKey: true, altKey: false, shiftKey: false, metaKey: false, key }
+      expect(normalizeKeyCombos(formatKeyCombo(e))).toEqual([keyComboOf(e)])
+    }
+    expect(press('-', { ctrlKey: true })).toBe('ctrl+minus')
+    expect(normalizeKeyCombos('ctrl-plus | ctrl-comma')).toEqual(['ctrl+plus', 'ctrl+comma'])
   })
 })

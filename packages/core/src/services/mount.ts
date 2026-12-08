@@ -36,11 +36,12 @@ export class DomService extends Service {
           holder.remove()
         }
       }
+      // Inserting a DocumentFragment moves its children out and leaves it empty, so remember the
+      // inserted nodes themselves; removing `content` would leave a fragment's children in place.
+      const nodes =
+        content instanceof DocumentFragment ? [...content.childNodes] : [content as ChildNode]
       insert(parent, content, position)
-      return () => {
-        if (content instanceof Element || content instanceof Text) content.remove()
-        else content.parentNode?.removeChild(content)
-      }
+      return () => nodes.forEach((node) => node.remove())
     })
   }
 }

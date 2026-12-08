@@ -48,6 +48,9 @@ export function installModuleQueue(ipe: InPageEdit): Promise<void> {
     configurable: true,
     get: () => queue,
     set: (value: unknown) => {
+      // `window.__IPE_MODULES__ = window.__IPE_MODULES__ || []` assigns the queue to itself:
+      // never push the queue into itself.
+      if (value === queue) return
       for (const mod of Array.isArray(value) ? value : [value])
         if (mod) queue.push(mod as IPEModule)
     },

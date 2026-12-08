@@ -10,7 +10,7 @@
 
 → <https://www.ipe.wiki> ←
 
-[![](https://data.jsdelivr.com/v1/package/npm/@inpageedit/core/badge)](https://www.jsdelivr.com/package/npm/@inpageedit/core) [![Crowdin](https://badges.crowdin.net/inpageedit/localized.svg)](https://crowdin.com/project/inpageedit)
+[![](https://data.jsdelivr.com/v1/package/npm/@inpageedit/core/badge)](https://www.jsdelivr.com/package/npm/@inpageedit/core)
 
 </div>
 
@@ -43,23 +43,16 @@ document.body.append(
 
 - 可热插拔的模块化设计
 - 完全使用 TypeScript 编写
-- 超简单的扩展能力：[示例插件](https://github.com/inpageedit/plugin-registry/tree/master/packages/_boilerplate)
+- 超简单的扩展能力：用 [`@inpageedit/vite-plugin`](https://www.ipe.wiki/development/migration-1.0#vite-plugin) 开发并发布到 npm
 
 ## Supported languages
 
 - **English (en)**
-- العربية (ar)
-- Français (fr)
-- Hindī (hi)
+- 简体中文 (zh-hans)
+- 繁體中文 (zh-hant)
 - 日本語 (ja)
-- Nederlands (nl)
-- Polski (pl)
-- Português do Brasil (pt_BR)
-- **中文(简体) (zh-Hans)**
-- 中文(繁體) (zh-Hant)
-- _(and more, using machine translation...)_
 
-[Help us translate](https://crowdin.com/project/inpageedit)
+Translations live next to each plugin in `locales/*.json`; `en.json` is the source. Pull requests for new languages are welcome.
 
 ---
 
@@ -69,4 +62,4 @@ document.body.append(
 >
 > InPageEdit-NEXT Copyright © 2025-present dragon-fish
 
-See more: [GitHub](https://github.com/inpageedit/inpageedit-next) | [Change Logs](https://www.ipe.wiki/changelogs/) | [File Issues](https://github.com/inpageedit/inpageedit-next/issues) | [Plugin Registry](https://github.com/inpageedit/plugin-registry) | [Translate (Crowdin)](https://crowdin.com/project/inpageedit)
+See more: [GitHub](https://github.com/inpageedit/inpageedit-next) | [Change Logs](https://www.ipe.wiki/changelogs/) | [File Issues](https://github.com/inpageedit/inpageedit-next/issues) | [Plugin Registry](https://github.com/inpageedit/plugin-registry)

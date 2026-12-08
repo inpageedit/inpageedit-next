@@ -14,6 +14,18 @@ const ALIASES: Record<string, string> = {
 }
 
 /**
+ * Keys named instead of written: the characters `+ - , |` and whitespace separate parts and
+ * combos, so `ctrl--` would parse to nothing. Never store these keys as their character.
+ */
+const KEY_NAMES: Record<string, string> = {
+  ' ': 'space',
+  '-': 'minus',
+  '+': 'plus',
+  ',': 'comma',
+  '|': 'pipe',
+}
+
+/**
  * Canonical form ("ctrl+alt+s") of a shortcut written like the modal's `keyPress`
  * ("ctrl-s", "Ctrl+Alt+S", "mod s"). Several alternatives may be separated by `,` or `|`.
  */
@@ -38,7 +50,7 @@ export function normalizeKeyCombos(value: string): string[] {
 export function keyComboOf(
   e: Pick<KeyboardEvent, 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey' | 'key'>
 ) {
-  const key = e.key === ' ' ? 'space' : e.key.toLowerCase()
+  const key = KEY_NAMES[e.key] ?? e.key.toLowerCase()
   const mods = MODIFIERS.filter((m) => e[`${m}Key`])
   return [...mods, key].join('+')
 }

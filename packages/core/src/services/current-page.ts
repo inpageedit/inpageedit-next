@@ -40,6 +40,11 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
   wikiTitle: IWikiTitle | null = null
   /** Facts MediaWiki rendered this page with (RLCONF). Not updated by SPA navigation. */
   readonly pageContext: PageContext
+  /**
+   * Set once the URL shows another page than the one MediaWiki rendered. From then on RLCONF
+   * describes the wrong page: never fall back to `pageContext` for per-page facts.
+   */
+  private navigated = false
 
   constructor(
     public ctx: InPageEdit,
@@ -70,6 +75,7 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
       prev.searchParams.get('title') === next.searchParams.get('title') &&
       prev.searchParams.get('curid') === next.searchParams.get('curid')
     if (samePage) return
+    this.navigated = true
     this.wikiTitle = this.ctx.wikiTitle.parseWikiLink(next)?.title ?? null
     this.ctx.emit('current-page/changed')
   }
@@ -80,13 +86,14 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
 
   /** `action=` of the current URL, "view" by default */
   get action() {
-    return this.params.get('action') || this.pageContext.wgAction || 'view'
+    return this.params.get('action') || (!this.navigated && this.pageContext.wgAction) || 'view'
   }
 
   /** The revision shown when it is not the latest one (`?oldid=`), else undefined */
   get oldRevisionId(): number | undefined {
     const oldid = Number(this.params.get('oldid'))
     if (oldid > 0) return oldid
+    if (this.navigated) return undefined
     const { wgRevisionId, wgCurRevisionId } = this.pageContext
     return wgRevisionId && wgCurRevisionId && wgRevisionId !== wgCurRevisionId
       ? wgRevisionId
