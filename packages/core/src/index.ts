@@ -32,6 +32,13 @@ async function autoload(
 ) {
   const { baseURL, InPageEdit: IPE } = _overload
 
+  // InPageEdit 1.0 is already running (a user trying it from their own JS): leave the page to it.
+  // 1.0 stops a running 0.19 itself, so either load order ends with 1.0 alone.
+  if ((window as any)[Symbol.for('InPageEdit.autoloaded')]) {
+    console.warn('[InPageEdit] InPageEdit 1.0 is already loaded, skipping 0.19')
+    return
+  }
+
   // 防止多次运行
   if (typeof window?.ipe?.stop === 'function') {
     console.warn('[InPageEdit] Already loaded, disposing...')
