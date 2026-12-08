@@ -1,0 +1,23 @@
+{
+  "title": "同期",
+  "userPage": {
+    "title": "ユーザーページ経由で設定をバックアップ",
+    "backup": "バックアップ",
+    "restore": "復元"
+  },
+  "importExport": "設定のインポートとエクスポート",
+  "importFromFile": "ファイルからインポート",
+  "importFromUrl": "URLからインポート",
+  "urlLabel": "設定JSONファイルのURLを入力:",
+  "saveAsFile": "ファイルとして保存",
+  "yourPreferences": "あなたの InPageEdit 設定:",
+  "copy": "コピー",
+  "copied": "クリップボードにコピーしました",
+  "download": "ダウンロード",
+  "exportedTitle": "設定をエクスポートしました",
+  "exported": "設定を {title} に保存しました。",
+  "importedTitle": "設定をインポートしました",
+  "imported": "{count}件の設定をインポートしました:",
+  "skipped": "無効またはロックされた{count}件の設定をスキップしました:",
+  "failed": "操作に失敗しました"
+}

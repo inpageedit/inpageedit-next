@@ -1,8 +1,8 @@
 {
   "manifest_version": 1,
   "name": "InPageEdit Official Plugin Central",
-  "base_url": "http://127.0.0.1:1005/src/__test__/plugin-registry/",
-  "homepage": "http://127.0.0.1:1005/src/__test__/plugin-registry/index.json",
+  "base_url": "http://127.0.0.1:1005/src/__mock__/plugin-registry/",
+  "homepage": "http://127.0.0.1:1005/src/__mock__/plugin-registry/index.json",
   "maintainers": [
     {
       "name": "dragon-fish",
@@ -66,9 +66,7 @@
       "loader": {
         "kind": "styles",
         "entry": null,
-        "styles": [
-          "sample/style.css"
-        ],
+        "styles": ["sample/style.css"],
         "main_export": "InPageEditPluginSample"
       }
     }

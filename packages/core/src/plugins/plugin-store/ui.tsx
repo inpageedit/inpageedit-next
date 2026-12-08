@@ -1,0 +1,603 @@
+import type { InPageEdit } from '@inpageedit/engine'
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js'
+import { render, type JSX } from '@solidjs/web'
+import type { PluginStoreService } from './index'
+import type { PeerProblem } from './peer-deps'
+import type { PluginStorePackage, PluginStoreRegistry } from './schema'
+import './style.scss'
+
+type Filter = 'all' | 'installed' | 'available'
+
+interface RegistryView {
+  url: string
+  registry?: PluginStoreRegistry
+  error?: string
+}
+
+interface Row {
+  key: string
+  registryUrl: string
+  registry?: PluginStoreRegistry
+  id: string
+  pkg?: PluginStorePackage
+}
+
+const hostname = (url: string) => {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return url
+  }
+}
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+/** Render the plugin store into a settings tab; returns the cleanup. */
+export function renderPluginStore(
+  ctx: InPageEdit,
+  store: PluginStoreService,
+  container: HTMLElement
+) {
+  return render(() => <PluginStoreApp ctx={ctx} store={store} />, container)
+}
+
+function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
+  const ctx = props.ctx
+  const store = props.store
+  const $ = (key: string, params?: Record<string, unknown>) => ctx.$(`pluginStore.${key}`, params)
+
+  const [registries, setRegistries] = createSignal<RegistryView[]>([])
+  const [loaded, setLoaded] = createSignal(false)
+  const [refreshing, setRefreshing] = createSignal(false)
+  /** Bumped on language / preference changes */
+  const [tick, setTick] = createSignal(0)
+
+  const load = async (refresh = false) => {
+    const urls = store.registries
+    const results = await Promise.allSettled(urls.map((url) => store.getRegistry(url, { refresh })))
+    setRegistries(
+      urls.map((url, i) => {
+        const r = results[i]
+        return r.status === 'fulfilled'
+          ? { url, registry: r.value }
+          : { url, error: errorText(r.reason) }
+      })
+    )
+    setLoaded(true)
+  }
+
+  onSettled(() => {
+    void load()
+    const offs = [
+      ctx.on('preferences/changed', ({ namespace, key }) => {
+        if (namespace !== 'pluginStore') return
+        setTick((v) => v + 1)
+        if (key === 'registries') void load()
+      }),
+      ctx.on('i18n/changed', () => setTick((v) => v + 1)),
+    ]
+    return () => offs.forEach((off) => off())
+  })
+
+  const refresh = async () => {
+    if (refreshing()) return
+    setRefreshing(true)
+    try {
+      const results = await store.refreshRegistries()
+      const failed = Object.entries(results).filter(([, r]) => r instanceof Error)
+      const ok = Object.keys(results).length - failed.length
+      if (ok) ctx.modal.notify('success', { content: $('refreshed', { count: ok }) })
+      if (failed.length) {
+        ctx.modal.notify('error', {
+          title: $('refreshFailed'),
+          content: failed.map(([url, e]) => `${url}: ${(e as Error).message}`).join('\n'),
+        })
+      }
+      await load()
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  return (
+    <div id="ipe-plugin-store-app">
+      <PluginList
+        ctx={ctx}
+        store={store}
+        registries={registries()}
+        loaded={loaded()}
+        refreshing={refreshing()}
+        tick={tick()}
+        onRefresh={refresh}
+      />
+      <div class="divider-wrapper">
+        <hr class="divider" />
+      </div>
+      <RegistryManager
+        ctx={ctx}
+        store={store}
+        registries={registries()}
+        loaded={loaded()}
+        tick={tick()}
+      />
+    </div>
+  ) as JSX.Element
+}
+
+function PluginList(props: {
+  ctx: InPageEdit
+  store: PluginStoreService
+  registries: RegistryView[]
+  loaded: boolean
+  refreshing: boolean
+  tick: number
+  onRefresh: () => void
+}) {
+  const ctx = props.ctx
+  const store = props.store
+  const $ = (key: string, params?: Record<string, unknown>) => (
+    props.tick,
+    ctx.$(`pluginStore.${key}`, params)
+  )
+  const std = (key: string) => (props.tick, ctx.$(`std.${key}`))
+
+  const [search, setSearch] = createSignal('')
+  const [filter, setFilter] = createSignal<Filter>('all')
+  const [busy, setBusy] = createSignal<Set<string>>(new Set())
+
+  const rows = createMemo<Row[]>(() => {
+    props.tick
+    const list: Row[] = []
+    const seen = new Set<string>()
+    for (const view of props.registries) {
+      for (const pkg of view.registry?.packages ?? []) {
+        const key = `${view.url}\n${pkg.id}`
+        seen.add(key)
+        list.push({ key, registryUrl: view.url, registry: view.registry, id: pkg.id, pkg })
+      }
+    }
+    // Installed plugins the registries no longer list (or whose registry is gone) come first
+    const orphans: Row[] = store.installed
+      .filter((p) => !seen.has(`${p.registry}\n${p.id}`))
+      .map((p) => ({
+        key: `${p.registry}\n${p.id}`,
+        registryUrl: p.registry,
+        registry: props.registries.find((r) => r.url === p.registry)?.registry,
+        id: p.id,
+        pkg: store.getState(p.registry, p.id)?.pkg,
+      }))
+    return [...orphans, ...list]
+  })
+
+  const visible = createMemo(() => {
+    const q = search().trim().toLowerCase()
+    const f = filter()
+    return rows().filter((row) => {
+      const installed = store.isInstalled(row.registryUrl, row.id)
+      if (f === 'installed' && !installed) return false
+      if (f === 'available' && installed) return false
+      if (!q) return true
+      const p = row.pkg
+      return [row.id, p?.name, p?.description, p?.author, row.registryUrl, ...(p?.categories ?? [])]
+        .filter(Boolean)
+        .some((s) => s!.toLowerCase().includes(q))
+    })
+  })
+
+  const run = async (key: string, task: () => Promise<unknown>) => {
+    setBusy((s) => new Set(s).add(key))
+    try {
+      await task()
+    } catch (error) {
+      ctx.modal.notify('error', { content: errorText(error) })
+    } finally {
+      setBusy((s) => {
+        const next = new Set(s)
+        next.delete(key)
+        return next
+      })
+    }
+  }
+
+  const describeProblem = (p: PeerProblem) => {
+    const name = store.findPackageByName(p.name)?.name ?? p.name
+    if (p.type === 'version') return $('problem.version', { name, range: p.range, found: p.found })
+    if (p.type === 'missing') return $('problem.missing', { name, range: p.range })
+    return $('problem.invalid', { name, range: p.range })
+  }
+
+  const install = (row: Row) =>
+    run(row.key, async () => {
+      const state = await store.install(row.registryUrl, row.id).catch((error) => {
+        if (error?.name === 'PluginPeerError') {
+          ctx.modal.notify('warning', {
+            title: $('installBlocked', { name: row.pkg?.name ?? row.id }),
+            content: (error.problems as PeerProblem[]).map(describeProblem).join('\n'),
+          })
+          return null
+        }
+        throw error
+      })
+      if (state === null) return
+      if (state?.status === 'error') {
+        ctx.modal.notify('error', { title: $('status.error'), content: state.error ?? '' })
+      } else {
+        ctx.modal.notify('success', { content: $('installed', { name: row.pkg?.name ?? row.id }) })
+      }
+    })
+
+  const Item = (itemProps: { row: Row }) => {
+    const row = itemProps.row
+    const state = () => store.getState(row.registryUrl, row.id)
+    const installed = () => (props.tick, store.isInstalled(row.registryUrl, row.id))
+    const enabled = () =>
+      store.installed.find((p) => p.registry === row.registryUrl && p.id === row.id)?.enabled
+    const incompatible = () =>
+      !installed() && row.pkg ? store.checkPackage(row.registryUrl, row.pkg) : []
+    const isBusy = () => busy().has(row.key)
+    const status = (): string | undefined => {
+      if (installed()) return state()?.status ?? 'loading'
+      if (incompatible().length) return 'incompatible'
+    }
+    const reasons = (): string[] => {
+      const s = state()
+      if (installed() && s?.status === 'missing') return [$(`missing.${s.missing}`)]
+      if (installed() && s?.status === 'error') return [s.error ?? '']
+      if (installed() && s?.status === 'blocked') return (s.problems ?? []).map(describeProblem)
+      return incompatible().map(describeProblem)
+    }
+    const registryLabel = () => row.registry?.name || hostname(row.registryUrl)
+
+    return (
+      <div
+        class={{
+          'ipeps-item': true,
+          installed: installed() && state()?.status === 'active',
+          broken: installed() && ['missing', 'error', 'blocked'].includes(state()?.status ?? ''),
+          incompatible: status() === 'incompatible',
+        }}
+        data-plugin-id={row.id}
+      >
+        <div class="plugin-info">
+          <div class="plugin-header">
+            <div class="item-name">{row.pkg?.name || row.id}</div>
+            <Show when={status()}>
+              {(s) => <span class={['ipeps-badge', `is-${s()}`]}>{$(`status.${s()}`)}</span>}
+            </Show>
+          </div>
+          <div class="ipeps-tags">
+            <Show
+              when={row.registry?.homepage}
+              fallback={
+                <span
+                  class={{ 'ipeps-tag': true, 'registry-tag': true, broken: !row.registry }}
+                  title={row.registryUrl}
+                >
+                  {registryLabel()}
+                </span>
+              }
+            >
+              {(homepage) => (
+                <a
+                  class="ipeps-tag registry-tag"
+                  href={homepage()}
+                  target="_blank"
+                  title={row.registryUrl}
+                >
+                  {registryLabel()}
+                </a>
+              )}
+            </Show>
+            <span class="plugin-id ipeps-tag">{row.id}</span>
+            <For each={row.pkg?.categories ?? []}>{(c) => <span class="ipeps-tag">{c}</span>}</For>
+          </div>
+          <Show when={row.pkg?.description}>
+            <div class="plugin-desc">{row.pkg!.description}</div>
+          </Show>
+          <Show when={reasons().length}>
+            <ul class="plugin-reasons">
+              <For each={reasons()}>{(r) => <li>{r}</li>}</For>
+            </ul>
+          </Show>
+          <div class="plugin-meta">
+            <Show when={row.pkg?.version}>
+              <span class="version">v{row.pkg!.version}</span>
+            </Show>
+            <Show when={row.pkg?.author}>
+              <span class="author">👤 {row.pkg!.author}</span>
+            </Show>
+            <Show when={row.pkg?.license}>
+              <span class="license">📜 {row.pkg!.license}</span>
+            </Show>
+          </div>
+        </div>
+        <div class="ipeps-actions">
+          <Show
+            when={installed()}
+            fallback={
+              <button
+                type="button"
+                class="ipeps-button is-primary"
+                disabled={isBusy() || !row.pkg || incompatible().length > 0}
+                onClick={() => install(row)}
+              >
+                {std('install')}
+              </button>
+            }
+          >
+            <button
+              type="button"
+              class="ipeps-button is-ghost"
+              disabled={isBusy()}
+              onClick={() =>
+                run(row.key, () => store.setEnabled(row.registryUrl, row.id, !enabled()))
+              }
+            >
+              {enabled() ? std('disable') : std('enable')}
+            </button>
+            <button
+              type="button"
+              class="ipeps-button is-danger"
+              disabled={isBusy()}
+              onClick={() => run(row.key, () => store.uninstall(row.registryUrl, row.id))}
+            >
+              {std('remove')}
+            </button>
+          </Show>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <section id="ipe-plugin-install-manager">
+      <div class="ipeps-header">
+        <div class="ipeps-header-title">{$('plugins')}</div>
+        <div class="ipeps-input-wrapper">
+          <input
+            class="ipeps-input with-icon"
+            type="search"
+            value={search()}
+            placeholder={$('searchPlaceholder')}
+            onInput={(e) => setSearch(e.currentTarget.value)}
+          />
+          <div class="ipeps-input-icon">🔍</div>
+        </div>
+        <select
+          class="ipeps-input ipeps-select"
+          value={filter()}
+          onChange={(e) => setFilter(e.currentTarget.value as Filter)}
+        >
+          <option value="all">{$('filter.all')}</option>
+          <option value="installed">{$('filter.installed')}</option>
+          <option value="available">{$('filter.available')}</option>
+        </select>
+        <button
+          type="button"
+          class={{ 'ipeps-button': true, 'is-primary': true, refreshing: props.refreshing }}
+          disabled={props.refreshing || !props.registries.length}
+          onClick={() => props.onRefresh()}
+        >
+          {props.refreshing ? $('refreshing') : std('refresh')}
+        </button>
+      </div>
+      <Show
+        when={props.loaded}
+        fallback={
+          <div class="ipeps-loading">
+            <div class="loading-spinner" />
+            <div class="loading-text">{std('loading')}</div>
+          </div>
+        }
+      >
+        <Show
+          when={visible().length}
+          fallback={
+            <div class="ipeps-empty">
+              <div class="plugin-empty-icon">📦</div>
+              <div class="plugin-empty-text">{$('noMatch')}</div>
+            </div>
+          }
+        >
+          <div class="ipeps-list">
+            <For each={visible()}>{(row) => <Item row={row} />}</For>
+          </div>
+        </Show>
+      </Show>
+    </section>
+  )
+}
+
+function RegistryManager(props: {
+  ctx: InPageEdit
+  store: PluginStoreService
+  registries: RegistryView[]
+  loaded: boolean
+  tick: number
+}) {
+  const ctx = props.ctx
+  const store = props.store
+  const $ = (key: string, params?: Record<string, unknown>) => (
+    props.tick,
+    ctx.$(`pluginStore.${key}`, params)
+  )
+  const std = (key: string) => (props.tick, ctx.$(`std.${key}`))
+
+  const [input, setInput] = createSignal('')
+  const [adding, setAdding] = createSignal(false)
+
+  const add = async (url = input().trim()) => {
+    if (!url) return
+    if (store.registries.includes(url)) {
+      ctx.modal.notify('info', { content: $('registryExists') })
+      return
+    }
+    setAdding(true)
+    try {
+      await store.addRegistry(url)
+      setInput('')
+      ctx.modal.notify('success', { content: $('registryAdded') })
+    } catch (error) {
+      ctx.modal.notify('error', { content: errorText(error) })
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  const remove = (url: string) => {
+    const installed = store.installed.filter((p) => p.registry === url)
+    const r = (key: string, params?: Record<string, unknown>) => $(`removeRegistry.${key}`, params)
+    if (!installed.length) {
+      ctx.modal.confirm(
+        {
+          title: r('title'),
+          content: `${r('tip')}\n${url}`,
+          cancelBtn: { label: std('cancel'), className: 'is-ghost' },
+          okBtn: { label: std('remove'), className: 'is-danger' },
+        },
+        async (ok) => {
+          if (!ok) return
+          await store.removeRegistry(url)
+          ctx.modal.notify('success', { content: r('removed') })
+        }
+      )
+      return
+    }
+    const content = document.createElement('div')
+    content.className = 'theme-ipe-prose'
+    const dispose = render(
+      () => (
+        <>
+          <p>{r('confirm', { count: installed.length })}</p>
+          <ul>
+            <For each={installed}>
+              {(p) => (
+                <li>
+                  {store.peekRegistry(url)?.packages.find((x) => x.id === p.id)?.name ?? p.id}
+                </li>
+              )}
+            </For>
+          </ul>
+        </>
+      ),
+      content
+    )
+    const modal = ctx.modal.dialog({
+      title: r('title'),
+      content,
+      buttons: [
+        {
+          label: r('removeOnly'),
+          className: 'is-danger is-ghost',
+          method: async (_, m) => {
+            m.close()
+            await store.removeRegistry(url)
+            ctx.modal.notify('success', { content: r('removed') })
+          },
+        },
+        {
+          label: r('removeAndUninstall'),
+          className: 'is-danger',
+          method: async (_, m) => {
+            m.close()
+            await store.removeRegistry(url, { uninstall: true })
+            ctx.modal.notify('success', {
+              content: r('removedWithPlugins', { count: installed.length }),
+            })
+          },
+        },
+      ],
+    })
+    modal.on(modal.Event.Destroy, () => void dispose())
+  }
+
+  return (
+    <section id="ipe-registry-manager">
+      <div class="ipeps-header">
+        <div class="ipeps-header-title">{$('registries')}</div>
+        <div class="ipeps-input-wrapper">
+          <input
+            class="ipeps-input with-icon"
+            type="url"
+            value={input()}
+            placeholder={`${$('addRegistryPlaceholder')} (https://...)`}
+            disabled={adding()}
+            onInput={(e) => setInput(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void add()
+              }
+            }}
+          />
+          <div class="ipeps-input-icon">📦</div>
+        </div>
+        <button
+          type="button"
+          class="ipeps-button is-primary"
+          disabled={adding() || !input().trim()}
+          onClick={() => add()}
+        >
+          {adding() ? $('adding') : std('add')}
+        </button>
+      </div>
+      <Show
+        when={props.registries.length || !props.loaded}
+        fallback={
+          <div class="ipeps-empty">
+            <div class="icon">🗂️</div>
+            <div class="text">{$('noRegistries')}</div>
+            <div class="description">
+              <button
+                type="button"
+                class="ipeps-button is-primary"
+                disabled={adding()}
+                onClick={() => add(store.defaultRegistry)}
+              >
+                {$('setupDefault')}
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <div class="ipeps-list">
+          <For each={props.registries}>
+            {(view) => (
+              <div class={{ 'ipeps-item': true, broken: !!view.error }}>
+                <div class="registry-info">
+                  <div class="item-name">{view.registry?.name || hostname(view.url)}</div>
+                  <div class="item-desc">
+                    <Show when={view.registry?.homepage}>
+                      {(homepage) => (
+                        <div class="homepage">
+                          <a href={homepage()} target="_blank">
+                            {homepage()}
+                          </a>
+                        </div>
+                      )}
+                    </Show>
+                    <div class="url">{view.url}</div>
+                  </div>
+                  <div class="item-meta">
+                    {view.error
+                      ? $('registryUnavailable', { error: view.error })
+                      : $('packages', { count: view.registry?.packages.length ?? 0 })}
+                  </div>
+                </div>
+                <div class="ipeps-actions">
+                  <button
+                    type="button"
+                    class="ipeps-button is-danger"
+                    onClick={() => remove(view.url)}
+                  >
+                    {std('remove')}
+                  </button>
+                </div>
+              </div>
+            )}
+          </For>
+        </div>
+      </Show>
+    </section>
+  )
+}

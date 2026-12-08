@@ -1,0 +1,23 @@
+{
+  "prefs": {
+    "title": "InPageEdit Analytics",
+    "enabled": "与社区分享我的使用数据。"
+  },
+  "intro": "InPageEdit Analytics 是 InPageEdit NEXT 项目的配套分析平台。它通过收集和展示来自全球的使用数据，帮助开发者和社区更好地了解该工具的使用情况、优化功能设计并提升用户体验。",
+  "data": {
+    "title": "会收集哪些数据？",
+    "usage": "使用数据",
+    "usageDetail": "您何时使用哪些功能、编辑哪些页面等。",
+    "user": "用户信息",
+    "userDetail": "您的用户名和用户 ID。",
+    "site": "站点信息",
+    "siteDetail": "此 wiki 的 URL 和站点名称。"
+  },
+  "noSensitive": "不会收集任何敏感数据。",
+  "platform": "Analytics 平台",
+  "myData": "查看我的数据",
+  "ask": {
+    "title": "启用 Analytics",
+    "content": "通过与我们分享您的使用数据，帮助我们改进 InPageEdit。"
+  }
+}
