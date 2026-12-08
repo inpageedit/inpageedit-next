@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { createWikiTitleModel } from './index.js'
-import { WikiSiteInfo } from '@/types/WikiMetadata.js'
-import { MOCK_SITE_INFO } from '@/__test__/utils/constants.js'
+import { WikiSiteInfo } from '../../types/WikiMetadata.js'
+import { MOCK_SITE_INFO } from '../../__test__/utils/constants.js'
 
 // 创建测试用的 SiteMetadata
 const getSiteMetadata = (): WikiSiteInfo => MOCK_SITE_INFO

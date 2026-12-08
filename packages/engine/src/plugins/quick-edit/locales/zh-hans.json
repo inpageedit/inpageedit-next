@@ -1,0 +1,13 @@
+{
+  "prefs": {
+    "title": "快速编辑选项",
+    "minor": "默认勾选“小编辑”选项",
+    "summary": "默认编辑摘要",
+    "summaryHelp": "可用变量：\\{page.title}、\\{section.heading}、\\{section.autocomment}、\\{revision.id}、\\{revision.permalink}、\\{user.name}。可选部分用 \\{#section}…\\{/section} 包起来。需要原样输出花括号时写 \\\\{，例如 \\\\{\\\\{stub}}。",
+    "summaryOldRevision": "编辑历史版本时的默认编辑摘要"
+  },
+  "error": {
+    "special": "不能编辑特殊页面。",
+    "noTarget": "没有要编辑的页面：请提供标题、页面 ID 或修订版本号。"
+  }
+}

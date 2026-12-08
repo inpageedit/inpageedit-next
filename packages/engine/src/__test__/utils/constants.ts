@@ -1,4 +1,4 @@
-import type { WikiSiteInfo, WikiUserInfo } from '@/types/WikiMetadata.js'
+import type { WikiSiteInfo, WikiUserInfo } from '../../types/WikiMetadata.js'
 
 export const MOCK_SITE_INFO: WikiSiteInfo = {
   general: {

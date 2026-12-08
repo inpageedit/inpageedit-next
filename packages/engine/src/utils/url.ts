@@ -56,7 +56,7 @@ export const makeSearchParams = (params?: Record<string, any>): URLSearchParams 
  * makeURL('https://example.com?existing=1', { foo: 'bar' }, 'baz') // https://example.com?existing=1&foo=bar#baz
  */
 export const makeURL = (url: string | URL, params?: Record<string, any>, hash?: string): URL => {
-  const u = typeof url === 'string' ? new URL(url, window?.location?.origin) : new URL(url)
+  const u = new URL(url)
 
   const existingParams = new URLSearchParams(u.search)
   const newParams = makeSearchParams(params)
@@ -67,4 +67,16 @@ export const makeURL = (url: string | URL, params?: Record<string, any>, hash?: 
   u.search = existingParams.toString()
   u.hash = hash || ''
   return u
+}
+
+/**
+ * `$wgServer` may be protocol-relative ("//example.org").
+ * Use the page protocol when there is one (browser), otherwise https.
+ */
+export function resolveServer(server: string): string {
+  if (server.startsWith('//')) {
+    const protocol = (globalThis as any).location?.protocol || 'https:'
+    return `${protocol}${server}`
+  }
+  return server
 }

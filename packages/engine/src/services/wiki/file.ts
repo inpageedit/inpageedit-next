@@ -1,8 +1,11 @@
-import { Inject, InPageEdit, Service } from '@/InPageEdit.js'
-import { IWikiTitle, WatchlistAction } from '@/models/index.js'
-import { WikiFileRepo } from '@/types/WikiMetadata.js'
+import { Service } from '@cordisjs/core'
+import type { InPageEdit } from '../../InPageEdit.js'
+import type { IWikiTitle, WatchlistAction } from '../../models/index.js'
+import type { WikiFileRepo } from '../../types/WikiMetadata.js'
+import { md5, toHex } from '../../utils/hash.js'
+import { resolveServer } from '../../utils/url.js'
 
-declare module '@/InPageEdit.js' {
+declare module '../../InPageEdit.js' {
   interface InPageEdit {
     wikiFile: WikiFileService
   }
@@ -72,8 +75,9 @@ export interface WikiImageInfo {
   bitdepth: number
 }
 
-@Inject(['wiki', 'wikiTitle', 'wikiPage', 'apiService'])
 export class WikiFileService extends Service {
+  static inject = ['wiki', 'wikiTitle', 'wikiPage', 'apiService']
+
   constructor(public ctx: InPageEdit) {
     super(ctx, 'wikiFile', true)
   }
@@ -120,7 +124,7 @@ export class WikiFileService extends Service {
       throw new Error('No file repository found')
     }
     const hashPath = this.getHashPath(title)
-    const url = new URL(`${repo.rootUrl}/${hashPath}`, location.origin)
+    const url = new URL(`${resolveServer(repo.rootUrl)}/${hashPath}`, this.ctx.wiki.baseUrl)
     return url.toString()
   }
 

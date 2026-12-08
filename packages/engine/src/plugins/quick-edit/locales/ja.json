@@ -1,0 +1,13 @@
+{
+  "prefs": {
+    "title": "クイック編集オプション",
+    "minor": "デフォルトで「細部の編集」オプションをチェックする",
+    "summary": "既定の編集要約",
+    "summaryHelp": "使える変数：\\{page.title}、\\{section.heading}、\\{section.autocomment}、\\{revision.id}、\\{revision.permalink}、\\{user.name}。省略可能な部分は \\{#section}…\\{/section} で囲みます。波括弧をそのまま出力するには \\\\{ と書きます（例：\\\\{\\\\{stub}}）。",
+    "summaryOldRevision": "過去の版を編集するときの既定の編集要約"
+  },
+  "error": {
+    "special": "特別ページは編集できません。",
+    "noTarget": "編集するページがありません。タイトル、ページ ID、または版 ID を指定してください。"
+  }
+}

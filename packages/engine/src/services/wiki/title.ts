@@ -1,8 +1,14 @@
-import { Inject, InPageEdit, Service } from '@/InPageEdit'
-import { IWikiPage } from '@/models/WikiPage/index.js'
-import { createWikiTitleModel, IWikiTitle, WikiTitleConstructor } from '@/models/WikiTitle/index.js'
+import { Service } from '@cordisjs/core'
+import type { InPageEdit } from '../../InPageEdit.js'
+import type { IWikiPage } from '../../models/WikiPage/index.js'
+import {
+  createWikiTitleModel,
+  type IWikiTitle,
+  type WikiTitleConstructor,
+} from '../../models/WikiTitle/index.js'
+import { promiseWithResolvers } from '../../utils/object.js'
 
-declare module '@/InPageEdit' {
+declare module '../../InPageEdit.js' {
   interface InPageEdit {
     wikiTitle: WikiTitleService
   }
@@ -19,14 +25,16 @@ export interface WikiLinkMetadata {
 }
 
 export class WikiTitleService extends Service {
-  static readonly inject: Inject = ['wiki', 'wikiPage']
+  static readonly inject = ['wiki', 'wikiPage']
 
   readonly Title: WikiTitleConstructor
   constructor(public ctx: InPageEdit) {
     super(ctx, 'wikiTitle', true)
     this.Title = createWikiTitleModel(this.ctx.wiki.siteInfo)
   }
-  private readonly logger = this.ctx.logger('WikiTitleService')
+  private get logger() {
+    return this.ctx.logger('WikiTitleService')
+  }
 
   newTitle(title: string | IWikiTitle, namespace?: number) {
     if (typeof title === 'string') {
@@ -157,26 +165,36 @@ export class WikiTitleService extends Service {
   }
 
   // shortcuts
-  private readonly wiki = this.ctx.wiki
+  private get wiki() {
+    return this.ctx.wiki
+  }
   /**
    * @example "https://example.com"
    */
-  private readonly wikiBaseUrl = this.wiki.baseUrl
+  private get wikiBaseUrl() {
+    return this.wiki.baseUrl
+  }
   /**
    * Article path, with trailing slash
    * @example "/wiki/" (if wgArticlePath is "/wiki/$1")
    */
-  private readonly wikiArticlePath = this.wiki.articlePath.replace('$1', '')
+  private get wikiArticlePath() {
+    return this.wiki.articlePath.replace('$1', '')
+  }
   /**
    * Article base URL, with trailing slash
    * @example "https://example.com/wiki/" (if wgArticlePath is "/wiki/$1")
    */
-  private readonly wikiArticleBaseUrl = this.wiki.articleBaseUrl.replace('$1', '')
+  private get wikiArticleBaseUrl() {
+    return this.wiki.articleBaseUrl.replace('$1', '')
+  }
   /**
    * Script base URL, **without** trailing slash
    * @example "https://example.com/w" (if wgScriptPath is "/w")
    */
-  private readonly wikiIndexPhpUrl = this.wiki.getSciprtUrl('index.php')
+  private get wikiIndexPhpUrl() {
+    return this.wiki.getScriptUrl('index.php')
+  }
 
   isWikiLink(url: string): boolean {
     return (
@@ -208,7 +226,7 @@ export class WikiTitleService extends Service {
 
     let url: URL
     try {
-      url = makeURL(link)
+      url = new URL(link, this.wikiBaseUrl)
     } catch (e) {
       this.logger.warn('parseWikiLink: invalid URL', link, e)
       return null

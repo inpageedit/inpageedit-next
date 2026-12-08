@@ -1,0 +1,45 @@
+{
+  "ok": "OK",
+  "yes": "Yes",
+  "no": "No",
+  "submit": "Submit",
+  "save": "Save",
+  "enable": "Enable",
+  "disable": "Disable",
+  "cancel": "Cancel",
+  "close": "Close",
+  "confirm": "Confirm",
+  "retry": "Retry",
+  "refresh": "Refresh",
+  "loading": "Loading...",
+  "add": "Add",
+  "remove": "Remove",
+  "install": "Install",
+  "summary": "Summary",
+  "reason": "Reason",
+  "watchlist": "Watchlist",
+  "minorEdit": "Minor edit",
+  "success": "Success",
+  "warning": "Warning",
+  "attention": "Attention",
+  "important": "Important",
+  "failed": "Failed",
+  "error": "Error",
+  "info": "Info",
+  "watchlistAction": {
+    "preferences": "Follow MW preferences",
+    "nochange": "Keep current status",
+    "watch": "Add to watchlist",
+    "unwatch": "Remove from watchlist"
+  },
+  "language": {
+    "title": "Language preferences",
+    "label": "Language",
+    "help": "@user follows your wiki interface language, @site follows the wiki content language. You can also enter a language code such as zh-hans."
+  },
+  "preset": {
+    "title": "Feature set",
+    "label": "Preset",
+    "help": "Which bundle of official features to load. Plugins installed from the plugin store are loaded on top of it."
+  }
+}

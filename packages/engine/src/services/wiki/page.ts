@@ -1,16 +1,21 @@
-import { Inject, InPageEdit, Service } from '@/InPageEdit'
-import { createWikiPageModel, IWikiPage, WikiPageConstructor } from '@/models/WikiPage'
-import { PageInfo } from '@/models/WikiPage/types/PageInfo'
-import { IWikiTitle } from '@/models/WikiTitle/index.js'
+import { Service } from '@cordisjs/core'
+import type { InPageEdit } from '../../InPageEdit.js'
+import {
+  createWikiPageModel,
+  type IWikiPage,
+  type WikiPageConstructor,
+} from '../../models/WikiPage/index.js'
+import type { PageInfo } from '../../models/WikiPage/types/PageInfo.js'
+import type { IWikiTitle } from '../../models/WikiTitle/index.js'
 
-declare module '@/InPageEdit' {
+declare module '../../InPageEdit.js' {
   interface InPageEdit {
     wikiPage: WikiPageService
   }
 }
 
 export class WikiPageService extends Service {
-  static readonly inject: Inject = ['api']
+  static readonly inject = ['api']
   WikiPage: WikiPageConstructor
 
   constructor(public ctx: InPageEdit) {

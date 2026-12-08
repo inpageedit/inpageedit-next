@@ -1,12 +1,9 @@
 import type { PageInfo } from './types/PageInfo'
 import { PageParseData } from './types/PageParseData'
-import {
-  MediaWikiApi,
-  MwApiParams,
-  MwApiResponse,
-  FexiosFinalContext,
-  MediaWikiApiError,
-} from 'wiki-saikou/browser'
+import { MediaWikiApiError, type MwApiParams, type MwApiResponse } from 'wiki-saikou/core'
+import type { ApiClient } from '../../services/api.js'
+
+type FexiosFinalContext<T> = Awaited<ReturnType<ApiClient['get']>> & { data: T }
 import { WikiPageActionEditRequest, WikiPageActionEditResult } from './types/WikiPageActionEdit.js'
 
 export interface IWikiPage {
@@ -98,7 +95,7 @@ export interface WikiPageConstructor {
   ): Promise<IWikiPage[]>
 }
 
-export function createWikiPageModel(api: MediaWikiApi): WikiPageConstructor {
+export function createWikiPageModel(api: ApiClient): WikiPageConstructor {
   class WikiPage implements IWikiPage {
     private static readonly api = api
     readonly api = api

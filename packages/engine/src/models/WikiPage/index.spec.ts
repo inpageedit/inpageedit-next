@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { MediaWikiApi } from 'wiki-saikou/browser'
+import type { ApiClient as MediaWikiApi } from '../../services/api.js'
 import { createWikiPageModel } from './index.js'
 
 const CURTIMESTAMP = '2026-12-03T10:00:00Z'

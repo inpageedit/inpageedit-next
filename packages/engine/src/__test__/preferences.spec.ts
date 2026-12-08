@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import type { Context } from '@cordisjs/core'
+import * as z from 'zod'
+import { bootEngine } from './utils/boot.js'
+import { MemoryStorageDriver } from '../services/storage/memory.js'
+import type { InPageEdit } from '../InPageEdit.js'
+
+const schema = z.object({
+  text: z.string().default('a'),
+  list: z.array(z.string()).default(['x']),
+})
+
+describe('preferences 分层', () => {
+  it('schema 默认 < 站点默认 < 用户值 < 锁定', async () => {
+    const { ipe } = await bootEngine()
+    const prefs = ipe.preferences.define('demo', { schema })
+    expect(prefs.get('text')).toBe('a')
+
+    ipe.preferences.setDefaults('demo', { text: 'site' })
+    expect(prefs.get('text')).toBe('site')
+
+    await prefs.set('text', 'user')
+    expect(prefs.get('text')).toBe('user')
+
+    const lock = ipe.plugin({
+      name: 'common-js',
+      apply: (ctx: Context) => (ctx as InPageEdit).preferences.lock('demo', { text: 'locked' }),
+    })
+    expect(prefs.get('text')).toBe('locked')
+    expect(ipe.preferences.getLock('demo', 'text')?.source).toBe('common-js')
+    await expect(prefs.set('text', 'again')).rejects.toThrow()
+
+    lock.dispose()
+    expect(prefs.get('text')).toBe('user')
+  })
+
+  it('等于有效默认值（深比较）的值不持久化，从而跟随默认值变化', async () => {
+    const driver = new MemoryStorageDriver()
+    const { ipe } = await bootEngine({ driver })
+    const prefs = ipe.preferences.define('demo', { schema })
+    await prefs.set('list', ['x'])
+    await prefs.set('text', 'b')
+    expect(ipe.preferences.exportStored()).toEqual({ 'demo.text': 'b' })
+
+    await prefs.set('text', 'a')
+    expect(ipe.preferences.exportStored()).toEqual({})
+  })
+
+  it('无效的存储值与锁定值被忽略', async () => {
+    const { ipe } = await bootEngine()
+    const prefs = ipe.preferences.define('demo', { schema })
+    ipe.preferences.lock('demo', { text: 123 })
+    expect(prefs.get('text')).toBe('a')
+    await expect(prefs.set('text', 1 as any)).rejects.toThrow()
+  })
+
+  it('用户值跨实例持久化', async () => {
+    const driver = new MemoryStorageDriver()
+    const first = await bootEngine({ driver })
+    await first.ipe.preferences.define('demo', { schema }).set('text', 'kept')
+    const second = await bootEngine({ driver })
+    expect(second.ipe.preferences.define('demo', { schema }).get('text')).toBe('kept')
+  })
+})

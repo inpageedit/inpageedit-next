@@ -18,6 +18,15 @@ export enum LoggerLevel {
 
 type AnyConsoleMethod = 'debug' | 'log' | 'info' | 'warn' | 'error'
 
+/**
+ * Root level plus per-group overrides keyed by group path ("A/B").
+ * Groups are created on every `logger('X')` call, so overrides must live here, not on instances.
+ */
+interface LevelState {
+  value: LoggerLevel
+  overrides: Map<string, LoggerLevel>
+}
+
 export interface LevelDefinition {
   level: LoggerLevel
   /** e.g. "[I]" or "✅" */
@@ -36,8 +45,8 @@ export interface LoggerOptions {
   _groupPath?: string[]
   /** internal: inherit dynamic levels */
   _dynamicLevels?: Record<string, LevelDefinition>
-  /** internal: share level ref with parent */
-  _levelRef?: { value: LoggerLevel }
+  /** internal: level state shared by the whole logger tree */
+  _levelRef?: LevelState
 }
 
 // ------------------------
@@ -68,7 +77,7 @@ const DEFAULT_PALETTE = [
 
 type ColorKey = `name:${string}` | `group:${string}`
 
-const GLOBAL: any = (globalThis || window) as any
+const GLOBAL: any = globalThis
 const ColorMapSymbol = Symbol.for('__IPE_LOGGER_COLOR_MAP__')
 if (!GLOBAL[ColorMapSymbol]) GLOBAL[ColorMapSymbol] = new Map<ColorKey, string>()
 const COLOR_MAP: Map<ColorKey, string> = GLOBAL[ColorMapSymbol]
@@ -171,7 +180,7 @@ export class Logger {
   private _nameColor?: string
   private _groupPath: string[]
   private _dynamicLevels: Record<string, LevelDefinition>
-  private _levelRef: { value: LoggerLevel }
+  private _levelRef: LevelState
 
   /**
    * Note: constructor returns a callable Proxy so that you can do `logger('group')`.
@@ -181,7 +190,10 @@ export class Logger {
     this._nameColor = options.color
     this._groupPath = options._groupPath ? [...options._groupPath] : []
     this._dynamicLevels = { ...options._dynamicLevels }
-    this._levelRef = options._levelRef ?? { value: options.level ?? LoggerLevel.info }
+    this._levelRef = options._levelRef ?? {
+      value: options.level ?? LoggerLevel.info,
+      overrides: new Map(),
+    }
 
     // Ensure global color is set/overridden when explicit color provided
     if (this._name) pickColor(`name:${this._name}`, this._nameColor)
@@ -198,11 +210,28 @@ export class Logger {
   }
 
   // ---------- public API ----------
+  /**
+   * Effective level: the override of the nearest group path (this group or an ancestor), else the root level.
+   * Setting it on the root logger changes the root level; on a group, it overrides that group and its children.
+   */
   get level(): LoggerLevel {
-    return this._levelRef.value
+    const { overrides, value } = this._levelRef
+    for (let i = this._groupPath.length; i > 0; i--) {
+      const own = overrides.get(this._groupPath.slice(0, i).join('/'))
+      if (own !== undefined) return own
+    }
+    return value
   }
   set level(v: LoggerLevel) {
-    this._levelRef.value = v
+    if (this._groupPath.length) {
+      this._levelRef.overrides.set(this._groupPath.join('/'), v)
+    } else {
+      this._levelRef.value = v
+    }
+  }
+  /** Drop this group's override so it follows its ancestors again. No-op on the root logger. */
+  resetLevel(): void {
+    if (this._groupPath.length) this._levelRef.overrides.delete(this._groupPath.join('/'))
   }
 
   /** Create a sub-logger with a group label */
@@ -277,7 +306,8 @@ export class Logger {
   }
 
   private _enabled(level: LoggerLevel): boolean {
-    return level >= this._levelRef.value && this._levelRef.value !== LoggerLevel.silent
+    const current = this.level
+    return level >= current && current !== LoggerLevel.silent
   }
 
   private _prefix(label: string): [string, string[]] {

@@ -1,0 +1,45 @@
+{
+  "ok": "確定",
+  "yes": "Yes",
+  "no": "No",
+  "submit": "提交",
+  "save": "儲存",
+  "enable": "啟用",
+  "disable": "停用",
+  "cancel": "取消",
+  "close": "關閉",
+  "refresh": "重新整理",
+  "add": "新增",
+  "remove": "移除",
+  "install": "安裝",
+  "summary": "摘要",
+  "reason": "原因",
+  "watchlist": "監視清單",
+  "minorEdit": "小編輯",
+  "success": "成功",
+  "warning": "警告",
+  "attention": "注意",
+  "important": "重要",
+  "failed": "失敗",
+  "error": "錯誤",
+  "info": "資訊",
+  "watchlistAction": {
+    "preferences": "遵循 MediaWiki 偏好設定",
+    "nochange": "保持目前狀態",
+    "watch": "加入監視清單",
+    "unwatch": "從監視清單移除"
+  },
+  "confirm": "確認",
+  "retry": "重試",
+  "loading": "載入中……",
+  "language": {
+    "title": "語言偏好",
+    "label": "語言",
+    "help": "@user 跟隨你在 wiki 的介面語言，@site 跟隨 wiki 內容語言；也可以填寫語言代碼，例如 zh-hant。"
+  },
+  "preset": {
+    "title": "功能組合",
+    "label": "預設",
+    "help": "選擇載入哪一組官方功能。從插件商店安裝的插件會在此基礎上額外載入。"
+  }
+}
