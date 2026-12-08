@@ -38,7 +38,7 @@ pnpm run new
 
 ### 3. 编写插件代码
 
-在 `packages/你的插件名/src/` 下尽情发挥。如果你对插件开发还不太熟悉，可以参考[插件开发指南](/development/plugins-101/)。
+在 `packages/你的插件名/src/` 下尽情发挥。如果你对插件开发还不太熟悉，可以参考[插件开发指南](/development/plugins-101/1.first-plugin)。插件入口的顶层不要 import 浏览器专属的东西，这样它也能在 Node.js 中使用。
 
 ### 4. 本地调试
 
@@ -69,6 +69,9 @@ pnpm dev
   "description": "An awesome plugin",
   "author": "your-name",
   "license": "MIT",
+  "peerDependencies": {
+    "@inpageedit/core": "^1.0.0-alpha.0"
+  },
   "$ipe": {
     "name": "My Awesome Plugin",
     "description": "Does awesome things",
@@ -87,9 +90,29 @@ pnpm dev
 
 | Kind | Description |
 |------|-------------|
-| `module` | ES module, exported as plugin object |
+| `module` | ES module; its default export (or `main_export`) is the plugin: a function, an object or a class |
 | `umd` | UMD bundle, auto-registers on load |
 | `autoload` | Script that runs immediately on load |
 | `styles` | CSS-only package, no JavaScript |
 
 完整的 Schema 定义: [ipe-package.schema.v1.json](https://registry.ipe.wiki/ipe-package.schema.v1.json)
+
+## 声明兼容的版本
+
+插件依赖的 IPE 版本和其他插件，写在 `package.json` 的 `peerDependencies` 中：
+
+```json
+{
+  "name": "inpageedit-plugin-awesome",
+  "peerDependencies": {
+    "@inpageedit/core": "^1.0.0-alpha.0",
+    "inpageedit-plugin-foo": "^2.1.0"
+  }
+}
+```
+
+- `@inpageedit/core`、`@inpageedit/engine`：对 IPE 本体的版本要求。core 内含同版本的 engine，所以两者都会与用户正在运行的 IPE 版本比较。只使用 engine 提供的能力（逻辑服务、偏好、i18n 等）时写 `@inpageedit/engine`，用到浏览器层（工具盒、弹窗、`ctx.mount` 等）时写 `@inpageedit/core`。
+- 其他插件：按它们 `package.json` 里的 `name` 引用。不在任何已知注册表中的包名会被忽略。
+- 版本范围的语义与 npm 相同。注意 `^1.0.0` **不匹配** `1.0.0-alpha.0` 这样的预发布版本；如果你的插件要在 IPE 的预发布版本上运行，请写成 `^1.0.0-alpha.0`。
+
+注册表构建时会把 `package.json` 的 `name` 写入 `package_name` 字段，把 `peerDependencies` 原样写入 `peer_dependencies` 字段。插件商店在安装和每次加载时检查这些约束：不满足的插件不会被加载，并在商店中显示原因。插件商店不会自动寻找兼容的旧版本，也不会自动安装被依赖的插件。

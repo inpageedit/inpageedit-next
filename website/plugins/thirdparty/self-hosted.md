@@ -23,6 +23,10 @@ title: 自建注册表
       "name": "My Plugin",
       "version": "1.0.0",
       "description": "A custom plugin for our wiki",
+      "package_name": "my-wiki-plugin",
+      "peer_dependencies": {
+        "@inpageedit/core": "^1.0.0-alpha.0"
+      },
       "loader": {
         "kind": "module",
         "entry": "my-plugin/dist/index.mjs"
@@ -42,6 +46,15 @@ title: 自建注册表
 | `packages` | 插件列表数组 |
 
 每个 package 的 `loader.entry` 路径会与 `base_url` 拼接，得到最终的插件加载地址。
+
+package 的可选字段 `package_name` 和 `peer_dependencies` 用于兼容性检查：
+
+| Field | Description |
+|-------|-------------|
+| `package_name` | 插件的 npm 包名（`package.json` 的 `name`），其他插件在 `peer_dependencies` 中用它引用这个插件 |
+| `peer_dependencies` | 插件 `package.json` 的 `peerDependencies`：对 `@inpageedit/core`、`@inpageedit/engine` 及其他插件包的版本要求 |
+
+插件商店在安装和加载时检查 `peer_dependencies`，不满足时不加载该插件并显示原因。详见[声明兼容的版本](./contributing.md#声明兼容的版本)。
 
 ## 使用自建注册表
 
