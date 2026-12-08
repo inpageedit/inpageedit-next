@@ -51,6 +51,15 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('two')
   })
 
+  it('摘要模板可以使用 user.name 和 site.name', async () => {
+    const wiki = new MockWiki()
+    wiki.write('Foo', 'x')
+    const { ipe } = await boot(wiki)
+    await ipe.preferences.set('quickEdit', 'summary', '{user.name} @ {site.name}')
+    const session = await ipe.quickEdit.load({ title: 'Foo' })
+    expect(session.defaults.summary).toBe(`${MOCK_USER_INFO.name} @ Example Wiki`)
+  })
+
   it('编辑历史版本时使用 summaryOldRevision', async () => {
     const wiki = new MockWiki()
     const page = wiki.write('Foo', 'v1')

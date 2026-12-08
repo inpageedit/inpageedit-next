@@ -257,7 +257,8 @@ export class QuickEditService extends Service {
     const template = session.revision?.isOld
       ? this.prefs.get('summaryOldRevision')
       : this.prefs.get('summary')
-    return renderTemplate(template, session)
+    // Same variables as the template preview in the settings panel: globals, then the session
+    return renderTemplate(template, { ...this.ctx.i18n.globals, ...session })
   }
 
   /**
