@@ -78,7 +78,7 @@ InPageEdit 1.0 的第一个预发布版。1.0 是一次不向后兼容的重写�
   - 用 `@inpageedit/vite-plugin` 起一个本地开发服务器，把插件加载进任意一个装有 IPE 1.0 的 wiki 页面；改一行代码，页面上只有这个插件被替换，不用刷新页面，正在编辑的内容和其他功能都不受影响
   - 配合 AI 编程助手尤其顺手：它在后台改代码，新按钮直接在真实页面上冒出来
 - feat(plugin-store): npm plugins and registry v2
-  - 插件可以在自己的仓库里用 TypeScript 开发，打包后发布到 npm，官方索引自动收录；npm 插件自动跟随兼容的新版本，有新的大版本时提示升级
+  - 插件可以在自己的仓库里用 TypeScript 开发，打包后发布到 npm，再列进自己的插件市场供用户安装（官方索引只收录官方插件）；npm 插件自动跟随兼容的新版本，有新的大版本时提示升级
   - 安装前按 `peerDependencies` 检查与 IPE 版本和已装插件的兼容性，不兼容的插件不能安装并注明原因；被标记为不安全的插件安装前要确认
   - 插件来源（第三方市场、官方索引镜像、npm registry 与文件 CDN）收在默认折叠的「插件源（高级）」中；访问不到 ipe.wiki 的站点可以设置官方索引镜像
 - feat(plugin-store): expired v1 markets recover on their own
@@ -114,6 +114,17 @@ InPageEdit 1.0 的第一个预发布版。1.0 是一次不向后兼容的重写�
   - 只用 × 关掉询问不算回答，下次加载时还会询问；上报的功能与 0.19 一致
 - fix(ui): style isolation and themes
   - 注入正文的按钮不受皮肤样式影响；深色主题下原生控件也使用深色配色
+- fix(preferences-ui): clear caches from the about tab
+  - 「关于」页加回「清除缓存并重新加载」按钮，按钮上显示当前缓存的用户和站点；IPE 显示的用户或站点信息过时时使用
+- fix(engine): page links and in-page navigation
+  - 生成的页面链接按 MediaWiki 的规则编码：空格写成 `_`，标题中的 `?`、`#` 不再被截成查询串或锚点
+  - 指向无效标题的链接（例如 `/wiki/Talk:`）不再让页内链接解析报错；站内跳转后能正确判断当前页面是否为首页
+- fix(engine): plugin APIs clean up after themselves
+  - `ctx.modal.notify()` 的通知随调用方插件卸载而关闭，与其他弹窗一致；移除生效中的 preset 时卸载它的插件
+  - `ctx.resourceLoader` 对正在加载的同一资源返回同一次加载，加载失败的脚本被移除，下次调用会重试
+  - preset 的插件列表接受 `IPEPlugin` 类型的插件；common.js 中可以用 `ctx.preset.lazy` 声明按需加载的插件
+- perf(core): half the size
+  - 首屏主包从 450 KB 降到 223 KB（gzip 120 KB → 73 KB）：构建产物完整压缩，偏好的 schema 库从 zod 换回体积小一个数量级的 Schemastery
 
 **迁移**
 

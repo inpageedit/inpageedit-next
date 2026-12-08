@@ -178,6 +178,6 @@ Release.
 | Tag without the package prefix, or with `v` | Workflow not triggered                                                      |
 | Core and engine on different versions       | Plugins' `@inpageedit/engine` peer ranges checked against the wrong version |
 | Core tag before engine is on npm            | `npm i @inpageedit/core` fails to resolve engine                            |
-| 1.0 prerelease tagged from `master`         | Tag points at 0.19 code                                                     |
+| 0.19 release tagged from `master`           | Tag points at 1.0 code                                                      |
 | Tag pushed before the commit                | Tag references a commit the remote does not have                            |
 | Committing before approval                  | Needs amend or extra commits; approval comes before commit                  |
