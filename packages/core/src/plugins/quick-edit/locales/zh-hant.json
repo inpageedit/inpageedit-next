@@ -8,7 +8,8 @@
   },
   "notice": {
     "notExist": "此頁面不存在。",
-    "oldRevision": "您正在編輯<em>歷史版本</em>；內容並非最新！"
+    "oldRevision": "您正在編輯<em>歷史版本</em>；內容並非最新！",
+    "noRight": "你可能沒有編輯此頁面的權限（頁面可能受到保護），儲存很可能會失敗。"
   },
   "sectionTitlePlaceholder": "新章節主題，這將是 h2 標題",
   "reloadAfterSave": "儲存後重新載入",

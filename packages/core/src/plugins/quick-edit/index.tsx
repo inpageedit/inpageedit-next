@@ -278,6 +278,11 @@ export class QuickEditUIService extends Service {
                 <p>{$('notice.notExist')}</p>
               </Alert>
             </Show>
+            <Show when={(version(), !session.wikiPage.userCan('edit'))}>
+              <Alert title={this.ctx.$('std.attention')} type="error">
+                <p>{$('notice.noRight')}</p>
+              </Alert>
+            </Show>
             <Show when={(version(), session.revision?.isOld)}>
               <Alert title={this.ctx.$('std.attention')} type="warning">
                 <p innerHTML={$('notice.oldRevision')} />
@@ -459,7 +464,8 @@ export class QuickEditUIService extends Service {
     modal.addButton(
       {
         side: 'left',
-        className: 'ipe-is-primary ipe-quick-edit__submit',
+        // Red when the wiki says the user cannot edit: saving will most likely be refused
+        className: `${session.wikiPage.userCan('edit') ? 'ipe-is-primary' : 'ipe-is-danger'} ipe-quick-edit__submit`,
         label: this.ctx.$('std.submit'),
         method: submit,
       },

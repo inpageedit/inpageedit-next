@@ -10,7 +10,8 @@
   },
   "notice": {
     "notExist": "This page does not exist.",
-    "oldRevision": "You are editing a <em>historical version</em>; the content is not the latest!"
+    "oldRevision": "You are editing a <em>historical version</em>; the content is not the latest!",
+    "noRight": "You probably do not have permission to edit this page (it may be protected), so saving will likely fail."
   },
   "sectionTitle": "Section title",
   "sectionTitlePlaceholder": "Topic for new section, this will be the h2 heading",

@@ -8,7 +8,8 @@
   },
   "notice": {
     "notExist": "此页面不存在。",
-    "oldRevision": "您正在编辑一个<em>历史版本</em>；内容不是最新的！"
+    "oldRevision": "您正在编辑一个<em>历史版本</em>；内容不是最新的！",
+    "noRight": "你可能没有编辑此页面的权限（页面可能受到保护），保存很可能会失败。"
   },
   "sectionTitlePlaceholder": "新章节的主题，这将作为二级标题",
   "reloadAfterSave": "保存后刷新页面",
