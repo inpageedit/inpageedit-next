@@ -18,7 +18,7 @@ export default defineConfig({
     sourcemap: true,
     emptyOutDir: true,
     rollupOptions: {
-      external: [/^@cordisjs\//, /^@inpageedit\//, /^wiki-saikou/, /^zod/],
+      external: [/^@cordisjs\//, /^@inpageedit\//, /^wiki-saikou/, /^schemastery/],
     },
   },
   test: {
