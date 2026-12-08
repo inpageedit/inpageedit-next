@@ -26,8 +26,6 @@ import '@nolebase/vitepress-plugin-page-properties/client/style.css'
 import TwoslashFloatingVue from '@shikijs/vitepress-twoslash/client'
 import '@shikijs/vitepress-twoslash/style.css'
 
-import 'vitepress-markdown-timeline/dist/theme/index.css'
-
 import './style.scss'
 import DateFormat from '../components/DateFormat.vue'
 import VersionBanner from '../components/VersionBanner.vue'
