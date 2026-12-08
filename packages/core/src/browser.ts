@@ -59,7 +59,15 @@ export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPa
   ipe.markBuiltin(BROWSER_BUILTIN_SERVICES)
   ipe.inject(['preferences', 'storage', 'wiki'], legacyPreferencesMigration)
   ipe.inject(['preset', 'i18n'], (ctx) => {
-    ctx.i18n.define('presets', withLocales(presetsEn, import.meta.glob('./presets/locales/*.json', { import: 'default' })))
+    ctx.i18n.define(
+      'presets',
+      withLocales(
+        presetsEn,
+        import.meta.glob(['./presets/locales/*.json', '!./presets/locales/en.json'], {
+          import: 'default',
+        })
+      )
+    )
     for (const preset of OFFICIAL_PRESETS) ctx.preset.register(preset)
   })
   return ipe

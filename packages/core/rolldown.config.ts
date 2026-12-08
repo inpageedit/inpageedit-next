@@ -5,7 +5,7 @@ import { dts } from 'rolldown-plugin-dts'
 export default defineConfig({
   input: { index: './src/index.ts', browser: './src/browser.ts' },
   tsconfig: 'tsconfig.json',
-  plugins: [dts({ sourcemap: false, tsconfig: 'tsconfig.json', emitDtsOnly: true })],
+  plugins: [dts({ sourcemap: false, tsconfig: 'tsconfig.json', dtsOnly: true })],
   resolve: { alias: { '@': './src' } },
   external: [/\.s?css$/, /\.sass$/, /^@inpageedit\//, /^wiki-saikou/, /^solid-js/, /^@solidjs\//],
   output: { dir: 'dist', format: 'es', cleanDir: false },

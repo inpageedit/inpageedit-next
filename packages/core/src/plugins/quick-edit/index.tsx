@@ -87,7 +87,10 @@ export class QuickEditUIService extends Service {
     super(ctx, 'quickEditUI', true)
     ctx.i18n.define(
       'quickEditUI',
-      withLocales(en, import.meta.glob('./locales/*.json', { import: 'default' }))
+      withLocales(
+        en,
+        import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
+      )
     )
     this.prefs = ctx.preferences.define('quickEditUI', {
       schema: Preferences,
@@ -124,7 +127,9 @@ export class QuickEditUIService extends Service {
         index: 0,
         icon: () => <IconEdit />,
         tooltip: () =>
-          this.ctx.currentPage.isEditable ? ctx.$('quickEditUI.quickEdit') : ctx.$('quickEditUI.notEditable'),
+          this.ctx.currentPage.isEditable
+            ? ctx.$('quickEditUI.quickEdit')
+            : ctx.$('quickEditUI.notEditable'),
         disabled: () => !this.ctx.currentPage.isEditable,
         onClick: () =>
           this.open({
@@ -150,7 +155,8 @@ export class QuickEditUIService extends Service {
    * Without a target it edits the page currently shown.
    */
   async open(options: QuickEditOpenOptions = {}): Promise<QuickEditView | undefined> {
-    const $ = (key: string, params?: Record<string, unknown>) => this.ctx.$(`quickEditUI.${key}`, params)
+    const $ = (key: string, params?: Record<string, unknown>) =>
+      this.ctx.$(`quickEditUI.${key}`, params)
     if (!options.title && !options.pageId && !options.revision) {
       options = {
         ...options,
@@ -172,7 +178,13 @@ export class QuickEditUIService extends Service {
       this.node(() => (
         <section
           class="ipe-quickEdit-loading"
-          style={{ height: '70vh', display: 'flex', 'flex-direction': 'column', 'justify-content': 'center', 'align-items': 'center' }}
+          style={{
+            height: '70vh',
+            display: 'flex',
+            'flex-direction': 'column',
+            'justify-content': 'center',
+            'align-items': 'center',
+          }}
         >
           <ProgressBar />
         </section>
@@ -195,7 +207,9 @@ export class QuickEditUIService extends Service {
       modal.off(modal.Event.Close)
       modal.close()
       if (!(error instanceof QuickEditAbortError && error.reason === undefined)) {
-        this.ctx.modal.notify('error', { content: error instanceof Error ? error.message : String(error) })
+        this.ctx.modal.notify('error', {
+          content: error instanceof Error ? error.message : String(error),
+        })
       }
       return
     }
@@ -217,8 +231,13 @@ export class QuickEditUIService extends Service {
     return el
   }
 
-  private renderForm(modal: CustomIPEModal, session: QuickEditSession, options: QuickEditOpenOptions) {
-    const $ = (key: string, params?: Record<string, unknown>) => this.ctx.$(`quickEditUI.${key}`, params)
+  private renderForm(
+    modal: CustomIPEModal,
+    session: QuickEditSession,
+    options: QuickEditOpenOptions
+  ) {
+    const $ = (key: string, params?: Record<string, unknown>) =>
+      this.ctx.$(`quickEditUI.${key}`, params)
     const isNewSection = session.target.section === 'new'
     /** Bumped when the session is refreshed after a conflict */
     const [version, setVersion] = createSignal(0)
@@ -241,7 +260,11 @@ export class QuickEditUIService extends Service {
     let textarea!: HTMLTextAreaElement
     const content = this.node(
       () => (
-        <form class="ipe-quickEdit__form" ref={(el) => (form = el)} onSubmit={(e) => e.preventDefault()}>
+        <form
+          class="ipe-quickEdit__form"
+          ref={(el) => (form = el)}
+          onSubmit={(e) => e.preventDefault()}
+        >
           <div class="ipe-quickEdit__notices">
             <Show when={(version(), session.page.isNew)}>
               <MBox title={this.ctx.$('std.attention')} type="important">
@@ -255,7 +278,10 @@ export class QuickEditUIService extends Service {
             </Show>
             {slots.notices}
           </div>
-          <div class="ipe-quickEdit__content" style={{ display: 'flex', 'flex-direction': 'column', gap: '1rem' }}>
+          <div
+            class="ipe-quickEdit__content"
+            style={{ display: 'flex', 'flex-direction': 'column', gap: '1rem' }}
+          >
             <Show when={isNewSection}>
               <Field label={$('sectionTitle')} for="ipe-quickEdit-summary">
                 <input
@@ -279,7 +305,15 @@ export class QuickEditUIService extends Service {
             />
             {slots.afterEditor}
           </div>
-          <div class="ipe-quickEdit__options" style={{ display: 'flex', 'flex-direction': 'column', gap: '1rem', 'margin-top': '1rem' }}>
+          <div
+            class="ipe-quickEdit__options"
+            style={{
+              display: 'flex',
+              'flex-direction': 'column',
+              gap: '1rem',
+              'margin-top': '1rem',
+            }}
+          >
             <Show when={!isNewSection}>
               <Field label={this.ctx.$('std.summary')} for="ipe-quickEdit-summary">
                 <input
@@ -292,10 +326,29 @@ export class QuickEditUIService extends Service {
               </Field>
             </Show>
             <Field label={this.ctx.$('std.watchlist')}>
-              <div style={{ display: 'flex', gap: '1rem', 'white-space': 'nowrap', 'overflow-x': 'auto' }}>
-                <For each={[WatchlistAction.preferences, WatchlistAction.nochange, WatchlistAction.watch, WatchlistAction.unwatch]}>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '1rem',
+                  'white-space': 'nowrap',
+                  'overflow-x': 'auto',
+                }}
+              >
+                <For
+                  each={[
+                    WatchlistAction.preferences,
+                    WatchlistAction.nochange,
+                    WatchlistAction.watch,
+                    WatchlistAction.unwatch,
+                  ]}
+                >
                   {(action) => (
-                    <RadioBox name="watchlist" value={action} checked={watchlist() === action} onChange={() => setWatchlist(action)}>
+                    <RadioBox
+                      name="watchlist"
+                      value={action}
+                      checked={watchlist() === action}
+                      onChange={() => setWatchlist(action)}
+                    >
                       {this.ctx.$(`std.watchlistAction.${action}`)}
                     </RadioBox>
                   )}
@@ -306,7 +359,11 @@ export class QuickEditUIService extends Service {
               <CheckBox name="minor" checked={minor()} onChange={setMinor}>
                 {this.ctx.$('std.minorEdit')}
               </CheckBox>
-              <CheckBox name="reloadAfterSave" checked={reloadAfterSave()} onChange={setReloadAfterSave}>
+              <CheckBox
+                name="reloadAfterSave"
+                checked={reloadAfterSave()}
+                onChange={setReloadAfterSave}
+              >
                 {$('reloadAfterSave')}
               </CheckBox>
               {slots.options}
@@ -371,7 +428,9 @@ export class QuickEditUIService extends Service {
             title: $('conflict.title'),
             content: this.node(() => (
               <div>
-                <p><strong>{error.message}</strong></p>
+                <p>
+                  <strong>{error.message}</strong>
+                </p>
                 <p>{$('conflict.content')}</p>
               </div>
             )),

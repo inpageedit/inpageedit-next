@@ -33,7 +33,13 @@ export class ThemeService extends Service {
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'theme', true)
-    ctx.i18n.define('theme', withLocales(en, import.meta.glob('./locales/*.json', { import: 'default' })))
+    ctx.i18n.define(
+      'theme',
+      withLocales(
+        en,
+        import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
+      )
+    )
     this.prefs = ctx.preferences.define('theme', {
       schema: ThemePreferences,
       form: {

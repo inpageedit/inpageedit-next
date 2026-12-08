@@ -13,7 +13,11 @@ import { IconLock } from '../../ui/icons'
 /** Strip default/optional wrappers to reach the schema that describes the value. */
 export function unwrapSchema(schema: z.ZodType | undefined): any {
   let s: any = schema
-  while (s && typeof s.unwrap === 'function' && ['default', 'optional', 'nullable', 'prefault'].includes(s.def?.type)) {
+  while (
+    s &&
+    typeof s.unwrap === 'function' &&
+    ['default', 'optional', 'nullable', 'prefault'].includes(s.def?.type)
+  ) {
     s = s.unwrap()
   }
   return s
@@ -28,7 +32,12 @@ export function enumOptions(schema: z.ZodType | undefined): string[] {
 
 /** Keyboard combination in the format `@inpageedit/modal` accepts, e.g. "ctrl-s". */
 export function formatKeyCombo(e: KeyboardEvent): string {
-  const mods = [e.ctrlKey && 'ctrl', e.altKey && 'alt', e.shiftKey && 'shift', e.metaKey && 'meta'].filter(Boolean)
+  const mods = [
+    e.ctrlKey && 'ctrl',
+    e.altKey && 'alt',
+    e.shiftKey && 'shift',
+    e.metaKey && 'meta',
+  ].filter(Boolean)
   return [...mods, e.key.toLowerCase()].join('-')
 }
 
@@ -46,11 +55,17 @@ export interface FieldModel {
 }
 
 /** Problems that block saving, beyond the zod schema */
-export function templateProblems(ctx: InPageEdit, field: PreferenceField, value: unknown): string | undefined {
+export function templateProblems(
+  ctx: InPageEdit,
+  field: PreferenceField,
+  value: unknown
+): string | undefined {
   if (field.type !== 'template' || typeof value !== 'string' || !field.variables) return
   const unknown = findUnknownTemplateVariables(value, field.variables)
   if (unknown.length) {
-    return ctx.$('preferencesUI.unknownVariables', { names: unknown.map((v) => `{${v}}`).join(', ') })
+    return ctx.$('preferencesUI.unknownVariables', {
+      names: unknown.map((v) => `{${v}}`).join(', '),
+    })
   }
 }
 
@@ -131,11 +146,16 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             const presets = Object.keys(m.field.suggestions ?? {})
             const isCustom = () => !presets.includes(String(m.value() ?? ''))
             return (
-              <div class="ipe-pref-suggestions" style={{ display: 'flex', gap: '0.5em', 'flex-wrap': 'wrap' }}>
+              <div
+                class="ipe-pref-suggestions"
+                style={{ display: 'flex', gap: '0.5em', 'flex-wrap': 'wrap' }}
+              >
                 <select
                   id={id}
                   disabled={locked()}
-                  onChange={(e) => m.setValue(e.currentTarget.value === '__custom__' ? '' : e.currentTarget.value)}
+                  onChange={(e) =>
+                    m.setValue(e.currentTarget.value === '__custom__' ? '' : e.currentTarget.value)
+                  }
                 >
                   <For each={presets}>
                     {(value) => (
@@ -173,8 +193,15 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
           />
           <Show when={m.field.type === 'template'}>
             <div class="ipe-pref-template-preview">
-              <span class="ipe-pref-template-preview__label">{m.ctx.$('preferencesUI.preview')}</span>
-              <code>{renderTemplate(String(m.value() ?? ''), { ...m.ctx.i18n.globals, ...m.field.preview })}</code>
+              <span class="ipe-pref-template-preview__label">
+                {m.ctx.$('preferencesUI.preview')}
+              </span>
+              <code>
+                {renderTemplate(String(m.value() ?? ''), {
+                  ...m.ctx.i18n.globals,
+                  ...m.field.preview,
+                })}
+              </code>
             </div>
           </Show>
         </Match>
@@ -186,7 +213,9 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             min={unwrapSchema(m.schema)?.minValue ?? undefined}
             max={unwrapSchema(m.schema)?.maxValue ?? undefined}
             disabled={locked()}
-            onInput={(e) => m.setValue(e.currentTarget.value === '' ? undefined : e.currentTarget.valueAsNumber)}
+            onInput={(e) =>
+              m.setValue(e.currentTarget.value === '' ? undefined : e.currentTarget.valueAsNumber)
+            }
           />
         </Match>
         <Match when={m.field.type === 'select'}>
@@ -210,7 +239,9 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
                     checked={checked()}
                     disabled={locked()}
                     onChange={(on) => {
-                      const current = ((m.value() as string[] | undefined) ?? []).filter((v) => v !== option)
+                      const current = ((m.value() as string[] | undefined) ?? []).filter(
+                        (v) => v !== option
+                      )
                       m.setValue(on ? [...current, option] : current)
                     }}
                   >
@@ -248,7 +279,8 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             onKeyDown={(e) => {
               if (e.key === 'Tab') return
               e.preventDefault()
-              if (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Escape') return m.setValue('')
+              if (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Escape')
+                return m.setValue('')
               if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return
               m.setValue(formatKeyCombo(e))
             }}

@@ -5,7 +5,7 @@ import type { MessageSource, Messages } from '@inpageedit/engine'
  *
  * @example
  * import en from './locales/en.json'
- * ctx.i18n.define('quickEditUI', withLocales(en, import.meta.glob('./locales/*.json', { import: 'default' })))
+ * ctx.i18n.define('quickEditUI', withLocales(en, import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })))
  */
 export function withLocales(
   en: Messages,
@@ -13,7 +13,10 @@ export function withLocales(
 ): Record<string, MessageSource> {
   const sources: Record<string, MessageSource> = { en }
   for (const [path, load] of Object.entries(lazy)) {
-    const locale = path.split('/').pop()!.replace(/\.json$/, '')
+    const locale = path
+      .split('/')
+      .pop()!
+      .replace(/\.json$/, '')
     if (locale !== 'en') sources[locale] = load as () => Promise<Messages>
   }
   return sources

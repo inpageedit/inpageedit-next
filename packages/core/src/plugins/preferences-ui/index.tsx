@@ -55,16 +55,31 @@ export class PreferencesUIService extends Service {
     super(ctx, 'preferencesUI', true)
     ctx.i18n.define(
       'preferencesUI',
-      withLocales(en, import.meta.glob('./locales/*.json', { import: 'default' }))
+      withLocales(
+        en,
+        import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
+      )
     )
-    this.defineCategory({ name: 'about', label: 'preferencesUI.category.about', index: 99, render: (el) => this.renderAbout(el) })
+    this.defineCategory({
+      name: 'about',
+      label: 'preferencesUI.category.about',
+      index: 99,
+      render: (el) => this.renderAbout(el),
+    })
     ctx.inject(['toolbox'], (ctx) => {
       ctx.toolbox.addButton({
         id: 'preferences',
         group: 'group2',
         index: 99,
         icon: () => (
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-settings">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            class="icon icon-tabler icons-tabler-filled icon-tabler-settings"
+          >
             <path stroke="none" d="M0 0h24v24H0z" fill="none" />
             <path d="M14.647 4.081a.724 .724 0 0 0 1.08 .448c2.439 -1.485 5.23 1.305 3.745 3.744a.724 .724 0 0 0 .447 1.08c2.775 .673 2.775 4.62 0 5.294a.724 .724 0 0 0 -.448 1.08c1.485 2.439 -1.305 5.23 -3.744 3.745a.724 .724 0 0 0 -1.08 .447c-.673 2.775 -4.62 2.775 -5.294 0a.724 .724 0 0 0 -1.08 -.448c-2.439 1.485 -5.23 -1.305 -3.745 -3.744a.724 .724 0 0 0 -.447 -1.08c-2.775 -.673 -2.775 -4.62 0 -5.294a.724 .724 0 0 0 .448 -1.08c-1.485 -2.439 1.305 -5.23 3.744 -3.745a.722 .722 0 0 0 1.08 -.447c.673 -2.775 4.62 -2.775 5.294 0zm-2.647 4.919a3 3 0 1 0 0 6a3 3 0 0 0 0 -6z" />
           </svg>
@@ -107,21 +122,27 @@ export class PreferencesUIService extends Service {
       this.modal.bringToFront()
       return this.modal
     }
-    const $ = (key: string, params?: Record<string, unknown>) => this.ctx.$(`preferencesUI.${key}`, params)
-    const modal = this.ctx.modal.createObject({
-      className: 'ipe-preference compact-buttons',
-      sizeClass: 'small',
-      outSideClose: false,
-      center: true,
-      title: `${$('title')} (${this.ctx.version})`,
-    }).init()
+    const $ = (key: string, params?: Record<string, unknown>) =>
+      this.ctx.$(`preferencesUI.${key}`, params)
+    const modal = this.ctx.modal
+      .createObject({
+        className: 'ipe-preference compact-buttons',
+        sizeClass: 'small',
+        outSideClose: false,
+        center: true,
+        title: `${$('title')} (${this.ctx.version})`,
+      })
+      .init()
     modal.get$window().classList.add('dialog')
     this.modal = modal
 
     const root = document.createElement('div')
     root.id = 'ipe-preferences-app'
     let save!: () => Promise<boolean>
-    const dispose = render(() => <this.App initial={category} bindSave={(fn) => (save = fn)} />, root)
+    const dispose = render(
+      () => <this.App initial={category} bindSave={(fn) => (save = fn)} />,
+      root
+    )
     modal.setContent(root)
     modal.setButtons([
       { label: this.ctx.$('std.close'), className: 'is-ghost', method: () => modal.close() },
@@ -192,7 +213,8 @@ export class PreferencesUIService extends Service {
         const def = prefs.getDefinition(ns)
         const field = def?.form?.fields.find((f) => f.key === key)
         const parsed = def?.schema.shape[key]?.safeParse(value)
-        if (parsed && !parsed.success) found[storageKey] = parsed.error.issues[0]?.message ?? 'Invalid value'
+        if (parsed && !parsed.success)
+          found[storageKey] = parsed.error.issues[0]?.message ?? 'Invalid value'
         const problem = field && templateProblems(ctx, field, value)
         if (problem) found[storageKey] = problem
       }
@@ -228,7 +250,8 @@ export class PreferencesUIService extends Service {
       error: () => errors()[`${ns}.${field.key}`],
     })
 
-    const text = (value: string | undefined, ns?: string) => (value ? ctx.i18n.text(value, undefined, ns) : '')
+    const text = (value: string | undefined, ns?: string) =>
+      value ? ctx.i18n.text(value, undefined, ns) : ''
 
     return (
       <div class="ipe-preferences">
@@ -241,7 +264,11 @@ export class PreferencesUIService extends Service {
                 onClick={(e) => {
                   e.preventDefault()
                   setActive(tab.name)
-                  e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+                  e.currentTarget.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'nearest',
+                    inline: 'center',
+                  })
                 }}
               >
                 {(version(), text(tab.label))}
@@ -251,26 +278,39 @@ export class PreferencesUIService extends Service {
         </nav>
         <div class="ipe-preferences__content" data-category={activeCategory()?.name}>
           <Show when={activeCategory()?.render} keyed>
-            {(renderer) => <div class="ipe-preferences__custom" ref={(el) => mountRenderer(el, renderer)} />}
+            {(renderer) => (
+              <div class="ipe-preferences__custom" ref={(el) => mountRenderer(el, renderer)} />
+            )}
           </Show>
-          <For each={definitions().filter((d) => (d.form!.category || 'general') === activeCategory()?.name).sort((a, b) => (a.form!.index ?? 0) - (b.form!.index ?? 0))}>
+          <For
+            each={definitions()
+              .filter((d) => (d.form!.category || 'general') === activeCategory()?.name)
+              .sort((a, b) => (a.form!.index ?? 0) - (b.form!.index ?? 0))}
+          >
             {(def) => (
               <section class="ipe-preferences__section" data-namespace={def.namespace}>
                 <Show when={def.form!.title}>
                   <h3>{(version(), text(def.form!.title, def.namespace))}</h3>
                 </Show>
                 <Show when={def.form!.description}>
-                  <p class="ipe-preferences__description">{text(def.form!.description, def.namespace)}</p>
+                  <p class="ipe-preferences__description">
+                    {text(def.form!.description, def.namespace)}
+                  </p>
                 </Show>
                 <For each={def.form!.fields}>
                   {(field) => (
                     <Show when={visible(def.namespace, field)}>
-                      {(version(), <PreferenceFieldView model={model(def.namespace, field)} />)}
+                      {(version(), (<PreferenceFieldView model={model(def.namespace, field)} />))}
                     </Show>
                   )}
                 </For>
                 <For each={this.panels[0]().filter((p) => p.namespace === def.namespace)}>
-                  {(panel) => <div class="ipe-preferences__panel" ref={(el) => mountRenderer(el, panel.render)} />}
+                  {(panel) => (
+                    <div
+                      class="ipe-preferences__panel"
+                      ref={(el) => mountRenderer(el, panel.render)}
+                    />
+                  )}
                 </For>
               </section>
             )}
@@ -290,16 +330,27 @@ export class PreferencesUIService extends Service {
           <h3>{$('portals')}</h3>
           <ul>
             <li>
-              <a href={Endpoints.HOME_URL} target="_blank">{$('website')}</a>
+              <a href={Endpoints.HOME_URL} target="_blank">
+                {$('website')}
+              </a>
             </li>
             <li>
-              <a href={`${Endpoints.UPDATE_LOGS_URL}#${this.ctx.version.split('-')[0]}`} target="_blank">{$('changelog')}</a>
+              <a
+                href={`${Endpoints.UPDATE_LOGS_URL}#${this.ctx.version.split('-')[0]}`}
+                target="_blank"
+              >
+                {$('changelog')}
+              </a>
             </li>
           </ul>
           <h3>{$('joinUs')}</h3>
           <ul>
             <li>
-              <strong>GitHub</strong>: <a href={Endpoints.GITHUB_URL} target="_blank">{`${Endpoints.GITHUB_OWNER}/${Endpoints.GITHUB_REPO}`}</a>
+              <strong>GitHub</strong>:{' '}
+              <a
+                href={Endpoints.GITHUB_URL}
+                target="_blank"
+              >{`${Endpoints.GITHUB_OWNER}/${Endpoints.GITHUB_REPO}`}</a>
             </li>
             <li>
               <strong>{$('qqGroup')}</strong>: {Endpoints.QQ_GROUP_ID}

@@ -69,6 +69,12 @@ export default defineConfig(({ command }) => {
     throw new Error(`Invalid build format: ${BUILD_FORMAT}`)
   }
 
+  // Lib mode does not minify ES output by default. console.* calls are dropped; the logger
+  // reads console methods by property access, so its output survives.
+  config.build.minify = true
+  config.build.rolldownOptions = {
+    output: { minify: { compress: { dropConsole: true } } },
+  }
   if (!DEV) config.mode = 'production'
   return config
 })

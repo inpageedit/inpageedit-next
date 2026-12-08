@@ -15,7 +15,7 @@ export { extractSectionHeading, sectionAutocomment } from './utils/wikitext.js'
 export type * from './types/WikiMetadata.js'
 export { deepEqual } from './utils/object.js'
 export * from '@inpageedit/logger'
-export * as z from 'zod'
+export * as z from './zod.js'
 export {
   Context,
   Service,

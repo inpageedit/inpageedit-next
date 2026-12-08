@@ -73,7 +73,10 @@ export class ToolboxService extends Service {
     super(ctx, 'toolbox', true)
     ctx.i18n.define(
       'toolbox',
-      withLocales(en, import.meta.glob('./locales/*.json', { import: 'default' }))
+      withLocales(
+        en,
+        import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
+      )
     )
     this.prefs = ctx.preferences.define('toolbox', {
       schema: Preferences,
@@ -103,7 +106,10 @@ export class ToolboxService extends Service {
     const Group = (props: { name: 'group1' | 'group2'; direction: 'column' | 'row' }) => {
       const items = group(props.name)
       return (
-        <ul class={['btn-group', props.name]} style={{ display: 'flex', 'flex-direction': props.direction }}>
+        <ul
+          class={['btn-group', props.name]}
+          style={{ display: 'flex', 'flex-direction': props.direction }}
+        >
           <For each={items()}>
             {(entry, i) => (
               <li
