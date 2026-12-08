@@ -120,37 +120,27 @@
   gap: 0.5em 1em;
 }
 
-// The author's little flourish: the toolbox's coloured dots, peeking from the window corner
+// The author's little flourish: the settings window wears the CLI login page's pastel bubbles
+// and dot grid. Mixed into --ipe-color-bg so the dark theme gets dimmed bubbles.
 .ipe-modal-modal__window.ipe-preference {
-  .ipe-modal-modal__header {
-    position: relative;
-    padding-left: 46px;
-    &::before,
-    &::after {
-      content: '';
-      position: absolute;
-      border-radius: 50%;
-      pointer-events: none;
-    }
-    // A large soft circle clipped by the corner
-    &::before {
-      top: -26px;
-      left: -26px;
-      width: 60px;
-      height: 60px;
-      background: var(--ipe-color-primary-soft);
-    }
-    // Small dots in the toolbox colours, drawn as shadows of one dot
-    &::after {
-      top: 26px;
-      left: 10px;
-      width: 9px;
-      height: 9px;
-      background: #e91e63;
-      box-shadow:
-        14px -6px 0 -1px #ffc107,
-        8px -20px 0 -2px #00bcd4,
-        -4px -14px 0 0 var(--ipe-color-primary);
-    }
+  --ipe-pref-pink: color-mix(in srgb, #ffd6e4 var(--ipe-pref-bubble), var(--ipe-color-bg));
+  --ipe-pref-mint: color-mix(in srgb, #d4f4f7 var(--ipe-pref-bubble), var(--ipe-color-bg));
+  --ipe-pref-cream: color-mix(in srgb, #ffe9b8 var(--ipe-pref-bubble), var(--ipe-color-bg));
+  --ipe-pref-dot: color-mix(in srgb, #9dbcff 45%, var(--ipe-color-bg));
+  --ipe-pref-bubble: 100%;
+  background:
+    radial-gradient(circle at 6% 10%, var(--ipe-pref-pink) 0 5rem, transparent 5.1rem),
+    radial-gradient(circle at 96% 6%, var(--ipe-pref-mint) 0 6rem, transparent 6.1rem),
+    radial-gradient(circle at 94% 94%, var(--ipe-pref-cream) 0 4.5rem, transparent 4.6rem),
+    radial-gradient(circle at 4% 78%, var(--ipe-pref-mint) 0 2.5rem, transparent 2.6rem),
+    radial-gradient(var(--ipe-pref-dot) 1.5px, transparent 1.6px) 0 0 / 22px 22px,
+    var(--ipe-color-bg);
+  .ipe-modal-modal__header,
+  .ipe-modal-modal__footer {
+    border-color: transparent;
   }
+}
+[data-ipe-theme='dark'] .ipe-modal-modal__window.ipe-preference {
+  --ipe-pref-bubble: 16%;
+  --ipe-pref-dot: color-mix(in srgb, #6ea2ff 22%, var(--ipe-color-bg));
 }
