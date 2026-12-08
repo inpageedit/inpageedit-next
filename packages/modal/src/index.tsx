@@ -6,7 +6,7 @@ import './style.scss'
  * - No jQuery
  * - DOM-only API
  * - Basic a11y (aria-modal, role, focus trap, ESC)
- * - CSS-driven animations via classes + CSS variables
+ * - CSS-driven animations via classes
  * - Helpers: dialog, confirm, notify (toast)
  * -------------------------------------------------------------------------- */
 
@@ -64,7 +64,7 @@ export interface IPEModalOptions {
   className?: string
   /** Predefined size class. */
   sizeClass?: SsiModalSizeClass
-  /** Center the modal (adds .is-centered on host). */
+  /** Center the modal (adds .ipe-is-centered on host). */
   center?: boolean
   /** Keep a fixed height (px) or enable fixed-height mode; layout via CSS. */
   fixedHeight?: boolean | number
@@ -81,13 +81,8 @@ export interface IPEModalOptions {
   buttons?: Partial<IPEModalButtonOptions>[]
 
   // --- behavior ------------------------------------------------------------
-  /**
-   * Backdrop behavior:
-   * - true (default): dedicated backdrop per modal
-   * - 'shared' or 'byKindShared': reserved for external coordination
-   * - false: no backdrop (floating window)
-   */
-  backdrop?: boolean | 'shared' | 'byKindShared'
+  /** true (default): a backdrop per modal; false: no backdrop (floating window). */
+  backdrop?: boolean
   /**
    * Close when clicking on the backdrop. Ignored when `backdrop === false`.
    */
@@ -96,10 +91,6 @@ export interface IPEModalOptions {
    * Allow body scrolling while the modal is open. Default: **false** (lock scroll).
    */
   bodyScroll?: boolean
-  /** Stack behavior placeholder (kept for parity). */
-  stack?: boolean
-  /** Navigation placeholder (kept for parity). */
-  navigation?: boolean
   /** Enable drag only when `backdrop === false`. */
   draggable?: boolean
 
@@ -121,22 +112,10 @@ export interface IPEModalOptions {
          * Close the modal/toast after `time` ms. For toast: defaults to 3000ms.
          */
         time: number
-        /** Not used by library (reserved for UI display). */
-        displayTime?: number
         /** Reset countdown when hovered. */
         resetOnHover?: boolean
       }
     | number
-
-  // --- positioning ---------------------------------------------------------
-  /** Kept for parity; CSS controls actual layout. */
-  position?:
-    | 'right top'
-    | 'right bottom'
-    | 'left top'
-    | 'left bottom'
-    | 'center top'
-    | 'center bottom'
 
   // --- callbacks -----------------------------------------------------------
   /** Return false to cancel showing. */
@@ -309,10 +288,7 @@ function getKeyComboFromEvent(e: KeyboardEvent): string {
   if (e.shiftKey) mods.push('shift')
   if (e.metaKey) mods.push('meta')
 
-  let k = e.key
-  // Normalize printable keys and common aliases
-  if (k === ' ') k = 'space'
-  const key = k.length === 1 ? k.toLowerCase() : k.toLowerCase()
+  const key = e.key === ' ' ? 'space' : e.key.toLowerCase()
   const orderedMods = MODIFIER_KEYS.filter((m) => mods.includes(m))
   return orderedMods.length ? `${orderedMods.join('+')}+${key}` : key
 }
@@ -332,17 +308,6 @@ class ModalStackManager {
   }
   top(): IPEModal | undefined {
     return this.stack[this.stack.length - 1]
-  }
-  closeAll(group?: string | string[], except?: string | string[]) {
-    const exceptSet = new Set((Array.isArray(except) ? except : except ? [except] : []).map(String))
-    const groupSet = new Set((Array.isArray(group) ? group : group ? [group] : []).map(String))
-    // close from top to bottom to respect stacking
-    ;[...this.stack].reverse().forEach((m) => {
-      const id = m.modalId
-      const belongs = groupSet.size ? groupSet.has(m.pluginName) : true
-      const excluded = exceptSet.has(id)
-      if (belongs && !excluded) m.close()
-    })
   }
   removeAll() {
     ;[...this.stack].forEach((m) => m.destroy())
@@ -639,7 +604,7 @@ export class IPEModal {
     document.body.appendChild(this.$modal)
 
     // lock body scroll if needed (only for backdrop modals)
-    if (this.shouldLockBodyOnOpen()) STACK.lockBodyScroll()
+    if (this.isSoleScrollLock()) STACK.lockBodyScroll()
 
     requestAnimationFrame(() => {
       this.$backdrop?.classList.add('ipe-is-open')
@@ -685,51 +650,17 @@ export class IPEModal {
       if (!allowedByEvent || !allowedByHook) return this
     }
 
+    this.applyAnimation(false)
     if (this.isToast) {
-      // 应用关闭动画
-      this.applyAnimation(false)
-
-      // 触发关闭事件
       this.emit(IPEModalEvent.Close)
       this.emit(IPEModalEvent.ToastClose)
-
-      // 使用动画延迟销毁
-      const fallback = this.isAnimationDisabled() ? 0 : (this.options.animationSpeed ?? 200)
-      let done = false
-      const finish = () => {
-        if (done) return
-        done = true
-        this.destroy()
-        this.options.onClose?.(this)
-      }
-
-      const once = (el: HTMLElement, type: 'transitionend' | 'animationend') => {
-        const handler = () => {
-          el.removeEventListener(type, handler)
-          finish()
-        }
-        el.addEventListener(type, handler, { once: true })
-      }
-
-      if (fallback > 0 && this.$window) {
-        once(this.$window, 'transitionend')
-        once(this.$window, 'animationend')
-        window.setTimeout(finish, fallback + 20)
-      } else {
-        window.setTimeout(finish, fallback)
-      }
-
-      return this
+    } else {
+      this.$backdrop?.classList.remove('ipe-is-open')
+      this.$modal?.classList.remove('ipe-is-open')
+      this.emit(IPEModalEvent.Close)
     }
 
-    this.applyAnimation(false)
-    this.$backdrop?.classList.remove('ipe-is-open')
-    this.$modal?.classList.remove('ipe-is-open')
-
-    // lifecycle: close (modal)
-    this.emit(IPEModalEvent.Close)
-
-    // Prefer CSS events, fallback to configured duration
+    // Destroy after the leave animation: prefer CSS events, fall back to the configured duration
     const fallback = this.isAnimationDisabled() ? 0 : (this.options.animationSpeed ?? 200)
     let done = false
     const finish = () => {
@@ -738,16 +669,9 @@ export class IPEModal {
       this.destroy()
       this.options.onClose?.(this)
     }
-    const once = (el: HTMLElement, type: 'transitionend' | 'animationend') => {
-      const handler = () => {
-        el.removeEventListener(type, handler)
-        finish()
-      }
-      el.addEventListener(type, handler, { once: true })
-    }
     if (fallback > 0 && this.$window) {
-      once(this.$window, 'transitionend')
-      once(this.$window, 'animationend')
+      this.$window.addEventListener('transitionend', finish, { once: true })
+      this.$window.addEventListener('animationend', finish, { once: true })
       window.setTimeout(finish, fallback + 20)
     } else {
       window.setTimeout(finish, fallback)
@@ -759,6 +683,8 @@ export class IPEModal {
   /** Immediately removes DOM and listeners */
   destroy(): this {
     if (this._isDestroyed) return this
+    // Set before anything runs: Destroy listeners (e.g. core's ModalService) call destroy() again
+    this._isDestroyed = true
 
     this.stopCloseTimer()
     document.removeEventListener('keydown', this.onKeyDown)
@@ -779,7 +705,7 @@ export class IPEModal {
       if (this.$modal?.parentElement) this.$modal.parentElement.removeChild(this.$modal)
       STACK.remove(this)
       // unlock body scroll if this was the last locking modal
-      if (this.shouldUnlockBodyOnClose()) STACK.unlockBodyScroll()
+      if (this.isSoleScrollLock()) STACK.unlockBodyScroll()
     }
 
     this.isOpen = false
@@ -788,7 +714,6 @@ export class IPEModal {
     this.lastFocused?.focus?.()
 
     this.emit(IPEModalEvent.Destroy)
-    this._isDestroyed = true
     return this
   }
 
@@ -969,11 +894,11 @@ export class IPEModal {
 
     let el: HTMLElement | null = null
     if (target === '*') {
-      combined.forEach((e) => {
-        this.keyMap.delete(e.id)
-        e.parentElement?.removeChild(e)
-      })
-      this.$footer && (this.$footer.style.display = 'none')
+      combined.forEach((e) => e.remove())
+      this.buttonElsLeft = []
+      this.buttonElsRight = []
+      this.keyMap.clear()
+      if (this.$footer) this.$footer.style.display = 'none'
       return this
     }
     if (typeof target === 'number') el = combined[target] ?? null
@@ -1051,18 +976,17 @@ export class IPEModal {
     const nameBdp =
       typeof animBdp === 'string' ? animBdp : animBdp && (show ? animBdp.show : animBdp.hide)
 
-    if (!nameWin || (nameWin as any) === false) {
-      modal.style.transition = 'none'
-      ;(win.style as any).animation = 'none'
-      win.style.removeProperty('--ipe-modal-anim')
-    } else {
+    if (nameWin) {
       modal.style.removeProperty('transition')
-      win.style.setProperty('--ipe-modal-anim', nameWin as string)
+      win.style.animationName = nameWin
+    } else {
+      modal.style.transition = 'none'
+      win.style.animation = 'none'
     }
 
     if (bdp) {
-      if (!nameBdp || (nameBdp as any) === false) bdp.style.transition = 'none'
-      else bdp.style.removeProperty('transition')
+      if (nameBdp) bdp.style.removeProperty('transition')
+      else bdp.style.transition = 'none'
     }
   }
 
@@ -1073,7 +997,7 @@ export class IPEModal {
   }
   off(type: IPEModalEvent, listener?: IPEModalHook) {
     this._hooks = this._hooks.filter(
-      (event) => event.type !== type && (listener ? event.listener !== listener : true)
+      (event) => event.type !== type || (listener !== undefined && event.listener !== listener)
     )
     return this
   }
@@ -1147,8 +1071,7 @@ export class IPEModal {
     // 如果正处于输入状态，并且没有任何修饰键被按下，则忽略快捷键处理
     if (
       !hasModifier &&
-      ((target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) ||
-        target.contentEditable === 'true')
+      (['INPUT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable)
     ) {
       return // skip inputs
     }
@@ -1191,22 +1114,13 @@ export class IPEModal {
     return anim === false || anim == null
   }
 
-  private shouldLockBodyOnOpen(): boolean {
-    if (this.options.backdrop === false) return false
-    if (this.options.bodyScroll !== false) return false
-    const hasOtherLocking = STACK.stack.some(
-      (m) => m !== this && m.options.backdrop !== false && m.options.bodyScroll === false
-    )
-    return !hasOtherLocking
+  private locksBodyScroll(): boolean {
+    return this.options.backdrop !== false && this.options.bodyScroll === false
   }
 
-  private shouldUnlockBodyOnClose(): boolean {
-    if (this.options.backdrop === false) return false
-    if (this.options.bodyScroll !== false) return false
-    const hasOtherLocking = STACK.stack.some(
-      (m) => m !== this && m.options.backdrop !== false && m.options.bodyScroll === false
-    )
-    return !hasOtherLocking
+  /** True when this modal locks body scroll and no other open modal does. */
+  private isSoleScrollLock(): boolean {
+    return this.locksBodyScroll() && !STACK.stack.some((m) => m !== this && m.locksBodyScroll())
   }
 
   // ------------------------------ drag handlers ------------------------------- //
@@ -1264,21 +1178,10 @@ export class IPEModal {
     document.removeEventListener('pointermove', this.onDragMove)
     document.removeEventListener('pointerup', this.onDragEnd)
 
-    const modal = this.get$modal()
-    const window = this.get$window()
-
-    // 移除拖拽状态类
-    modal.classList.remove('ipe-is-dragging')
-
-    // 确保拖拽结束后不会重新播放动画
-    // 通过设置 animation: none 来防止动画重新开始
-    window.style.animation = 'none'
-
-    // 使用 requestAnimationFrame 确保样式更改生效
-    requestAnimationFrame(() => {
-      // 重新应用动画设置，但不会触发新的动画
-      this.applyAnimation(true)
-    })
+    this.get$modal().classList.remove('ipe-is-dragging')
+    // 移除 ipe-is-dragging 会让窗口重播进入动画，故以内联 animation: none 关掉动画；
+    // 不要在此之后再设置 animation-name，否则动画会重新播放
+    this.get$window().style.animation = 'none'
   }
 
   // ------------------------------ toast ------------------------------- //
@@ -1325,12 +1228,12 @@ export class IPEModal {
   }
 
   // ------------------------------ static helpers --------------------------- //
-  static show(options: Partial<IPEModalOptions>, _element?: AnyContent) {
+  static show(options: Partial<IPEModalOptions>) {
     const m = new this(options)
     return m.init().show()
   }
 
-  static createObject(options: Partial<IPEModalOptions>, _element?: AnyContent) {
+  static createObject(options: Partial<IPEModalOptions>) {
     return new this(options)
   }
 
@@ -1354,19 +1257,17 @@ export class IPEModal {
 
   static closeAll(group?: string | string[], except?: string | string[]) {
     // 统一关闭：Modal + Toast
-    const exceptSet = new Set((Array.isArray(except) ? except : except ? [except] : []).map(String))
-    const groupSet = new Set((Array.isArray(group) ? group : group ? [group] : []).map(String))
+    const groups = group ? [group].flat() : []
+    const excepts = except ? [except].flat() : []
+    const matches = (m: IPEModal) =>
+      (!groups.length || groups.includes(m.pluginName)) && !excepts.includes(m.modalId)
 
-    // modals
-    STACK.closeAll(group, except)
-
-    // toasts
-    ;[...TOASTS].forEach((t) => {
-      const id = t.modalId
-      const belongs = groupSet.size ? groupSet.has(t.pluginName) : true
-      const excluded = exceptSet.has(id)
-      if (belongs && !excluded) t.close()
-    })
+    // close modals from top to bottom to respect stacking
+    ;[...STACK.stack]
+      .reverse()
+      .filter(matches)
+      .forEach((m) => m.close())
+    ;[...TOASTS].filter(matches).forEach((t) => t.close())
 
     return STACK.top() ?? new IPEModal()
   }
@@ -1398,6 +1299,10 @@ export class IPEModal {
     return m.init().show()
   }
 
+  /**
+   * The callback runs exactly once: `true` from OK, `false` from Cancel or from any other way the
+   * dialog goes away (Esc, ×, backdrop, destroy). Callers await it, so it must never be skipped.
+   */
   static confirm(
     options: Partial<IPEModalOptions> &
       Partial<{
@@ -1410,6 +1315,12 @@ export class IPEModal {
     options.content ??= 'Are you sure you want to perform this action?'
     const ok = options.okBtn ?? { label: 'OK', className: 'ipe-is-primary ipe-is-ghost' }
     const cancel = options.cancelBtn ?? { label: 'Cancel', className: 'ipe-is-danger ipe-is-ghost' }
+    let answered = false
+    const answer = (result: boolean, m: IPEModal, ev?: MouseEvent) => {
+      if (answered) return
+      answered = true
+      callback(result, m, ev)
+    }
     const m = new this({
       sizeClass: 'dialog',
       ...options,
@@ -1419,7 +1330,7 @@ export class IPEModal {
           className: cancel.className,
           keyPress: 'n',
           method: (e, m) => {
-            callback?.(false, m, e)
+            answer(false, m, e)
             m.close()
           },
         },
@@ -1428,12 +1339,13 @@ export class IPEModal {
           className: ok.className,
           keyPress: 'y',
           method: (e, m) => {
-            callback?.(true, m, e)
+            answer(true, m, e)
             if (!e.defaultPrevented) m.close()
           },
         },
       ],
     })
+    m.on(IPEModalEvent.Destroy, () => answer(false, m))
     return m.init().show()
   }
 
@@ -1632,7 +1544,9 @@ function ensureToastContainer(position: IPEModalNotifyPosition = 'top right'): H
   let el = document.getElementById(id) as HTMLDivElement | null
   if (!el) {
     el = createEl('div', {
-      className: `${className} ${position}`,
+      className: [className, ...position.split(' ').map((side) => `${className}--${side}`)].join(
+        ' '
+      ),
       attrs: { id, 'data-position': position },
     }) as HTMLDivElement
     document.body.appendChild(el)

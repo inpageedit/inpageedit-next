@@ -29,14 +29,14 @@ const App = () => (
             {
               label: 'OK',
               side: 'left',
-              className: 'is-primary',
+              className: 'ipe-is-primary',
               method(_, m) {
                 m.close()
               },
             },
             {
               label: 'Close',
-              className: 'is-danger is-text',
+              className: 'ipe-is-danger ipe-is-text',
               method(_, m) {
                 m.close()
               },

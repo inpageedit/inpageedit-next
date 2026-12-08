@@ -37,18 +37,14 @@
     ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', system-ui, -apple-system, 'Segoe UI',
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --ipe-font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
-
-  /* Layout of the modal itself */
-  --ipe-modal-z: 1000;
-  --ipe-modal-spacing: 14px;
-  --ipe-modal-viewport-gap-y: 20px;
-  --ipe-modal-window-max-w: 96vw;
-  /* JS writes the animation name here */
-  --ipe-modal-anim: none;
-  --ipe-modal-safe-area-top: env(safe-area-inset-top);
-  --ipe-modal-safe-area-bottom: env(safe-area-inset-bottom);
-  --ipe-modal-vh: 100vh;
 }
+
+/* Modal layout knobs: compile-time only. The public theming API is the --ipe-* tokens above;
+   do not expose these as custom properties. */
+$modal-z: 1000;
+$modal-spacing: 14px;
+$viewport-gap-y: 20px;
+$window-max-w: 96vw;
 
 [data-ipe-theme='dark'] {
   --ipe-color-primary: #6ea2ff;
@@ -142,20 +138,6 @@
   background: none;
 }
 
-@supports (height: 100dvh) {
-  :root {
-    --ipe-modal-vh: 100dvh;
-  }
-}
-
-/* 统一计算：窗口最大高度，保证任何模式下都不会超出视口（可滚动在 content 内部） */
-:root {
-  --ipe-modal-window-max-h: calc(
-    var(--ipe-modal-vh) - var(--ipe-modal-safe-area-top) - var(--ipe-modal-safe-area-bottom) -
-      (var(--ipe-modal-viewport-gap-y) * 2)
-  );
-}
-
 /* ------------------------- Lock background scrolling ------------------------ */
 body.ipe-modal-no-scroll {
   overflow: hidden !important; /* 防止页面滚动 */
@@ -167,10 +149,10 @@ body.ipe-modal-no-scroll {
 .ipe-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: var(--ipe-modal-z);
+  z-index: $modal-z;
   background: transparent;
   transition: background 180ms ease;
-  pointer-events: none; /* 初始允许穿透；is-open 时接管点击 */
+  pointer-events: none; /* 初始允许穿透；ipe-is-open 时接管点击 */
 }
 .ipe-modal-backdrop.ipe-is-open {
   background: var(--ipe-color-backdrop);
@@ -181,7 +163,7 @@ body.ipe-modal-no-scroll {
 .ipe-modal-modal {
   position: fixed;
   inset: 0;
-  z-index: calc(var(--ipe-modal-z) + 1);
+  z-index: $modal-z + 1;
   outline: none;
   display: grid;
   align-items: start;
@@ -208,7 +190,8 @@ body.ipe-modal-no-scroll {
 /* 全屏模式：窗口撑满视口 */
 .ipe-modal-modal.ipe-is-fullscreen .ipe-modal-modal__window {
   width: 100vw;
-  height: var(--ipe-modal-vh);
+  height: 100vh;
+  height: 100dvh;
   max-width: none;
   max-height: none;
   border-radius: 0;
@@ -245,15 +228,15 @@ body.ipe-modal-no-scroll {
   font-family: var(--ipe-font-body);
   font-size: 14px;
   line-height: 1.5;
-  max-width: var(--ipe-modal-window-max-w);
-  width: min(92vw, var(--ipe-modal-window-max-w));
+  max-width: $window-max-w;
+  width: min(92vw, $window-max-w);
   overflow: hidden;
   display: block;
-  animation: var(--ipe-modal-anim, none) 220ms ease-in-out both; /* 由 JS 注入动画名 */
+  animation: none 220ms ease-in-out both; /* JS 以内联 animation-name 注入动画名 */
   pointer-events: auto; /* window 可拦截点击 */
   overscroll-behavior: contain; /* 阻止滚动串联到背景 */
-  margin-top: var(--ipe-modal-viewport-gap-y, 20px);
-  margin-bottom: var(--ipe-modal-viewport-gap-y, 20px);
+  margin-top: $viewport-gap-y;
+  margin-bottom: $viewport-gap-y;
 }
 /* Click on a backdrop that does not close: the window pulses. Uses `scale`, not `animation`,
    so the open animation is not replayed. */
@@ -294,18 +277,21 @@ body.ipe-modal-no-scroll {
 }
 .ipe-modal-size--full {
   width: 100vw;
-  height: var(--ipe-modal-vh);
+  height: 100vh;
+  height: 100dvh;
   max-width: none;
   max-height: none;
   border-radius: 0;
 }
 .ipe-modal-size--auto {
-  max-width: var(--ipe-modal-window-max-w);
+  max-width: $window-max-w;
 }
 
-/* 固定高度模式（TS 会加上 .ipe-is-fixed-height） */
+/* 固定高度模式（TS 会加上 .ipe-is-fixed-height）：不超出视口（含安全区与上下留白），滚动在 content 内部 */
 .ipe-modal-modal__window.ipe-is-fixed-height {
-  height: min(var(--ipe-modal-window-max-h), 80vh);
+  $chrome: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom) + #{$viewport-gap-y * 2});
+  height: min(calc(100vh - #{$chrome}), 80vh);
+  height: min(calc(100dvh - #{$chrome}), 80vh);
 }
 
 /* -------------------------------- Header ----------------------------------- */
@@ -314,7 +300,7 @@ body.ipe-modal-no-scroll {
   grid-template-columns: 1fr auto;
   gap: 8px;
   align-items: center;
-  padding: calc(var(--ipe-modal-spacing) * 0.75) var(--ipe-modal-spacing);
+  padding: $modal-spacing * 0.75 $modal-spacing;
   border-bottom: 1px solid var(--ipe-color-border);
 }
 .ipe-modal-modal__title {
@@ -358,7 +344,7 @@ body.ipe-modal-no-scroll {
 
 /* ------------------------------- Content ----------------------------------- */
 .ipe-modal-modal__content {
-  padding: var(--ipe-modal-spacing);
+  padding: $modal-spacing;
   max-height: 85dvh;
   overflow: auto;
   -webkit-overflow-scrolling: touch; /* iOS 惯性滚动 */
@@ -371,7 +357,7 @@ body.ipe-modal-no-scroll {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(var(--ipe-modal-spacing) * 0.75) var(--ipe-modal-spacing);
+  padding: $modal-spacing * 0.75 $modal-spacing;
   border-top: 1px solid var(--ipe-color-border);
 }
 .ipe-modal-modal__buttons {
@@ -389,17 +375,17 @@ body.ipe-modal-no-scroll {
   align-items: flex-end;
   pointer-events: none;
 
-  &.top {
+  &--top {
     top: 16px;
   }
-  &.bottom {
+  &--bottom {
     bottom: 16px;
     flex-direction: column-reverse;
   }
-  &.right {
+  &--right {
     right: 16px;
   }
-  &.left {
+  &--left {
     left: 16px;
   }
 }
@@ -515,7 +501,7 @@ body.ipe-modal-no-scroll {
     box-shadow 0.1s,
     transform 0.1s;
 }
-.ipe-modal-btn:hover {
+.ipe-modal-btn:hover:not(:disabled) {
   background: var(--ipe-color-surface);
 }
 .ipe-modal-btn:active:not(:disabled) {
@@ -530,6 +516,11 @@ body.ipe-modal-no-scroll {
   opacity: 0.55;
   cursor: not-allowed;
 }
+.ipe-modal-btn.ipe-is-small {
+  height: 30px;
+  padding: 0 14px;
+  font-size: 13px;
+}
 
 .ipe-modal-btn.ipe-is-primary {
   --ipe-btn-stamp: var(--ipe-color-primary-strong);
@@ -537,7 +528,7 @@ body.ipe-modal-no-scroll {
   background: var(--ipe-color-primary);
   color: var(--ipe-color-on-primary);
 }
-.ipe-modal-btn.ipe-is-primary:hover {
+.ipe-modal-btn.ipe-is-primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ipe-color-primary) 88%, white);
 }
 .ipe-modal-btn.ipe-is-danger {
@@ -546,7 +537,7 @@ body.ipe-modal-no-scroll {
   background: var(--ipe-color-danger);
   color: #fff;
 }
-.ipe-modal-btn.ipe-is-danger:hover {
+.ipe-modal-btn.ipe-is-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ipe-color-danger) 88%, white);
 }
 .ipe-modal-btn.ipe-is-ghost,
@@ -555,8 +546,8 @@ body.ipe-modal-no-scroll {
   border-color: transparent;
   background: transparent;
 }
-.ipe-modal-btn.ipe-is-ghost:hover,
-.ipe-modal-btn.ipe-is-text:hover {
+.ipe-modal-btn.ipe-is-ghost:hover:not(:disabled),
+.ipe-modal-btn.ipe-is-text:hover:not(:disabled) {
   background: var(--ipe-color-surface);
 }
 .ipe-modal-btn.ipe-is-ghost:active:not(:disabled),
