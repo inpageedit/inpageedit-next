@@ -19,10 +19,10 @@ Your job is everything before the tag: versions, changelog, verification, approv
 
 ## Release lines
 
-| Line             | Branch                  | Versions                  | npm dist-tag |
-| ---------------- | ----------------------- | ------------------------- | ------------ |
-| 0.19 (stable)    | `v0.x`                  | `0.19.x`                  | `latest`     |
-| 1.0 (prerelease) | `master`                | `1.0.0-{alpha,beta,rc}.n` | `canary`     |
+| Line             | Branch   | Versions                  | npm dist-tag |
+| ---------------- | -------- | ------------------------- | ------------ |
+| 0.19 (stable)    | `v0.x`   | `0.19.x`                  | `latest`     |
+| 1.0 (prerelease) | `master` | `1.0.0-{alpha,beta,rc}.n` | `canary`     |
 
 The workflows derive the dist-tag from the version: any `-` prerelease goes to `canary`, a stable
 version to `latest`. The CDN URL users load is not version-pinned, so whatever sits on `latest`
@@ -87,18 +87,8 @@ Edit only the top-level `"version"` of each released `package.json` (no `v` pref
 
 ### 5. Write the changelog (core releases)
 
-File: `website/changelogs/index.md`. Read its first ~60 lines: the comment there holds the entry
-format. Insert the entry directly below `<!-- LATEST_CHANGELOG_HERE -->` and keep the marker.
-
-- First line English, conventional-commit style; sub-bullets Chinese, what users notice.
-- `(#NN by @handle)` for contributors; just `(#NN)` or nothing for the maintainer (dragon-fish).
-- One entry per feature or fix, however many commits.
-- Breaking or headline change: prefix with `<Badge type='rainbow'>破坏性变更</Badge>` (or
-  `新功能`); a headline release adds
-  `<template #title>x.y.z <Badge type='rainbow'>重量级</Badge></template>` after the opening tag.
-
-Engine and modal changes go in core's entry. Logger, modal and vite-plugin have no changelog file; their GitHub
-Release notes are generated from the commits.
+Follow the `writing-changelog` skill. Engine and modal changes go in core's entry. Logger, modal
+and vite-plugin have no changelog file; their GitHub Release notes are generated from the commits.
 
 ### 6. Verify, then STOP for approval
 
@@ -126,7 +116,7 @@ Show the user: each version and why, the changelog entry, the verification resul
 ### 7. Commit, push, tag
 
 ```bash
-git add <the bumped package.json files> website/changelogs/index.md
+git add <the bumped package.json files> website/changelogs/
 git commit -m "chore(core,engine): release 1.0.0-alpha.2"
 git push origin <branch>
 gh run list --workflow ci.yml -L 1    # wait until it is green

@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitepress'
 import { generateSidebar } from 'vitepress-sidebar'
+import type { DefaultTheme } from 'vitepress'
 
 export default defineConfig({
   themeConfig: {
@@ -32,7 +33,7 @@ export default defineConfig({
       },
       {
         text: '更多',
-        activeMatch: '/about/',
+        activeMatch: '^/(about|changelogs)/',
         items: [
           {
             text: '关于我们',
@@ -44,29 +45,8 @@ export default defineConfig({
       },
     ],
     // https://github.com/jooy2/vitepress-sidebar
-    sidebar: generateSidebar({
-      debugPrint: true,
-      useTitleFromFileHeading: true,
-      useTitleFromFrontmatter: true,
-      useFolderTitleFromIndexFile: true,
-      useFolderLinkFromIndexFile: true,
-      manualSortFileNameByPriority: [
-        // 用户指南
-        'guide',
-        'installation.md',
-        'v1.md',
-        // 插件列表
-        'plugins',
-        // 开发指南
-        'development',
-        'plugins-101',
-        'contribute-to-core',
-        'api-references',
-        'about',
-        'changelogs',
-      ],
-      excludeByGlobPattern: ['README.md', '_drafts/**'],
-    }),
+    // One sidebar per top-level nav menu, so each page only lists its own menu
+    sidebar: sidebarByNav(),
     socialLinks: [
       {
         icon: 'qq',
@@ -81,3 +61,59 @@ export default defineConfig({
     },
   },
 })
+
+function section(dir: string, title: string, priority: string[]) {
+  return {
+    scanStartPath: dir,
+    resolvePath: `/${dir}/`,
+    rootGroupText: title,
+    includeRootIndexFile: true,
+    useTitleFromFileHeading: true,
+    useTitleFromFrontmatter: true,
+    useFolderTitleFromIndexFile: true,
+    useFolderLinkFromIndexFile: true,
+    manualSortFileNameByPriority: priority,
+    excludeByGlobPattern: ['README.md', '_drafts/**'],
+  }
+}
+
+function sidebarByNav(): DefaultTheme.SidebarMulti {
+  const generated = generateSidebar([
+    section('guide', '用户指南', ['index.md', 'installation.md', 'v1.md']),
+    section('plugins', '插件', ['index.md', 'official', 'thirdparty']),
+    section('development', '开发', [
+      'index.md',
+      'plugins-101',
+      'contribute-to-core',
+      'api-references',
+    ]),
+    section('about', '关于', ['index.md']),
+    {
+      ...section('changelogs', '更新日志', []),
+      // index.md only redirects old /changelogs/#<version> links
+      includeRootIndexFile: false,
+      // Newest minor first: each page's frontmatter `order` is 1000 * major + minor (0.x is 0)
+      sortMenusByFrontmatterOrder: true,
+      sortMenusOrderByDescending: true,
+    },
+  ]) as Record<string, { base: string; items: DefaultTheme.SidebarItem[] }>
+  // Links come out relative to each section's base; make them absolute so sections can share a sidebar
+  const items = (key: string) => absolute(generated[key].items, generated[key].base)
+  const more = [...items('/about/'), ...items('/changelogs/')]
+  return {
+    '/guide/': items('/guide/'),
+    '/plugins/': items('/plugins/'),
+    '/development/': items('/development/'),
+    // The 更多 nav menu
+    '/about/': more,
+    '/changelogs/': more,
+  }
+}
+
+function absolute(items: DefaultTheme.SidebarItem[], base: string): DefaultTheme.SidebarItem[] {
+  return items.map((item) => ({
+    ...item,
+    ...(item.link && { link: base + item.link.replace(/(^|\/)index\.md$/, '$1') }),
+    ...(item.items && { items: absolute(item.items, base) }),
+  }))
+}
