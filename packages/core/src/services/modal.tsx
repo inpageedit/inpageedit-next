@@ -89,7 +89,7 @@ export class ModalService extends Service {
     return this.own(CustomIPEModal.confirm(...args) as CustomIPEModal)
   }
   notify(...args: Parameters<Statics['notify']>): CustomIPEModal {
-    return CustomIPEModal.notify(...args) as CustomIPEModal
+    return this.own(CustomIPEModal.notify(...args) as CustomIPEModal)
   }
   close(...args: Parameters<Statics['close']>) {
     return CustomIPEModal.close(...args)
