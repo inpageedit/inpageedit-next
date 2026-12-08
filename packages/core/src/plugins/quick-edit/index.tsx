@@ -8,15 +8,17 @@ import {
   type QuickEditLoadOptions,
   type QuickEditSession,
 } from '@inpageedit/engine'
-import { createSignal, flush, Show } from 'solid-js'
-import { render, type JSX } from '@solidjs/web'
+import { createSignal, createUniqueId, flush, Show } from 'solid-js'
+import { render } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import { Alert } from '../../ui/Alert'
+import { createSlots, modalNode } from '../../ui/modal-content'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { CheckBox, Field } from '../../ui/form'
 import { Segmented } from '../../ui/Segmented'
 import './style.scss'
 import { IconEdit, IconQuickEdit } from '../../ui/icons'
+import { onKeyCombo } from '../../utils/key-combo'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 
@@ -46,7 +48,10 @@ export interface QuickEditView {
   /** The form element. Its inner structure is not a stable API: use `slots`. */
   root: HTMLFormElement
   slots: QuickEditSlots
-  /** The wikitext textarea (`#wpTextbox1`); editors may replace or hide it */
+  /**
+   * The wikitext textarea; editors may replace or hide it. It has the id `wpTextbox1` only
+   * when no other element on the page has it (see `renderForm`).
+   */
   textarea: HTMLTextAreaElement
   getText(): string
   setText(text: string): void
@@ -122,8 +127,11 @@ export class QuickEditUIService extends Service {
   }
 
   private addToolboxButton(ctx: InPageEdit) {
-    const add = () =>
-      ctx.toolbox.addButton({
+    // Re-added when the page changes, since `isEditable` is not reactive
+    let remove = () => {}
+    const add = () => {
+      remove()
+      remove = ctx.toolbox.addButton({
         id: 'quick-edit',
         group: 'group1',
         index: 0,
@@ -133,12 +141,9 @@ export class QuickEditUIService extends Service {
             ? ctx.$('quickEditUI.quickEdit')
             : ctx.$('quickEditUI.notEditable'),
         disabled: () => !this.ctx.currentPage.isEditable,
-        onClick: () =>
-          this.open({
-            title: this.ctx.currentPage.wikiTitle?.getPrefixedText(),
-            revision: this.ctx.currentPage.oldRevisionId,
-          }),
+        onClick: () => void this.open(),
       })
+    }
     add()
     ctx.on('current-page/changed', add)
   }
@@ -176,27 +181,29 @@ export class QuickEditUIService extends Service {
       })
       .init()
     modal.setTitle(
-      this.titleNode(() => [
-        $('loading'),
-        ': ',
-        <span class="ipe-title-page">{options.title ?? ''}</span>,
-      ])
+      modalNode(
+        () => [$('loading'), ': ', <span class="ipe-title-page">{options.title ?? ''}</span>],
+        modal
+      )
     )
     modal.setContent(
-      this.node(() => (
-        <section
-          class="ipe-quick-edit-loading"
-          style={{
-            height: '70vh',
-            display: 'flex',
-            'flex-direction': 'column',
-            'justify-content': 'center',
-            'align-items': 'center',
-          }}
-        >
-          <ProgressBar />
-        </section>
-      ))
+      modalNode(
+        () => (
+          <section
+            class="ipe-quick-edit-loading"
+            style={{
+              height: '70vh',
+              display: 'flex',
+              'flex-direction': 'column',
+              'justify-content': 'center',
+              'align-items': 'center',
+            }}
+          >
+            <ProgressBar />
+          </section>
+        ),
+        modal
+      )
     )
     modal.addButton({
       side: 'right',
@@ -207,42 +214,30 @@ export class QuickEditUIService extends Service {
     })
     modal.show()
     this.ctx.emit('quick-edit-ui/loading', { options, modal })
+    // Close fires when the user cancels; a disposed plugin destroys the window without it
+    let cancelled = false
+    modal.on(modal.Event.Close, () => void (cancelled = true))
 
+    const { reloadAfterSave = true, ...target } = options
     let session: QuickEditSession
     try {
-      session = await this.ctx.quickEdit.load(options)
+      session = await this.ctx.quickEdit.load(target)
     } catch (error) {
-      modal.off(modal.Event.Close)
+      if (cancelled || modal.isDestroyed) return
       modal.close()
-      if (!(error instanceof QuickEditAbortError && error.reason === undefined)) {
-        this.ctx.modal.notify('error', {
-          content: error instanceof Error ? error.message : String(error),
-        })
-      }
+      this.ctx.modal.notify('error', {
+        content: error instanceof Error ? error.message : String(error),
+      })
       return
     }
-    return this.renderForm(modal, session, options)
-  }
-
-  /** Render a Solid tree into a detached element, disposed with the modal. */
-  private node(code: () => JSX.Element, modal?: CustomIPEModal): HTMLElement {
-    const el = document.createElement('div')
-    el.style.display = 'contents'
-    const dispose = render(code, el)
-    modal?.on(modal.Event.Destroy, () => void dispose())
-    return el
-  }
-
-  private titleNode(code: () => JSX.Element) {
-    const el = document.createElement('span')
-    render(code, el)
-    return el
+    if (cancelled || modal.isDestroyed) return
+    return this.renderForm(modal, session, reloadAfterSave)
   }
 
   private renderForm(
     modal: CustomIPEModal,
     session: QuickEditSession,
-    options: QuickEditOpenOptions
+    reloadAfterSaveDefault: boolean
   ) {
     const $ = (key: string, params?: Record<string, unknown>) =>
       this.ctx.$(`quickEditUI.${key}`, params)
@@ -252,21 +247,25 @@ export class QuickEditUIService extends Service {
     const [summary, setSummary] = createSignal(isNewSection ? '' : session.defaults.summary)
     const [minor, setMinor] = createSignal(session.defaults.minor)
     const [watchlist, setWatchlist] = createSignal(session.defaults.watchlist)
-    const [reloadAfterSave, setReloadAfterSave] = createSignal(options.reloadAfterSave ?? true)
+    const [reloadAfterSave, setReloadAfterSave] = createSignal(reloadAfterSaveDefault)
     const font = this.editFont()
+    const summaryId = `ipe-quick-edit-summary-${createUniqueId()}`
+    // Editor gadgets look the textarea up as `#wpTextbox1`, as on MediaWiki's edit form. Ids
+    // must stay unique: on the edit page itself or with a second quick-edit window open, this
+    // textarea gets none rather than a duplicate.
+    const textareaId = document.getElementById('wpTextbox1') ? undefined : 'wpTextbox1'
 
-    const slots = Object.fromEntries(
-      (['notices', 'toolbar', 'afterEditor', 'options', 'footer'] as const).map((name) => {
-        const el = document.createElement('div')
-        el.className = `ipe-quick-edit__slot ipe-quick-edit__slot--${name}`
-        el.dataset.ipeSlot = name
-        return [name, el]
-      })
-    ) as unknown as QuickEditSlots
+    const slots: QuickEditSlots = createSlots('ipe-quick-edit', [
+      'notices',
+      'toolbar',
+      'afterEditor',
+      'options',
+      'footer',
+    ])
 
     let form!: HTMLFormElement
     let textarea!: HTMLTextAreaElement
-    const content = this.node(
+    const content = modalNode(
       () => (
         <form
           class="ipe-quick-edit__form"
@@ -288,9 +287,9 @@ export class QuickEditUIService extends Service {
           </div>
           <div class="ipe-quick-edit__content">
             <Show when={isNewSection}>
-              <Field label={$('sectionTitle')} for="ipe-quick-edit-summary">
+              <Field label={$('sectionTitle')} for={summaryId}>
                 <input
-                  id="ipe-quick-edit-summary"
+                  id={summaryId}
                   name="summary"
                   value={summary()}
                   placeholder={$('sectionTitlePlaceholder')}
@@ -305,16 +304,16 @@ export class QuickEditUIService extends Service {
               class={['ipe-quick-edit__textarea', font.class]}
               style={{ 'font-family': font.fontFamily }}
               name="text"
-              id="wpTextbox1"
+              id={textareaId}
               value={session.originalText}
             />
             {slots.afterEditor}
           </div>
           <div class="ipe-quick-edit__options">
             <Show when={!isNewSection}>
-              <Field label={this.ctx.$('std.summary')} for="ipe-quick-edit-summary">
+              <Field label={this.ctx.$('std.summary')} for={summaryId}>
                 <input
-                  id="ipe-quick-edit-summary"
+                  id={summaryId}
                   name="summary"
                   value={summary()}
                   style={{ width: '100%' }}
@@ -382,7 +381,7 @@ export class QuickEditUIService extends Service {
     }
 
     modal.setTitle(
-      this.titleNode(() => {
+      modalNode(() => {
         version()
         const heading = isNewSection
           ? $('title.newSection')
@@ -395,11 +394,15 @@ export class QuickEditUIService extends Service {
           <span class="ipe-title-page">{session.page.title}</span>,
           session.revision?.isOld ? ` (${$('revision', { id: session.revision.id })})` : '',
         ]
-      })
+      }, modal)
     )
     modal.setContent(content)
 
+    let saving = false
     const submit = async () => {
+      // The shortcut still works while the form is disabled for saving
+      if (saving) return
+      saving = true
       modal.setLoadingState(true)
       try {
         await this.ctx.quickEdit.submit(session, {
@@ -409,21 +412,28 @@ export class QuickEditUIService extends Service {
           watchlist: watchlist(),
         })
       } catch (error) {
+        saving = false
         modal.setLoadingState(false)
         if (error instanceof QuickEditConflictError) {
           setVersion((v) => v + 1)
-          this.ctx.modal.notify('warning', {
+          const toast = this.ctx.modal.notify('warning', {
             title: $('conflict.title'),
-            content: this.node(() => (
-              <div>
-                <p>
-                  <strong>{error.message}</strong>
-                </p>
-                <p>{$('conflict.content')}</p>
-              </div>
-            )),
+            content: '',
             closeAfter: 15 * 1000,
           })
+          toast.setContent(
+            modalNode(
+              () => (
+                <div>
+                  <p>
+                    <strong>{error.message}</strong>
+                  </p>
+                  <p>{$('conflict.content')}</p>
+                </div>
+              ),
+              toast
+            )
+          )
           this.ctx.emit('quick-edit-ui/conflict', view, { text: view.getText() })
           return
         }
@@ -451,10 +461,16 @@ export class QuickEditUIService extends Service {
         side: 'left',
         className: 'ipe-is-primary ipe-quick-edit__submit',
         label: this.ctx.$('std.submit'),
-        keyPress: this.prefs.get('keyshortcutSave') || undefined,
         method: submit,
       },
       0
+    )
+    // Not the button's `keyPress`: that fires only while this window is the top one, and the
+    // preview or diff windows opened from it stay on top.
+    const offSaveKey = onKeyCombo(
+      modal.get$window(),
+      this.prefs.get('keyshortcutSave'),
+      () => void submit()
     )
 
     const isDirty = () => view.getText() !== session.originalText
@@ -491,7 +507,9 @@ export class QuickEditUIService extends Service {
       return $('leaveWarning')
     }
     window.addEventListener('beforeunload', beforeUnload)
-    modal.on(modal.Event.Close, () => {
+    // Destroy, not Close: disposing the plugin destroys the window without closing it
+    modal.on(modal.Event.Destroy, () => {
+      offSaveKey()
       window.removeEventListener('beforeunload', beforeUnload)
       this.ctx.emit('quick-edit-ui/closed', view)
     })

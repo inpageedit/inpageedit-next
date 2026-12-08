@@ -6,10 +6,11 @@ import {
   type InPageEdit,
 } from '@inpageedit/engine'
 import type { IPEModalOptions } from '@inpageedit/modal'
-import { render, type JSX } from '@solidjs/web'
+import { render } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import type { QuickEditView } from '../quick-edit'
 import { Alert } from '../../ui/Alert'
+import { modalNode } from '../../ui/modal-content'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { IconQuickDiff } from '../../ui/icons'
 import { onKeyCombo } from '../../utils/key-combo'
@@ -45,15 +46,6 @@ const Preferences = z.object({
   keyshortcut: z.string().default('ctrl-d'),
 })
 
-/** Render a Solid tree into a detached element, disposed with the modal. */
-function node(code: () => JSX.Element, modal: CustomIPEModal): HTMLElement {
-  const el = document.createElement('div')
-  el.style.display = 'contents'
-  const dispose = render(code, el)
-  modal.on(modal.Event.Destroy, () => void dispose())
-  return el
-}
-
 export class QuickDiffUIService extends Service {
   static inject = [
     'quickDiff',
@@ -67,11 +59,10 @@ export class QuickDiffUIService extends Service {
   ]
 
   readonly prefs
-  private diffStyles?: Promise<unknown>
-  /** Opens quick edit for a revision while the quick-edit UI is available */
-  private openQuickEdit?: (revid: number) => void
-  /** The quick-edit font preference, which the diff follows like MediaWiki's own diff */
-  private editFont?: () => { class: string; fontFamily?: string }
+  /** MediaWiki's diff table styles, from load.php of this wiki */
+  private readonly loadDiffStyles: () => Promise<unknown>
+  /** The latest request of each window; a reused window shows only its latest response */
+  private readonly requests = new WeakMap<CustomIPEModal, object>()
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickDiffUI', true)
@@ -91,15 +82,23 @@ export class QuickDiffUIService extends Service {
         fields: [{ key: 'keyshortcut', type: 'keyshortcut', label: '.prefs.keyshortcut' }],
       },
     })
+    // Loaded through this service's own ctx: `this.ctx` in a method is the caller's ctx, and the
+    // resource loader removes the stylesheet when that ctx is disposed, while the cache would
+    // still say it is loaded.
+    let diffStyles: Promise<unknown> | undefined
+    this.loadDiffStyles = () => {
+      if (diffStyles) return diffStyles
+      const params = new URLSearchParams({ modules: 'mediawiki.diff.styles', only: 'styles' })
+      const skin = ctx.currentPage.pageContext.skin
+      if (typeof skin === 'string') params.set('skin', skin)
+      diffStyles = ctx.resourceLoader
+        .loadStyle(`${ctx.wiki.getScriptUrl('load')}?${params}`)
+        .catch(() => {
+          diffStyles = undefined
+        })
+      return diffStyles
+    }
     ctx.inject(['quickEditUI'], (ctx) => {
-      ctx.effect(() => {
-        this.openQuickEdit = (revid) => void ctx.quickEditUI.open({ revision: revid })
-        this.editFont = () => ctx.quickEditUI.editFont()
-        return () => {
-          this.openQuickEdit = undefined
-          this.editFont = undefined
-        }
-      })
       ctx.on('quick-edit-ui/opened', (view) => this.attachToQuickEdit(ctx, view))
       ctx.on('quick-edit-ui/conflict', (view, { text }) => this.showConflict(view, text))
     })
@@ -108,20 +107,6 @@ export class QuickDiffUIService extends Service {
 
   private $(key: string, params?: Record<string, unknown>) {
     return this.ctx.$(`quickDiffUI.${key}`, params)
-  }
-
-  /** MediaWiki's diff table styles, from load.php of this wiki */
-  private loadDiffStyles() {
-    if (this.diffStyles) return this.diffStyles
-    const params = new URLSearchParams({ modules: 'mediawiki.diff.styles', only: 'styles' })
-    const skin = this.ctx.currentPage.pageContext.skin
-    if (typeof skin === 'string') params.set('skin', skin)
-    this.diffStyles = this.ctx.resourceLoader
-      .loadStyle(`${this.ctx.wiki.getScriptUrl('load')}?${params}`)
-      .catch(() => {
-        this.diffStyles = undefined
-      })
-    return this.diffStyles
   }
 
   /**
@@ -138,7 +123,7 @@ export class QuickDiffUIService extends Service {
         .createObject({
           title: this.$('loading'),
           content: '',
-          className: 'quick-diff',
+          className: 'ipe-quick-diff',
           center: false,
           ...options.modalOptions,
         })
@@ -148,8 +133,11 @@ export class QuickDiffUIService extends Service {
       modal.setTitle(this.$('loading'))
     }
     const target = modal
+    const request = {}
+    this.requests.set(target, request)
+    const isStale = () => target.isDestroyed || this.requests.get(target) !== request
     target.setContent(
-      node(
+      modalNode(
         () => (
           <section
             style={{
@@ -172,14 +160,14 @@ export class QuickDiffUIService extends Service {
     this.ctx.quickDiff
       .compare(compare)
       .then((data) => {
-        if (target.isDestroyed) return
+        if (isStale()) return
         this.renderResult(target, compare, data, options)
       })
       .catch((error) => {
-        if (target.isDestroyed) return
+        if (isStale()) return
         target.setTitle(this.$('differences'))
         target.setContent(
-          node(
+          modalNode(
             () => (
               <Alert title={this.$('failed')} type="error">
                 <pre>{error instanceof Error ? error.message : String(error)}</pre>
@@ -208,8 +196,9 @@ export class QuickDiffUIService extends Service {
         ? `${side(data.fromtitle, data.fromrevid, fromIsText)} ⇔ ${side(data.totitle, data.torevid, toIsText)}`
         : this.$('differences')
     )
+    const quickEditUI = this.ctx.get('quickEditUI')
     modal.setContent(
-      node(
+      modalNode(
         () => (
           <section style={{ 'min-height': '70vh' }}>
             <DiffTable
@@ -217,9 +206,9 @@ export class QuickDiffUIService extends Service {
               data={data}
               fromIsText={fromIsText}
               toIsText={toIsText}
-              font={this.editFont?.()}
+              font={quickEditUI?.editFont()}
               onNavigate={(fromrev, torev) => this.open({ fromrev, torev }, { ...options, modal })}
-              onEdit={this.openQuickEdit && ((revid) => this.openQuickEdit?.(revid))}
+              onEdit={quickEditUI && ((revid) => void quickEditUI.open({ revision: revid }))}
             />
           </section>
         ),
@@ -276,7 +265,7 @@ export class QuickDiffUIService extends Service {
         diffModal?.destroy()
       }
     })
-    view.modal.on(view.modal.Event.Close, () => void dispose())
+    view.modal.on(view.modal.Event.Destroy, () => void dispose())
   }
 
   /**
@@ -299,7 +288,7 @@ export class QuickDiffUIService extends Service {
       },
       { modalOptions: { backdrop: false, draggable: true } }
     )
-    view.modal.on(view.modal.Event.Close, () => void modal.destroy())
+    view.modal.on(view.modal.Event.Destroy, () => void modal.destroy())
   }
 
   /** "Quick Diff" next to MediaWiki's "Compare selected revisions" buttons */
@@ -311,23 +300,25 @@ export class QuickDiffUIService extends Service {
         this.ctx.mount(
           el,
           () => (
-            <button
-              type="button"
-              class="cdx-button ipe-quick-diff-history"
-              onClick={(e) => {
-                e.preventDefault()
-                const data = new FormData(form)
-                const fromrev = Number(data.get('oldid')) || 0
-                const torev = Number(data.get('diff')) || 0
-                if (!fromrev || !torev) {
-                  this.ctx.modal.notify('warning', { content: this.$('historyMissing') })
-                  return
-                }
-                this.open({ fromrev, torev })
-              }}
-            >
-              {this.$('quickDiff')}
-            </button>
+            <span class="ipe-ui ipe-quick-diff-history">
+              <button
+                type="button"
+                class="ipe-modal-btn"
+                onClick={(e) => {
+                  e.preventDefault()
+                  const data = new FormData(form)
+                  const fromrev = Number(data.get('oldid')) || 0
+                  const torev = Number(data.get('diff')) || 0
+                  if (!fromrev || !torev) {
+                    this.ctx.modal.notify('warning', { content: this.$('historyMissing') })
+                    return
+                  }
+                  this.open({ fromrev, torev })
+                }}
+              >
+                {this.$('quickDiff')}
+              </button>
+            </span>
           ),
           'after'
         )

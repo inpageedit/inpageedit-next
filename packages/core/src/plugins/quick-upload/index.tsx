@@ -8,12 +8,20 @@ import {
   type QuickUploadRequest,
   type QuickUploadTarget,
 } from '@inpageedit/engine'
-import { createSignal, flush, For, Show, type Accessor, type Setter } from 'solid-js'
-import { render, type JSX } from '@solidjs/web'
+import {
+  createSignal,
+  createUniqueId,
+  flush,
+  For,
+  Show,
+  type Accessor,
+  type Setter,
+} from 'solid-js'
 import type { CustomIPEModal } from '../../services/modal'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { CheckBox } from '../../ui/form'
 import { IconUpload } from '../../ui/icons'
+import { createSlots, modalNode } from '../../ui/modal-content'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 import './style.scss'
@@ -125,7 +133,7 @@ const IconFileUnknown = () => (
     height="24"
     viewBox="0 0 24 24"
     fill="currentColor"
-    class="ipe-icon icon-tabler icons-tabler-filled icon-tabler-file-unknown"
+    class="ipe-icon"
   >
     <path stroke="none" d="M0 0h24v24H0z" fill="none" />
     <path d="M12 2l.117 .007a1 1 0 0 1 .876 .876l.007 .117v4l.005 .15a2 2 0 0 0 1.838 1.844l.157 .006h4l.117 .007a1 1 0 0 1 .876 .876l.007 .117v9a3 3 0 0 1 -2.824 2.995l-.176 .005h-10a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-14a3 3 0 0 1 2.824 -2.995l.176 -.005zm0 15a1 1 0 0 0 -.993 .883l-.007 .127a1 1 0 0 0 1.993 .117l.007 -.127a1 1 0 0 0 -1 -1m1.136 -5.727a2.5 2.5 0 0 0 -3.037 .604a1 1 0 0 0 1.434 1.389l.088 -.09a.5 .5 0 1 1 .379 .824a1 1 0 0 0 -.002 2a2.5 2.5 0 0 0 1.137 -4.727" />
@@ -161,15 +169,6 @@ export class QuickUploadUIService extends Service {
     return this.ctx.$(`quickUploadUI.${key}`, params)
   }
 
-  /** Render a Solid tree into a detached element. */
-  private node(code: () => JSX.Element, modal?: CustomIPEModal): HTMLElement {
-    const el = document.createElement('div')
-    el.style.display = 'contents'
-    const dispose = render(code, el)
-    modal?.on(modal.Event.Destroy, () => void dispose())
-    return el
-  }
-
   private notify(type: 'success' | 'warning' | 'error', title: string, content: string | Node) {
     this.ctx.modal.notify(type, { title, content, closeAfter: type === 'success' ? 3000 : 8000 })
   }
@@ -183,21 +182,31 @@ export class QuickUploadUIService extends Service {
       center: false,
       outSideClose: false,
       title: $('quickUpload'),
-      content: this.node(() => (
-        <section style={{ padding: '2rem 0' }}>
-          <ProgressBar />
-        </section>
-      )),
-    }) as CustomIPEModal
+    })
+    modal.setContent(
+      modalNode(
+        () => (
+          <section style={{ padding: '2rem 0' }}>
+            <ProgressBar />
+          </section>
+        ),
+        modal
+      )
+    )
+    // Close fires when the user cancels; a disposed plugin destroys the window without it
+    let cancelled = false
+    modal.on(modal.Event.Close, () => void (cancelled = true))
 
     let target: QuickUploadTarget
     try {
       target = await this.ctx.quickUpload.getTarget()
     } catch (error) {
+      if (cancelled || modal.isDestroyed) return
       modal.close()
       this.notify('error', $('loadFailed'), error instanceof Error ? error.message : String(error))
       return
     }
+    if (cancelled || modal.isDestroyed) return
     return this.renderWindow(modal, target, options)
   }
 
@@ -401,17 +410,21 @@ export class QuickUploadUIService extends Service {
         return this.notify('warning', $('nothingToResume.title'), $('nothingToResume.content'))
       }
       if (mode === 'all' || mode === 'confirmed') {
-        if (!items().length) {
+        // Items that already succeeded are not sent again
+        if (!candidates.length) {
           return this.notify('warning', $('nothingSelected.title'), $('nothingSelected.content'))
         }
-        if (mode === 'all' && items().length > BULK_CONFIRM_THRESHOLD) {
+        if (mode === 'all' && candidates.length > BULK_CONFIRM_THRESHOLD) {
           this.ctx.modal.confirm(
             {
               title: $('confirmBulk.title'),
-              content: $('confirmBulk.content', { count: items().length }),
+              content: $('confirmBulk.content', { count: candidates.length }),
               center: true,
               okBtn: { label: $('button.upload'), className: 'ipe-is-primary ipe-is-ghost' },
-              cancelBtn: { label: this.ctx.$('std.cancel'), className: 'ipe-is-danger ipe-is-ghost' },
+              cancelBtn: {
+                label: this.ctx.$('std.cancel'),
+                className: 'ipe-is-danger ipe-is-ghost',
+              },
             },
             (confirmed: boolean) => {
               if (confirmed) void uploadAll('confirmed')
@@ -534,14 +547,12 @@ export class QuickUploadUIService extends Service {
       ])
     }
 
-    const slots = Object.fromEntries(
-      (['notices', 'fileFields', 'footer'] as const).map((name) => {
-        const el = document.createElement('div')
-        el.className = `ipe-quick-upload__slot ipe-quick-upload__slot--${name}`
-        el.dataset.ipeSlot = name
-        return [name, el]
-      })
-    ) as unknown as QuickUploadSlots
+    const slots: QuickUploadSlots = createSlots('ipe-quick-upload', [
+      'notices',
+      'fileFields',
+      'footer',
+    ])
+    const idPrefix = `ipe-quick-upload-${createUniqueId()}`
 
     let fileInput: HTMLInputElement | undefined
     let root!: HTMLElement
@@ -590,10 +601,10 @@ export class QuickUploadUIService extends Service {
             )}
           </div>
           <div class={fieldClass()}>
-            <label for="mu_filename">{$('targetFilename')}</label>
+            <label for={`${idPrefix}-filename`}>{$('targetFilename')}</label>
             <input
-              id="mu_filename"
-              name="mu_filename"
+              id={`${idPrefix}-filename`}
+              name="filename"
               type="text"
               value={s().filename}
               disabled={uploading() || locked()}
@@ -602,9 +613,9 @@ export class QuickUploadUIService extends Service {
           </div>
           <Show when={licenses().length > 0}>
             <div class={fieldClass()}>
-              <label for="mu_license">{$('licensing')}</label>
+              <label for={`${idPrefix}-license`}>{$('licensing')}</label>
               <select
-                id="mu_license"
+                id={`${idPrefix}-license`}
                 disabled={uploading() || locked()}
                 onChange={(e) => item.update({ license: e.currentTarget.value })}
               >
@@ -627,9 +638,9 @@ export class QuickUploadUIService extends Service {
             </div>
           </Show>
           <div class={fieldClass()}>
-            <label for="mu_text">{$('description')}</label>
+            <label for={`${idPrefix}-description`}>{$('description')}</label>
             <textarea
-              id="mu_text"
+              id={`${idPrefix}-description`}
               name="text"
               placeholder={$('descriptionPlaceholder')}
               disabled={uploading() || locked()}
@@ -649,7 +660,7 @@ export class QuickUploadUIService extends Service {
     const isInside = (e: DragEvent) =>
       e.relatedTarget instanceof Node && (e.currentTarget as HTMLElement).contains(e.relatedTarget)
 
-    const content = this.node(
+    const content = modalNode(
       () => (
         <section
           class={['ipe-quick-upload__container', { 'ipe-is-dragover': dragover() }]}
@@ -684,7 +695,7 @@ export class QuickUploadUIService extends Service {
           <div class="ipe-quick-upload__layout">
             <section class="ipe-quick-upload__panel">
               <div class="ipe-input-box">
-                <label for="mu_files">
+                <label for={`${idPrefix}-files`}>
                   {$('files')}{' '}
                   <Show when={items().length > 0}>
                     <span class="ipe-quick-upload__count">
@@ -693,7 +704,7 @@ export class QuickUploadUIService extends Service {
                   </Show>
                 </label>
                 <input
-                  id="mu_files"
+                  id={`${idPrefix}-files`}
                   type="file"
                   multiple
                   accept={accept}
@@ -737,7 +748,7 @@ export class QuickUploadUIService extends Service {
                             <div class="ipe-quick-upload__item-actions">
                               <button
                                 type="button"
-                                class="ipe-btn ipe-is-text"
+                                class="ipe-modal-btn ipe-is-text"
                                 title={this.ctx.$('std.remove')}
                                 disabled={uploading() && item.state().status === 'uploading'}
                                 onClick={(e) => {
@@ -767,7 +778,9 @@ export class QuickUploadUIService extends Service {
                 class="ipe-quick-upload__preview"
                 onClick={(e) => {
                   const el = e.target as HTMLElement
-                  if (el?.closest?.('img, .ipe-quick-upload__preview-placeholder:not(.is-na)')) {
+                  if (
+                    el?.closest?.('img, .ipe-quick-upload__preview-placeholder:not(.ipe-is-na)')
+                  ) {
                     e.preventDefault()
                     if (!uploading()) fileInput?.click()
                   }
@@ -793,9 +806,9 @@ export class QuickUploadUIService extends Service {
           </div>
           <div class="ipe-quick-upload__footer">
             <div class="ipe-input-box">
-              <label for="mu_summary">{$('summary')}</label>
+              <label for={`${idPrefix}-summary`}>{$('summary')}</label>
               <textarea
-                id="mu_summary"
+                id={`${idPrefix}-summary`}
                 disabled={uploading()}
                 value={summary()}
                 onInput={(e) => setSummary(e.currentTarget.value)}
@@ -827,10 +840,11 @@ export class QuickUploadUIService extends Service {
     updateButtons()
 
     const view: QuickUploadView = { modal, target, root, slots, items, addFiles }
+    // Destroy, not Close: disposing the plugin destroys the window without closing it
     modal.on(modal.Event.Destroy, () => {
       for (const id of [...objectUrls.keys()]) revoke(id)
+      this.ctx.emit('quick-upload-ui/closed', view)
     })
-    modal.on(modal.Event.Close, () => this.ctx.emit('quick-upload-ui/closed', view))
 
     this.ctx.quickUpload
       .getLicenses()

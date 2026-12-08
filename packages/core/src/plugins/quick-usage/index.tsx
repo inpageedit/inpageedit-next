@@ -69,7 +69,7 @@ export class QuickUsageUIService extends Service {
             )}
           </div>
         ))
-        view.modal.on(view.modal.Event.Close, () => {
+        view.modal.on(view.modal.Event.Destroy, () => {
           unmount()
           opened.forEach((modal) => modal.destroy())
         })

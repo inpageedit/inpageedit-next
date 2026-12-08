@@ -4,26 +4,37 @@ import {
   type InPageEdit,
   type QuickRedirectOptions,
 } from '@inpageedit/engine'
-import { createSignal } from 'solid-js'
-import { render, type JSX } from '@solidjs/web'
+import { createSignal, createUniqueId } from 'solid-js'
 import type { CustomIPEModal } from '../../services/modal'
 import { CheckBox, Field } from '../../ui/form'
+import { createSlots, modalNode } from '../../ui/modal-content'
 import { TwinSwapInput } from '../../ui/TwinSwapInput'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 
 export type QuickRedirectOpenOptions = Partial<QuickRedirectOptions>
 
+/** Stable, always-empty containers for other plugins to fill. Never re-rendered. */
+export interface QuickRedirectSlots {
+  /** Top of the form: notices, warnings */
+  notices: HTMLElement
+  /** After the options */
+  options: HTMLElement
+  /** End of the form */
+  footer: HTMLElement
+}
+
 declare module '@inpageedit/engine' {
   interface InPageEdit {
     quickRedirectUI: QuickRedirectUIService
   }
   interface Events {
-    /** The form is shown. `root` is the form; its inner structure is not a stable API. */
+    /** The form is shown. `root` is the form; its inner structure is not a stable API: use `slots`. */
     'quick-redirect-ui/opened'(payload: {
       options: QuickRedirectOpenOptions
       modal: CustomIPEModal
       root: HTMLFormElement
+      slots: QuickRedirectSlots
     }): void
   }
 }
@@ -40,7 +51,7 @@ const IconRedirect = () => (
     stroke-width="2"
     stroke-linecap="round"
     stroke-linejoin="round"
-    class="ipe-icon icon-tabler icon-tabler-file-symlink"
+    class="ipe-icon"
   >
     <path stroke="none" d="M0 0h24v24H0z" fill="none" />
     <path d="M4 21v-4a3 3 0 0 1 3 -3h5" />
@@ -85,6 +96,7 @@ export class QuickRedirectUIService extends Service {
       options.reason ?? this.ctx.quickRedirect.prefs.get('reason')
     )
     const [overwrite, setOverwrite] = createSignal(!!options.overwrite)
+    const idPrefix = `ipe-quick-redirect-${createUniqueId()}`
 
     const modal = this.ctx.modal
       .createObject({
@@ -122,8 +134,15 @@ export class QuickRedirectUIService extends Service {
       }
     }
 
+    const slots: QuickRedirectSlots = createSlots('ipe-quick-redirect', [
+      'notices',
+      'options',
+      'footer',
+    ])
+    // The form lays slot children out directly, so an empty slot adds no gap
+    for (const slot of Object.values(slots)) slot.style.display = 'contents'
     let form!: HTMLFormElement
-    const content = this.node(
+    const content = modalNode(
       () => (
         <form
           ref={(el) => (form = el)}
@@ -133,16 +152,31 @@ export class QuickRedirectUIService extends Service {
             void submit()
           }}
         >
+          {slots.notices}
           <TwinSwapInput
             swapLabel={$('swap')}
             inputs={[
-              { name: 'from', label: $('from'), value: from(), onInput: setFrom, required: true },
-              { name: 'to', label: $('to'), value: to(), onInput: setTo, required: true },
+              {
+                name: 'from',
+                id: `${idPrefix}-from`,
+                label: $('from'),
+                value: from(),
+                onInput: setFrom,
+                required: true,
+              },
+              {
+                name: 'to',
+                id: `${idPrefix}-to`,
+                label: $('to'),
+                value: to(),
+                onInput: setTo,
+                required: true,
+              },
             ]}
           />
-          <Field label={this.ctx.$('std.reason')} for="reason">
+          <Field label={this.ctx.$('std.reason')} for={`${idPrefix}-reason`}>
             <input
-              id="reason"
+              id={`${idPrefix}-reason`}
               name="reason"
               value={reason()}
               style={{ width: '100%' }}
@@ -150,10 +184,12 @@ export class QuickRedirectUIService extends Service {
             />
           </Field>
           <div>
-            <CheckBox name="overwrite" id="overwrite" checked={overwrite()} onChange={setOverwrite}>
+            <CheckBox name="overwrite" checked={overwrite()} onChange={setOverwrite}>
               {$('overwrite')}
             </CheckBox>
           </div>
+          {slots.options}
+          {slots.footer}
         </form>
       ),
       modal
@@ -165,17 +201,8 @@ export class QuickRedirectUIService extends Service {
       method: () => form.requestSubmit(),
     })
     modal.show()
-    this.ctx.emit('quick-redirect-ui/opened', { options, modal, root: form })
+    this.ctx.emit('quick-redirect-ui/opened', { options, modal, root: form, slots })
     return modal
-  }
-
-  /** Render a Solid tree into a detached element, disposed with the modal. */
-  private node(code: () => JSX.Element, modal: CustomIPEModal): HTMLElement {
-    const el = document.createElement('div')
-    el.style.display = 'contents'
-    const dispose = render(code, el)
-    modal.on(modal.Event.Destroy, () => void dispose())
-    return el
   }
 }
 

@@ -71,7 +71,7 @@
     background: var(--ipe-color-primary-soft);
   }
   .diff-deletedline {
-    border-color: #e6a700;
+    border-color: var(--ipe-color-warning);
     background: var(--ipe-color-warning-soft);
   }
   .diff-context {
@@ -88,7 +88,7 @@
     background: color-mix(in srgb, var(--ipe-color-primary) 28%, transparent);
   }
   .diff-deletedline .diffchange {
-    background: color-mix(in srgb, #e6a700 38%, transparent);
+    background: color-mix(in srgb, var(--ipe-color-warning) 38%, transparent);
   }
   // The edit-font classes pick the face; MediaWiki's own rules set it on these classes too
   &.diff-editfont-monospace td:is(.diff-addedline, .diff-deletedline, .diff-context) {
@@ -111,4 +111,9 @@
     height: 5rem;
     color: var(--ipe-color-muted);
   }
+}
+
+// "Quick Diff" next to the history page's compare buttons
+.ipe-quick-diff-history {
+  margin-inline-start: 8px;
 }

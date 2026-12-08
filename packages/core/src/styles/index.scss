@@ -10,15 +10,19 @@
   --schema-btn-bg: var(--ipe-color-surface);
 
   // ===== Links =====
-  a:not(.ipe-modal-btn):not(.new) {
+  // `:where()` keeps the generic link rule at one class of specificity, so a component's own link
+  // class (`.ipe-about__link`…) wins without !important. Do not move the `:not()`s out of it: their
+  // classes count and the rule then beats every component. `:visited` sits outside to outrank
+  // MediaWiki's `a:visited`.
+  :where(a:not(.ipe-modal-btn):not(.new)) {
     color: var(--ipe-color-link);
     text-decoration: none;
     &:visited {
       color: var(--ipe-color-link);
     }
-    &:hover {
-      text-decoration: underline;
-    }
+  }
+  :where(a:not(.ipe-modal-btn):not(.new):hover) {
+    text-decoration: underline;
   }
   a.new {
     color: var(--ipe-color-danger);

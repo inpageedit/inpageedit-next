@@ -4,26 +4,37 @@ import {
   type InPageEdit,
   type QuickMoveOptions,
 } from '@inpageedit/engine'
-import { createSignal, Show } from 'solid-js'
-import { render, type JSX } from '@solidjs/web'
+import { createSignal, createUniqueId, Show } from 'solid-js'
 import type { CustomIPEModal } from '../../services/modal'
 import { CheckBox, Field } from '../../ui/form'
+import { createSlots, modalNode } from '../../ui/modal-content'
 import { TwinSwapInput } from '../../ui/TwinSwapInput'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 
 export type QuickMoveOpenOptions = Partial<QuickMoveOptions>
 
+/** Stable, always-empty containers for other plugins to fill. Never re-rendered. */
+export interface QuickMoveSlots {
+  /** Top of the form: notices, warnings */
+  notices: HTMLElement
+  /** After the options */
+  options: HTMLElement
+  /** End of the form */
+  footer: HTMLElement
+}
+
 declare module '@inpageedit/engine' {
   interface InPageEdit {
     quickMoveUI: QuickMoveUIService
   }
   interface Events {
-    /** The form is shown. `root` is the form; its inner structure is not a stable API. */
+    /** The form is shown. `root` is the form; its inner structure is not a stable API: use `slots`. */
     'quick-move-ui/opened'(payload: {
       options: QuickMoveOpenOptions
       modal: CustomIPEModal
       root: HTMLFormElement
+      slots: QuickMoveSlots
     }): void
   }
 }
@@ -40,7 +51,7 @@ const IconMove = () => (
     stroke-width="2"
     stroke-linecap="round"
     stroke-linejoin="round"
-    class="ipe-icon icon-tabler icon-tabler-forms"
+    class="ipe-icon"
   >
     <path stroke="none" d="M0 0h24v24H0z" fill="none" />
     <path d="M12 3a3 3 0 0 0 -3 3v12a3 3 0 0 0 3 3" />
@@ -95,6 +106,7 @@ export class QuickMoveUIService extends Service {
     const [movesubpages, setMovesubpages] = createSignal(!!options.movesubpages)
     const [noredirect, setNoredirect] = createSignal(!!options.noredirect)
     const canSuppressRedirect = this.ctx.wiki.hasRight('suppressredirect')
+    const idPrefix = `ipe-quick-move-${createUniqueId()}`
 
     const modal = this.ctx.modal
       .createObject({
@@ -133,8 +145,11 @@ export class QuickMoveUIService extends Service {
       }
     }
 
+    const slots: QuickMoveSlots = createSlots('ipe-quick-move', ['notices', 'options', 'footer'])
+    // The form lays slot children out directly, so an empty slot adds no gap
+    for (const slot of Object.values(slots)) slot.style.display = 'contents'
     let form!: HTMLFormElement
-    const content = this.node(
+    const content = modalNode(
       () => (
         <form
           ref={(el) => (form = el)}
@@ -144,49 +159,56 @@ export class QuickMoveUIService extends Service {
             void submit()
           }}
         >
+          {slots.notices}
           <TwinSwapInput
             swapLabel={$('swap')}
             inputs={[
-              { name: 'from', label: $('from'), value: from(), onInput: setFrom, required: true },
-              { name: 'to', label: $('to'), value: to(), onInput: setTo, required: true },
+              {
+                name: 'from',
+                id: `${idPrefix}-from`,
+                label: $('from'),
+                value: from(),
+                onInput: setFrom,
+                required: true,
+              },
+              {
+                name: 'to',
+                id: `${idPrefix}-to`,
+                label: $('to'),
+                value: to(),
+                onInput: setTo,
+                required: true,
+              },
             ]}
           />
           <div>
-            <CheckBox name="movetalk" id="movetalk" checked={movetalk()} onChange={setMovetalk}>
+            <CheckBox name="movetalk" checked={movetalk()} onChange={setMovetalk}>
               {$('movetalk')}
             </CheckBox>
           </div>
           <div>
-            <CheckBox
-              name="movesubpages"
-              id="movesubpages"
-              checked={movesubpages()}
-              onChange={setMovesubpages}
-            >
+            <CheckBox name="movesubpages" checked={movesubpages()} onChange={setMovesubpages}>
               {$('movesubpages')}
             </CheckBox>
           </div>
           <Show when={canSuppressRedirect}>
             <div>
-              <CheckBox
-                name="noredirect"
-                id="noredirect"
-                checked={noredirect()}
-                onChange={setNoredirect}
-              >
+              <CheckBox name="noredirect" checked={noredirect()} onChange={setNoredirect}>
                 {$('noredirect')}
               </CheckBox>
             </div>
           </Show>
-          <Field label={this.ctx.$('std.reason')} for="reason">
+          {slots.options}
+          <Field label={this.ctx.$('std.reason')} for={`${idPrefix}-reason`}>
             <input
-              id="reason"
+              id={`${idPrefix}-reason`}
               name="reason"
               value={reason()}
               style={{ width: '100%' }}
               onInput={(e) => setReason(e.currentTarget.value)}
             />
           </Field>
+          {slots.footer}
         </form>
       ),
       modal
@@ -198,7 +220,7 @@ export class QuickMoveUIService extends Service {
       method: () => form.requestSubmit(),
     })
     modal.show()
-    this.ctx.emit('quick-move-ui/opened', { options, modal, root: form })
+    this.ctx.emit('quick-move-ui/opened', { options, modal, root: form, slots })
     return modal
   }
 
@@ -211,15 +233,6 @@ export class QuickMoveUIService extends Service {
       title: this.ctx.$('quickMoveUI.error'),
       content: error instanceof Error ? error.message : String(error),
     })
-  }
-
-  /** Render a Solid tree into a detached element, disposed with the modal. */
-  private node(code: () => JSX.Element, modal: CustomIPEModal): HTMLElement {
-    const el = document.createElement('div')
-    el.style.display = 'contents'
-    const dispose = render(code, el)
-    modal.on(modal.Event.Destroy, () => void dispose())
-    return el
   }
 }
 

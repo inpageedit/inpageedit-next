@@ -43,8 +43,8 @@ const Preferences = z.object({
   redlinks: z.boolean().default(true),
 })
 
-/** Class of the links this plugin inserts (kept from 0.19 for user styles) */
-export const IN_ARTICLE_LINK_CLASS = 'ipe__in-article-link'
+/** Class of the links this plugin inserts */
+export const IN_ARTICLE_LINK_CLASS = 'ipe-in-article-link'
 const CONTENT_SELECTOR = '#mw-content-text'
 
 /**

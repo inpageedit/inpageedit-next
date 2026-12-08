@@ -108,13 +108,13 @@ export class ToolboxService extends Service {
       const items = group(props.name)
       return (
         <ul
-          class={['btn-group', props.name]}
+          class={['ipe-toolbox__group', `ipe-toolbox__group--${props.name}`]}
           style={{ display: 'flex', 'flex-direction': props.direction }}
         >
           <For each={items()}>
             {(entry, i) => (
               <li
-                class="btn-tip-group"
+                class="ipe-toolbox__item"
                 id={`ipe-toolbox__${entry.id}`.replace(/[\s.#]+/g, '-')}
                 data-id={entry.id}
                 style={{
@@ -122,7 +122,9 @@ export class ToolboxService extends Service {
                   '--max-transition-delay': '0.15s',
                 }}
               >
-                <div class="btn-tip">{(this.langVersion[0](), this.text(entry.tooltip))}</div>
+                <div class="ipe-toolbox__tip">
+                  {(this.langVersion[0](), this.text(entry.tooltip))}
+                </div>
                 <button
                   class="ipe-toolbox-btn"
                   id={`ipe-toolbox__${entry.id}-btn`.replace(/[\s.#]+/g, '-')}
@@ -147,7 +149,10 @@ export class ToolboxService extends Service {
         id="ipe-edit-toolbox"
         ref={(el) => (this.container = el)}
         class={{
-          'ipe-ui': true, 'ipe-is-persistent': persistent(), 'ipe-is-hovered': hovered() && !persistent() }}
+          'ipe-ui': true,
+          'ipe-is-persistent': persistent(),
+          'ipe-is-hovered': hovered() && !persistent(),
+        }}
         onMouseEnter={() => {
           clearTimeout(hoverTimer)
           setHovered(true)
@@ -159,7 +164,7 @@ export class ToolboxService extends Service {
       >
         <Group name="group1" direction="column" />
         <Group name="group2" direction="row" />
-        <button class="ipe-toolbox-btn" id="toolbox-toggler" onClick={() => this.toggle()}>
+        <button class="ipe-toolbox-btn ipe-toolbox__toggler" onClick={() => this.toggle()}>
           <svg xmlns="http://www.w3.org/2000/svg" width="448" height="512" viewBox="0 0 448 512">
             <rect width="448" height="512" fill="none" />
             <path

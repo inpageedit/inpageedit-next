@@ -40,9 +40,14 @@ export function TwinSwapInput(props: {
   // and re-creating the inputs from it would lose focus on each keystroke.
   const Input = (p: { index: 0 | 1 }) => {
     const input = () => props.inputs[p.index]
-    const id = () => input().id || input().name
+    const id = () => input().id
     return (
-      <div class={['ipe-twin-swap-input__field', p.index === 0 ? 'ipe-twin-swap-input__field--left' : 'ipe-twin-swap-input__field--right']}>
+      <div
+        class={[
+          'ipe-twin-swap-input__field',
+          p.index === 0 ? 'ipe-twin-swap-input__field--left' : 'ipe-twin-swap-input__field--right',
+        ]}
+      >
         <Show when={input().label}>
           <label for={id()}>
             {input().label}

@@ -8,10 +8,10 @@ import {
 } from '@inpageedit/engine'
 import type { IPEModalOptions } from '@inpageedit/modal'
 import { For, Show } from 'solid-js'
-import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import type { QuickEditView } from '../quick-edit'
 import { Alert } from '../../ui/Alert'
+import { modalNode } from '../../ui/modal-content'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { onKeyCombo } from '../../utils/key-combo'
 import { withLocales } from '../../utils/locales'
@@ -68,21 +68,13 @@ const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tiff', 'ico', 'webp', '
 const VIDEO_EXTS = ['mp4', 'webm', 'ogv', 'flv', 'avi', 'mov', 'wmv', 'mkv']
 const AUDIO_EXTS = ['mp3', 'wav', 'ogg', 'oga', 'flac', 'aac', 'm4a', 'wma', 'opus']
 
-/** Render a Solid tree into a detached element, disposed with the modal. */
-function node(code: () => JSX.Element, modal: CustomIPEModal): HTMLElement {
-  const el = document.createElement('div')
-  el.style.display = 'contents'
-  const dispose = render(code, el)
-  modal.on(modal.Event.Destroy, () => void dispose())
-  return el
-}
-
 export class QuickPreviewUIService extends Service {
   static inject = ['quickPreview', 'modal', 'wiki', 'preferences', 'i18n']
 
   readonly prefs
   private readonly contentTypes = new Map<string, Promise<string>>()
-  private readonly objectUrls = new WeakMap<File, string>()
+  /** The latest request of each window; a reused window shows only its latest response */
+  private readonly requests = new WeakMap<CustomIPEModal, object>()
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickPreviewUI', true)
@@ -120,7 +112,7 @@ export class QuickPreviewUIService extends Service {
     if (!modal || modal.isDestroyed) {
       modal = this.ctx.modal
         .createObject({
-          className: 'in-page-edit ipe-quick-preview',
+          className: 'ipe-quick-preview',
           sizeClass: 'large',
           center: false,
           ...options.modalOptions,
@@ -128,20 +120,23 @@ export class QuickPreviewUIService extends Service {
         .init()
     }
     const target = modal
+    const request = {}
+    this.requests.set(target, request)
+    const isStale = () => target.isDestroyed || this.requests.get(target) !== request
     target.show()
     target.setTitle(this.$('title.loading'))
-    target.setContent(node(() => <ProgressBar />, target))
+    target.setContent(modalNode(() => <ProgressBar />, target))
     target.bringToFront()
     this.ctx.emit('quick-preview-ui/show', { modal: target, text, title: options.title })
 
     this.ctx.quickPreview
       .parseWikitext(text, { title: options.title, params: options.params })
       .then((parse) => {
-        if (target.isDestroyed) return
+        if (isStale()) return
         let output!: HTMLDivElement
         target.setTitle(this.$('title.loaded', { title: parse.title }))
         target.setContent(
-          node(
+          modalNode(
             () => (
               <section>
                 <div ref={(el) => (output = el)} class="mw-parser-output" innerHTML={parse.text} />
@@ -161,10 +156,10 @@ export class QuickPreviewUIService extends Service {
         })
       })
       .catch((error) => {
-        if (target.isDestroyed) return
+        if (isStale()) return
         target.setTitle(this.$('title.failed'))
         target.setContent(
-          node(
+          modalNode(
             () => (
               <Alert type="error" title={this.$('failed')}>
                 <pre>{error instanceof Error ? error.message : String(error)}</pre>
@@ -212,7 +207,7 @@ export class QuickPreviewUIService extends Service {
         previewModal?.destroy()
       }
     })
-    view.modal.on(view.modal.Event.Close, () => void dispose())
+    view.modal.on(view.modal.Event.Destroy, () => void dispose())
   }
 
   private fetchContentType(url: string) {
@@ -259,19 +254,12 @@ export class QuickPreviewUIService extends Service {
     return 'unknown'
   }
 
-  private objectUrl(file: File) {
-    let url = this.objectUrls.get(file)
-    if (!url) {
-      url = URL.createObjectURL(file)
-      this.objectUrls.set(file, url)
-    }
-    return url
-  }
-
-  /** An `<img>`, `<video>`, `<audio>` or `<embed>` showing the file, or null if it cannot be shown. */
+  /**
+   * An `<img>`, `<video>`, `<audio>` or `<embed>` showing the file, or null if it cannot be shown.
+   * For a `File` its `src` is a new object URL: revoke it when the element is no longer used.
+   */
   async getPreviewElement(fileOrUrl: File | string, alt?: string): Promise<HTMLElement | null> {
     const type = await this.getPreviewType(fileOrUrl)
-    const url = fileOrUrl instanceof File ? this.objectUrl(fileOrUrl) : fileOrUrl
     const label = alt ?? (fileOrUrl instanceof File ? fileOrUrl.name : fileOrUrl)
     let el: HTMLImageElement | HTMLMediaElement | HTMLEmbedElement
     switch (type) {
@@ -290,7 +278,7 @@ export class QuickPreviewUIService extends Service {
       default:
         return null
     }
-    el.src = url
+    el.src = fileOrUrl instanceof File ? URL.createObjectURL(fileOrUrl) : fileOrUrl
     return el
   }
 
@@ -301,13 +289,18 @@ export class QuickPreviewUIService extends Service {
     const content = document.createElement('section')
     content.className = 'ipe-quick-preview__content'
     content.append(preview)
-    return this.ctx.modal.dialog({
-      className: 'in-page-edit ipe-quick-preview',
+    const modal = this.ctx.modal.dialog({
+      className: 'ipe-quick-preview',
       sizeClass: 'mediumToLarge',
       center: true,
       title: alt ?? (fileOrUrl instanceof File ? fileOrUrl.name : fileOrUrl),
       content,
     })
+    if (fileOrUrl instanceof File) {
+      const url = preview.getAttribute('src')!
+      modal.on(modal.Event.Destroy, () => URL.revokeObjectURL(url))
+    }
+    return modal
   }
 }
 
