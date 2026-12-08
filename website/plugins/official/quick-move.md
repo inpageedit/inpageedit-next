@@ -62,5 +62,5 @@ title: 快速移动 Quick Move
 | 事件 | 参数 | 说明 |
 | --- | --- | --- |
 | `quick-move/before-submit` | `options` | 可拦截。移动之前，可原地修改 `options`；返回值表示中止原因 |
-| `quick-move/moved` | `options, result` | 移动完成 |
+| `quick-move/moved` | `options, result, { from, to }`（WikiTitle） | 移动完成 |
 | `quick-move-ui/opened` | `{ options, modal, root, slots }` | 移动表单已显示 |

@@ -63,6 +63,7 @@ InPageEdit 1.0 的第一个预发布版。1.0 是一次不向后兼容的重写�
   - `mw.hook('InPageEdit.ready')` 仍然可用，改为在模块安装之后触发
 - refactor!: UI rebuilt with Solid; events and slots are the extension contract
   - 内部 UI 从 Vue、jsx-dom 迁移到 Solid；事件改名并按逻辑（`quick-edit/*`）与界面（`quick-edit-ui/*`）拆分，参数不再带 `ctx`
+  - `quick-move/moved`、`quick-redirect/created` 额外提供来源与目标的 WikiTitle 实例，`quick-preview/parsed` 提供 `wikiTitle`
   - 快速编辑、快速移动、快速重定向、快速上传的窗口提供 slots，这是唯一承诺稳定的界面契约
   - 所有类名统一加 `ipe-` 前缀并改为 kebab-case，设计变量统一为 `--ipe-*`；快速编辑不再内置编辑提示（editnotice）
 - refactor!: the plugin store reads registry v2 only

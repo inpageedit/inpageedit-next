@@ -27,7 +27,11 @@ describe('quick-move（Node + mock wiki）', () => {
     wiki.write('Foo', 'content')
     const { ipe } = await boot(wiki)
 
+    let titles: { from: { getPrefixedText(): string }; to: { getPrefixedText(): string } } | undefined
+    ipe.on('quick-move/moved', (_options, _result, t) => void (titles = t))
     const result = await ipe.quickMove.move({ from: ' Foo ', to: 'Bar', movetalk: true })
+    expect(titles?.from.getPrefixedText()).toBe('Foo')
+    expect(titles?.to.getPrefixedText()).toBe('Bar')
     expect(result).toMatchObject({ from: 'Foo', to: 'Bar', redirectcreated: true })
     expect(wiki.pages.get('Bar')!.revisions[0].content).toBe('content')
     const sent = wiki.moves[0]
@@ -62,7 +66,11 @@ describe('quick-redirect（Node + mock wiki）', () => {
     const wiki = new MockWikiPageTools()
     const { ipe } = await boot(wiki)
 
+    let titles: { from: { getPrefixedText(): string }; to: { getNamespaceId(): number } } | undefined
+    ipe.on('quick-redirect/created', (_options, _result, t) => void (titles = t))
     await ipe.quickRedirect.create({ from: 'Alias', to: 'Category:Foo' })
+    expect(titles?.from.getPrefixedText()).toBe('Alias')
+    expect(titles?.to.getNamespaceId()).toBe(14)
     const rev = wiki.pages.get('Alias')!.revisions.at(-1)!
     expect(rev.content).toBe('#REDIRECT [[:Category:Foo]]')
     expect(rev.summary).toBe('[IPE-NEXT] Quick redirect')

@@ -1,6 +1,7 @@
 import { Service } from '@cordisjs/core'
 import * as z from 'zod'
 import type { InPageEdit } from '../../InPageEdit.js'
+import type { IWikiTitle } from '../../models/WikiTitle/index.js'
 import en from './locales/en.json'
 
 export interface QuickMoveOptions {
@@ -46,7 +47,12 @@ declare module '@inpageedit/engine' {
   interface Events {
     /** Before moving. Change `options` in place; return a reason to abort. */
     'quick-move/before-submit'(options: Required<QuickMoveOptions>): unknown
-    'quick-move/moved'(options: Required<QuickMoveOptions>, result: QuickMoveResult): void
+    /** `titles` are the titles MediaWiki reports in `result` */
+    'quick-move/moved'(
+      options: Required<QuickMoveOptions>,
+      result: QuickMoveResult,
+      titles: { from: IWikiTitle; to: IWikiTitle }
+    ): void
   }
 }
 
@@ -114,7 +120,10 @@ export class QuickMoveService extends Service {
     // moveTo() turns movetalk/movesubpages on unless told otherwise: pass every flag explicitly
     const { data } = await this.ctx.wikiPage.newBlankPage({ title: from }).moveTo(to, reason, flags)
     const result = (data as unknown as { move: QuickMoveResult }).move
-    this.ctx.emit('quick-move/moved', options, result)
+    this.ctx.emit('quick-move/moved', options, result, {
+      from: this.ctx.wikiTitle.newTitle(result.from),
+      to: this.ctx.wikiTitle.newTitle(result.to),
+    })
     return result
   }
 }

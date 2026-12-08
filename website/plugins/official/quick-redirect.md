@@ -63,5 +63,5 @@ engine 还导出了 `redirectText(target)`，返回重定向页面的 wikitext�
 | 事件 | 参数 | 说明 |
 | --- | --- | --- |
 | `quick-redirect/before-submit` | `options` | 可拦截。保存之前，可原地修改 `options`；返回值表示中止原因 |
-| `quick-redirect/created` | `options, result` | 重定向已创建 |
+| `quick-redirect/created` | `options, result, { from, to }`（WikiTitle） | 重定向已创建 |
 | `quick-redirect-ui/opened` | `{ options, modal, root, slots }` | 重定向表单已显示 |
