@@ -1,0 +1,81 @@
+{
+  "quickUpload": "クイックアップロード",
+  "files": "ファイル",
+  "selectedCount": "（{count} 件選択中）",
+  "noFiles": "ファイルが選択されていません。",
+  "dropHint": "このウィンドウにファイルをドラッグ＆ドロップできます",
+  "noPreview": "プレビューできません",
+  "unknownType": "不明な形式",
+  "openFileUrl": "ファイルの URL を開く",
+  "openFilePage": "ファイルページを開く",
+  "targetFilename": "アップロード先のファイル名",
+  "description": "ファイルの説明",
+  "descriptionPlaceholder": "このファイルは……\n[[Category:XXX]]",
+  "licensing": "ライセンス",
+  "noLicense": "選択なし",
+  "summary": "要約（すべてのファイルに適用）",
+  "ignoreWarnings": "警告を無視してとにかくアップロードする",
+  "status": {
+    "queued": "待機中",
+    "uploading": "アップロード中",
+    "success": "アップロード済み",
+    "warning": "警告",
+    "error": "失敗",
+    "paused": "一時停止"
+  },
+  "button": {
+    "upload": "アップロード",
+    "reset": "リセット",
+    "pause": "現在のファイルの後で一時停止",
+    "pausing": "一時停止中……",
+    "resume": "再開",
+    "retry": "失敗・警告を再試行"
+  },
+  "pausedByUser": "ユーザーにより一時停止",
+  "loadFailed": "アップロードの準備に失敗しました",
+  "rejected": {
+    "title": "許可されていないファイル形式",
+    "content_one": "1 件のファイルをスキップしました！このウィキでは {accept} のみ許可されています。",
+    "content_other": "{count} 件のファイルをスキップしました！このウィキでは {accept} のみ許可されています。"
+  },
+  "inProgress": {
+    "title": "アップロード中",
+    "content": "一時停止するか、完了するまでお待ちください。"
+  },
+  "nothingSelected": {
+    "title": "ファイルが選択されていません",
+    "content": "1 つ以上のファイルを選択してください。"
+  },
+  "nothingToRetry": {
+    "title": "再試行する項目がありません",
+    "content": "再試行できる失敗・警告の項目はありません。"
+  },
+  "nothingToResume": {
+    "title": "再開する項目がありません",
+    "content": "再開できる待機中・一時停止の項目はありません。"
+  },
+  "confirmBulk": {
+    "title": "一括アップロードの確認",
+    "content": "{count} 件のファイルを一度にアップロードしようとしています。よろしいですか？"
+  },
+  "warning": {
+    "duplicate": "次のファイルと重複しています：{files}",
+    "exists": "同じ名前のファイルがすでに存在します。",
+    "other": "{code}：{value}"
+  },
+  "error": {
+    "tooLarge": "ファイルが大きすぎます",
+    "network": "ネットワークの問題",
+    "unknown": "不明なエラーでアップロードに失敗しました。"
+  },
+  "report": {
+    "completed": "アップロード完了",
+    "completedWithIssues": "アップロード完了（問題あり）",
+    "paused": "アップロードを一時停止しました",
+    "allSucceeded": "すべてのファイルが正常にアップロードされました。",
+    "uploaded": "アップロード済み：{count}",
+    "warnings": "警告：{count}",
+    "errors": "エラー：{count}",
+    "pausedCount": "一時停止：{count}"
+  }
+}

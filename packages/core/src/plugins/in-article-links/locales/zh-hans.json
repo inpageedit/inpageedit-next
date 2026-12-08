@@ -1,0 +1,10 @@
+{
+  "prefs": {
+    "category": "页内链",
+    "title": "页内链首选项",
+    "enable": "启用页内链",
+    "quickEdit": "为快速编辑启用页内链",
+    "redlinks": "为红链显示快速编辑按钮",
+    "quickDiff": "为快速差异启用页内链"
+  }
+}

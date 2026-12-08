@@ -1,0 +1,29 @@
+{
+  "quickDiff": "Quick Diff",
+  "diff": "Diff",
+  "noChanges": "No changes",
+  "loading": "Loading diff...",
+  "differences": "Differences",
+  "failed": "Failed to load diff",
+  "originalComparePage": "Original Compare Page",
+  "originalContent": "Original content",
+  "yourContent": "Your content",
+  "revision": "rev#{id}",
+  "quickEdit": "Quick edit",
+  "previous": "← Previous",
+  "next": "Next →",
+  "oldest": "Oldest version",
+  "newest": "Newest version",
+  "bytes_one": "{count} byte",
+  "bytes_other": "{count} bytes",
+  "userLinks": {
+    "talk": "talk",
+    "contribs": "contribs",
+    "block": "block"
+  },
+  "historyMissing": "Select two revisions to compare.",
+  "prefs": {
+    "title": "Quick diff options",
+    "keyshortcut": "Key shortcut to open quick diff in quick edit modal (blank to disable)"
+  }
+}

@@ -1,0 +1,23 @@
+.theme-ipe.diff-type-table {
+  .diff-title {
+    line-height: 1.5;
+  }
+  .mw-diff-title--navigation {
+    text-align: center;
+    color: #666;
+  }
+  .diff-size {
+    text-align: center;
+  }
+  .ipe-diff-empty {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 5rem;
+  }
+}
+
+.ipe-quickDiff__quickEditButton {
+  display: inline-block;
+  margin: 1rem 0.5rem 0 0;
+}

@@ -1,0 +1,14 @@
+{
+  "preview": "Preview",
+  "title": {
+    "loading": "Preview - Loading...",
+    "loaded": "Preview - {title}",
+    "failed": "Preview - Failed"
+  },
+  "failed": "Failed to preview",
+  "categories": "Categories",
+  "prefs": {
+    "title": "Quick preview options",
+    "keyshortcut": "Key shortcut to open quick preview in quick edit modal (blank to disable)"
+  }
+}

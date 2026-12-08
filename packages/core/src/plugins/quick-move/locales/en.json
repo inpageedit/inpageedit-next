@@ -1,0 +1,12 @@
+{
+  "quickMove": "Quick Move",
+  "from": "Move from",
+  "to": "Move to",
+  "swap": "Swap source and target",
+  "movetalk": "Move talk page",
+  "movesubpages": "Move subpages (up to 100)",
+  "noredirect": "Move without leaving a redirect",
+  "submit": "Move",
+  "error": "Failed to move",
+  "success": "{from} has been moved to {to}."
+}
