@@ -292,6 +292,21 @@ importers:
         specifier: ^3.5.26
         version: 3.5.26(typescript@5.9.3)
 
+  packages/vite-plugin:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.10.7
+        version: 24.10.7
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(@types/node@24.10.7)(esbuild@0.27.2)(jiti@2.6.1)(less@4.4.1)(sass-embedded@1.97.2)(sass@1.97.2)(tsx@4.21.0)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.10.7)(happy-dom@20.14.6)(vite@8.4.1(@types/node@24.10.7)(esbuild@0.27.2)(jiti@2.6.1)(less@4.4.1)(sass-embedded@1.97.2)(sass@1.97.2)(tsx@4.21.0))
+
   website:
     dependencies:
       naive-ui:

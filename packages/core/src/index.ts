@@ -46,7 +46,8 @@ async function autoload() {
   window.ipe = ipe
   if (STYLE_URL)
     ipe.inject(['resourceLoader'], (ctx) => void ctx.resourceLoader.loadStyle(STYLE_URL))
-  if (import.meta.hot) installHmrRuntime(ipe)
+  // Always present: plugin authors hot-reload their plugin on a live wiki running a release
+  installHmrRuntime(ipe)
 
   const modulesInstalled = installModuleQueue(ipe)
   await ipe.start()

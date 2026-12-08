@@ -3,7 +3,8 @@ import { defineConfig, type UserConfig } from 'vite'
 import solid from '@solidjs/vite-plugin'
 import { resolve } from 'node:path'
 import pkg from './package.json' with { type: 'json' }
-import { ipePluginHmr } from './vite-plugins/plugin-hmr.js'
+// Source import: `pnpm dev` works without building the workspace vite-plugin first
+import { ipeHmr } from '../vite-plugin/src/hmr.js'
 
 const DEV = process.env.NODE_ENV !== 'production'
 const BUILD_FORMAT = process.env.VITE_BUILD_FORMAT || 'import'
@@ -12,7 +13,11 @@ const r = (p: string) => resolve(import.meta.dirname, p)
 export default defineConfig(({ command }) => {
   const isServe = command === 'serve'
   const config: UserConfig = {
-    plugins: [solid(), isServe && ipePluginHmr()],
+    plugins: [
+      solid(),
+      // Every plugin entry in core and engine hot-reloads on its own
+      isServe && ipeHmr({ include: /\/packages\/(core|engine)\/src\/plugins\/[^/]+\/index\.tsx?$/ }),
+    ],
     resolve: {
       alias: {
         '@': r('src'),

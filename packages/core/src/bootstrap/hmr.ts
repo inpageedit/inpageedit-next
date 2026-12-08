@@ -5,7 +5,7 @@ declare global {
 }
 
 /**
- * Dev only. The `ipe:plugin-hmr` Vite plugin calls this when a plugin entry re-executes:
+ * `@inpageedit/vite-plugin` calls this when a plugin entry re-executes in a dev server:
  * every fork of the old plugin is disposed and the new plugin is installed in its place,
  * with the same parent context and config. Dependants reload through Cordis.
  */
