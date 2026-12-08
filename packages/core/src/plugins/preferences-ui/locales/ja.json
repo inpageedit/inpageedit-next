@@ -1,0 +1,27 @@
+{
+  "title": "InPageEdit 設定",
+  "category": {
+    "general": "一般",
+    "editor": "エディタ",
+    "about": "概要"
+  },
+  "saved": {
+    "title": "設定を保存しました",
+    "content": "一部の設定はページを再読み込み後に有効になる場合があります。"
+  },
+  "about": {
+    "intro": "🚀 MediaWiki のためのモジュラー式で拡張可能な強化プラグイン。",
+    "portals": "ポータル",
+    "website": "公式ウェブサイト",
+    "changelog": "更新ログ",
+    "joinUs": "参加する",
+    "qqGroup": "QQグループ",
+    "copyright": "InPageEdit-NEXT Copyright © 2025-2026 dragon-fish"
+  },
+  "lockedBy": "コードで設定されています（{source}）。変更はそちらで行ってください。",
+  "resetToDefault": "既定値に戻す",
+  "preview": "プレビュー：",
+  "custom": "カスタム…",
+  "pressKeys": "キーの組み合わせを押してください",
+  "unknownVariables": "不明な変数：{names}"
+}

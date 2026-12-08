@@ -1,128 +1,74 @@
-import { defineConfig, UserConfig } from 'vite'
-import { version } from './package.json'
+/// <reference types="vitest/config" />
+import { defineConfig, type UserConfig } from 'vite'
+import solid from '@solidjs/vite-plugin'
 import { resolve } from 'node:path'
-import Vue from '@vitejs/plugin-vue'
-import AutoImport from 'unplugin-auto-import/vite'
+import pkg from './package.json' with { type: 'json' }
+import { ipePluginHmr } from './vite-plugins/plugin-hmr.js'
 
-const DEV = process.env.NODE_ENV === 'development'
+const DEV = process.env.NODE_ENV !== 'production'
 const BUILD_FORMAT = process.env.VITE_BUILD_FORMAT || 'import'
+const r = (p: string) => resolve(import.meta.dirname, p)
 
-export default defineConfig(() => {
+export default defineConfig(({ command }) => {
+  const isServe = command === 'serve'
   const config: UserConfig = {
-    plugins: [
-      Vue({
-        // 定义 custom elements
-        template: {
-          compilerOptions: {
-            isCustomElement: (tag) => tag.includes('-'),
-          },
-        },
-      }),
-      AutoImport({
-        dirs: [
-          './src/components/**',
-          './src/constants',
-          './src/utils',
-          './src/polyfills',
-          './src/decorators',
-        ],
-        imports: [
-          {
-            from: '@/plugins/BasePlugin',
-            imports: [['default', 'BasePlugin']],
-          },
-        ],
-        dts: './src/auto-imports.d.ts',
-        dtsMode: 'overwrite',
-      }),
-    ],
+    plugins: [solid(), isServe && ipePluginHmr()],
     resolve: {
       alias: {
-        '@': resolve(import.meta.dirname, 'src'),
+        '@': r('src'),
+        // Workspace sources: edits in engine/logger hot-reload without a build step.
+        // The modal package is consumed from its build (it is compiled with jsx-dom, not Solid).
+        '@inpageedit/engine': r('../engine/src/index.ts'),
+        '@inpageedit/logger': r('../logger/src/index.ts'),
+        'idb-plus': r('../idb-plus/src/index.ts'),
       },
     },
     define: {
       'import.meta.env.__VERSION__': JSON.stringify(
-        DEV
-          ? `${version}-dev.${new Date().toISOString().split('T')[0].replaceAll('-', '')}`
-          : version
+        isServe
+          ? `${pkg.version}-dev.${new Date().toISOString().split('T')[0].replaceAll('-', '')}`
+          : pkg.version
       ),
-      'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV),
     },
-    optimizeDeps: {},
-    esbuild: {
-      drop: DEV ? undefined : ['console'],
-    },
-    mode: process.env.NODE_ENV,
-    server: {
-      host: true,
-      port: 1005,
-      cors: true,
-    },
-    preview: {
-      host: true,
-      port: 1005,
-      cors: true,
+    server: { host: true, port: 1005, cors: true },
+    preview: { host: true, port: 1005, cors: true },
+    test: {
+      environment: 'happy-dom',
+      include: ['src/**/*.{test,spec}.{ts,tsx}'],
     },
   }
 
-  switch (BUILD_FORMAT) {
-    case 'import': {
-      config.build = {
-        target: 'es2022',
-        lib: {
-          entry: {
-            index: 'src/index.ts',
-            core: 'src/core.ts',
-            InPageEdit: 'src/InPageEdit.ts',
-            'components/index': 'src/components/index.ts',
-            'models/index': 'src/models/index.ts',
-            'plugins/index': 'src/plugins/index.ts',
-            'services/index': 'src/services/index.ts',
-          },
-          name: 'InPageEditBundle',
-          formats: ['es'],
-          fileName: (_, entryName) => {
-            return `${entryName}.js`
-          },
-          cssFileName: 'style',
-        },
-        emptyOutDir: true,
-        sourcemap: true,
-        rollupOptions: {
-          output: {
-            /**
-             * 我们需要在 library 模式下保留 dynamic import 分片，
-             * 以优化首屏加载速度。
-             */
-            inlineDynamicImports: false,
-          },
-        },
-      }
-      break
+  if (BUILD_FORMAT === 'import') {
+    config.build = {
+      target: 'es2022',
+      lib: {
+        entry: { index: r('src/index.ts'), browser: r('src/browser.ts') },
+        formats: ['es'],
+        fileName: (_, entryName) => `${entryName}.js`,
+        cssFileName: 'style',
+      },
+      emptyOutDir: true,
+      sourcemap: true,
+      // Keep dynamic-import chunks: lazy plugins and locales are fetched on demand.
     }
-    case 'bundle': {
-      config.build = {
-        target: 'es2020',
-        outDir: 'lib',
-        emptyOutDir: true,
-        sourcemap: true,
-        lib: {
-          entry: 'src/index.ts',
-          name: 'InPageEditBundle',
-          formats: ['umd'],
-          fileName(format) {
-            return `index.${format}.js`
-          },
-          cssFileName: 'style',
-        },
-      }
-      break
+  } else if (BUILD_FORMAT === 'bundle') {
+    config.build = {
+      target: 'es2020',
+      outDir: 'lib',
+      emptyOutDir: true,
+      sourcemap: true,
+      lib: {
+        entry: r('src/index.ts'),
+        name: 'InPageEditBundle',
+        formats: ['umd'],
+        fileName: (format) => `index.${format}.js`,
+        cssFileName: 'style',
+      },
     }
-    default: {
-      throw new Error(`Invalid build mode: ${BUILD_FORMAT}`)
-    }
+  } else {
+    throw new Error(`Invalid build format: ${BUILD_FORMAT}`)
   }
 
+  if (!DEV) config.mode = 'production'
   return config
 })

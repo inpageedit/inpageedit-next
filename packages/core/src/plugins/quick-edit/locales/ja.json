@@ -1,0 +1,49 @@
+{
+  "quickEdit": "クイック編集",
+  "notEditable": "編集不可",
+  "title": {
+    "edit": "クイック編集",
+    "create": "クイック作成",
+    "newSection": "新しい節"
+  },
+  "notice": {
+    "notExist": "このページは存在しません。",
+    "oldRevision": "<em>過去の版</em>を編集中です。内容は最新版ではありません！"
+  },
+  "sectionTitlePlaceholder": "新しい節のトピック（h2見出しになります）",
+  "reloadAfterSave": "保存後に再読み込み",
+  "confirmClose": {
+    "title": "未保存の変更",
+    "content": "モーダルを閉じると、すべての編集内容が失われます。本当に閉じますか？",
+    "giveUp": "諦める",
+    "continue": "編集を続ける"
+  },
+  "saved": {
+    "title": "送信成功",
+    "content": "変更を保存しました。"
+  },
+  "error": {
+    "title": "送信エラー"
+  },
+  "prefs": {
+    "outSideClose": "外部をクリックしてエディタモーダルを閉じる",
+    "editFont": "クイック編集のテキストエリアで使用するフォント",
+    "editFontOptions": {
+      "preferences": "MediaWiki 設定に従う",
+      "monospace": "等幅",
+      "sans-serif": "サンセリフ",
+      "serif": "セリフ"
+    },
+    "title": "クイック編集ウィンドウ",
+    "editFontHelp": "プリセットを選ぶか、任意の CSS font-family を入力してください。",
+    "keyshortcutSave": "保存ボタンのショートカットキー（空欄で無効）"
+  },
+  "loading": "読み込み中",
+  "revision": "版 {id}",
+  "sectionTitle": "節の見出し",
+  "leaveWarning": "保存されていない変更があります。ページを離れてもよろしいですか？",
+  "conflict": {
+    "title": "編集競合",
+    "content": "ページの最新版を読み込みました。差分を確認してください。もう一度送信すると、最新版をあなたのテキストで上書きします。"
+  }
+}

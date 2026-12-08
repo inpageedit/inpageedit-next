@@ -1,0 +1,27 @@
+{
+  "title": "InPageEdit 首选项",
+  "category": {
+    "general": "通用",
+    "editor": "编辑器",
+    "about": "关于"
+  },
+  "saved": {
+    "title": "首选项已保存",
+    "content": "部分设置可能需要重新加载页面后生效。"
+  },
+  "about": {
+    "intro": "🚀 模块化、可扩展的 MediaWiki 超级增强插件。",
+    "portals": "门户网站",
+    "website": "官方网站 & 文档",
+    "changelog": "更新日志",
+    "joinUs": "加入我们",
+    "qqGroup": "QQ 群",
+    "copyright": "InPageEdit-NEXT 版权所有 © 2025-2026 dragon-fish"
+  },
+  "lockedBy": "已由代码设置（{source}），请在那里修改。",
+  "resetToDefault": "恢复默认值",
+  "preview": "预览：",
+  "custom": "自定义……",
+  "pressKeys": "按下组合键",
+  "unknownVariables": "未知变量：{names}"
+}

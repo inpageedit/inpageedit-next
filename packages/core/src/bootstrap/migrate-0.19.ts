@@ -1,0 +1,69 @@
+import type { InPageEdit } from '@inpageedit/engine'
+import { IDBPlus } from 'idb-plus'
+
+/** 0.19 keys whose namespace or name changed in 1.0. Other keys keep their "ns.key" form. */
+export const LEGACY_KEY_MAP: Record<string, string> = {
+  'quickEdit.editSummary': 'quickEdit.summary',
+  'quickEdit.editMinor': 'quickEdit.minor',
+  'quickEdit.watchList': 'quickEdit.watchlist',
+  'quickEdit.outSideClose': 'quickEditUI.outSideClose',
+  'quickEdit.keyshortcut.save': 'quickEditUI.keyshortcutSave',
+  'quickEdit.editFont': 'quickEditUI.editFont',
+  toolboxAlwaysShow: 'toolbox.alwaysShow',
+  theme: 'theme.theme',
+  language: 'i18n.language',
+}
+
+/** Map one 0.19 record ("key" → value) to 1.0 storage keys. Keys without a namespace are dropped. */
+export function mapLegacyPreferences(record: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(record)) {
+    if (key.startsWith('_')) continue
+    const mapped = LEGACY_KEY_MAP[key] ?? key
+    if (!mapped.includes('.')) continue
+    out[mapped] = value
+  }
+  return out
+}
+
+async function storeExists(dbName: string, storeName: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const req = indexedDB.open(dbName)
+    req.onerror = () => resolve(false)
+    req.onupgradeneeded = () => {
+      // The database did not exist: abort so we do not create an empty one.
+      req.transaction?.abort()
+      resolve(false)
+    }
+    req.onsuccess = () => {
+      const exists = req.result.objectStoreNames.contains(storeName)
+      req.result.close()
+      resolve(exists)
+    }
+  })
+}
+
+/**
+ * One-time move of 0.19 preferences (IndexedDB "InPageEdit" / "preferences:<userId>") into the
+ * 1.0 store. Values are checked against the 1.0 schemas when their plugin defines them;
+ * the old store is emptied afterwards. Keep until the last 1.x release.
+ */
+export function legacyPreferencesMigration(ctx: InPageEdit) {
+  const logger = ctx.logger('MIGRATE_0_19')
+  ctx.scope.ensure(async () => {
+    if (typeof indexedDB === 'undefined') return
+    const storeName = `preferences:${ctx.wiki.userInfo.id}`
+    if (!(await storeExists(ctx.storage.namespace, storeName))) return
+    const legacy = new IDBPlus<string, { value: unknown }>(ctx.storage.namespace, storeName)
+    const record: Record<string, unknown> = {}
+    for await (const [key, entry] of legacy.entries()) record[key] = entry?.value
+    if (!Object.keys(record).length) return
+    const mapped = mapLegacyPreferences(record)
+    const current = ctx.preferences.exportStored()
+    // Values the user already changed in 1.0 win over migrated ones
+    for (const key of Object.keys(current)) delete mapped[key]
+    const { skipped } = await ctx.preferences.importStored(mapped)
+    await legacy.clear()
+    logger.info('Migrated 0.19 preferences', { migrated: Object.keys(mapped).length, skipped })
+  })
+}

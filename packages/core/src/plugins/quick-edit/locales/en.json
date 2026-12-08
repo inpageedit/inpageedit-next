@@ -1,0 +1,49 @@
+{
+  "quickEdit": "Quick Edit",
+  "notEditable": "Not editable",
+  "loading": "Loading",
+  "revision": "revision {id}",
+  "title": {
+    "edit": "Quick Edit",
+    "create": "Quick Create",
+    "newSection": "New section"
+  },
+  "notice": {
+    "notExist": "This page does not exist.",
+    "oldRevision": "You are editing a <em>historical version</em>; the content is not the latest!"
+  },
+  "sectionTitle": "Section title",
+  "sectionTitlePlaceholder": "Topic for new section, this will be the h2 heading",
+  "reloadAfterSave": "Reload after save",
+  "confirmClose": {
+    "title": "Unsaved Changes",
+    "content": "All edit contents will be lost after closing the modal. Are you sure you want to close?",
+    "giveUp": "Give Up",
+    "continue": "Continue Editing"
+  },
+  "leaveWarning": "You have unsaved changes. Are you sure you want to leave?",
+  "saved": {
+    "title": "Submission Successful",
+    "content": "Your changes have been saved."
+  },
+  "error": {
+    "title": "Submission Error"
+  },
+  "conflict": {
+    "title": "Edit Conflict",
+    "content": "The latest version has been loaded. Review the differences; submitting again will save your text over the latest version."
+  },
+  "prefs": {
+    "title": "Quick edit window",
+    "outSideClose": "Close editor modal by clicking outside",
+    "editFont": "Font to use in quick edit's textarea",
+    "editFontHelp": "Choose a preset, or enter any CSS font-family.",
+    "editFontOptions": {
+      "preferences": "Follow MW preferences",
+      "monospace": "Monospace",
+      "sans-serif": "Sans-serif",
+      "serif": "Serif"
+    },
+    "keyshortcutSave": "Save button key shortcut (blank to disable)"
+  }
+}

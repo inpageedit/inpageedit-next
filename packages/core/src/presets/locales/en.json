@@ -1,0 +1,10 @@
+{
+  "standard": {
+    "title": "Standard",
+    "description": "All official features"
+  },
+  "minimal": {
+    "title": "Minimal",
+    "description": "Quick edit and settings only"
+  }
+}

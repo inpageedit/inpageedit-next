@@ -1,0 +1,27 @@
+{
+  "title": "InPageEdit 偏好設定",
+  "category": {
+    "general": "一般設定",
+    "editor": "編輯器",
+    "about": "關於"
+  },
+  "saved": {
+    "title": "偏好設定已儲存",
+    "content": "部分設定可能需要重新載入頁面後才會生效。"
+  },
+  "about": {
+    "intro": "🚀 適用於 MediaWiki 的模組化、可擴充的超級外掛。",
+    "portals": "入口網站",
+    "website": "官方網站",
+    "changelog": "更新日誌",
+    "joinUs": "加入我們",
+    "qqGroup": "QQ 群組",
+    "copyright": "InPageEdit-NEXT 版權所有 © 2025-2026 dragon-fish"
+  },
+  "lockedBy": "已由程式碼設定（{source}），請在那裡修改。",
+  "resetToDefault": "恢復預設值",
+  "preview": "預覽：",
+  "custom": "自訂……",
+  "pressKeys": "按下組合鍵",
+  "unknownVariables": "未知變數：{names}"
+}

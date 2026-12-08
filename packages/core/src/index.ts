@@ -1,0 +1,55 @@
+/**
+ * Autoloader: the file one-click users load from their common.js / gadget.
+ * Keep its path (dist/index.js) and its side effects stable.
+ */
+import { Endpoints } from './constants/endpoints'
+import { createBrowserInPageEdit, type InPageEdit } from './browser'
+import { MissingPageContextError, readPageContext, apiEndpointOf } from './bootstrap/rlconf'
+import { installModuleQueue } from './bootstrap/modules'
+import { installHmrRuntime } from './bootstrap/hmr'
+
+export * from './browser'
+
+declare global {
+  interface Window {
+    ipe?: InPageEdit
+    RLQ?: { push(callback: () => void): void } | Array<() => void>
+  }
+}
+
+const AUTOLOADED = Symbol.for('InPageEdit.autoloaded')
+
+async function autoload() {
+  const w = window as any
+  if (w[AUTOLOADED]) return
+  w[AUTOLOADED] = true
+
+  let page
+  try {
+    page = readPageContext()
+  } catch (error) {
+    if (error instanceof MissingPageContextError) return console.warn(error.message)
+    throw error
+  }
+
+  const ipe = createBrowserInPageEdit({ page })
+  window.ipe = ipe
+  if (import.meta.hot) installHmrRuntime(ipe)
+
+  const modulesInstalled = installModuleQueue(ipe)
+  await ipe.start()
+  await ipe.ready
+  await modulesInstalled
+
+  // Kept for existing gadgets. Fired through RLQ because mw may not be loaded yet.
+  ;(window.RLQ ||= []).push(() => (window as any).mw?.hook?.('InPageEdit.ready').fire(ipe))
+
+  ipe.logger('AUTOLOAD').info(
+    '\n' +
+      '    ____      ____                   ______    ___ __ \n   /  _/___  / __ \\____ _____ ____  / ____/___/ (_) /_\n   / // __ \\/ /_/ / __ `/ __ `/ _ \\/ __/ / __  / / __/\n _/ // / / / ____/ /_/ / /_/ /  __/ /___/ /_/ / / /_  \n/___/_/ /_/_/    \\__,_/\\__, /\\___/_____/\\__,_/_/\\__/  \n                      /____/                v' +
+      ipe.version +
+      `\n- Wiki API Endpoint: ${apiEndpointOf(page)}\n- Documentation:     ${Endpoints.HOME_URL}\n- Bug Reports:       ${Endpoints.GITHUB_URL}`
+  )
+}
+
+autoload()

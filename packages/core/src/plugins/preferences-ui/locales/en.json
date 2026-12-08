@@ -1,0 +1,27 @@
+{
+  "title": "InPageEdit Preferences",
+  "category": {
+    "general": "General",
+    "editor": "Editor",
+    "about": "About"
+  },
+  "saved": {
+    "title": "Preferences Saved",
+    "content": "Some settings may take effect after reloading the page."
+  },
+  "lockedBy": "Set by code ({source}); change it there.",
+  "resetToDefault": "Reset to default",
+  "preview": "Preview:",
+  "custom": "Custom…",
+  "pressKeys": "Press a key combination",
+  "unknownVariables": "Unknown variables: {names}",
+  "about": {
+    "intro": "🚀 Modular, extensible supercharged plugin for MediaWiki.",
+    "portals": "Portals",
+    "website": "Official website & documentation",
+    "changelog": "Changelog",
+    "joinUs": "Join us",
+    "qqGroup": "QQ group",
+    "copyright": "InPageEdit-NEXT Copyright © 2025-2026 dragon-fish"
+  }
+}
