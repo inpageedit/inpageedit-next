@@ -9,7 +9,7 @@ import type { IPEModalOptions } from '@inpageedit/modal'
 import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import type { QuickEditView } from '../quick-edit'
-import { Notice } from '../../ui/Notice'
+import { Alert } from '../../ui/Alert'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { IconQuickDiff } from '../../ui/icons'
 import { onKeyCombo } from '../../utils/key-combo'
@@ -181,9 +181,9 @@ export class QuickDiffUIService extends Service {
         target.setContent(
           node(
             () => (
-              <Notice title={this.$('failed')} type="error">
+              <Alert title={this.$('failed')} type="error">
                 <pre>{error instanceof Error ? error.message : String(error)}</pre>
-              </Notice>
+              </Alert>
             ),
             target
           )

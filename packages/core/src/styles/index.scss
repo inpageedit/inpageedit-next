@@ -166,44 +166,48 @@
     color: var(--ipe-color-danger);
   }
 
-  // ===== Notice =====
-  .ipe-notice {
-    --ipe-notice-color: var(--ipe-color-primary);
-    --ipe-notice-bg: var(--ipe-color-primary-soft);
+  // ===== Alert: soft background, 1px border, icon and title in the type's colour =====
+  .ipe-alert {
+    --ipe-alert-color: var(--ipe-color-primary);
+    --ipe-alert-bg: var(--ipe-color-primary-soft);
     display: flex;
-    gap: 8px;
+    gap: 10px;
     align-items: flex-start;
     margin: 0 0 12px;
     padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--ipe-alert-color) 35%, var(--ipe-alert-bg));
     border-radius: var(--ipe-radius);
-    border: 1px solid color-mix(in srgb, var(--ipe-notice-color) 30%, transparent);
-    border-left: 4px solid var(--ipe-notice-color);
-    background: var(--ipe-notice-bg);
+    background: var(--ipe-alert-bg);
     color: var(--ipe-color-text);
   }
-  .ipe-notice--success {
-    --ipe-notice-color: var(--ipe-color-success);
-    --ipe-notice-bg: var(--ipe-color-success-soft);
+  .ipe-alert--success {
+    --ipe-alert-color: var(--ipe-color-success);
+    --ipe-alert-bg: var(--ipe-color-success-soft);
   }
-  .ipe-notice--warning {
-    --ipe-notice-color: var(--ipe-color-warning);
-    --ipe-notice-bg: var(--ipe-color-warning-soft);
+  .ipe-alert--warning {
+    --ipe-alert-color: var(--ipe-color-warning);
+    --ipe-alert-bg: var(--ipe-color-warning-soft);
   }
-  .ipe-notice--error {
-    --ipe-notice-color: var(--ipe-color-danger);
-    --ipe-notice-bg: var(--ipe-color-danger-soft);
+  .ipe-alert--error {
+    --ipe-alert-color: var(--ipe-color-danger);
+    --ipe-alert-bg: var(--ipe-color-danger-soft);
   }
-  .ipe-notice__body {
+  svg.ipe-alert__icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    color: var(--ipe-alert-color);
+  }
+  .ipe-alert__body {
     flex: 1;
     min-width: 0;
   }
-  .ipe-notice__title {
-    font-family: var(--ipe-font-display);
-    font-weight: 800;
-    color: var(--ipe-notice-color);
-    margin-bottom: 2px;
+  .ipe-alert__title {
+    font-weight: 600;
+    color: var(--ipe-alert-color);
   }
-  .ipe-notice__content {
+  .ipe-alert__content {
     max-height: 14em;
     overflow: auto;
     pre {
@@ -213,7 +217,7 @@
       font-size: 12px;
     }
   }
-  .ipe-notice__close {
+  .ipe-alert__close {
     flex: none;
     width: 22px;
     height: 22px;
@@ -222,7 +226,7 @@
     line-height: 1;
     color: var(--ipe-color-muted);
     &:hover {
-      background: color-mix(in srgb, var(--ipe-notice-color) 15%, transparent);
+      background: color-mix(in srgb, var(--ipe-alert-color) 15%, transparent);
     }
   }
 

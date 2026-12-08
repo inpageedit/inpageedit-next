@@ -53,3 +53,22 @@ export const IconLock = tabler('lock', [
   'M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0',
   'M8 11v-4a4 4 0 1 1 8 0v4',
 ])
+export const IconInfoCircle = tabler('info-circle', [
+  'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0',
+  'M12 9h.01',
+  'M11 12h1v4h1',
+])
+export const IconCircleCheck = tabler('circle-check', [
+  'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0',
+  'M9 12l2 2l4 -4',
+])
+export const IconAlertTriangle = tabler('alert-triangle', [
+  'M12 9v4',
+  'M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z',
+  'M12 16h.01',
+])
+export const IconAlertCircle = tabler('alert-circle', [
+  'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0',
+  'M12 8v4',
+  'M12 16h.01',
+])

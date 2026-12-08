@@ -10,7 +10,7 @@ import '../src/plugins/preferences-ui/style.scss'
 import '../src/plugins/plugin-store/style.scss'
 import '../src/plugins/quick-diff/components/style.scss'
 import { CheckBox, Field, RadioBox } from '../src/ui/form'
-import { Notice } from '../src/ui/Notice'
+import { Alert } from '../src/ui/Alert'
 import { ProgressBar } from '../src/ui/ProgressBar'
 import { TwinSwapInput } from '../src/ui/TwinSwapInput'
 import { IconEdit, IconQuickDiff, IconQuickEdit, IconUpload } from '../src/ui/icons'
@@ -208,21 +208,21 @@ function App() {
           )}
         </Specimen>
 
-        <Specimen title="Notice" note="Notice from src/ui/Notice">
+        <Specimen title="Alert" note="Alert from src/ui/Alert">
           {() => (
             <div>
-              <Notice type="info" title="Info">
+              <Alert type="info" title="Info">
                 You are editing an old revision.
-              </Notice>
-              <Notice type="success" title="Success">
+              </Alert>
+              <Alert type="success" title="Success">
                 Saved.
-              </Notice>
-              <Notice type="warning" title="Warning" closeable>
+              </Alert>
+              <Alert type="warning" title="Warning" closeable>
                 The page has been changed since you opened it.
-              </Notice>
-              <Notice type="error" title="Error">
+              </Alert>
+              <Alert type="error" title="Error">
                 <pre>Error: something went wrong</pre>
-              </Notice>
+              </Alert>
             </div>
           )}
         </Specimen>
@@ -274,9 +274,9 @@ function App() {
               }
               right={<button class="ipe-modal-btn ipe-is-text ipe-is-danger">取消</button>}
             >
-              <Notice type="warning" title="注意">
+              <Alert type="warning" title="注意">
                 你正在编辑页面的旧版本。
-              </Notice>
+              </Alert>
               <textarea class="mw-editfont-monospace" rows={4}>
                 This is a simulated page.
               </textarea>

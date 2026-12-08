@@ -11,7 +11,7 @@ import {
 import { createSignal, flush, For, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
-import { Notice } from '../../ui/Notice'
+import { Alert } from '../../ui/Alert'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { CheckBox, Field, RadioBox } from '../../ui/form'
 import { IconEdit, IconQuickEdit } from '../../ui/icons'
@@ -267,14 +267,14 @@ export class QuickEditUIService extends Service {
         >
           <div class="ipe-quick-edit__notices">
             <Show when={(version(), session.page.isNew)}>
-              <Notice title={this.ctx.$('std.attention')} type="info">
+              <Alert title={this.ctx.$('std.attention')} type="info">
                 <p>{$('notice.notExist')}</p>
-              </Notice>
+              </Alert>
             </Show>
             <Show when={(version(), session.revision?.isOld)}>
-              <Notice title={this.ctx.$('std.attention')} type="warning">
+              <Alert title={this.ctx.$('std.attention')} type="warning">
                 <p innerHTML={$('notice.oldRevision')} />
-              </Notice>
+              </Alert>
             </Show>
             {slots.notices}
           </div>

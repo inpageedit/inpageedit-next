@@ -11,7 +11,7 @@ import { For, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import type { QuickEditView } from '../quick-edit'
-import { Notice } from '../../ui/Notice'
+import { Alert } from '../../ui/Alert'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { onKeyCombo } from '../../utils/key-combo'
 import { withLocales } from '../../utils/locales'
@@ -166,9 +166,9 @@ export class QuickPreviewUIService extends Service {
         target.setContent(
           node(
             () => (
-              <Notice type="error" title={this.$('failed')}>
+              <Alert type="error" title={this.$('failed')}>
                 <pre>{error instanceof Error ? error.message : String(error)}</pre>
-              </Notice>
+              </Alert>
             ),
             target
           )

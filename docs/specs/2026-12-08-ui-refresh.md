@@ -24,7 +24,7 @@ IPE 现有界面是能用的默认样式：两套并行的 CSS 变量（`--ipe-m
    Why: 站点管理员能用 Common.css 直接覆盖；没有运行时开销。
    Rejected: CSS-in-JS — 生成的类名和注入方式让站点难以覆盖，增加运行时开销和体积，它解决的组件级隔离由命名空间和根容器重置解决。
 
-5. 命名空间与命名：IPE 输出的所有类名以 `ipe-` 开头，用 kebab-case 和 BEM（`ipe-quick-edit__textarea`、`ipe-notice--warning`），状态类也带前缀（如 `ipe-is-active`）。插件商店的 `ipeps-*` 和已有的 `#ipe-*` id 保留。样式写 SCSS，不用 CSS Modules（生成的类名站点无法覆盖）；组件（TSX）用 PascalCase 命名。
+5. 命名空间与命名：IPE 输出的所有类名以 `ipe-` 开头，用 kebab-case 和 BEM（`ipe-quick-edit__textarea`、`ipe-alert--warning`），状态类也带前缀（如 `ipe-is-active`）。插件商店的 `ipeps-*` 和已有的 `#ipe-*` id 保留。样式写 SCSS，不用 CSS Modules（生成的类名站点无法覆盖）；组件（TSX）用 PascalCase 命名。
    Why: `divider`、`field`、`item-*` 这类通用名会和皮肤、站点 CSS 撞上。`ipeps-*` 自 0.19 起供用户写自定义样式。
    modal 的 `sizeClass` 取值（如 `mediumToLarge`）是选项值，原样出现在 `ipe-modal-size--<sizeClass>` 中。
 
