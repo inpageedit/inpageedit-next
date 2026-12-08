@@ -1,9 +1,4 @@
-import {
-  Context,
-  type Events as CordisEvents,
-  type Inject,
-  type Plugin as CordisPlugin,
-} from '@cordisjs/core'
+import { Context, type Events as CordisEvents, type Plugin as CordisPlugin } from '@cordisjs/core'
 import { createLogger, LoggerLevel, type Logger } from '@inpageedit/logger'
 import { ApiService, type ApiServiceConfig } from './services/api.js'
 import { StorageService, type StorageServiceConfig } from './services/storage/index.js'
@@ -74,7 +69,7 @@ export class InPageEdit extends Context {
     this.plugin(I18nService)
     this.plugin(PresetService)
     this.markBuiltin(BUILTIN_SERVICES)
-    this.ready = this.withInject([...BUILTIN_SERVICES])
+    this.ready = new Promise((resolve) => this.inject([...BUILTIN_SERVICES], () => resolve(this)))
   }
 
   /** Let plugins use these services without `inject`. Only for services that live as long as the instance. */
@@ -83,13 +78,6 @@ export class InPageEdit extends Context {
       const internal = this[Context.internal][name]
       if (internal?.type === 'service') internal.builtin = true
     }
-  }
-
-  /** Resolves with a context once the given services are available. */
-  withInject(inject: Inject): Promise<this> {
-    const { promise, resolve } = promiseWithResolvers<this>()
-    this.inject(inject, (ctx) => resolve(ctx as this))
-    return promise
   }
 }
 

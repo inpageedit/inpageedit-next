@@ -18,8 +18,7 @@ async function boot(wiki = new MockWikiPageTools()) {
   ipe.plugin(QuickUsageService)
   await ipe.start()
   await ipe.ready
-  const ctx = await ipe.withInject(['quickMove', 'quickRedirect', 'quickUsage'])
-  return { ipe: ctx, wiki }
+  return { ipe, wiki }
 }
 
 describe('quick-move（Node + mock wiki）', () => {

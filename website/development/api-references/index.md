@@ -74,8 +74,7 @@ const ipe = new InPageEdit({
 ipe.plugin(QuickEditService)
 await ipe.start()
 
-const ctx = await ipe.withInject(['quickEdit'])
-const session = await ctx.quickEdit.load({ title: 'Sandbox' })
+const session = await ipe.quickEdit.load({ title: 'Sandbox' })
 ```
 
 插件也可以在 Node.js 中使用：`npm i` 安装后 import，再调用 `ipe.plugin()`。因此插件入口的顶层不能 import 浏览器专属的东西。
@@ -89,7 +88,6 @@ const session = await ctx.quickEdit.load({ title: 'Sandbox' })
 | `version` | 版本号 |
 | `logger(name)` | 创建带名字的日志记录器 |
 | `ready` | 所有内置服务就绪时 resolve 的 Promise |
-| `withInject(inject)` | 给定的服务都可用时，resolve 一个包含它们的上下文 |
 
 ## 服务
 

@@ -14,8 +14,7 @@ async function boot(wiki = new MockWiki()) {
   ipe.plugin(QuickEditService)
   await ipe.start()
   await ipe.ready
-  const ctx = await ipe.withInject(['quickEdit'])
-  return { ipe: ctx, wiki }
+  return { ipe, wiki }
 }
 
 describe('quick-edit 全流程（Node + mock wiki）', () => {

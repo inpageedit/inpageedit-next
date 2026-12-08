@@ -22,8 +22,7 @@ async function boot(repo = new MockFileRepo()) {
   ipe.plugin(QuickUploadService)
   await ipe.start()
   await ipe.ready
-  const ctx = await ipe.withInject(['quickUpload'])
-  return { ipe: ctx, wiki, repo }
+  return { ipe, wiki, repo }
 }
 
 const png = (content: string) => new Blob([content], { type: 'image/png' })
