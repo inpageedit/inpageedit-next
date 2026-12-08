@@ -1,6 +1,6 @@
 import { Service } from '@cordisjs/core'
 import { MediaWikiApiError } from 'wiki-saikou/core'
-import * as z from 'zod'
+import { Schema } from '../../schema.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { IWikiPage } from '../../models/WikiPage/index.js'
 import { WatchlistAction } from '../../models/WikiPage/types/WatchlistAction.js'
@@ -108,13 +108,13 @@ const PREVIEW_OLD_REVISION = {
   revision: { ...PREVIEW_SECTION.revision, isOld: true },
 }
 
-export const QuickEditPreferences = z.object({
-  summary: z.string().default('{section.autocomment} [IPE-NEXT] Quick edit'),
-  summaryOldRevision: z
-    .string()
-    .default('{section.autocomment} [IPE-NEXT] Quick edit (From {revision.permalink})'),
-  minor: z.boolean().default(false),
-  watchlist: z.enum(WatchlistAction).default(WatchlistAction.preferences),
+export const QuickEditPreferences = Schema.object({
+  summary: Schema.string().default('{section.autocomment} [IPE-NEXT] Quick edit'),
+  summaryOldRevision: Schema.string().default(
+    '{section.autocomment} [IPE-NEXT] Quick edit (From {revision.permalink})'
+  ),
+  minor: Schema.boolean().default(false),
+  watchlist: Schema.union(Object.values(WatchlistAction)).default(WatchlistAction.preferences),
 })
 
 /**

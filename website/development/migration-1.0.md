@@ -6,7 +6,7 @@
 
 - **分层**：原来的 `@inpageedit/core` 拆成两层。环境无关的 **`@inpageedit/engine`** 负责上下文、偏好、i18n、存储和各功能的逻辑服务（`quickEdit`、`quickDiff`……）；**`@inpageedit/core`** 是浏览器层兼发行版，负责工具盒、弹窗、设置面板、插件商店和各功能的界面服务（`quickEditUI`、`quickDiffUI`……），并把 engine 打包在内。详见[开发者指南](./index.md#重新认识-inpageedit)。
 - **插件写法**：删除 `BasePlugin` 和所有装饰器，只用 Cordis 原生的函数、对象、类三种写法。副作用由 IPE 自动回收，不再手写 `on('dispose')`。
-- **偏好**：Schemastery 换成 zod 4；偏好按命名空间声明，有站点默认值（`setDefaults`）和代码锁定（`lock`）两层。
+- **偏好**：仍用 Schemastery，改由 `ctx.Schema` 提供；偏好按命名空间声明，有站点默认值（`setDefaults`）和代码锁定（`lock`）两层。
 - **i18n**：显式 key，词条随插件打包；模板语法永远不执行代码。
 - **代码配置**：唯一入口是 `window.__IPE_MODULES__`，每个模块都按插件加载。
 - **UI**：内部从 Vue / jsx-dom 迁移到 Solid；对外的扩展点是事件加 slots。
@@ -39,7 +39,7 @@
 2. [ ] **BasePlugin**：搜索 `BasePlugin`。改成普通类（`constructor(ctx, config)`，依赖写在 `static inject`）或对象插件；`start()` 的内容移进 constructor / `apply`；`stop()` 里撤销 IPE API 副作用的代码删除，撤销自己副作用的代码改用 `ctx.effect()`；`this.logger` 改为 `ctx.logger('名称')`。
 3. [ ] **装饰器**：搜索 `@Inject(`，改成 `static inject = [...]`（类）或 `inject: [...]`（对象）。搜索 `@RegisterPreferences(`、`PreferencesSchema`，按第 5 条改写。删除 `experimentalDecorators` 之类的编译选项。
 4. [ ] **依赖名**：在 `inject` 列表和代码中，把 0.19 服务名换成 1.0 服务名：`quickEdit` → `quickEditUI`（打开窗口）或 `quickEdit`（只用逻辑），`quickPreview` → `quickPreviewUI`，`quickDiff` → `quickDiffUI`，`quickMove` → `quickMoveUI`，`quickRedirect` → `quickRedirectUI`，`quickUpload` → `quickUploadUI`，`quickUsage` → `quickUsageUI`，`store` → `pluginStore`。从 `inject` 中删除 `$`、`$$`、`prefs`（不再存在）。内置服务（`api`、`wiki`、`preferences`、`i18n`、`storage`、`modal`、`resourceLoader`、`currentPage` 等）可以不写进 `inject`。
-5. [ ] **偏好**：搜索 `Schema.`、`schemastery`、`ctx.schema`、`registerCustomConfig(`、`PreferencesMap`。每个插件改为在 `apply` 中调用一次 `ctx.preferences.define('<命名空间>', { schema: ctx.z.object({...}), form })`（`z` 取自 `ctx.z`，不要自己导入 zod），键名去掉命名空间前缀（`'myPlugin.foo'` → `foo`）。删除 `PreferencesMap` 的类型扩展，类型由返回的句柄推导。
+5. [ ] **偏好**：搜索 `Schema.`、`schemastery`、`ctx.schema`、`registerCustomConfig(`、`PreferencesMap`。每个插件改为在 `apply` 中调用一次 `ctx.preferences.define('<命名空间>', { schema: ctx.Schema.object({...}), form })`（`Schema` 取自 `ctx.Schema`，不要自己导入 schemastery），键名去掉命名空间前缀（`'myPlugin.foo'` → `foo`）。删除 `PreferencesMap` 的类型扩展，类型由返回的句柄推导。
 6. [ ] **读写偏好**：搜索 `preferences.get(`、`preferences.set(`、`preferences.setMany(`、`prefs.`。`await ctx.preferences.get('ns.key')` 改为 `prefs.get('key')`（同步）；`set` 改为 `prefs.set('key', value)`。搜索 `'preferences/changed'`，能用 `prefs.watch('key', cb)` 的改用它。
 7. [ ] **i18n**：搜索 `` $` ``、`` $$` ``、`$raw`、`$$raw`、<code v-pre>{{</code>。在插件目录建 `locales/en.json`（以及其他语言），用 `ctx.i18n.define('<命名空间>', { en, ... })` 注册；`` $`Some text` `` 改为 `ctx.$('.someKey')`；词条里的 <code v-pre>{{ $1 }}</code> / <code v-pre>{{ expr }}</code> 改为命名参数 `{name}`，并在调用处传 `ctx.$('.key', { name })`。
 8. [ ] **手动回收**：搜索 `on('dispose'`、`once('dispose'`、`removeButton(`、`addDisposeHandler`、`removeStyle(`。IPE API 产生的副作用会自动回收，删掉这些清理代码；自己直接调用浏览器 API 产生的副作用改用 `ctx.effect(() => { ...; return undo })`。见[生命周期](./plugins-101/3.lifecycle.md)。
@@ -73,10 +73,9 @@
 
 | 0.19 | 1.0 | 注意 |
 | --- | --- | --- |
-| `@RegisterPreferences(Schema.object({ 'ns.key': ... }))` / `static PreferencesSchema` | `const prefs = ctx.preferences.define('ns', { schema: ctx.z.object({ key: ... }), form })` | 在 `apply` / constructor 里调用；插件卸载时定义随之移除 |
-| `Schema`（schemastery）、`ctx.schema` | `z`（zod 4） | 用 IPE 导出的 `z`，见下方[已知限制](#known-limitations) |
-| `Schema.string().default('x')` | `z.string().default('x')` | |
-| `Schema.union([Schema.const('a'), Schema.const('b')])` | `z.enum(['a', 'b'])` | 选项文字写在 field 的 `optionLabels` |
+| `@RegisterPreferences(Schema.object({ 'ns.key': ... }))` / `static PreferencesSchema` | `const prefs = ctx.preferences.define('ns', { schema: ctx.Schema.object({ key: ... }), form })` | 在 `apply` / constructor 里调用；插件卸载时定义随之移除 |
+| 自己导入的 `Schema`（schemastery）、`ctx.schema` | `ctx.Schema` | 同一个库，写法不变；用 IPE 提供的这一份，见下方[已知限制](#known-limitations) |
+| `Schema.union([...])` 的选项文字 | field 的 `optionLabels` | |
 | `.description('...')` | field 的 `label` / `help` | 可以写 i18n 词条（以 `.` 开头） |
 | `.hidden()` | 不写进 `form.fields` | 隐藏配置 |
 | `.role('keyshortcut')` | field `type: 'keyshortcut'` | |
@@ -284,7 +283,7 @@ export default class WordCount {
       'zh-hans': { count: '{count} 个字符', enabled: '显示字数' },
     })
     const prefs = ctx.preferences.define('wordCount', {
-      schema: ctx.z.object({ enabled: ctx.z.boolean().default(true) }),
+      schema: ctx.Schema.object({ enabled: ctx.Schema.boolean().default(true) }),
       form: {
         category: 'editor',
         fields: [{ key: 'enabled', type: 'boolean', label: '.enabled' }],
@@ -534,7 +533,7 @@ npm publish
 `vite build` 目前不会把 `@inpageedit/core` 标记为外部依赖：从它导入任何值（`import { Service } from '@inpageedit/core'`），都会把整个 core 打进产物。所以：
 
 - 入口中对 `@inpageedit/core` 只使用 `import type`；
-- 声明偏好用 `ctx.z`，不要导入 `z`；
+- 声明偏好用 `ctx.Schema`，不要导入 `Schema`；
 - 能用函数或对象插件时，不继承 `Service`。
 
 让 `@inpageedit/vite-plugin` 在构建时把这些导入改为运行时从 IPE 取值，是计划中的改进。
@@ -590,7 +589,7 @@ npm publish
 
 ### registry v2 字段参考 {#registry-v2-fields}
 
-与 v1 的区别只有两处：`manifest_version` 是 `2`；每个包的加载方式从顶层的 `loader` 移到 `source` 中，并新增 npm 来源。其余字段沿用 v1。商店用 zod 校验整个文件，可选字段写 `null` 和省略等价；校验失败的注册表整个不会加载。
+与 v1 的区别只有两处：`manifest_version` 是 `2`；每个包的加载方式从顶层的 `loader` 移到 `source` 中，并新增 npm 来源。其余字段沿用 v1。商店用 Schemastery 校验整个文件，可选字段写 `null` 和省略等价；校验失败的注册表整个不会加载。
 
 **注册表**
 

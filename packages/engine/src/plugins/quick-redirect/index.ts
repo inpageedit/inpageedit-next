@@ -1,5 +1,5 @@
 import { Service } from '@cordisjs/core'
-import * as z from 'zod'
+import { Schema } from '../../schema.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { IWikiTitle } from '../../models/WikiTitle/index.js'
 import type { WikiPageActionEditResult } from '../../models/WikiPage/types/WikiPageActionEdit.js'
@@ -38,8 +38,8 @@ declare module '@inpageedit/engine' {
   }
 }
 
-export const QuickRedirectPreferences = z.object({
-  reason: z.string().default('[IPE-NEXT] Quick redirect'),
+export const QuickRedirectPreferences = Schema.object({
+  reason: Schema.string().default('[IPE-NEXT] Quick redirect'),
 })
 
 /** Wikitext of a redirect to `target`. The leading colon keeps category/file targets links. */

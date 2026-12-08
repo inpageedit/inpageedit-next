@@ -1,11 +1,11 @@
 import { Service } from '@cordisjs/core'
-import * as z from 'zod'
+import type { Schema, SchemaOutput } from '../../schema.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { Database } from '../storage/index.js'
 import { deepEqual } from '../../utils/object.js'
 import { callerName } from '../../utils/caller.js'
 
-/** Presentation of one field. Validation, options and defaults come from the zod schema. */
+/** Presentation of one field. Validation, options and defaults come from the schema. */
 export interface PreferenceField {
   key: string
   type:
@@ -48,7 +48,10 @@ export interface PreferencesForm {
   fields: PreferenceField[]
 }
 
-export interface PreferencesDefinition<S extends z.ZodObject = z.ZodObject> {
+/** An object schema: `Schema.object({ … })` */
+export type PreferencesSchema = Schema<any, any>
+
+export interface PreferencesDefinition<S extends PreferencesSchema = PreferencesSchema> {
   schema: S
   /** Without a form the values are hidden: readable and writable through the API only. */
   form?: PreferencesForm
@@ -56,7 +59,7 @@ export interface PreferencesDefinition<S extends z.ZodObject = z.ZodObject> {
 
 interface RegisteredDefinition {
   namespace: string
-  schema: z.ZodObject
+  schema: PreferencesSchema
   form?: PreferencesForm
   owner: string
 }
@@ -78,22 +81,22 @@ export interface PreferenceLock {
   source: string
 }
 
-export interface PreferencesHandle<S extends z.ZodObject> {
+export interface PreferencesHandle<S extends PreferencesSchema> {
   readonly namespace: string
   readonly schema: S
-  get<K extends keyof z.output<S> & string>(key: K): z.output<S>[K]
-  getAll(): z.output<S>
-  set<K extends keyof z.output<S> & string>(
+  get<K extends keyof SchemaOutput<S> & string>(key: K): SchemaOutput<S>[K]
+  getAll(): SchemaOutput<S>
+  set<K extends keyof SchemaOutput<S> & string>(
     key: K,
-    value: z.output<S>[K] | undefined
+    value: SchemaOutput<S>[K] | undefined
   ): Promise<void>
   /**
    * Called with the new value on every change of `key`.
    * Removed with the plugin that called `define()`, not with the caller of `watch()`.
    */
-  watch<K extends keyof z.output<S> & string>(
+  watch<K extends keyof SchemaOutput<S> & string>(
     key: K,
-    callback: (value: z.output<S>[K]) => void
+    callback: (value: SchemaOutput<S>[K]) => void
   ): () => void
 }
 
@@ -141,9 +144,12 @@ export class PreferencesService extends Service {
 
   // ====== definitions ======
 
-  define<S extends z.ZodObject>(namespace: string, definition: PreferencesDefinition<S>) {
+  define<S extends PreferencesSchema>(namespace: string, definition: PreferencesDefinition<S>) {
     if (!namespace || namespace.includes('.')) {
       throw new Error(`[InPageEdit] Invalid preferences namespace "${namespace}"`)
+    }
+    if (definition.schema?.type !== 'object') {
+      throw new Error(`[InPageEdit] Preferences "${namespace}" need an object schema`)
     }
     const registered: RegisteredDefinition = {
       namespace,
@@ -162,7 +168,7 @@ export class PreferencesService extends Service {
     return this.handle(namespace, definition.schema)
   }
 
-  private handle<S extends z.ZodObject>(namespace: string, schema: S): PreferencesHandle<S> {
+  private handle<S extends PreferencesSchema>(namespace: string, schema: S): PreferencesHandle<S> {
     const service = this
     return {
       namespace,
@@ -182,14 +188,14 @@ export class PreferencesService extends Service {
     return [...this.definitions.values()]
   }
 
-  private fieldSchema(namespace: string, key: string): z.ZodType | undefined {
-    return this.definitions.get(namespace)?.schema.shape[key] as z.ZodType | undefined
+  private fieldSchema(namespace: string, key: string): Schema | undefined {
+    return this.definitions.get(namespace)?.schema.dict?.[key]
   }
 
   private isValid(namespace: string, key: string, value: unknown): boolean {
     const schema = this.fieldSchema(namespace, key)
     // Undefined namespaces (plugin not loaded yet) keep values as-is until defined.
-    return !schema || schema.safeParse(value).success
+    return !schema || parse(schema, value).success
   }
 
   // ====== layers ======
@@ -264,7 +270,8 @@ export class PreferencesService extends Service {
   getEffectiveDefault(namespace: string, key: string): unknown {
     const layer = this.fromLayers(this.defaultLayers, namespace, key)
     if (layer) return layer.values[key]
-    const parsed = this.fieldSchema(namespace, key)?.safeParse(undefined)
+    const schema = this.fieldSchema(namespace, key)
+    const parsed = schema && parse(schema, undefined)
     return parsed?.success ? parsed.data : undefined
   }
 
@@ -285,7 +292,9 @@ export class PreferencesService extends Service {
   getAll(namespace: string): Record<string, unknown> {
     const def = this.definitions.get(namespace)
     if (!def) return {}
-    return Object.fromEntries(Object.keys(def.schema.shape).map((k) => [k, this.get(namespace, k)]))
+    return Object.fromEntries(
+      Object.keys(def.schema.dict ?? {}).map((k) => [k, this.get(namespace, k)])
+    )
   }
 
   /**
@@ -303,7 +312,7 @@ export class PreferencesService extends Service {
     } else {
       const schema = this.fieldSchema(namespace, key)
       if (schema) {
-        const parsed = schema.safeParse(value)
+        const parsed = parse(schema, value)
         if (!parsed.success) throw parsed.error
         value = parsed.data
       }
@@ -348,5 +357,13 @@ export class PreferencesService extends Service {
       await this.set(namespace, key, value)
     }
     return { skipped }
+  }
+}
+
+function parse(schema: Schema, value: unknown) {
+  try {
+    return { success: true as const, data: schema(value) as unknown }
+  } catch (error) {
+    return { success: false as const, error }
   }
 }

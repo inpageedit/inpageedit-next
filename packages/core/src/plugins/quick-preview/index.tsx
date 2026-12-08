@@ -1,7 +1,7 @@
 import { fireWikipageContent } from '../../bootstrap/mw-hook'
 import {
   Service,
-  z,
+  Schema,
   type InPageEdit,
   type MwApiParams,
   type PageParseData,
@@ -60,8 +60,8 @@ declare module '@inpageedit/engine' {
   }
 }
 
-const Preferences = z.object({
-  keyshortcut: z.string().default('ctrl-i'),
+const Preferences = Schema.object({
+  keyshortcut: Schema.string().default('ctrl-i'),
 })
 
 const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tiff', 'ico', 'webp', 'svg', 'avif']

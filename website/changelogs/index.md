@@ -52,8 +52,8 @@ InPageEdit 1.0 的第一个预发布版。1.0 是一次不向后兼容的重写�
 - refactor!: Cordis-native plugins, no `BasePlugin` or decorators
   - 插件只用 Cordis 原生的函数、对象、类三种写法，依赖写在 `inject` 中；删除 `BasePlugin`、`@Inject`、`@RegisterPreferences` 和 `withInject`
   - 插件通过 IPE 产生的副作用（工具盒按钮、样式、事件、偏好、词条、用 `ctx.mount()` 挂载的 DOM）在插件卸载时自动回收，不再手写 `on('dispose')`
-- refactor!: zod preferences with site defaults and locks
-  - Schemastery 换成 zod 4，偏好按命名空间用 `ctx.preferences.define(namespace, { schema, form })` 声明，读取改为同步
+- refactor!: namespaced preferences with site defaults and locks
+  - 偏好按命名空间用 `ctx.preferences.define(namespace, { schema, form })` 声明，读取改为同步；schema 仍用 Schemastery，插件从 `ctx.Schema` 取用
   - 偏好分四层：schema 默认值 < 站点默认值（`setDefaults`）< 用户值 < 代码锁定（`lock`）；被锁定的项在设置面板中禁用并显示来源；与默认值相同的值不保存，会跟随新的默认值
 - refactor!: explicit-key i18n bundled with each plugin
   - 界面文字随插件打包，不再联网下载；改用显式 key：`ctx.$('.key')`

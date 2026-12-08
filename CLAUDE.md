@@ -9,7 +9,7 @@ The architecture and the reason behind each decision are in `docs/specs/2026-12-
 <!-- prettier-ignore -->
 | Package | Role |
 | --- | --- |
-| `@inpageedit/engine` (`packages/engine`) | Environment-agnostic orchestration: the `InPageEdit` Cordis context, wiki models, `api`, `storage`, `preferences` (zod), `i18n`, `preset`, the template engine, and each feature's logic service (`quickEdit`, `quickDiff`, `quickUpload`…). |
+| `@inpageedit/engine` (`packages/engine`) | Environment-agnostic orchestration: the `InPageEdit` Cordis context, wiki models, `api`, `storage`, `preferences` (Schemastery), `i18n`, `preset`, the template engine, and each feature's logic service (`quickEdit`, `quickDiff`, `quickUpload`…). |
 | `@inpageedit/core` (`packages/core`) | Browser layer and distribution: Solid 2 UI plugins (`xxxUI`), toolbox, modal, theme, plugin store, presets, and the autoloader `src/index.ts` that one-click users load as `dist/index.js`. Bundles the engine. |
 | `@inpageedit/vite-plugin` (`packages/vite-plugin`) | Third-party plugin dev and build: per-plugin HMR on any IPE page, store-ready output checked against `package.json#$ipe`. Core's dev server uses its `ipeHmr` from source. |
 | `@inpageedit/modal`, `logger`, `idb-plus` | Support packages. Core consumes modal from its built `dist`: run `pnpm --filter @inpageedit/modal build` after changing it. |
@@ -25,7 +25,7 @@ The engine is pure: no `window`, `document`, `mw`, IndexedDB or JSX, and only re
 - Plugins are plain Cordis plugins (class with `static inject`, object, or function). Declare in `inject` every service touched at construction.
 - Side-effect APIs (`toolbox.addButton`, `ctx.mount`, `preferences.define`, `i18n.define`, `resourceLoader.loadStyle`, `ctx.on`) clean up with the calling context; leave disposal to Cordis.
 - Cross-plugin UI goes through events and their `slots` (e.g. `quick-edit-ui/opened`), inside `ctx.inject([...])` for optional partners.
-- Preferences: `ctx.preferences.define(ns, { schema: z.object(...), form })`; use the same name for the preferences and i18n namespace, since form labels resolve relative to it. Use `z` from `@inpageedit/engine` (`packages/engine/src/zod.ts` keeps zod's locales out of the bundle; add names there when a plugin needs more of zod).
+- Preferences: `ctx.preferences.define(ns, { schema: Schema.object(...), form })`; use the same name for the preferences and i18n namespace, since form labels resolve relative to it. Use `Schema` from `@inpageedit/engine` (runtime-loaded plugins use `ctx.Schema`) and give every field a `.default(…)`: Schemastery fields are optional, so a field without one reads as `undefined`.
 - Strings: every plugin ships `locales/{en,zh-hans,zh-hant,ja}.json`; `en.json` is the source. Core loads the others with `import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })`. Templates use `{x}` / `{#x}…{/x}`; a literal brace is `\{`.
 - New plugins join a preset in `packages/core/src/presets/index.ts` and get type exports in `packages/core/src/browser.ts`.
 

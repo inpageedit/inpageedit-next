@@ -58,8 +58,10 @@
 
 ### 配置与表单
 
-12. 配置构型使用 zod 4，由 engine 重新导出 `z`，插件不要各自打包一份 zod。插件在 apply 中调用 `ctx.preferences.define(namespace, { schema, form })` 声明配置，返回带类型的句柄（`get`、`set`、`watch`、`field`）。按插件划分命名空间，声明挂在调用方身上。删除 Schemastery 和 `@RegisterPreferences`。
-13. 表单是纯数据：每个 field 只描述展示方式（`key`、`type`、`label`、`help`、`when`、`optionLabels`），选项、取值范围、默认值都从 zod 读取。内置字段类型有 text、textarea、number、boolean、select、multiselect、list、keyshortcut、secret。没有声明 form 的配置项属于隐藏配置。表单表达不了的内容，由浏览器层的 `ctx.preferencesUI.customPanel(ns, (container, prefs) => dispose)` 渲染在标准表单下方。模板类字段提供实时预览，并用 zod refine 根据该功能声明的变量清单校验未知变量。
+12. 配置构型使用 Schemastery，由 engine 重新导出 `Schema`，插件不要各自打包一份。插件在 apply 中调用 `ctx.preferences.define(namespace, { schema, form })` 声明配置，返回带类型的句柄（`get`、`set`、`watch`、`field`）。按插件划分命名空间，声明挂在调用方身上。删除 `@RegisterPreferences`。
+    Why：`ctx.Schema` 在运行时把整个库交给插件，库无法 tree-shake，整库体积就是代价。Schemastery 压缩后 13 KB（gzip 4.4 KB，依赖的 cosmokit 已随 Cordis 打包），覆盖偏好和插件商店索引需要的全部构型，与 Cordis 同属一个生态。
+    Rejected：zod 4——同样的用法压缩后 145 KB（gzip 38 KB），占首屏主包近四成；精简导出列表后仍有 103 KB。
+13. 表单是纯数据：每个 field 只描述展示方式（`key`、`type`、`label`、`help`、`when`、`optionLabels`），选项、取值范围、默认值都从 schema 读取。内置字段类型有 text、textarea、number、boolean、select、multiselect、list、keyshortcut、secret。没有声明 form 的配置项属于隐藏配置。表单表达不了的内容，由浏览器层的 `ctx.preferencesUI.customPanel(ns, (container, prefs) => dispose)` 渲染在标准表单下方。模板类字段提供实时预览，并由表单根据该字段声明的变量清单（`variables`）标出未知变量，有未知变量时不能保存。
     Why：纯数据表单可以被 CLI、MCP、GUI 各自渲染，没有构建工具的作者写起来也最简单。参考了 only-chat 的 `PluginConfigField` 加 `settingsPanel` 的设计。
     Rejected：根据 schema 自动生成表单——这正是 schemastery-form 难用的原因。
 14. 偏好有四层，优先级从低到高：schema 默认值 < `setDefaults`（站点）< 用户在面板里保存的值 < `lock`（用户代码）。被 `lock` 的字段在面板中按字段禁用，并标注锁定来源的模块。保存时，与"有效默认值"深比较相等的值不持久化，这样配置会跟随新版本或站点修改后的默认值。

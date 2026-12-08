@@ -1,4 +1,4 @@
-import { Service, z, type InPageEdit } from '@inpageedit/engine'
+import { Service, Schema, type InPageEdit } from '@inpageedit/engine'
 import {
   BUILTIN_SITE_ADAPTERS,
   createClassBasedAdapter,
@@ -17,8 +17,8 @@ declare module '@inpageedit/engine' {
   }
 }
 
-const ThemePreferences = z.object({
-  theme: z.enum(['auto', 'light', 'dark', 'site']).default('auto'),
+const ThemePreferences = Schema.object({
+  theme: Schema.union(['auto', 'light', 'dark', 'site']).default('auto'),
 })
 
 export class ThemeService extends Service {

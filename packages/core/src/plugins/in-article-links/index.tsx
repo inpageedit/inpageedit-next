@@ -1,5 +1,11 @@
 import { onWikipageContent } from '../../bootstrap/mw-hook'
-import { Service, z, type InPageEdit, type WikiLinkMetadata } from '@inpageedit/engine'
+import {
+  Service,
+  Schema,
+  type SchemaOutput,
+  type InPageEdit,
+  type WikiLinkMetadata,
+} from '@inpageedit/engine'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 import { compareFromLink, quickEditTargetFromLink } from './targets'
@@ -36,11 +42,11 @@ declare module '@inpageedit/engine' {
   }
 }
 
-const Preferences = z.object({
-  enable: z.boolean().default(true),
-  quickEdit: z.boolean().default(true),
-  quickDiff: z.boolean().default(true),
-  redlinks: z.boolean().default(true),
+const Preferences = Schema.object({
+  enable: Schema.boolean().default(true),
+  quickEdit: Schema.boolean().default(true),
+  quickDiff: Schema.boolean().default(true),
+  redlinks: Schema.boolean().default(true),
 })
 
 /** Class of the links this plugin inserts */
@@ -156,7 +162,7 @@ export class InArticleLinksService extends Service {
   private decorate(
     ctx: InPageEdit,
     action: InArticleLinkAction,
-    keys: (keyof z.output<typeof Preferences>)[],
+    keys: (keyof SchemaOutput<typeof Preferences>)[],
     create: (info: InArticleLink) => HTMLElement | null
   ) {
     let removers: (() => void)[] = []

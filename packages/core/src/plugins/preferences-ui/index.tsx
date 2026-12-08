@@ -280,9 +280,11 @@ export class PreferencesUIService extends Service {
         const key = storageKey.slice(dot + 1)
         const def = prefs.getDefinition(ns)
         const field = def?.form?.fields.find((f) => f.key === key)
-        const parsed = def?.schema.shape[key]?.safeParse(value)
-        if (parsed && !parsed.success)
-          found[storageKey] = parsed.error.issues[0]?.message ?? 'Invalid value'
+        try {
+          def?.schema.dict?.[key]?.(value)
+        } catch (error) {
+          found[storageKey] = (error as Error).message || 'Invalid value'
+        }
         const problem = field && templateProblems(ctx, field, value)
         if (problem) found[storageKey] = problem
       }
@@ -308,7 +310,7 @@ export class PreferencesUIService extends Service {
       ctx,
       namespace: ns,
       field,
-      schema: prefs.getDefinition(ns)?.schema.shape[field.key] as any,
+      schema: prefs.getDefinition(ns)?.schema.dict?.[field.key],
       value: () => valueOf(ns, field.key),
       setValue: (value) => {
         setDraft((d) => ({ ...d, [`${ns}.${field.key}`]: value }))

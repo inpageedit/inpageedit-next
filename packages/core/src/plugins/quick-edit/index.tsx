@@ -3,7 +3,7 @@ import {
   QuickEditConflictError,
   Service,
   WatchlistAction,
-  z,
+  Schema,
   type InPageEdit,
   type QuickEditLoadOptions,
   type QuickEditSession,
@@ -77,10 +77,10 @@ declare module '@inpageedit/engine' {
 
 const EDIT_FONTS = ['preferences', 'monospace', 'sans-serif', 'serif']
 
-const Preferences = z.object({
-  outSideClose: z.boolean().default(true),
-  editFont: z.string().default('preferences'),
-  keyshortcutSave: z.string().default('ctrl-s'),
+const Preferences = Schema.object({
+  outSideClose: Schema.boolean().default(true),
+  editFont: Schema.string().default('preferences'),
+  keyshortcutSave: Schema.string().default('ctrl-s'),
 })
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))

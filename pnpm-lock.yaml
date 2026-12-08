@@ -66,6 +66,9 @@ importers:
       '@solidjs/web':
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
+      cosmokit:
+        specifier: ^1.8.1
+        version: 1.8.1
       solid-js:
         specifier: ^2.0.5
         version: 2.0.5
@@ -133,12 +136,12 @@ importers:
       '@inpageedit/logger':
         specifier: workspace:^
         version: link:../logger
+      schemastery:
+        specifier: ^3.18.0
+        version: 3.18.0
       wiki-saikou:
         specifier: ^7.8.0
         version: 7.8.0
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: ^24.10.7
@@ -1874,6 +1877,9 @@ packages:
     peerDependencies:
       solid-js: ^2.0.5
 
+  '@standard-schema/spec@1.1.0':
+    resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
   '@tabler/icons-vue@3.36.1':
     resolution: {integrity: sha512-ssIu0KSmGFKvvoC5PJhSYAj/J2kTEbIVIix0528zdRKfN6yohUlQt014tGnDDdJ/MyyG/xRXsKD1U6dyQY8rrg==}
     peerDependencies:
@@ -2460,6 +2466,9 @@ packages:
 
   cosmokit@1.8.0:
     resolution: {integrity: sha512-iTnjvOdRKzmcZGSTamFW/pwlDLNBKkIEjk43Ew40YaxSayogY6OsCV40sSTb2dlvD3stR14bLh04qOoQZzX/0Q==}
+
+  cosmokit@1.8.1:
+    resolution: {integrity: sha512-PDBv4l90xZKrUsZ0vtoycgZpO/j4iFsqJXrAxsyBDsnQRI7ZMJXIjgDJsKNjd5L8jnVnnlrDCdhkFbTncgCVjQ==}
 
   cross-env@10.1.0:
     resolution: {integrity: sha512-GsYosgnACZTADcmEyJctkJIoqAhHjttw7RsFrVoJNXbsWWqaq6Ym+7kZjq6mS45O0jij6vtiReppKQEtqWy6Dw==}
@@ -4495,6 +4504,9 @@ packages:
   schemastery@3.17.2:
     resolution: {integrity: sha512-hKOOlPLRM4/4jbWzc3Hv9wKOy0aYv5G09Bj9+eZ6mLSCrPTfPs5q/6EMiQAKwfOOYqq4Eq86+cMLj6I2q6jhgA==}
 
+  schemastery@3.18.0:
+    resolution: {integrity: sha512-Jw2uxjoyyqc/yeurmChUEc/jbi8GsrdXV/KmqRUDZXJAXAmrJiPsz8vKa17l/VckyzljHZ9oGaul443CQiXxtA==}
+
   scule@1.3.0:
     resolution: {integrity: sha512-6FtHJEvt+pVMIB9IBY+IcCJ6Z5f1iQnytgyfKMhDKgmzYG+TeH/wx1y3l27rshSbLiSanrR9ffZDrEsmjlQF2g==}
 
@@ -5213,9 +5225,6 @@ packages:
       '@yuku-toolchain/wasm':
         optional: true
 
-  zod@4.6.7:
-    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
-
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
@@ -5271,7 +5280,7 @@ snapshots:
 
   '@cordisjs/core@3.18.1':
     dependencies:
-      cosmokit: 1.8.0
+      cosmokit: 1.8.1
 
   '@css-render/plugin-bem@0.15.14(css-render@0.15.14)':
     dependencies:
@@ -6425,6 +6434,8 @@ snapshots:
       seroval-plugins: 1.8.1(seroval@1.8.6)
       solid-js: 2.0.5
 
+  '@standard-schema/spec@1.1.0': {}
+
   '@tabler/icons-vue@3.36.1(vue@3.5.26(typescript@5.9.3))':
     dependencies:
       '@tabler/icons': 3.36.1
@@ -7043,6 +7054,8 @@ snapshots:
       is-what: 4.1.16
 
   cosmokit@1.8.0: {}
+
+  cosmokit@1.8.1: {}
 
   cross-env@10.1.0:
     dependencies:
@@ -9223,6 +9236,11 @@ snapshots:
     dependencies:
       cosmokit: 1.8.0
 
+  schemastery@3.18.0:
+    dependencies:
+      '@standard-schema/spec': 1.1.0
+      cosmokit: 1.8.1
+
   scule@1.3.0: {}
 
   section-matter@1.0.0:
@@ -9961,8 +9979,6 @@ snapshots:
       '@yuku-toolchain/linux-x64': 0.30.0
       '@yuku-toolchain/win32-arm64': 0.30.0
       '@yuku-toolchain/win32-x64': 0.30.0
-
-  zod@4.6.7: {}
 
   zwitch@2.0.4: {}
 

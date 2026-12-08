@@ -40,8 +40,8 @@
   "dependencies": {
     "@cordisjs/core": "^3.18.1",
     "@inpageedit/logger": "workspace:^",
-    "wiki-saikou": "^7.8.0",
-    "zod": "^4.6.7"
+    "schemastery": "^3.18.0",
+    "wiki-saikou": "^7.8.0"
   },
   "devDependencies": {
     "@types/node": "^24.10.7",

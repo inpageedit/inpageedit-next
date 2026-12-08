@@ -83,7 +83,7 @@ graph
 
 - [TypeScript 官方文档](https://www.typescriptlang.org/)
 - [Cordis](https://cordis.io/)
-- [zod](https://zod.dev/)
+- [Schemastery](https://github.com/shigma/schemastery)
 - [MediaWiki API 文档](https://www.mediawiki.org/wiki/API:Main_page)
 - [GitHub 仓库](https://github.com/inpageedit/inpageedit-next)
 - [问题反馈](https://github.com/inpageedit/inpageedit-next/issues)

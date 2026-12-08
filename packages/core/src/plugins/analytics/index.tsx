@@ -1,4 +1,4 @@
-import { Service, z, type Database, type InPageEdit } from '@inpageedit/engine'
+import { Service, Schema, type Database, type InPageEdit } from '@inpageedit/engine'
 import { render } from '@solidjs/web'
 import { Endpoints } from '../../constants/endpoints'
 import { withLocales } from '../../utils/locales'
@@ -30,7 +30,7 @@ declare module '@inpageedit/engine' {
   }
 }
 
-const Preferences = z.object({ enabled: z.boolean().default(false) })
+const Preferences = Schema.object({ enabled: Schema.boolean().default(false) })
 
 const MAX_QUEUE_SIZE = 50
 const INTERVAL_MS = 60 * 1000

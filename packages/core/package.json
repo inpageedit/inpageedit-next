@@ -69,6 +69,7 @@
     "@inpageedit/engine": "workspace:*",
     "@inpageedit/modal": "workspace:*",
     "@solidjs/web": "^2.0.5",
+    "cosmokit": "^1.8.1",
     "solid-js": "^2.0.5"
   },
   "keywords": [

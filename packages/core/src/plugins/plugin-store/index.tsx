@@ -1,6 +1,6 @@
 import {
   Service,
-  z,
+  Schema,
   type Database,
   type ForkScope,
   type InPageEdit,
@@ -133,29 +133,27 @@ const DEFAULT_NPM_CDN = import.meta.env.DEV
   ? DEV_MOCK('/src/__mock__/npm/cdn/{name}@{version}/{path}')
   : 'https://cdn.jsdelivr.net/npm/{name}@{version}/{path}'
 
-const Preferences = z.object({
-  registries: z.array(z.string()).default([OFFICIAL_REGISTRY]),
+const Preferences = Schema.object({
+  registries: Schema.array(Schema.string()).default([OFFICIAL_REGISTRY]),
   /**
    * Where the official index (and its self-hosted plugin files) is fetched from. Sites that cannot
    * reach ipe.wiki set a mirror with `ctx.preferences.setDefaults`.
    */
-  registryMirror: z.string().default(OFFICIAL_REGISTRY),
+  registryMirror: Schema.string().default(OFFICIAL_REGISTRY),
   /** v1 registries carried over from 0.19; 1.0 does not read them */
-  legacyRegistries: z.array(z.string()).default([]),
-  plugins: z
-    .array(
-      z.object({
-        registry: z.string(),
-        id: z.string(),
-        enabled: z.boolean().default(true),
-        range: z.string().optional(),
-      })
-    )
-    .default([]),
+  legacyRegistries: Schema.array(Schema.string()).default([]),
+  plugins: Schema.array(
+    Schema.object({
+      registry: Schema.string().required(),
+      id: Schema.string().required(),
+      enabled: Schema.boolean().default(true),
+      range: Schema.string() as Schema<string | undefined>,
+    })
+  ).default([]),
   /** npm registry for version lookups (a mirror such as https://registry.npmmirror.com works) */
-  npmRegistry: z.string().default(DEFAULT_NPM_REGISTRY),
+  npmRegistry: Schema.string().default(DEFAULT_NPM_REGISTRY),
   /** Where npm package files are loaded from; `{name}`, `{version}` and `{path}` are filled in */
-  npmCdn: z.string().default(DEFAULT_NPM_CDN),
+  npmCdn: Schema.string().default(DEFAULT_NPM_CDN),
 })
 
 /** A registry younger than this is used without asking the network. */
@@ -328,10 +326,13 @@ export class PluginStoreService extends Service {
   private async readCache(url: string, ttl?: number) {
     const data = ttl ? await this.cache.get(url, ttl) : (await this.cache.getEntry(url))?.value
     if (!data) return
-    const parsed = PluginStoreRegistrySchema.safeParse(data)
-    if (parsed.success) return this.remember(url, parsed.data)
-    this.logger.warn('Dropping invalid cached registry', url, parsed.error)
-    await this.cache.delete(url)
+    try {
+      // A cache written by an older build may not match the current shape: validate it again
+      return this.remember(url, PluginStoreRegistrySchema(data as any))
+    } catch (error) {
+      this.logger.warn('Dropping invalid cached registry', url, error)
+      await this.cache.delete(url)
+    }
   }
 
   private fetchRegistry(url: string, noCache: boolean): Promise<PluginStoreRegistry> {
@@ -346,7 +347,7 @@ export class PluginStoreService extends Service {
       if (data?.manifest_version !== PLUGIN_STORE_REGISTRY_MANIFEST_VERSION) {
         throw new RegistryVersionError(url, data?.manifest_version)
       }
-      const registry = PluginStoreRegistrySchema.parse(data)
+      const registry = PluginStoreRegistrySchema(data)
       await this.cache.set(url, registry)
       this.remember(url, registry)
       this.ctx.emit('plugin-store/registry-fetched', { url, registry })
