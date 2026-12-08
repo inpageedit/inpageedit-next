@@ -229,8 +229,12 @@ export class PluginPluginStore extends BasePlugin {
   private _blockedPlugins = new Map<string, PluginRef & { problems: PeerProblem[] }>()
 
   /** Versions peerDependencies are checked against */
+  /**
+   * Versions the host provides. The engine ships inside core and shares its version, so a plugin
+   * written for 1.0 (`@inpageedit/engine: ^1`) is refused here instead of crashing.
+   */
   get hostVersions(): Record<string, string> {
-    return { '@inpageedit/core': this.ctx.version }
+    return { '@inpageedit/core': this.ctx.version, '@inpageedit/engine': this.ctx.version }
   }
 
   /** Every plugin package name the known registries list; peers on other names are ignored. */
