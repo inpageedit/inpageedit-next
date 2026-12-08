@@ -1,5 +1,5 @@
 import { Service } from '@cordisjs/core'
-import * as z from 'zod'
+import { Schema } from '../../schema.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { IWikiTitle } from '../../models/WikiTitle/index.js'
 import en from './locales/en.json'
@@ -56,8 +56,8 @@ declare module '@inpageedit/engine' {
   }
 }
 
-export const QuickMovePreferences = z.object({
-  reason: z.string().default('[IPE-NEXT] Quick move'),
+export const QuickMovePreferences = Schema.object({
+  reason: Schema.string().default('[IPE-NEXT] Quick move'),
 })
 
 export class QuickMoveService extends Service {

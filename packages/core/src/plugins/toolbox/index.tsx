@@ -1,4 +1,4 @@
-import { Service, z, type InPageEdit } from '@inpageedit/engine'
+import { Service, Schema, type InPageEdit } from '@inpageedit/engine'
 import { createSignal, For, flush } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { withLocales } from '../../utils/locales'
@@ -36,7 +36,7 @@ declare module '@inpageedit/engine' {
   }
 }
 
-const Preferences = z.object({ alwaysShow: z.boolean().default(false) })
+const Preferences = Schema.object({ alwaysShow: Schema.boolean().default(false) })
 
 function compareEntries(a: Entry, b: Entry) {
   const ai = a.index ?? 0

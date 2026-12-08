@@ -1,41 +1,46 @@
-import { z } from '@inpageedit/engine'
+import { Schema, type SchemaOutput } from '@inpageedit/engine'
 
 /** Registry format read by 1.0. v1 registries are for 0.19 and are not read. */
 export const PLUGIN_STORE_REGISTRY_MANIFEST_VERSION = 2
 
 // Registries are built from package.json files, so optional fields often arrive as `null`.
-const optionalString = z.string().nullish()
+// Schemastery passes null and undefined through fields without `.required()`; the casts say so.
+const nullish = <T>(schema: Schema<T>) => schema as Schema<T | null | undefined>
+const optionalString = nullish(Schema.string())
 
 /** How a self-hosted package loads (the v1 loader). */
-export const PluginStorePackageLoaderSchema = z.object({
-  kind: z.enum(['autoload', 'module', 'umd', 'styles']).default('autoload'),
+export const PluginStorePackageLoaderSchema = Schema.object({
+  kind: Schema.union(['autoload', 'module', 'umd', 'styles']).default('autoload'),
   entry: optionalString,
-  styles: z.array(z.string()).nullish(),
+  styles: nullish(Schema.array(Schema.string())),
   main_export: optionalString,
 })
 
 /** `package.json#$ipe` of an npm package */
-export const PluginStoreNpmManifestSchema = z.object({
-  entry: z.string(),
-  styles: z.array(z.string()).nullish(),
+export const PluginStoreNpmManifestSchema = Schema.object({
+  entry: Schema.string().required(),
+  styles: nullish(Schema.array(Schema.string())),
 })
 
-export const PluginStorePackageSourceSchema = z.discriminatedUnion('type', [
+export const PluginStorePackageSourceSchema = Schema.union([
   /** Published on npm: resolved and loaded through the configured npm registry and CDN */
-  z.object({
-    type: z.literal('npm'),
-    package: z.string(),
+  Schema.object({
+    type: Schema.const('npm').required(),
+    package: Schema.string().required(),
     /** Snapshot of `$ipe` at the listed `version`, for display; loading reads the resolved version */
-    manifest: PluginStoreNpmManifestSchema,
+    manifest: PluginStoreNpmManifestSchema.required(),
   }),
   /** Files hosted next to the registry, resolved against its `base_url` */
-  z.object({ type: z.literal('files'), loader: PluginStorePackageLoaderSchema }),
+  Schema.object({
+    type: Schema.const('files').required(),
+    loader: PluginStorePackageLoaderSchema.required(),
+  }),
 ])
 
-export const PluginStorePackageSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  version: z.string(),
+export const PluginStorePackageSchema = Schema.object({
+  id: Schema.string().required(),
+  name: Schema.string().required(),
+  version: Schema.string().required(),
   description: optionalString,
   author: optionalString,
   license: optionalString,
@@ -43,37 +48,45 @@ export const PluginStorePackageSchema = z.object({
   repository: optionalString,
   category: optionalString,
   /** Official or curated by the registry maintainers */
-  verified: z.boolean().nullish(),
+  verified: nullish(Schema.boolean()),
   /** Flagged by the maintainers; installing asks for confirmation */
-  insecure: z.boolean().nullish(),
-  deprecated: z.boolean().nullish(),
+  insecure: nullish(Schema.boolean()),
+  deprecated: nullish(Schema.boolean()),
   /** npm downloads in the last month */
-  downloads: z.number().nullish(),
+  downloads: nullish(Schema.number()),
   /** npm name; other plugins refer to it in peerDependencies */
   package_name: optionalString,
-  peer_dependencies: z.record(z.string(), z.string()).nullish(),
-  source: PluginStorePackageSourceSchema,
+  peer_dependencies: nullish(Schema.dict(Schema.string())),
+  source: PluginStorePackageSourceSchema.required(),
 })
 
-export const PluginStoreRegistrySchema = z.object({
-  manifest_version: z.literal(PLUGIN_STORE_REGISTRY_MANIFEST_VERSION),
-  name: z.string(),
+export const PluginStoreRegistrySchema = Schema.object({
+  manifest_version: Schema.const(PLUGIN_STORE_REGISTRY_MANIFEST_VERSION).required(),
+  name: Schema.string().required(),
   /** Base of `files` packages, relative to the registry URL */
-  base_url: z.string().default('./'),
+  base_url: Schema.string().default('./'),
   homepage: optionalString,
   generated_at: optionalString,
-  maintainers: z
-    .array(z.object({ name: z.string(), email: optionalString, url: optionalString }))
-    .nullish(),
-  repository: z.object({ type: z.string(), url: z.string() }).nullish(),
-  packages: z.array(PluginStorePackageSchema),
+  maintainers: nullish(
+    Schema.array(
+      Schema.object({
+        name: Schema.string().required(),
+        email: optionalString,
+        url: optionalString,
+      })
+    )
+  ),
+  repository: nullish(
+    Schema.object({ type: Schema.string().required(), url: Schema.string().required() })
+  ),
+  packages: Schema.array(PluginStorePackageSchema).required(),
 })
 
-export type PluginStorePackageLoader = z.output<typeof PluginStorePackageLoaderSchema>
-export type PluginStoreNpmManifest = z.output<typeof PluginStoreNpmManifestSchema>
-export type PluginStorePackageSource = z.output<typeof PluginStorePackageSourceSchema>
-export type PluginStorePackage = z.output<typeof PluginStorePackageSchema>
-export type PluginStoreRegistry = z.output<typeof PluginStoreRegistrySchema>
+export type PluginStorePackageLoader = SchemaOutput<typeof PluginStorePackageLoaderSchema>
+export type PluginStoreNpmManifest = SchemaOutput<typeof PluginStoreNpmManifestSchema>
+export type PluginStorePackageSource = SchemaOutput<typeof PluginStorePackageSourceSchema>
+export type PluginStorePackage = SchemaOutput<typeof PluginStorePackageSchema>
+export type PluginStoreRegistry = SchemaOutput<typeof PluginStoreRegistrySchema>
 
 /** Resolve an entry/style path against the registry's `base_url`, itself relative to the registry URL. */
 export function resolveResourceUrl(resource: string, baseUrl: string, registryUrl: string): string {

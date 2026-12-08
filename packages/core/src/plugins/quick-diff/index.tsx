@@ -1,6 +1,6 @@
 import {
   Service,
-  z,
+  Schema,
   type CompareOptions,
   type CompareResult,
   type InPageEdit,
@@ -42,8 +42,8 @@ declare module '@inpageedit/engine' {
   }
 }
 
-const Preferences = z.object({
-  keyshortcut: z.string().default('ctrl-d'),
+const Preferences = Schema.object({
+  keyshortcut: Schema.string().default('ctrl-d'),
 })
 
 export class QuickDiffUIService extends Service {

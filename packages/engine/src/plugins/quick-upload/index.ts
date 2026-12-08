@@ -1,5 +1,5 @@
 import { Service } from '@cordisjs/core'
-import * as z from 'zod'
+import { Schema } from '../../schema.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { ApiClient } from '../../services/api.js'
 import type { Database } from '../../services/storage/index.js'
@@ -95,10 +95,10 @@ declare module '@inpageedit/engine' {
   }
 }
 
-export const QuickUploadPreferences = z.object({
-  summary: z.string().default('[IPE-NEXT] Quick upload'),
+export const QuickUploadPreferences = Schema.object({
+  summary: Schema.string().default('[IPE-NEXT] Quick upload'),
   /** Text each new file's description starts with, e.g. a site's file-page template */
-  defaultDescription: z.string().default(''),
+  defaultDescription: Schema.string().default(''),
 })
 
 const SITEINFO_TTL = 1000 * 60 * 60 * 24 * 3

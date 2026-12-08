@@ -1,5 +1,5 @@
 import { Service, type Context } from '@cordisjs/core'
-import * as z from 'zod'
+import { Schema } from '../../schema.js'
 import type { InPageEdit, IPEPlugin } from '../../InPageEdit.js'
 import { DEFAULTS_PRIORITY } from '../preferences/index.js'
 
@@ -46,8 +46,8 @@ declare module '@inpageedit/engine' {
   }
 }
 
-const PreferencesSchema = z.object({
-  name: z.string().default('standard'),
+const PreferencesSchema = Schema.object({
+  name: Schema.string().default('standard'),
 })
 
 /**

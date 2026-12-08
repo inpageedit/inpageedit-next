@@ -28,16 +28,17 @@ describe('引擎生命周期', () => {
     }
   })
 
-  it('插件可以用 ctx.z 声明偏好，不必自带 zod', async () => {
+  it('插件可以用 ctx.Schema 声明偏好，不必自带 Schemastery', async () => {
     const { ipe } = await bootEngine()
     let value: number | undefined
     ipe.plugin((ctx: InPageEdit) => {
-      const prefs = ctx.preferences.define('zDemo', {
-        schema: ctx.z.object({ count: ctx.z.number().default(3) }),
+      const prefs = ctx.preferences.define('schemaDemo', {
+        schema: ctx.Schema.object({ count: ctx.Schema.number().default(3) }),
       })
       value = prefs.get('count')
+      // @ts-expect-error undeclared keys are rejected by the handle's types
+      prefs.get('missing')
     })
-    expect(ipe.z).toBeDefined()
     expect(value).toBe(3)
   })
 })

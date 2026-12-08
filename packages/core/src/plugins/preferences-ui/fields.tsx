@@ -6,29 +6,16 @@ import {
   type PreferenceField,
 } from '@inpageedit/engine'
 import { For, Match, Show, Switch, createEffect, createMemo } from 'solid-js'
-import type { z } from '@inpageedit/engine'
+import type { Schema } from '@inpageedit/engine'
 import { CheckBox, Field } from '../../ui/form'
 import { KeyCombo } from '../../ui/KeyCombo'
 import { IconLock } from '../../ui/icons'
 
-/** Strip default/optional wrappers to reach the schema that describes the value. */
-export function unwrapSchema(schema: z.ZodType | undefined): any {
-  let s: any = schema
-  while (
-    s &&
-    typeof s.unwrap === 'function' &&
-    ['default', 'optional', 'nullable', 'prefault'].includes(s.def?.type)
-  ) {
-    s = s.unwrap()
-  }
-  return s
-}
-
-export function enumOptions(schema: z.ZodType | undefined): string[] {
-  const s = unwrapSchema(schema)
-  if (s?.def?.type === 'enum') return s.options
-  if (s?.def?.type === 'array') return unwrapSchema(s.element)?.options ?? []
-  return []
+/** Values a select or multiselect offers: a union of constants, or an array of one. */
+export function enumOptions(schema: Schema | undefined): string[] {
+  const list = (schema?.type === 'array' ? schema.inner : schema)?.list
+  if (!list?.every((item) => item.type === 'const')) return []
+  return list.map((item) => String(item.value))
 }
 
 /**
@@ -55,7 +42,7 @@ export interface FieldModel {
   ctx: InPageEdit
   namespace: string
   field: PreferenceField
-  schema: z.ZodType | undefined
+  schema: Schema | undefined
   /** Current (draft or stored) value */
   value: () => unknown
   setValue: (value: unknown) => void
@@ -64,7 +51,7 @@ export interface FieldModel {
   error: () => string | undefined
 }
 
-/** Problems that block saving, beyond the zod schema */
+/** Problems that block saving, beyond the schema */
 export function templateProblems(
   ctx: InPageEdit,
   field: PreferenceField,
@@ -220,8 +207,8 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             id={id}
             type="number"
             ref={numberValue(m.value)}
-            min={unwrapSchema(m.schema)?.minValue ?? undefined}
-            max={unwrapSchema(m.schema)?.maxValue ?? undefined}
+            min={m.schema?.meta.min}
+            max={m.schema?.meta.max}
             disabled={locked()}
             onInput={(e) =>
               m.setValue(e.currentTarget.value === '' ? undefined : e.currentTarget.valueAsNumber)

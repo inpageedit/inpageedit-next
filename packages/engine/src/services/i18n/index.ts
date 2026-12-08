@@ -1,5 +1,5 @@
 import { Service } from '@cordisjs/core'
-import * as z from 'zod'
+import { Schema } from '../../schema.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import { renderTemplate } from '../../template/index.js'
 import { flattenMessages, isPlainObject } from '../../utils/object.js'
@@ -59,9 +59,9 @@ export function resolveLocaleChain(language: string): string[] {
   return [...new Set(chain)]
 }
 
-const PreferencesSchema = z.object({
+const PreferencesSchema = Schema.object({
   /** `@user`: the wiki user's interface language; `@site`: the wiki content language; or a code */
-  language: z.string().default('@user'),
+  language: Schema.string().default('@user'),
 })
 
 export class I18nService extends Service {

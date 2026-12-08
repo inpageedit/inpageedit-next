@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Context } from '@cordisjs/core'
-import * as z from 'zod'
+import { Schema } from '../schema.js'
 import { bootEngine } from './utils/boot.js'
 import { MemoryStorageDriver } from '../services/storage/memory.js'
 import type { InPageEdit } from '../InPageEdit.js'
 
-const schema = z.object({
-  text: z.string().default('a'),
-  list: z.array(z.string()).default(['x']),
+const schema = Schema.object({
+  text: Schema.string().default('a'),
+  list: Schema.array(Schema.string()).default(['x']),
 })
 
 describe('preferences 分层', () => {
