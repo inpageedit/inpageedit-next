@@ -22,6 +22,8 @@ body.ipe-theme-dark {
   --schema-btn-bg: var(--ipe-modal-secondary-bg);
 }
 body.ipe-theme-dark .theme-ipe {
+  // Native controls (select popups, scrollbars, date pickers) follow the dark palette
+  color-scheme: dark;
   --color-primary: #6699ff;
   --color-primary-hover: #80acff;
   --color-primary-active: #4d80e6;
