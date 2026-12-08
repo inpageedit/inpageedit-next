@@ -1,7 +1,8 @@
 {
   "prefs": {
     "title": "Quick upload options",
-    "summary": "Default summary of the quick upload"
+    "summary": "Default summary of the quick upload",
+    "defaultDescription": "Default description of new files"
   },
   "error": {
     "noRepo": "This wiki has no file repository to upload to.",

@@ -97,6 +97,8 @@ declare module '@inpageedit/engine' {
 
 export const QuickUploadPreferences = z.object({
   summary: z.string().default('[IPE-NEXT] Quick upload'),
+  /** Text each new file's description starts with, e.g. a site's file-page template */
+  defaultDescription: z.string().default(''),
 })
 
 const SITEINFO_TTL = 1000 * 60 * 60 * 24 * 3
@@ -130,7 +132,10 @@ export class QuickUploadService extends Service {
         category: 'editor',
         title: '.prefs.title',
         index: 40,
-        fields: [{ key: 'summary', type: 'text', label: '.prefs.summary' }],
+        fields: [
+          { key: 'summary', type: 'text', label: '.prefs.summary' },
+          { key: 'defaultDescription', type: 'textarea', label: '.prefs.defaultDescription' },
+        ],
       },
     })
     this.db = ctx.storage.createDatabase('quick-upload-siteinfo', { ttl: SITEINFO_TTL })

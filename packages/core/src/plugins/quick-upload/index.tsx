@@ -240,7 +240,7 @@ export class QuickUploadUIService extends Service {
     const createItem = (file: File): QuickUploadItem => {
       const [state, setState] = createSignal<ItemState>({
         filename: file.name,
-        description: '',
+        description: this.ctx.quickUpload.prefs.get('defaultDescription'),
         license: '',
         status: 'queued',
         retryable: true,
