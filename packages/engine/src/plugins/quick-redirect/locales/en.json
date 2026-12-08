@@ -1,0 +1,10 @@
+{
+  "prefs": {
+    "title": "Quick redirect options",
+    "reason": "Default reason for quick redirect"
+  },
+  "error": {
+    "required": "Both the redirect source and the target are required.",
+    "same": "A page cannot redirect to itself."
+  }
+}
