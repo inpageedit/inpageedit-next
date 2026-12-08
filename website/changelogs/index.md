@@ -34,11 +34,93 @@ import ChangeLog from '@/.vitepress/components/ChangeLog.vue'
 
 <ChangeLog version='1.0.0-alpha.0'>
 
+<template #title>1.0.0-alpha.0 <Badge type='rainbow'>重量级</Badge></template>
+
+InPageEdit 1.0 的第一个预发布版。1.0 是一次不向后兼容的重写，升级前请先阅读迁移指南：
+
+- 普通用户：[1.0 迁移指南（用户）](/guide/migration-1.0)
+- 站点管理员、插件作者、插件市场维护者：[1.0 迁移指南（开发者）](/development/migration-1.0)
+
+预发布版发布在 npm 的 `canary` 标签上，不带版本号的加载地址在 1.0 正式发布前仍然是 0.19。想提前试用，见[1.0 预告：提前试用](/guide/v1#try-canary)。
+
+**破坏性变更**
+
 - <Badge type='rainbow'>破坏性变更</Badge> refactor!: split `@inpageedit/engine` from the browser layer
-  - IPE 拆分为环境无关的 `@inpageedit/engine` 与浏览器层 `@inpageedit/core`；插件 API、偏好、i18n、插件商店均有不兼容变化
-  - 0.19 的设置会在首次启动时自动迁移
-  - 预发布版发布在 npm 的 `canary` 标签，不带版本号的安装地址仍为 0.19
-  - 普通用户请阅读[1.0 迁移指南（用户）](/guide/migration-1.0)；站点管理员、插件作者和插件市场维护者请阅读[1.0 迁移指南（开发者）](/development/migration-1.0)
+  - IPE 拆分为两层：环境无关的 `@inpageedit/engine` 负责上下文、偏好、i18n、存储和各功能的逻辑服务（`quickEdit`、`quickDiff`……）；`@inpageedit/core` 是浏览器层兼发行版，负责工具盒、弹窗、设置面板、插件商店和各功能的界面服务（`quickEditUI`、`quickDiffUI`……），并把 engine 打包在内
+  - 加载地址 `dist/index.js` 和 `lib/` 下的捆绑包不变；core 只导出 `.`、`./browser` 和 `./style.css`，`./core`、`./InPageEdit`、`./components`、`./models`、`./plugins`、`./services` 子路径已删除
+  - 当前页面、用户和地址信息改从页面的 `RLCONF` 读取，页面上没有 `RLCONF` 时报错并停止启动；`ctx.wiki.mwConfig` 已删除
+- refactor!: Cordis-native plugins, no `BasePlugin` or decorators
+  - 插件只用 Cordis 原生的函数、对象、类三种写法，依赖写在 `inject` 中；删除 `BasePlugin`、`@Inject`、`@RegisterPreferences` 和 `withInject`
+  - 插件通过 IPE 产生的副作用（工具盒按钮、样式、事件、偏好、词条、用 `ctx.mount()` 挂载的 DOM）在插件卸载时自动回收，不再手写 `on('dispose')`
+- refactor!: zod preferences with site defaults and locks
+  - Schemastery 换成 zod 4，偏好按命名空间用 `ctx.preferences.define(namespace, { schema, form })` 声明，读取改为同步
+  - 偏好分四层：schema 默认值 < 站点默认值（`setDefaults`）< 用户值 < 代码锁定（`lock`）；被锁定的项在设置面板中禁用并显示来源；与默认值相同的值不保存，会跟随新的默认值
+- refactor!: explicit-key i18n bundled with each plugin
+  - 界面文字随插件打包，不再联网下载；改用显式 key：`ctx.$('.key')`
+  - 词条和用户模板共用一个模板引擎（`{x}`、`{#x}…{/x}`），永远不执行代码；新增 `$<语言>` 覆盖层，站点可以改写任意界面文字
+- refactor!: `__IPE_MODULES__` is the only code configuration entry
+  - 每个模块都交给 `ipe.plugin()` 加载（0.19 会静默忽略对象和类形式的模块），副作用可以追踪和撤销；IPE 加载前后 `push` 或赋值都会安装
+  - `mw.hook('InPageEdit.ready')` 仍然可用，改为在模块安装之后触发
+- refactor!: UI rebuilt with Solid; events and slots are the extension contract
+  - 内部 UI 从 Vue、jsx-dom 迁移到 Solid；事件改名并按逻辑（`quick-edit/*`）与界面（`quick-edit-ui/*`）拆分，参数不再带 `ctx`
+  - 快速编辑、快速移动、快速重定向、快速上传的窗口提供 slots，这是唯一承诺稳定的界面契约
+  - 所有类名统一加 `ipe-` 前缀并改为 kebab-case，设计变量统一为 `--ipe-*`；快速编辑不再内置编辑提示（editnotice）
+- refactor!: the plugin store reads registry v2 only
+  - 插件商店只读取 v2 格式的插件市场，0.19 的插件需要按 1.0 的 API 改写后才能使用
+- refactor(modal)!: `@inpageedit/modal` 2.0
+  - 删除 `stack`、`navigation`、`position`、`closeAfter.displayTime` 选项和非布尔值的 `backdrop`，删除 `--ipe-modal-*` CSS 变量
+  - `confirm()` 的回调恰好调用一次：取消、Esc、关闭或弹窗被销毁时为 `false`；`off()` 只移除匹配的监听器；新增 `ipe-is-small` 按钮尺寸
+
+**新功能**
+
+- feat(vite-plugin): hot-reload plugins on a live wiki with `@inpageedit/vite-plugin`
+  - 用 `@inpageedit/vite-plugin` 起一个本地开发服务器，把插件加载进任意一个装有 IPE 1.0 的 wiki 页面；改一行代码，页面上只有这个插件被替换，不用刷新页面，正在编辑的内容和其他功能都不受影响
+  - 配合 AI 编程助手尤其顺手：它在后台改代码，新按钮直接在真实页面上冒出来
+- feat(plugin-store): npm plugins and registry v2
+  - 插件可以在自己的仓库里用 TypeScript 开发，打包后发布到 npm，官方索引自动收录；npm 插件自动跟随兼容的新版本，有新的大版本时提示升级
+  - 安装前按 `peerDependencies` 检查与 IPE 版本和已装插件的兼容性，不兼容的插件不能安装并注明原因；被标记为不安全的插件安装前要确认
+  - 插件来源（第三方市场、官方索引镜像、npm registry 与文件 CDN）收在默认折叠的「插件源（高级）」中；访问不到 ipe.wiki 的站点可以设置官方索引镜像
+- feat(plugin-store): expired v1 markets recover on their own
+  - 0.19 的第三方 v1 市场显示为「过期」，从中安装的插件保留但不加载；维护者在原地址或同目录的 `registry.v2.json` 发布 v2 索引后，市场和插件自动恢复，不需要重新添加或重装
+  - 官方 v1 地址在迁移时自动换成官方 v2 索引
+- feat(core): presets
+  - 新增[功能组合](/plugins/official/presets)：`standard`（全部官方功能，默认）和 `minimal`（快速编辑、预览、差异与设置），在设置面板中切换即时生效；站点可以用 `setDefaults('preset', …)` 设置默认组合
+- feat(preferences-ui): new settings panel and plugin store
+  - 重新设计的设置面板：被锁定的项显示锁定来源，改过的项可以恢复默认值，快捷键直接按键录入，模板类设置项有实时预览并标出未知变量，新增「关于」页
+  - 插件商店首屏只有插件列表，每个插件显示版本、作者、下载量和兼容情况
+- feat(quick-edit): summary templates
+  - 默认摘要改为模板，编辑段落时自动带上 `/* 段落标题 */`；编辑历史版本时使用单独的摘要 `quickEdit.summaryOldRevision`
+- feat(core): one IPE per page, the newest version wins
+  - 同一个页面通过小工具和个人 JS 加载了两次 IPE 时，只运行版本最新的那个，结果与加载顺序无关；0.19.2 起的版本遵循同一规则
+- feat(core): remember the last version and announce upgrades
+  - IPE 记住每个 wiki 上次运行的版本（与 0.19.2 共用同一条记录）；升级后提示新版本并附上更新日志链接，退回旧版本时提醒较新版本保存的设置可能不生效
+- feat(quick-upload): default description preference
+  - 新增设置 `quickUpload.defaultDescription`：新文件描述框的默认内容，站点可以为所有人设置
+- feat(logger): `@inpageedit/logger` 0.2.0
+  - 支持为单个分组及其子分组单独设置日志级别（例如只为 quickEdit 开启 debug），`resetLevel()` 取消覆盖
+
+**改进**
+
+- fix(core): editing windows
+  - 关闭正在加载的窗口会取消加载；快速编辑的 `Ctrl+S` 不会重复提交，打开预览、差异窗口后在编辑框中仍可使用
+  - 快速编辑的「预览」「差异」按钮放在底栏「提交」旁边；编辑框只在页面上没有同 id 元素时使用 `wpTextbox1`，编辑页上打开快速编辑不再产生重复 id
+- fix(engine): wiki metadata and accounts
+  - 启动时用 `RLCONF` 校验缓存的用户信息，在其他标签页切换账号后不再误判当前用户
+- fix(pref-sync): imported preferences never add plugin sources
+  - 导入设置时跳过插件市场、镜像和 CDN 等插件来源，以及来自尚未添加的市场的插件；导出前先保存设置面板中未保存的改动
+- fix(analytics): ask for consent until answered
+  - 只用 × 关掉询问不算回答，下次加载时还会询问；上报的功能与 0.19 一致
+- fix(ui): style isolation and themes
+  - 注入正文的按钮不受皮肤样式影响；深色主题下原生控件也使用深色配色
+
+**迁移**
+
+- feat(core): migrate 0.19 settings on first start
+  - 首次启动 1.0 时，0.19 保存的设置一次性迁移到新的存储并清空旧数据；每个值都经过 1.0 的校验，已在 1.0 中改过的项以 1.0 为准，对照表见[设置会自动迁移](/guide/migration-1.0#设置会自动迁移)
+  - 0.19 导出的备份文件可以在「同步」分页导入，旧设置项自动换成新名称
+  - 自定义过编辑摘要的用户请按[编辑摘要](/guide/migration-1.0#summary)一节检查
+- ci(release): prereleases ship on the `canary` dist-tag
+  - `@inpageedit/core`、`@inpageedit/engine`、`@inpageedit/vite-plugin` 发布 `1.0.0-alpha.0`，`@inpageedit/modal` 发布 `2.0.0-alpha.0`，均在 `canary` 标签上；0.19 在自己的版本线上继续维护
 
 </ChangeLog>
 

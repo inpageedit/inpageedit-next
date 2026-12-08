@@ -4,32 +4,36 @@ title: 使用情况 Quick Usage
 
 # 使用情况 Quick Usage
 
-**使用情况** (quick-usage) 是一个元插件，它在快速编辑弹窗中注入页面所使用的模板和文件的链接信息，方便用户快速浏览和操作关联资源。
+**使用情况**列出一个页面使用的模板（所有被嵌入的页面）和文件。
 
-## 使用方式
+## 打开方式
 
-此插件不提供独立入口，而是自动集成在快速编辑弹窗中。当编辑器加载页面内容后，编辑区域下方会显示：
+在[快速编辑](./quick-edit.md)窗口中，编辑框下方有三个链接：
 
-- **模板使用情况**：列出当前页面引用的所有模板，点击可快速编辑对应模板
-- **文件使用情况**：列出当前页面引用的所有文件/图片
-- **快速上传链接**：如果 [快速上传](./quick-upload) 插件可用，会显示上传入口
+- **使用的模板**：列出页面嵌入的模板，每个模板旁有快速编辑入口。
+- **使用的图片**：列出页面使用的文件，每个文件旁有「预览」链接（需要[快速预览](./quick-preview.md)）。共享文件仓库（如 Commons）中的文件也能预览。
+- **快速上传**：打开[快速上传](./quick-upload.md)窗口（需要快速上传）。
 
-## 配置项
+新建页面时没有这些链接。列表窗口没有遮罩、可以拖动，编辑窗口关闭时一起关闭。
 
-> 暂无配置项
+## 设置
 
-## For Developers
+没有设置项。
 
-### Public API
+## 开发者参考
 
-```ts
-ctx.quickUsage.getWrapperForQuickEdit(modal: IPEModal): HTMLElement
-```
+与 0.19 的对照见[新旧 API 对照表](/development/migration-1.0#api-mapping)。
 
-`getWrapperForQuickEdit` returns (or creates) the `.ipe-quick-edit__usages` container element within the quick-edit modal. Other plugins can use this to inject additional usage-related content.
+### `quickUsage`（engine，逻辑）
 
-### Events
+目标 `target` 可以是 `{ title }`、`{ pageId }` 或 `{ revision }`（使用情况按页面统计，修订版本只用来确定页面）。页面不存在时返回空数组。
 
-> 暂无事件
+- `templates(target)`：页面嵌入的模板，返回 `{ ns, title }[]`。
+- `images(target)`：页面使用的文件，返回 `{ ns, title }[]`。
 
-此插件监听 `quick-edit/wiki-page` 事件，在快速编辑弹窗加载完成后注入使用情况信息。
+### `quickUsageUI`（core，界面）
+
+- `show(kind, target)`：打开列表窗口，`kind` 为 `'templates'` 或 `'images'`，返回窗口。
+- `showTemplates(target)`、`showImages(target)`：分别等价于 `show('templates', target)` 和 `show('images', target)`。
+
+没有专属事件。
