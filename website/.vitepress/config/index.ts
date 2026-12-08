@@ -102,6 +102,9 @@ export default withMermaid(
               target: ts.ScriptTarget.ES2020,
               module: ts.ModuleKind.ESNext,
               moduleResolution: ts.ModuleResolutionKind.Bundler,
+              // Resolve @inpageedit/engine to its sources: the module augmentations that type
+              // `ctx.preferences`, `ctx.quickEdit`, events etc. live there.
+              customConditions: ['source'],
               strict: true,
               noImplicitAny: true,
               skipLibCheck: true,
