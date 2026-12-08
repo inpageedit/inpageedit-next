@@ -100,7 +100,13 @@ export class PresetService extends Service {
       this.presets.set(preset.name, preset)
       this.ctx.root.emit('preset/registered')
       return () => {
-        if (this.presets.get(preset.name) === preset) this.presets.delete(preset.name)
+        if (this.presets.get(preset.name) !== preset) return
+        this.presets.delete(preset.name)
+        // The active preset's plugins go with it; registering it again brings them back
+        if (this.current?.name === preset.name) {
+          this.current.fork.dispose()
+          this.current = undefined
+        }
       }
     })
   }

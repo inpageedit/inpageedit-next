@@ -8,7 +8,7 @@
 
 | 成员 | 说明 |
 | --- | --- |
-| `register(preset: Preset): () => void` | 注册一个可选的 preset，随调用方卸载而移除 |
+| `register(preset: Preset): () => void` | 注册一个可选的 preset，随调用方卸载而移除；移除的是生效中的 preset 时，它的插件一并卸载 |
 | `list(): Preset[]` | 已注册的 preset |
 | `active: string \| undefined` | 当前生效的 preset 名称 |
 | `use(name: string): () => void` | 在代码中选择 preset，等价于 `ctx.preferences.lock('preset', { name })`，随调用方卸载而解除 |
