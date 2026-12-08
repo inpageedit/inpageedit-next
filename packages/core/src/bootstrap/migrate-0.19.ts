@@ -12,13 +12,22 @@ export const LEGACY_KEY_MAP: Record<string, string> = {
   toolboxAlwaysShow: 'toolbox.alwaysShow',
   theme: 'theme.theme',
   language: 'i18n.language',
+  'quickPreview.keyshortcut': 'quickPreviewUI.keyshortcut',
+  'quickDiff.keyshortcut': 'quickDiffUI.keyshortcut',
+  'inArticleLinks.quickEdit.enable': 'inArticleLinks.quickEdit',
+  'inArticleLinks.quickDiff.enable': 'inArticleLinks.quickDiff',
+  'inArticleLinks.quickEdit.redlinks': 'inArticleLinks.redlinks',
 }
+
+/** 0.19 keys with no 1.0 counterpart */
+const DROPPED_KEYS = new Set(['pluginStore.cdnForNpm'])
 
 /** Map one 0.19 record ("key" → value) to 1.0 storage keys. Keys without a namespace are dropped. */
 export function mapLegacyPreferences(record: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(record)) {
     if (key.startsWith('_')) continue
+    if (DROPPED_KEYS.has(key)) continue
     const mapped = LEGACY_KEY_MAP[key] ?? key
     if (!mapped.includes('.')) continue
     out[mapped] = value

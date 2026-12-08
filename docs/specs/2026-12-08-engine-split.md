@@ -71,9 +71,10 @@
 
 ### 页面上下文
 
-18. 浏览器层的 autoload 假定 `window.RLCONF` 存在，启动时读取它的浅拷贝作为 `pageContext`，读不到就直接中止启动并报错。除了 RLCONF 和第 16 条的 hook 之外，不接触 `mw`。当前页面、当前用户身份和地址（`wgServer`、`wgScriptPath`、`wgArticlePath`）以 RLCONF 为准；命名空间、fileRepos、权限等以 API 加缓存为准。API 端点由 RLCONF 推算。engine 只接收纯数据形式的 bootstrap，不知道数据来自哪里。
+18. 浏览器层的 autoload 假定 `window.RLCONF` 存在，启动时读取它的浅拷贝作为 `pageContext`，读不到就直接中止启动并报错。除了 RLCONF、第 16 条的 hook 和 `wikipage.content` hook 之外，不接触 `mw`：预览渲染完成后触发 `wikipage.content`，让站点 gadget 初始化折叠框、标签页等；页内链接监听它，以便处理 MediaWiki 自行替换的内容。两者都经由 RLQ 等待 `mw`，没有 `mw` 时什么都不做。当前页面、当前用户身份和地址（`wgServer`、`wgScriptPath`、`wgArticlePath`）以 RLCONF 为准；命名空间、fileRepos、权限等以 API 加缓存为准。API 端点由 RLCONF 推算。engine 只接收纯数据形式的 bootstrap，不知道数据来自哪里。
     Why：`link[rel=canonical]` 在中央用户页等场景下会指向别的 wiki，导致误判当前页面。RLCONF 是 `<head>` 里的内联全局变量，比 `mw` 更早出现，不会拖慢启动。
     Rejected：多级兜底（`mw.config.values`、等待 DOMContentLoaded、URL 解析）——太过拧巴；用户明确选择了"脆弱但简单"。
+    Why（`wikipage.content`）：它是 MediaWiki 页面内容增强的公共约定，不接入就会让预览里的折叠框失效、Ajax 替换的内容缺少页内链接，这是 0.19 已有的体验。
 19. 启动时用 RLCONF 中的 `wgUserId`、`wgUserName` 校验缓存的 userinfo，不一致就让所有与用户相关的缓存失效。userinfo 采用 stale-while-revalidate，发现身份变化时发出 `wiki/user-changed` 事件。engine 的 `wiki` 服务自己查询 siteinfo/userinfo 并持久化缓存；删除 `mwConfig` 访问器。
     Why：修复同一浏览器中切换账号后用户判定错误的 bug。
 

@@ -37,7 +37,13 @@ export function MBox(props: {
     <Show when={!closed()}>
       <div
         ref={(el) => (box = el)}
-        class={['theme-ipe', 'ipe-mbox', `mbox-type-${props.type || 'default'}`, styles.mbox, props.class]}
+        class={[
+          'theme-ipe',
+          'ipe-mbox',
+          `mbox-type-${props.type || 'default'}`,
+          styles.mbox,
+          props.class,
+        ]}
       >
         <Show when={props.title}>
           <div class={['ipe-mbox-title', styles.title]}>{props.title}</div>

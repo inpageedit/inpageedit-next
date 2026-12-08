@@ -44,12 +44,14 @@ async function autoload() {
   // Kept for existing gadgets. Fired through RLQ because mw may not be loaded yet.
   ;(window.RLQ ||= []).push(() => (window as any).mw?.hook?.('InPageEdit.ready').fire(ipe))
 
-  ipe.logger('AUTOLOAD').info(
-    '\n' +
-      '    ____      ____                   ______    ___ __ \n   /  _/___  / __ \\____ _____ ____  / ____/___/ (_) /_\n   / // __ \\/ /_/ / __ `/ __ `/ _ \\/ __/ / __  / / __/\n _/ // / / / ____/ /_/ / /_/ /  __/ /___/ /_/ / / /_  \n/___/_/ /_/_/    \\__,_/\\__, /\\___/_____/\\__,_/_/\\__/  \n                      /____/                v' +
-      ipe.version +
-      `\n- Wiki API Endpoint: ${apiEndpointOf(page)}\n- Documentation:     ${Endpoints.HOME_URL}\n- Bug Reports:       ${Endpoints.GITHUB_URL}`
-  )
+  ipe
+    .logger('AUTOLOAD')
+    .info(
+      '\n' +
+        '    ____      ____                   ______    ___ __ \n   /  _/___  / __ \\____ _____ ____  / ____/___/ (_) /_\n   / // __ \\/ /_/ / __ `/ __ `/ _ \\/ __/ / __  / / __/\n _/ // / / / ____/ /_/ / /_/ /  __/ /___/ /_/ / / /_  \n/___/_/ /_/_/    \\__,_/\\__, /\\___/_____/\\__,_/_/\\__/  \n                      /____/                v' +
+        ipe.version +
+        `\n- Wiki API Endpoint: ${apiEndpointOf(page)}\n- Documentation:     ${Endpoints.HOME_URL}\n- Bug Reports:       ${Endpoints.GITHUB_URL}`
+    )
 }
 
 autoload()

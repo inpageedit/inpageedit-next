@@ -38,7 +38,8 @@ export function installModuleQueue(ipe: InPageEdit): Promise<void> {
     configurable: true,
     get: () => queue,
     set: (value: unknown) => {
-      for (const mod of Array.isArray(value) ? value : [value]) if (mod) queue.push(mod as IPEModule)
+      for (const mod of Array.isArray(value) ? value : [value])
+        if (mod) queue.push(mod as IPEModule)
     },
   })
   return Promise.all(initial.map(install)).then(() => undefined)

@@ -30,6 +30,27 @@ function App() {
         This page fakes a MediaWiki page (RLCONF + an in-memory API) and loads the real autoloader.
         To debug on a real wiki, paste the loader below into the browser console or your common.js.
       </p>
+      <h2>Page content</h2>
+      <section class="card" id="mw-content-text">
+        <div class="mw-parser-output">
+          <p>
+            In-article links:{' '}
+            <a href="/wiki/Template:Notice" title="Template:Notice">
+              Template:Notice
+            </a>
+            {' · '}
+            <a
+              href="/w/index.php?title=Missing_page&action=edit&redlink=1"
+              class="new"
+              title="Missing page"
+            >
+              Missing page
+            </a>
+            {' · '}
+            <a href="/w/index.php?title=Example&diff=101&oldid=100">diff 100 → 101</a>
+          </p>
+        </div>
+      </section>
       <h2>Entrypoint</h2>
       <section class="card">
         <a href={ENTRY_URL.href}>{ENTRY_URL.href}</a> <CopyButton value={ENTRY_URL.href} />
@@ -48,6 +69,5 @@ function App() {
 const root = document.getElementById('app')!
 root.replaceChildren()
 render(() => <App />, root)
-
 ;(window as any).mockWiki = setupMockWiki()
 import('../src/index')

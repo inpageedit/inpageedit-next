@@ -36,12 +36,25 @@ const BUILTIN_CATEGORIES: PreferencesCategory[] = [
   { name: 'editor', label: 'preferencesUI.category.editor', index: 10 },
 ]
 
-function mountRenderer(container: HTMLElement, renderer: (el: HTMLElement) => void | (() => void)) {
-  const cleanup = renderer(container)
+/**
+ * Container for a framework-free renderer. The renderer runs after the container is created,
+ * outside Solid's render phase: renderers may call Solid's `render()` themselves, which Solid
+ * refuses inside a ref callback or a component body that is still rendering.
+ */
+function CustomMount(props: { class: string; render: (el: HTMLElement) => void | (() => void) }) {
+  const container = document.createElement('div')
+  container.className = props.class
+  let cleanup: void | (() => void)
+  let disposed = false
+  queueMicrotask(() => {
+    if (!disposed) cleanup = props.render(container)
+  })
   onCleanup(() => {
+    disposed = true
     if (typeof cleanup === 'function') cleanup()
     container.replaceChildren()
   })
+  return container
 }
 
 export class PreferencesUIService extends Service {
@@ -278,9 +291,7 @@ export class PreferencesUIService extends Service {
         </nav>
         <div class="ipe-preferences__content" data-category={activeCategory()?.name}>
           <Show when={activeCategory()?.render} keyed>
-            {(renderer) => (
-              <div class="ipe-preferences__custom" ref={(el) => mountRenderer(el, renderer)} />
-            )}
+            {(renderer) => <CustomMount class="ipe-preferences__custom" render={renderer} />}
           </Show>
           <For
             each={definitions()
@@ -305,12 +316,7 @@ export class PreferencesUIService extends Service {
                   )}
                 </For>
                 <For each={this.panels[0]().filter((p) => p.namespace === def.namespace)}>
-                  {(panel) => (
-                    <div
-                      class="ipe-preferences__panel"
-                      ref={(el) => mountRenderer(el, panel.render)}
-                    />
-                  )}
+                  {(panel) => <CustomMount class="ipe-preferences__panel" render={panel.render} />}
                 </For>
               </section>
             )}

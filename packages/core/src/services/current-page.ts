@@ -88,7 +88,9 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
     const oldid = Number(this.params.get('oldid'))
     if (oldid > 0) return oldid
     const { wgRevisionId, wgCurRevisionId } = this.pageContext
-    return wgRevisionId && wgCurRevisionId && wgRevisionId !== wgCurRevisionId ? wgRevisionId : undefined
+    return wgRevisionId && wgCurRevisionId && wgRevisionId !== wgCurRevisionId
+      ? wgRevisionId
+      : undefined
   }
 
   get isMainPage(): boolean {

@@ -72,7 +72,9 @@ export class ResourceLoaderService extends Service {
   /** Scripts cannot be unloaded once run; the element is kept for de-duplication. */
   loadScript(src: string, attrs?: Attrs): Promise<HTMLScriptElement> {
     const key = `script:${src}`
-    const existed = document.querySelector<HTMLScriptElement>(`script[data-ipe="${CSS.escape(key)}"]`)
+    const existed = document.querySelector<HTMLScriptElement>(
+      `script[data-ipe="${CSS.escape(key)}"]`
+    )
     if (existed) return Promise.resolve(existed)
     return new Promise((resolve, reject) => {
       const script = document.createElement('script')

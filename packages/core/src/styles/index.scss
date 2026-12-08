@@ -677,3 +677,18 @@ svg.ipe-icon {
 body.skin-fandomdesktop #ipe-edit-toolbox {
   bottom: 3em;
 }
+
+// Links inside IPE windows follow the IPE theme: skin link colours are picked for the page
+// background and become unreadable on the dark theme.
+.theme-ipe a:not(.ipe-modal-btn):not(.new) {
+  color: var(--color-primary);
+  &:visited {
+    color: var(--color-primary);
+  }
+  &:hover {
+    color: var(--color-primary-hover);
+  }
+}
+.theme-ipe a.new {
+  color: var(--color-danger, #d33);
+}

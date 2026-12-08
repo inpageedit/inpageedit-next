@@ -9,7 +9,10 @@ const lateFetch: typeof fetch = (input, init) => globalThis.fetch(input, init)
 export function createPageApiClient(endpoint: string, version: string): ApiClient {
   return new MwApi({
     baseURL: endpoint,
-    fexiosConfigs: { fetch: lateFetch, headers: { 'x-api-user-agent': `InPageEdit-NEXT ${version}` } },
+    fexiosConfigs: {
+      fetch: lateFetch,
+      headers: { 'x-api-user-agent': `InPageEdit-NEXT ${version}` },
+    },
     throwOnApiError: true,
   })
 }
@@ -20,7 +23,11 @@ export function createPageApiClient(endpoint: string, version: string): ApiClien
  */
 export const browserApiClientProvider: ApiClientProvider = (endpoint) => {
   const url = new URL(endpoint, location.href)
-  const config = { baseURL: url.toString(), throwOnApiError: true, fexiosConfigs: { fetch: lateFetch } }
+  const config = {
+    baseURL: url.toString(),
+    throwOnApiError: true,
+    fexiosConfigs: { fetch: lateFetch },
+  }
   if (url.origin === location.origin) return new MwApi(config)
   const client = new ForeignApi(config)
   // Custom headers turn a CORS request into a preflighted one, which MediaWiki rejects.

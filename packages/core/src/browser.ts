@@ -32,6 +32,16 @@ export { withLocales } from './utils/locales'
 export type * from './plugins/toolbox'
 export type * from './plugins/quick-edit'
 export type * from './plugins/preferences-ui'
+export type * from './plugins/quick-preview'
+export type * from './plugins/quick-diff'
+export type * from './plugins/quick-move'
+export type * from './plugins/quick-redirect'
+export type * from './plugins/quick-usage'
+export type * from './plugins/quick-upload'
+export type * from './plugins/plugin-store'
+export type * from './plugins/pref-sync'
+export type * from './plugins/analytics'
+export { InArticleLinksService, type InArticleLink } from './plugins/in-article-links'
 
 export const BROWSER_BUILTIN_SERVICES = ['dom', 'resourceLoader', 'modal', 'theme', 'currentPage']
 
@@ -57,6 +67,8 @@ export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPa
   ipe.plugin(ThemeService)
   ipe.plugin(CurrentPageService, { page })
   ipe.markBuiltin(BROWSER_BUILTIN_SERVICES)
+  // Installed plugins stack on top of whichever preset is active, so the store is not part of one
+  void import('./plugins/plugin-store').then((m) => ipe.plugin(m.default))
   ipe.inject(['preferences', 'storage', 'wiki'], legacyPreferencesMigration)
   ipe.inject(['preset', 'i18n'], (ctx) => {
     ctx.i18n.define(

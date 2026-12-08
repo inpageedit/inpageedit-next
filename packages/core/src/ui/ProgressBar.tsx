@@ -2,7 +2,11 @@ import styles from './ProgressBar.module.sass'
 import type { JSX } from '@solidjs/web'
 
 /** Indeterminate unless `progress` (0–100) is given. */
-export function ProgressBar(props: { progress?: number; style?: JSX.CSSProperties; class?: string }) {
+export function ProgressBar(props: {
+  progress?: number
+  style?: JSX.CSSProperties
+  class?: string
+}) {
   return (
     <div
       class={['ipe-progress', styles.ipe_progress, props.class]}

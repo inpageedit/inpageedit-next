@@ -12,7 +12,9 @@ const RLCONF = {
 
 describe('RLCONF 推导', () => {
   it('协议相对的 wgServer 按页面协议补全 API 端点', () => {
-    expect(apiEndpointOf(readPageContext(RLCONF))).toBe(`${location.protocol}//zh.example.org/w/api.php`)
+    expect(apiEndpointOf(readPageContext(RLCONF))).toBe(
+      `${location.protocol}//zh.example.org/w/api.php`
+    )
   })
 
   it('匿名用户的 bootstrap 身份为 id 0', () => {

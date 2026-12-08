@@ -19,21 +19,28 @@ export class CustomIPEModal extends IPEModal {
     super(options)
   }
 
-  private loading?: { inputs: (HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement)[]; dispose: () => void; el: HTMLElement }
+  private loading?: {
+    inputs: (HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement)[]
+    dispose: () => void
+    el: HTMLElement
+  }
 
   /** Cover the content with a progress bar and disable its controls. */
   setLoadingState(state: boolean) {
     this.get$window().classList.toggle('loading', state)
     if (state && !this.loading) {
       const inputs = [
-        ...this.get$window().querySelectorAll<HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement>(
-          'input:not([disabled]),button:not([disabled]),textarea:not([disabled])'
-        ),
+        ...this.get$window().querySelectorAll<
+          HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement
+        >('input:not([disabled]),button:not([disabled]),textarea:not([disabled])'),
       ]
       inputs.forEach((el) => (el.disabled = true))
       const el = document.createElement('div')
       el.className = 'ipe-modal-loading-cover'
-      const dispose = render(() => <ProgressBar style={{ width: '80%', 'max-width': '800px' }} />, el)
+      const dispose = render(
+        () => <ProgressBar style={{ width: '80%', 'max-width': '800px' }} />,
+        el
+      )
       this.get$content().append(el)
       this.loading = { inputs, dispose, el }
     } else if (!state && this.loading) {
