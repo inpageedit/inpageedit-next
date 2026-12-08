@@ -17,6 +17,9 @@ import { withLocales } from '../../utils/locales'
 import { DiffTable } from './components/DiffTable'
 import en from './locales/en.json'
 
+/** Unique ids for the buttons added to quick-edit windows */
+let buttonSerial = 0
+
 export interface QuickDiffOpenOptions {
   /** Show the result in this window (e.g. the previous diff) instead of a new one */
   modal?: CustomIPEModal
@@ -251,24 +254,18 @@ export class QuickDiffUIService extends Service {
           { modal: diffModal, modalOptions: { backdrop: false, draggable: true } }
         )
       }
-      const holder = document.createElement('span')
-      holder.style.display = 'contents'
-      holder.className = 'ipe-quickDiff__quickEditButton'
-      holder.dataset.ipeQuickDiff = ''
-      const unrender = render(
-        () => (
-          <button type="button" class="ipe-modal-btn" onClick={diff}>
-            {this.$('diff')}
-          </button>
-        ),
-        holder
-      )
-      view.slots.actions.append(holder)
+      const buttonId = `ipe-quickDiff__quickEditButton-${++buttonSerial}`
+      view.modal.addButton({
+        id: buttonId,
+        side: 'left',
+        className: 'ipe-quickDiff__quickEditButton',
+        label: this.$('diff'),
+        method: diff,
+      })
       const offKey = onKeyCombo(view.modal.get$window(), this.prefs.get('keyshortcut'), diff)
       return () => {
         offKey()
-        unrender()
-        holder.remove()
+        view.modal.removeButton(buttonId)
         diffModal?.destroy()
       }
     })

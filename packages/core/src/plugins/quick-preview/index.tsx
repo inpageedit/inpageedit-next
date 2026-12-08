@@ -18,6 +18,9 @@ import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 import './style.scss'
 
+/** Unique ids for the buttons added to quick-edit windows */
+let buttonSerial = 0
+
 export interface QuickPreviewOpenOptions {
   /** Page the text is parsed as. Default "API". */
   title?: string
@@ -191,24 +194,21 @@ export class QuickPreviewUIService extends Service {
           modalOptions: { backdrop: false, draggable: true },
         })
       }
-      const holder = document.createElement('span')
-      holder.style.display = 'contents'
-      holder.className = 'ipe-quickPreview__quickEditButton'
-      holder.dataset.ipeQuickPreview = ''
-      const unrender = render(
-        () => (
-          <button type="button" class="ipe-modal-btn" onClick={preview}>
-            {this.$('preview')}
-          </button>
-        ),
-        holder
+      const buttonId = `ipe-quickPreview__quickEditButton-${++buttonSerial}`
+      view.modal.addButton(
+        {
+          id: buttonId,
+          side: 'left',
+          className: 'ipe-quickPreview__quickEditButton',
+          label: this.$('preview'),
+          method: preview,
+        },
+        1
       )
-      view.slots.actions.prepend(holder)
       const offKey = onKeyCombo(view.modal.get$window(), this.prefs.get('keyshortcut'), preview)
       return () => {
         offKey()
-        unrender()
-        holder.remove()
+        view.modal.removeButton(buttonId)
         previewModal?.destroy()
       }
     })
