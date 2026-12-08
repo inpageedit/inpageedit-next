@@ -8,7 +8,7 @@
 
 ### `define(namespace, { schema, form? }): PreferencesHandle`
 
-声明一个命名空间的配置。`schema` 是 `ctx.z.object(…)`；没有 `form` 的配置不出现在设置面板中。随调用方插件卸载而移除。`namespace` 为空或含有 `.` 时抛错。
+声明一个命名空间的配置。`schema` 是 `ctx.Schema.object(…)`；没有 `form` 的配置不出现在设置面板中。随调用方插件卸载而移除。`namespace` 为空或含有 `.` 时抛错。
 
 返回的句柄绑定了命名空间，并带有 schema 推导出的类型：
 
@@ -41,7 +41,7 @@
 `set` 在以下情况抛错：
 
 - 该字段被锁定：抛出 `Error`；
-- 值不符合 schema：抛出 zod 的 `ZodError`。
+- 值不符合 schema：抛出 Schemastery 的校验错误（`TypeError`）。
 
 尚未声明的命名空间（例如插件还没加载）不做校验，值原样保存，声明后再按 schema 读取。
 

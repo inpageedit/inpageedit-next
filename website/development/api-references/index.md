@@ -87,7 +87,7 @@ const session = await ipe.quickEdit.load({ title: 'Sandbox' })
 | --- | --- |
 | `version` | 版本号 |
 | `previousVersion` | 宿主创建实例时传入的上次运行版本，可用于判断升级或降级。浏览器中是上次在这个浏览器运行的版本，首次运行时为 `undefined` |
-| `z` | IPE 自带的 zod，用于声明偏好（见[插件配置](../plugins-101/5.configuration.md)） |
+| `Schema` | IPE 自带的 Schemastery，用于声明偏好（见[插件配置](../plugins-101/5.configuration.md)） |
 | `logger(name)` | 创建带名字的日志记录器 |
 | `ready` | 所有内置服务就绪时 resolve 的 Promise |
 
