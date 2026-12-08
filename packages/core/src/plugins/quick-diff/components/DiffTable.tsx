@@ -13,6 +13,8 @@ export interface DiffTableProps {
   onNavigate?: (fromrev: number, torev: number) => void
   /** Handle the "quick edit" link of a revision; without it the link opens the edit page */
   onEdit?: (revid: number) => void
+  /** Edit font as quick edit applies it (`mw-editfont-<font>`); monospace without it */
+  font?: { class: string; fontFamily?: string }
 }
 
 const formatDate = new Intl.DateTimeFormat(undefined, {
@@ -151,7 +153,16 @@ export function DiffTable(props: DiffTableProps) {
   const size = (bytes?: number) =>
     bytes === undefined ? '' : $(props.ctx, 'bytes', { count: bytes })
   return (
-    <table class="ipe-ui diff diff-type-table" data-mw="interface">
+    <table
+      class={[
+        'ipe-diff',
+        'diff',
+        'diff-type-table',
+        (props.font?.class ?? 'mw-editfont-monospace').replace('mw-editfont-', 'diff-editfont-'),
+      ]}
+      style={{ 'font-family': props.font?.fontFamily }}
+      data-mw="interface"
+    >
       <colgroup>
         <col class="diff-marker" />
         <col class="diff-content" />

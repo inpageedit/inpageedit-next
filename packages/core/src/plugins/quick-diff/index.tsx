@@ -9,7 +9,7 @@ import type { IPEModalOptions } from '@inpageedit/modal'
 import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import type { QuickEditView } from '../quick-edit'
-import { MBox } from '../../ui/MBox'
+import { Notice } from '../../ui/Notice'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { IconQuickDiff } from '../../ui/icons'
 import { onKeyCombo } from '../../utils/key-combo'
@@ -70,6 +70,8 @@ export class QuickDiffUIService extends Service {
   private diffStyles?: Promise<unknown>
   /** Opens quick edit for a revision while the quick-edit UI is available */
   private openQuickEdit?: (revid: number) => void
+  /** The quick-edit font preference, which the diff follows like MediaWiki's own diff */
+  private editFont?: () => { class: string; fontFamily?: string }
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickDiffUI', true)
@@ -92,7 +94,11 @@ export class QuickDiffUIService extends Service {
     ctx.inject(['quickEditUI'], (ctx) => {
       ctx.effect(() => {
         this.openQuickEdit = (revid) => void ctx.quickEditUI.open({ revision: revid })
-        return () => (this.openQuickEdit = undefined)
+        this.editFont = () => ctx.quickEditUI.editFont()
+        return () => {
+          this.openQuickEdit = undefined
+          this.editFont = undefined
+        }
       })
       ctx.on('quick-edit-ui/opened', (view) => this.attachToQuickEdit(ctx, view))
       ctx.on('quick-edit-ui/conflict', (view, { text }) => this.showConflict(view, text))
@@ -175,9 +181,9 @@ export class QuickDiffUIService extends Service {
         target.setContent(
           node(
             () => (
-              <MBox title={this.$('failed')} type="error" closeable={false}>
+              <Notice title={this.$('failed')} type="error">
                 <pre>{error instanceof Error ? error.message : String(error)}</pre>
-              </MBox>
+              </Notice>
             ),
             target
           )
@@ -211,6 +217,7 @@ export class QuickDiffUIService extends Service {
               data={data}
               fromIsText={fromIsText}
               toIsText={toIsText}
+              font={this.editFont?.()}
               onNavigate={(fromrev, torev) => this.open({ fromrev, torev }, { ...options, modal })}
               onEdit={this.openQuickEdit && ((revid) => this.openQuickEdit?.(revid))}
             />
@@ -254,11 +261,11 @@ export class QuickDiffUIService extends Service {
           { modal: diffModal, modalOptions: { backdrop: false, draggable: true } }
         )
       }
-      const buttonId = `ipe-quickDiff__quickEditButton-${++buttonSerial}`
+      const buttonId = `ipe-quick-diff__quick-edit-button-${++buttonSerial}`
       view.modal.addButton({
         id: buttonId,
         side: 'left',
-        className: 'ipe-quickDiff__quickEditButton',
+        className: 'ipe-quick-diff__quick-edit-button',
         label: this.$('diff'),
         method: diff,
       })

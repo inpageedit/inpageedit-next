@@ -125,7 +125,7 @@ const IconFileUnknown = () => (
     height="24"
     viewBox="0 0 24 24"
     fill="currentColor"
-    class="icon icon-tabler icons-tabler-filled icon-tabler-file-unknown"
+    class="ipe-icon icon-tabler icons-tabler-filled icon-tabler-file-unknown"
   >
     <path stroke="none" d="M0 0h24v24H0z" fill="none" />
     <path d="M12 2l.117 .007a1 1 0 0 1 .876 .876l.007 .117v4l.005 .15a2 2 0 0 0 1.838 1.844l.157 .006h4l.117 .007a1 1 0 0 1 .876 .876l.007 .117v9a3 3 0 0 1 -2.824 2.995l-.176 .005h-10a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-14a3 3 0 0 1 2.824 -2.995l.176 -.005zm0 15a1 1 0 0 0 -.993 .883l-.007 .127a1 1 0 0 0 1.993 .117l.007 -.127a1 1 0 0 0 -1 -1m1.136 -5.727a2.5 2.5 0 0 0 -3.037 .604a1 1 0 0 0 1.434 1.389l.088 -.09a.5 .5 0 1 1 .379 .824a1 1 0 0 0 -.002 2a2.5 2.5 0 0 0 1.137 -4.727" />
@@ -178,7 +178,7 @@ export class QuickUploadUIService extends Service {
   async open(options: QuickUploadOpenOptions = {}): Promise<QuickUploadView | undefined> {
     const $ = this.$.bind(this)
     const modal = this.ctx.modal.show({
-      className: 'ipe-quickUpload compact-buttons',
+      className: 'ipe-quick-upload ipe-modal-compact-buttons',
       sizeClass: 'mediumToLarge',
       center: false,
       outSideClose: false,
@@ -410,8 +410,8 @@ export class QuickUploadUIService extends Service {
               title: $('confirmBulk.title'),
               content: $('confirmBulk.content', { count: items().length }),
               center: true,
-              okBtn: { label: $('button.upload'), className: 'is-primary is-ghost' },
-              cancelBtn: { label: this.ctx.$('std.cancel'), className: 'is-danger is-ghost' },
+              okBtn: { label: $('button.upload'), className: 'ipe-is-primary ipe-is-ghost' },
+              cancelBtn: { label: this.ctx.$('std.cancel'), className: 'ipe-is-danger ipe-is-ghost' },
             },
             (confirmed: boolean) => {
               if (confirmed) void uploadAll('confirmed')
@@ -520,24 +520,24 @@ export class QuickUploadUIService extends Service {
       modal.setButtons([
         {
           label: this.ctx.$('std.cancel'),
-          className: 'is-danger is-text',
+          className: 'ipe-is-danger ipe-is-text',
           method: () => modal.close(),
         },
         {
           label: $('button.reset'),
-          className: 'is-text',
+          className: 'ipe-is-text',
           method: () => {
             if (!uploading()) resetAll()
           },
         },
-        { label, className: 'is-primary is-text', method: action },
+        { label, className: 'ipe-is-primary ipe-is-text', method: action },
       ])
     }
 
     const slots = Object.fromEntries(
       (['notices', 'fileFields', 'footer'] as const).map((name) => {
         const el = document.createElement('div')
-        el.className = `ipe-quickUpload__slot ipe-quickUpload__slot--${name}`
+        el.className = `ipe-quick-upload__slot ipe-quick-upload__slot--${name}`
         el.dataset.ipeSlot = name
         return [name, el]
       })
@@ -550,17 +550,17 @@ export class QuickUploadUIService extends Service {
       const item = props.item
       const s = item.state
       const locked = () => s().status === 'success'
-      const fieldClass = () => ['ipe-input-box', { 'is-locked': locked() }]
+      const fieldClass = () => ['ipe-input-box', { 'ipe-is-locked': locked() }]
       const kind = previewKind(item.file)
       return (
         <>
-          <section class="ipe-quickUpload__preview-header">
-            <div class="ipe-quickUpload__preview-title">
+          <section class="ipe-quick-upload__preview-header">
+            <div class="ipe-quick-upload__preview-title">
               <strong>{item.file.name}</strong>
-              <span class="ipe-quickUpload__muted">{formatFileSize(item.file.size)}</span>
+              <span class="ipe-quick-upload__muted">{formatFileSize(item.file.size)}</span>
             </div>
-            <div class="ipe-quickUpload__preview-meta">
-              <span class="ipe-quickUpload__muted">{item.file.type || $('unknownType')}</span>
+            <div class="ipe-quick-upload__preview-meta">
+              <span class="ipe-quick-upload__muted">{item.file.type || $('unknownType')}</span>
               <Show when={s().fileUrl}>
                 <a href={s().fileUrl} target="_blank" rel="noopener noreferrer">
                   {$('openFileUrl')}
@@ -571,7 +571,7 @@ export class QuickUploadUIService extends Service {
               </Show>
             </div>
           </section>
-          <div class="ipe-quickUpload__preview-content">
+          <div class="ipe-quick-upload__preview-content">
             {kind === 'image' ? (
               <img src={objectUrl(item)} alt={item.file.name} />
             ) : kind === 'video' ? (
@@ -581,7 +581,7 @@ export class QuickUploadUIService extends Service {
             ) : kind === 'pdf' ? (
               <embed type="application/pdf" src={objectUrl(item)} aria-label={item.file.name} />
             ) : (
-              <div class="ipe-quickUpload__preview-placeholder is-na">
+              <div class="ipe-quick-upload__preview-placeholder ipe-is-na">
                 <span>
                   <IconFileUnknown />
                   <p>{$('noPreview')}</p>
@@ -652,7 +652,7 @@ export class QuickUploadUIService extends Service {
     const content = this.node(
       () => (
         <section
-          class={['ipe-quickUpload__container', { 'is-dragover': dragover() }]}
+          class={['ipe-quick-upload__container', { 'ipe-is-dragover': dragover() }]}
           ref={(el) => (root = el)}
           onDragOver={(e) => {
             e.preventDefault()
@@ -671,23 +671,23 @@ export class QuickUploadUIService extends Service {
           }}
         >
           {slots.notices}
-          <div class="ipe-quickUpload__progress">
-            <div class="ipe-quickUpload__progress-track">
-              <div class="ipe-quickUpload__progress-fill" style={{ width: `${pct()}%` }} />
+          <div class="ipe-quick-upload__progress">
+            <div class="ipe-quick-upload__progress-track">
+              <div class="ipe-quick-upload__progress-fill" style={{ width: `${pct()}%` }} />
             </div>
-            <div class="ipe-quickUpload__progress-meta">
-              <div class="ipe-quickUpload__muted">
+            <div class="ipe-quick-upload__progress-meta">
+              <div class="ipe-quick-upload__muted">
                 {progress().done}/{progress().total} ({pct()}%)
               </div>
             </div>
           </div>
-          <div class="ipe-quickUpload__layout">
-            <section class="ipe-quickUpload__panel">
+          <div class="ipe-quick-upload__layout">
+            <section class="ipe-quick-upload__panel">
               <div class="ipe-input-box">
                 <label for="mu_files">
                   {$('files')}{' '}
                   <Show when={items().length > 0}>
-                    <span class="ipe-quickUpload__count">
+                    <span class="ipe-quick-upload__count">
                       {$('selectedCount', { count: items().length })}
                     </span>
                   </Show>
@@ -709,35 +709,35 @@ export class QuickUploadUIService extends Service {
                 <Show
                   when={items().length > 0}
                   fallback={
-                    <div class="ipe-quickUpload__list-empty">
+                    <div class="ipe-quick-upload__list-empty">
                       <p>{$('noFiles')}</p>
                     </div>
                   }
                 >
-                  <ul class="ipe-quickUpload__list">
+                  <ul class="ipe-quick-upload__list">
                     <For each={items()}>
                       {(item) => (
                         <li
                           class={[
-                            'ipe-quickUpload__item',
-                            { 'is-active': item.id === selectedId() },
+                            'ipe-quick-upload__item',
+                            { 'ipe-is-active': item.id === selectedId() },
                           ]}
                           data-status={item.state().status}
                           onClick={() => setSelectedId(item.id)}
                         >
-                          <div class="ipe-quickUpload__item-row">
-                            <div class="ipe-quickUpload__item-main">
-                              <div class="ipe-quickUpload__item-name">
+                          <div class="ipe-quick-upload__item-row">
+                            <div class="ipe-quick-upload__item-main">
+                              <div class="ipe-quick-upload__item-name">
                                 <strong>{item.state().filename}</strong>
                               </div>
-                              <div class="ipe-quickUpload__item-status">
+                              <div class="ipe-quick-upload__item-status">
                                 {$(`status.${item.state().status}`)}
                               </div>
                             </div>
-                            <div class="ipe-quickUpload__item-actions">
+                            <div class="ipe-quick-upload__item-actions">
                               <button
                                 type="button"
-                                class="ipe-btn is-text"
+                                class="ipe-btn ipe-is-text"
                                 title={this.ctx.$('std.remove')}
                                 disabled={uploading() && item.state().status === 'uploading'}
                                 onClick={(e) => {
@@ -751,7 +751,7 @@ export class QuickUploadUIService extends Service {
                             </div>
                           </div>
                           <Show when={item.state().message}>
-                            <div class="ipe-quickUpload__item-message ipe-quickUpload__muted">
+                            <div class="ipe-quick-upload__item-message ipe-quick-upload__muted">
                               {item.state().message}
                             </div>
                           </Show>
@@ -762,12 +762,12 @@ export class QuickUploadUIService extends Service {
                 </Show>
               </div>
             </section>
-            <section class="ipe-quickUpload__panel">
+            <section class="ipe-quick-upload__panel">
               <div
-                class="ipe-quickUpload__preview"
+                class="ipe-quick-upload__preview"
                 onClick={(e) => {
                   const el = e.target as HTMLElement
-                  if (el?.closest?.('img, .ipe-quickUpload__preview-placeholder:not(.is-na)')) {
+                  if (el?.closest?.('img, .ipe-quick-upload__preview-placeholder:not(.is-na)')) {
                     e.preventDefault()
                     if (!uploading()) fileInput?.click()
                   }
@@ -777,7 +777,7 @@ export class QuickUploadUIService extends Service {
                   when={selected()}
                   keyed
                   fallback={
-                    <div class="ipe-quickUpload__preview-placeholder">
+                    <div class="ipe-quick-upload__preview-placeholder">
                       <span>
                         <IconUpload />
                         <p>{$('dropHint')}</p>
@@ -791,7 +791,7 @@ export class QuickUploadUIService extends Service {
               </div>
             </section>
           </div>
-          <div class="ipe-quickUpload__footer">
+          <div class="ipe-quick-upload__footer">
             <div class="ipe-input-box">
               <label for="mu_summary">{$('summary')}</label>
               <textarea

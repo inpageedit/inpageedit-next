@@ -26,7 +26,7 @@ export class CustomIPEModal extends IPEModal {
 
   /** Cover the content with a progress bar and disable its controls. */
   setLoadingState(state: boolean) {
-    this.get$window().classList.toggle('loading', state)
+    this.get$window().classList.toggle('ipe-is-loading', state)
     if (state && !this.loading) {
       const inputs = [
         ...this.get$window().querySelectorAll<

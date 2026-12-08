@@ -139,12 +139,12 @@ function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
         tick={tick()}
         onRefresh={refresh}
       />
-      <div class="divider-wrapper">
-        <hr class="divider" />
+      <div class="ipeps-divider-wrapper">
+        <hr class="ipeps-divider" />
       </div>
       <NpmInstaller ctx={ctx} store={store} tick={tick()} />
-      <div class="divider-wrapper">
-        <hr class="divider" />
+      <div class="ipeps-divider-wrapper">
+        <hr class="ipeps-divider" />
       </div>
       <RegistryManager
         ctx={ctx}
@@ -245,8 +245,8 @@ function PluginList(props: {
         {
           title: $('insecure.title', { name }),
           content: $('insecure.confirm'),
-          cancelBtn: { label: std('cancel'), className: 'is-ghost' },
-          okBtn: { label: std('install'), className: 'is-danger' },
+          cancelBtn: { label: std('cancel'), className: 'ipe-is-ghost' },
+          okBtn: { label: std('install'), className: 'ipe-is-danger' },
         },
         (ok) => resolve(ok)
       )
@@ -303,17 +303,17 @@ function PluginList(props: {
       <div
         class={{
           'ipeps-item': true,
-          installed: installed() && state()?.status === 'active',
-          broken: installed() && ['missing', 'error', 'blocked'].includes(state()?.status ?? ''),
-          incompatible: status() === 'incompatible',
+          'ipe-is-installed': installed() && state()?.status === 'active',
+          'ipeps-broken': installed() && ['missing', 'error', 'blocked'].includes(state()?.status ?? ''),
+          'ipe-is-incompatible': status() === 'incompatible',
         }}
         data-plugin-id={row.id}
       >
-        <div class="plugin-info">
-          <div class="plugin-header">
-            <div class="item-name">{row.pkg?.name || row.id}</div>
+        <div class="ipeps-plugin-info">
+          <div class="ipeps-plugin-header">
+            <div class="ipeps-item-name">{row.pkg?.name || row.id}</div>
             <Show when={status()}>
-              {(s) => <span class={['ipeps-badge', `is-${s()}`]}>{$(`status.${s()}`)}</span>}
+              {(s) => <span class={['ipeps-badge', `ipe-is-${s()}`]}>{$(`status.${s()}`)}</span>}
             </Show>
           </div>
           <div class="ipeps-tags">
@@ -321,7 +321,7 @@ function PluginList(props: {
               when={trustedHomepage(row.registry, row.registryUrl)}
               fallback={
                 <span
-                  class={{ 'ipeps-tag': true, 'registry-tag': true, broken: !row.registry }}
+                  class={{ 'ipeps-tag': true, 'ipeps-registry-tag': true, 'ipeps-broken': !row.registry }}
                   title={row.registryUrl}
                 >
                   {registryLabel()}
@@ -330,7 +330,7 @@ function PluginList(props: {
             >
               {(homepage) => (
                 <a
-                  class="ipeps-tag registry-tag"
+                  class="ipeps-tag ipeps-registry-tag"
                   href={homepage()}
                   target="_blank"
                   title={row.registryUrl}
@@ -339,35 +339,35 @@ function PluginList(props: {
                 </a>
               )}
             </Show>
-            <span class="plugin-id ipeps-tag">{row.id}</span>
+            <span class="ipeps-plugin-id ipeps-tag">{row.id}</span>
             <Show when={row.pkg?.category}>{(c) => <span class="ipeps-tag">{c()}</span>}</Show>
             <Show when={row.pkg?.verified}>
-              <span class="ipeps-tag is-verified">{$('tag.verified')}</span>
+              <span class="ipeps-tag ipe-is-verified">{$('tag.verified')}</span>
             </Show>
             <Show when={row.pkg?.insecure}>
-              <span class="ipeps-tag is-insecure" title={$('insecure.hint')}>
+              <span class="ipeps-tag ipe-is-insecure" title={$('insecure.hint')}>
                 {$('tag.insecure')}
               </span>
             </Show>
             <Show when={row.pkg?.deprecated}>
-              <span class="ipeps-tag is-deprecated">{$('tag.deprecated')}</span>
+              <span class="ipeps-tag ipe-is-deprecated">{$('tag.deprecated')}</span>
             </Show>
           </div>
           <Show when={row.pkg?.description}>
-            <div class="plugin-desc">{row.pkg!.description}</div>
+            <div class="ipeps-plugin-desc">{row.pkg!.description}</div>
           </Show>
           <Show when={reasons().length}>
-            <ul class="plugin-reasons">
+            <ul class="ipeps-plugin-reasons">
               <For each={reasons()}>{(r) => <li>{r}</li>}</For>
             </ul>
           </Show>
           <Show when={upgrade()}>
             {(v) => (
-              <div class="plugin-upgrade">
+              <div class="ipeps-plugin-upgrade">
                 <span>{$('upgrade.available', { version: v() })}</span>
                 <button
                   type="button"
-                  class="ipeps-button is-primary"
+                  class="ipeps-button ipe-is-primary"
                   disabled={isBusy()}
                   onClick={() => run(row.key, () => store.upgrade(row.registryUrl, row.id))}
                 >
@@ -376,18 +376,18 @@ function PluginList(props: {
               </div>
             )}
           </Show>
-          <div class="plugin-meta">
+          <div class="ipeps-plugin-meta">
             <Show when={shown()?.version}>
-              <span class="version">v{shown()!.version}</span>
+              <span class="ipeps-version">v{shown()!.version}</span>
             </Show>
             <Show when={row.pkg?.downloads}>
-              <span class="downloads">⬇ {$('downloads', { count: row.pkg!.downloads })}</span>
+              <span class="ipeps-downloads">⬇ {$('downloads', { count: row.pkg!.downloads })}</span>
             </Show>
             <Show when={row.pkg?.author}>
-              <span class="author">👤 {row.pkg!.author}</span>
+              <span class="ipeps-author">👤 {row.pkg!.author}</span>
             </Show>
             <Show when={row.pkg?.license}>
-              <span class="license">📜 {row.pkg!.license}</span>
+              <span class="ipeps-license">📜 {row.pkg!.license}</span>
             </Show>
           </div>
         </div>
@@ -397,7 +397,7 @@ function PluginList(props: {
             fallback={
               <button
                 type="button"
-                class="ipeps-button is-primary"
+                class="ipeps-button ipe-is-primary"
                 disabled={isBusy() || !row.pkg || incompatible().length > 0}
                 onClick={() => install(row)}
               >
@@ -407,7 +407,7 @@ function PluginList(props: {
           >
             <button
               type="button"
-              class="ipeps-button is-ghost"
+              class="ipeps-button ipe-is-ghost"
               disabled={isBusy()}
               onClick={() =>
                 run(row.key, () => store.setEnabled(row.registryUrl, row.id, !enabled()))
@@ -417,7 +417,7 @@ function PluginList(props: {
             </button>
             <button
               type="button"
-              class="ipeps-button is-danger"
+              class="ipeps-button ipe-is-danger"
               disabled={isBusy()}
               onClick={() => run(row.key, () => store.uninstall(row.registryUrl, row.id))}
             >
@@ -435,7 +435,7 @@ function PluginList(props: {
         <div class="ipeps-header-title">{$('plugins')}</div>
         <div class="ipeps-input-wrapper">
           <input
-            class="ipeps-input with-icon"
+            class="ipeps-input ipeps-with-icon"
             type="search"
             value={search()}
             placeholder={$('searchPlaceholder')}
@@ -454,7 +454,7 @@ function PluginList(props: {
         </select>
         <button
           type="button"
-          class={{ 'ipeps-button': true, 'is-primary': true, refreshing: props.refreshing }}
+          class={{ 'ipeps-button': true, 'ipe-is-primary': true, 'ipeps-refreshing': props.refreshing }}
           disabled={props.refreshing || !props.registries.length}
           onClick={() => props.onRefresh()}
         >
@@ -465,8 +465,8 @@ function PluginList(props: {
         when={props.loaded}
         fallback={
           <div class="ipeps-loading">
-            <div class="loading-spinner" />
-            <div class="loading-text">{std('loading')}</div>
+            <div class="ipeps-loading-spinner" />
+            <div class="ipeps-loading-text">{std('loading')}</div>
           </div>
         }
       >
@@ -474,8 +474,8 @@ function PluginList(props: {
           when={visible().length}
           fallback={
             <div class="ipeps-empty">
-              <div class="plugin-empty-icon">📦</div>
-              <div class="plugin-empty-text">{$('noMatch')}</div>
+              <div class="ipeps-plugin-empty-icon">📦</div>
+              <div class="ipeps-plugin-empty-text">{$('noMatch')}</div>
             </div>
           }
         >
@@ -533,8 +533,8 @@ function RegistryManager(props: {
         {
           title: r('title'),
           content: `${r('tip')}\n${url}`,
-          cancelBtn: { label: std('cancel'), className: 'is-ghost' },
-          okBtn: { label: std('remove'), className: 'is-danger' },
+          cancelBtn: { label: std('cancel'), className: 'ipe-is-ghost' },
+          okBtn: { label: std('remove'), className: 'ipe-is-danger' },
         },
         async (ok) => {
           if (!ok) return
@@ -569,7 +569,7 @@ function RegistryManager(props: {
       buttons: [
         {
           label: r('removeOnly'),
-          className: 'is-danger is-ghost',
+          className: 'ipe-is-danger ipe-is-ghost',
           method: async (_, m) => {
             m.close()
             await store.removeRegistry(url)
@@ -578,7 +578,7 @@ function RegistryManager(props: {
         },
         {
           label: r('removeAndUninstall'),
-          className: 'is-danger',
+          className: 'ipe-is-danger',
           method: async (_, m) => {
             m.close()
             await store.removeRegistry(url, { uninstall: true })
@@ -598,7 +598,7 @@ function RegistryManager(props: {
         <div class="ipeps-header-title">{$('registries')}</div>
         <div class="ipeps-input-wrapper">
           <input
-            class="ipeps-input with-icon"
+            class="ipeps-input ipeps-with-icon"
             type="url"
             value={input()}
             placeholder={`${$('addRegistryPlaceholder')} (https://...)`}
@@ -615,7 +615,7 @@ function RegistryManager(props: {
         </div>
         <button
           type="button"
-          class="ipeps-button is-primary"
+          class="ipeps-button ipe-is-primary"
           disabled={adding() || !input().trim()}
           onClick={() => add()}
         >
@@ -626,12 +626,12 @@ function RegistryManager(props: {
         when={props.registries.length || !props.loaded}
         fallback={
           <div class="ipeps-empty">
-            <div class="icon">🗂️</div>
-            <div class="text">{$('noRegistries')}</div>
-            <div class="description">
+            <div class="ipeps-icon">🗂️</div>
+            <div class="ipeps-text">{$('noRegistries')}</div>
+            <div class="ipeps-description">
               <button
                 type="button"
-                class="ipeps-button is-primary"
+                class="ipeps-button ipe-is-primary"
                 disabled={adding()}
                 onClick={() => add(store.defaultRegistry)}
               >
@@ -644,25 +644,25 @@ function RegistryManager(props: {
         <div class="ipeps-list">
           <For each={props.registries}>
             {(view) => (
-              <div class={{ 'ipeps-item': true, broken: !!view.error }}>
-                <div class="registry-info">
-                  <div class="item-name">{view.registry?.name || hostname(view.url)}</div>
-                  <div class="item-desc">
+              <div class={{ 'ipeps-item': true, 'ipeps-broken': !!view.error }}>
+                <div class="ipeps-registry-info">
+                  <div class="ipeps-item-name">{view.registry?.name || hostname(view.url)}</div>
+                  <div class="ipeps-item-desc">
                     <Show when={view.registry?.homepage}>
                       {(homepage) => (
-                        <div class="homepage">
+                        <div class="ipeps-homepage">
                           <a href={homepage()} target="_blank">
                             {homepage()}
                           </a>
                           <Show when={!trustedHomepage(view.registry, view.url)}>
-                            <div class="homepage-warning">⚠️ {$('homepageMismatch')}</div>
+                            <div class="ipeps-homepage-warning">⚠️ {$('homepageMismatch')}</div>
                           </Show>
                         </div>
                       )}
                     </Show>
-                    <div class="url">{view.url}</div>
+                    <div class="ipeps-url">{view.url}</div>
                   </div>
-                  <div class="item-meta">
+                  <div class="ipeps-item-meta">
                     {view.error
                       ? $('registryUnavailable', { error: view.error })
                       : $('packages', { count: view.registry?.packages.length ?? 0 })}
@@ -671,7 +671,7 @@ function RegistryManager(props: {
                 <div class="ipeps-actions">
                   <button
                     type="button"
-                    class="ipeps-button is-danger"
+                    class="ipeps-button ipe-is-danger"
                     onClick={() => remove(view.url)}
                   >
                     {std('remove')}
@@ -682,18 +682,18 @@ function RegistryManager(props: {
           </For>
           <For each={(props.tick, store.legacyRegistries)}>
             {(url) => (
-              <div class="ipeps-item broken">
-                <div class="registry-info">
-                  <div class="item-name">{hostname(url)}</div>
-                  <div class="item-desc">
-                    <div class="url">{url}</div>
+              <div class="ipeps-item ipeps-broken">
+                <div class="ipeps-registry-info">
+                  <div class="ipeps-item-name">{hostname(url)}</div>
+                  <div class="ipeps-item-desc">
+                    <div class="ipeps-url">{url}</div>
                   </div>
-                  <div class="item-meta">{$('legacy.notSupported')}</div>
+                  <div class="ipeps-item-meta">{$('legacy.notSupported')}</div>
                 </div>
                 <div class="ipeps-actions">
                   <button
                     type="button"
-                    class="ipeps-button is-danger"
+                    class="ipeps-button ipe-is-danger"
                     onClick={() => store.forgetLegacyRegistry(url)}
                   >
                     {std('remove')}
@@ -772,7 +772,7 @@ function NpmInstaller(props: { ctx: InPageEdit; store: PluginStoreService; tick:
               <p>
                 <strong>{$('installBlocked', { name: info.name })}</strong>
               </p>
-              <ul class="plugin-reasons">
+              <ul class="ipeps-plugin-reasons">
                 <For each={problems}>{(p) => <li>{describeProblem(p)}</li>}</For>
               </ul>
             </Show>
@@ -783,13 +783,13 @@ function NpmInstaller(props: { ctx: InPageEdit; store: PluginStoreService; tick:
             title: $('npm.previewTitle'),
             content,
             buttons: [
-              { label: std('cancel'), className: 'is-ghost', method: (_, m) => m.close() },
+              { label: std('cancel'), className: 'ipe-is-ghost', method: (_, m) => m.close() },
               ...(problems.length
                 ? []
                 : [
                     {
                       label: std('install'),
-                      className: 'is-danger',
+                      className: 'ipe-is-danger',
                       method: (_: unknown, m: { close: () => void }) => {
                         m.close()
                         void installNow(input, info.name)
@@ -843,7 +843,7 @@ function NpmInstaller(props: { ctx: InPageEdit; store: PluginStoreService; tick:
         <div class="ipeps-header-title">{$('npm.title')}</div>
         <div class="ipeps-input-wrapper">
           <input
-            class="ipeps-input with-icon"
+            class="ipeps-input ipeps-with-icon"
             type="text"
             value={spec()}
             placeholder={$('npm.placeholder')}
@@ -860,7 +860,7 @@ function NpmInstaller(props: { ctx: InPageEdit; store: PluginStoreService; tick:
         </div>
         <button
           type="button"
-          class="ipeps-button is-primary"
+          class="ipeps-button ipe-is-primary"
           disabled={busy() || !spec().trim()}
           onClick={() => inspect()}
         >

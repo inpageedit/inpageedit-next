@@ -180,8 +180,8 @@ export class PrefSyncService extends Service {
         {
           title: this.$('importFromUrl'),
           content,
-          okBtn: { label: this.ctx.$('std.ok'), className: 'is-primary' },
-          cancelBtn: { label: this.ctx.$('std.cancel'), className: 'is-ghost' },
+          okBtn: { label: this.ctx.$('std.ok'), className: 'ipe-is-primary' },
+          cancelBtn: { label: this.ctx.$('std.cancel'), className: 'ipe-is-ghost' },
         },
         (ok) => resolve(ok ? content.querySelector('input')!.value.trim() || undefined : undefined)
       )
@@ -215,7 +215,7 @@ export class PrefSyncService extends Service {
       buttons: [
         {
           label: this.$('copy'),
-          className: 'is-ghost',
+          className: 'ipe-is-ghost',
           method: async (_, m) => {
             await navigator.clipboard.writeText(json)
             this.ctx.modal.notify('success', { content: this.$('copied') })
@@ -224,7 +224,7 @@ export class PrefSyncService extends Service {
         },
         {
           label: this.$('download'),
-          className: 'is-primary',
+          className: 'ipe-is-primary',
           method: (_, m) => {
             const a = document.createElement('a')
             a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
@@ -249,7 +249,7 @@ export class PrefSyncService extends Service {
     const Button = (props: { primary?: boolean; onClick: () => void; children: JSX.Element }) => (
       <button
         type="button"
-        class={['ipe-modal-btn', props.primary ? 'is-primary' : 'is-default']}
+        class={['ipe-modal-btn', props.primary ? 'ipe-is-primary' : 'ipe-is-default']}
         disabled={busy()}
         onClick={() => props.onClick()}
       >

@@ -24,8 +24,9 @@ IPE 现有界面是能用的默认样式：两套并行的 CSS 变量（`--ipe-m
    Why: 站点管理员能用 Common.css 直接覆盖；没有运行时开销。
    Rejected: CSS-in-JS — 生成的类名和注入方式让站点难以覆盖，增加运行时开销和体积，它解决的组件级隔离由命名空间和根容器重置解决。
 
-5. 命名空间：IPE 输出的所有类名以 `ipe-` 开头，状态类也带前缀（如 `ipe-is-active`）。插件商店的 `ipeps-*` 和已有的 `#ipe-*` id 保留。
+5. 命名空间与命名：IPE 输出的所有类名以 `ipe-` 开头，用 kebab-case 和 BEM（`ipe-quick-edit__textarea`、`ipe-notice--warning`），状态类也带前缀（如 `ipe-is-active`）。插件商店的 `ipeps-*` 和已有的 `#ipe-*` id 保留。样式写 SCSS，不用 CSS Modules（生成的类名站点无法覆盖）；组件（TSX）用 PascalCase 命名。
    Why: `divider`、`field`、`item-*` 这类通用名会和皮肤、站点 CSS 撞上。`ipeps-*` 自 0.19 起供用户写自定义样式。
+   modal 的 `sizeClass` 取值（如 `mediumToLarge`）是选项值，原样出现在 `ipe-modal-size--<sizeClass>` 中。
 
 6. 隔离：IPE 的所有界面（弹窗、toast、toolbox、页内注入的按钮）挂在带 `ipe-ui` 类的根元素下。根元素上重置会继承的属性（字体、字号、行高、颜色、字间距、文字方向等），再由设计变量赋值；`.ipe-ui :where(button, input, select, textarea, a)` 重置外观，组件类在其上设样式。不使用 `@layer`。
    Why: 曾经发生过皮肤样式改写 IPE 按钮、界面很难看的事；`:where()` 不增加优先级，组件类可以干净覆盖它，而站点的元素选择器盖不过“根类 + 组件类”。站点样式不在任何 layer 里，会压过所有 layer 内的样式，`@layer` 会让 IPE 更容易被覆盖。

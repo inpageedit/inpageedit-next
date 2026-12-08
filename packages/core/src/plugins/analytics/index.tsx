@@ -235,7 +235,7 @@ export class AnalyticsService extends Service {
             href={DASH_URL}
             target="_blank"
             rel="noopener noreferrer"
-            class="ipe-modal-btn is-default"
+            class="ipe-modal-btn ipe-is-default"
             style={{ 'text-align': 'center' }}
           >
             {this.$('platform')}
@@ -244,7 +244,7 @@ export class AnalyticsService extends Service {
             href={myData}
             target="_blank"
             rel="noopener noreferrer"
-            class="ipe-modal-btn is-default"
+            class="ipe-modal-btn ipe-is-default"
             style={{ 'text-align': 'center' }}
           >
             {this.$('myData')}

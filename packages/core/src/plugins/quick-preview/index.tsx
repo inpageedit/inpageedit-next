@@ -11,7 +11,7 @@ import { For, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import type { QuickEditView } from '../quick-edit'
-import { MBox } from '../../ui/MBox'
+import { Notice } from '../../ui/Notice'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { onKeyCombo } from '../../utils/key-combo'
 import { withLocales } from '../../utils/locales'
@@ -120,7 +120,7 @@ export class QuickPreviewUIService extends Service {
     if (!modal || modal.isDestroyed) {
       modal = this.ctx.modal
         .createObject({
-          className: 'in-page-edit ipe-quickPreview',
+          className: 'in-page-edit ipe-quick-preview',
           sizeClass: 'large',
           center: false,
           ...options.modalOptions,
@@ -166,9 +166,9 @@ export class QuickPreviewUIService extends Service {
         target.setContent(
           node(
             () => (
-              <MBox type="error" title={this.$('failed')} closeable={false}>
+              <Notice type="error" title={this.$('failed')}>
                 <pre>{error instanceof Error ? error.message : String(error)}</pre>
-              </MBox>
+              </Notice>
             ),
             target
           )
@@ -194,12 +194,12 @@ export class QuickPreviewUIService extends Service {
           modalOptions: { backdrop: false, draggable: true },
         })
       }
-      const buttonId = `ipe-quickPreview__quickEditButton-${++buttonSerial}`
+      const buttonId = `ipe-quick-preview__quick-edit-button-${++buttonSerial}`
       view.modal.addButton(
         {
           id: buttonId,
           side: 'left',
-          className: 'ipe-quickPreview__quickEditButton',
+          className: 'ipe-quick-preview__quick-edit-button',
           label: this.$('preview'),
           method: preview,
         },
@@ -299,10 +299,10 @@ export class QuickPreviewUIService extends Service {
     const preview = await this.getPreviewElement(fileOrUrl, alt)
     if (!preview) return
     const content = document.createElement('section')
-    content.className = 'ipe-quickPreview__content'
+    content.className = 'ipe-quick-preview__content'
     content.append(preview)
     return this.ctx.modal.dialog({
-      className: 'in-page-edit ipe-quickPreview',
+      className: 'in-page-edit ipe-quick-preview',
       sizeClass: 'mediumToLarge',
       center: true,
       title: alt ?? (fileOrUrl instanceof File ? fileOrUrl.name : fileOrUrl),
@@ -318,7 +318,7 @@ function PreviewCategories(props: {
   const visible = () => (props.categories ?? []).filter((c) => !c.hidden)
   return (
     <Show when={visible().length}>
-      <div class="catlinks ipe-quickPreview__categories">
+      <div class="catlinks ipe-quick-preview__categories">
         {props.ctx.$('quickPreviewUI.categories')}:{' '}
         <ul>
           <For each={visible()}>

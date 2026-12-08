@@ -58,7 +58,7 @@
   transform: rotate(0deg);
 }
 
-#ipe-edit-toolbox.is-persistent #toolbox-toggler {
+#ipe-edit-toolbox.ipe-is-persistent #toolbox-toggler {
   transform: rotate(45deg);
 }
 
@@ -77,19 +77,19 @@
   opacity: 0;
 }
 
-#ipe-edit-toolbox.is-persistent .btn-group .btn-tip-group,
-#ipe-edit-toolbox.is-hovered .btn-group .btn-tip-group {
+#ipe-edit-toolbox.ipe-is-persistent .btn-group .btn-tip-group,
+#ipe-edit-toolbox.ipe-is-hovered .btn-group .btn-tip-group {
   transform: translate3d(0, 0, 0);
   opacity: 1;
 }
 
 /* 关闭动画：反向延迟 */
-#ipe-edit-toolbox:not(.is-persistent):not(.is-hovered) .btn-group .btn-tip-group {
+#ipe-edit-toolbox:not(.ipe-is-persistent):not(.ipe-is-hovered) .btn-group .btn-tip-group {
   transition-delay: calc(var(--max-transition-delay) - var(--transition-delay));
 }
 
-#ipe-edit-toolbox.is-persistent .btn-group,
-#ipe-edit-toolbox.is-hovered .btn-group {
+#ipe-edit-toolbox.ipe-is-persistent .btn-group,
+#ipe-edit-toolbox.ipe-is-hovered .btn-group {
   transform: scaleZ(1);
 }
 
@@ -143,8 +143,8 @@
   right: 3.375em;
 }
 
-#ipe-edit-toolbox.is-persistent .btn-group,
-#ipe-edit-toolbox.is-hovered .btn-group {
+#ipe-edit-toolbox.ipe-is-persistent .btn-group,
+#ipe-edit-toolbox.ipe-is-hovered .btn-group {
   visibility: visible;
   pointer-events: auto;
 }

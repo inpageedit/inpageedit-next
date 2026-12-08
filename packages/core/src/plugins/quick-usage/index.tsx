@@ -51,7 +51,7 @@ export class QuickUsageUIService extends Service {
         )
         const unmount = ctx.mount(view.slots.afterEditor, () => (
           <div
-            class="ipe-quickEdit__usages"
+            class="ipe-quick-edit__usages"
             style={{ display: 'flex', gap: '1em', 'flex-wrap': 'wrap' }}
           >
             {link('templates')}
@@ -97,13 +97,13 @@ export class QuickUsageUIService extends Service {
     const [entries, setEntries] = createSignal<QuickUsageEntry[] | undefined>()
     const modal = this.ctx.modal.show({
       title: this.$(kind),
-      className: `ipe-quickUsage ipe-quickUsage--${kind}`,
+      className: `ipe-quick-usage ipe-quick-usage--${kind}`,
       sizeClass: 'dialog',
       draggable: true,
       backdrop: false,
     })
     const el = document.createElement('section')
-    el.className = kind === 'templates' ? 'ipe-quickUsage__templates' : 'ipe-quickUsage__images'
+    el.className = kind === 'templates' ? 'ipe-quick-usage__templates' : 'ipe-quick-usage__images'
     const dispose = render(
       () => (
         <Show when={entries()} fallback={<ProgressBar />}>

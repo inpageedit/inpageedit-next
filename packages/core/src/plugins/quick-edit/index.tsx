@@ -11,7 +11,7 @@ import {
 import { createSignal, flush, For, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
-import { MBox } from '../../ui/MBox'
+import { Notice } from '../../ui/Notice'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { CheckBox, Field, RadioBox } from '../../ui/form'
 import { IconEdit, IconQuickEdit } from '../../ui/icons'
@@ -167,7 +167,7 @@ export class QuickEditUIService extends Service {
 
     const modal = this.ctx.modal
       .createObject({
-        className: 'ipe-quickEdit',
+        className: 'ipe-quick-edit',
         sizeClass: 'large',
         center: false,
         outSideClose: this.prefs.get('outSideClose'),
@@ -177,7 +177,7 @@ export class QuickEditUIService extends Service {
     modal.setContent(
       this.node(() => (
         <section
-          class="ipe-quickEdit-loading"
+          class="ipe-quick-edit-loading"
           style={{
             height: '70vh',
             display: 'flex',
@@ -193,7 +193,7 @@ export class QuickEditUIService extends Service {
     modal.addButton({
       side: 'right',
       type: 'button',
-      className: 'is-danger is-ghost',
+      className: 'ipe-is-danger ipe-is-ghost',
       label: this.ctx.$('std.cancel'),
       method: () => modal.close(),
     })
@@ -250,7 +250,7 @@ export class QuickEditUIService extends Service {
     const slots = Object.fromEntries(
       (['notices', 'toolbar', 'afterEditor', 'options', 'footer'] as const).map((name) => {
         const el = document.createElement('div')
-        el.className = `ipe-quickEdit__slot ipe-quickEdit__slot--${name}`
+        el.className = `ipe-quick-edit__slot ipe-quick-edit__slot--${name}`
         el.dataset.ipeSlot = name
         return [name, el]
       })
@@ -261,31 +261,31 @@ export class QuickEditUIService extends Service {
     const content = this.node(
       () => (
         <form
-          class="ipe-quickEdit__form"
+          class="ipe-quick-edit__form"
           ref={(el) => (form = el)}
           onSubmit={(e) => e.preventDefault()}
         >
-          <div class="ipe-quickEdit__notices">
+          <div class="ipe-quick-edit__notices">
             <Show when={(version(), session.page.isNew)}>
-              <MBox title={this.ctx.$('std.attention')} type="important">
+              <Notice title={this.ctx.$('std.attention')} type="info">
                 <p>{$('notice.notExist')}</p>
-              </MBox>
+              </Notice>
             </Show>
             <Show when={(version(), session.revision?.isOld)}>
-              <MBox title={this.ctx.$('std.attention')} type="warning">
+              <Notice title={this.ctx.$('std.attention')} type="warning">
                 <p innerHTML={$('notice.oldRevision')} />
-              </MBox>
+              </Notice>
             </Show>
             {slots.notices}
           </div>
           <div
-            class="ipe-quickEdit__content"
+            class="ipe-quick-edit__content"
             style={{ display: 'flex', 'flex-direction': 'column', gap: '1rem' }}
           >
             <Show when={isNewSection}>
-              <Field label={$('sectionTitle')} for="ipe-quickEdit-summary">
+              <Field label={$('sectionTitle')} for="ipe-quick-edit-summary">
                 <input
-                  id="ipe-quickEdit-summary"
+                  id="ipe-quick-edit-summary"
                   name="summary"
                   value={summary()}
                   placeholder={$('sectionTitlePlaceholder')}
@@ -297,7 +297,7 @@ export class QuickEditUIService extends Service {
             {slots.toolbar}
             <textarea
               ref={(el) => (textarea = el)}
-              class={['ipe-quickEdit__textarea', font.class]}
+              class={['ipe-quick-edit__textarea', font.class]}
               style={{ 'font-family': font.fontFamily }}
               name="text"
               id="wpTextbox1"
@@ -306,7 +306,7 @@ export class QuickEditUIService extends Service {
             {slots.afterEditor}
           </div>
           <div
-            class="ipe-quickEdit__options"
+            class="ipe-quick-edit__options"
             style={{
               display: 'flex',
               'flex-direction': 'column',
@@ -315,9 +315,9 @@ export class QuickEditUIService extends Service {
             }}
           >
             <Show when={!isNewSection}>
-              <Field label={this.ctx.$('std.summary')} for="ipe-quickEdit-summary">
+              <Field label={this.ctx.$('std.summary')} for="ipe-quick-edit-summary">
                 <input
-                  id="ipe-quickEdit-summary"
+                  id="ipe-quick-edit-summary"
                   name="summary"
                   value={summary()}
                   style={{ width: '100%' }}
@@ -461,7 +461,7 @@ export class QuickEditUIService extends Service {
     modal.addButton(
       {
         side: 'left',
-        className: 'is-primary submit-btn',
+        className: 'ipe-is-primary ipe-quick-edit__submit',
         label: this.ctx.$('std.submit'),
         keyPress: this.prefs.get('keyshortcutSave') || undefined,
         method: submit,
@@ -475,12 +475,12 @@ export class QuickEditUIService extends Service {
         if (!isDirty()) return true
         this.ctx.modal.confirm(
           {
-            className: 'is-primary',
+            className: 'ipe-is-primary',
             title: $('confirmClose.title'),
             content: $('confirmClose.content'),
             center: true,
-            okBtn: { label: $('confirmClose.giveUp'), className: 'is-danger is-ghost' },
-            cancelBtn: { label: $('confirmClose.continue'), className: 'is-primary is-ghost' },
+            okBtn: { label: $('confirmClose.giveUp'), className: 'ipe-is-danger ipe-is-ghost' },
+            cancelBtn: { label: $('confirmClose.continue'), className: 'ipe-is-primary ipe-is-ghost' },
           },
           (confirmed: boolean) => {
             if (confirmed) {

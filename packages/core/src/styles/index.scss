@@ -122,7 +122,7 @@
     gap: 8px;
     cursor: pointer;
     user-select: none;
-    &.is-disabled {
+    &.ipe-is-disabled {
       cursor: not-allowed;
       color: var(--ipe-color-muted);
     }
@@ -136,7 +136,7 @@
     > label {
       font-weight: 700;
       font-size: 13px;
-      .required {
+      .ipe-required {
         color: var(--ipe-color-danger);
       }
     }
@@ -153,6 +153,81 @@
   .ipe-input-box__error {
     font-size: 12px;
     color: var(--ipe-color-danger);
+  }
+
+  // ===== Notice =====
+  .ipe-notice {
+    --ipe-notice-color: var(--ipe-color-primary);
+    --ipe-notice-bg: var(--ipe-color-primary-soft);
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: var(--ipe-radius);
+    border: 1px solid color-mix(in srgb, var(--ipe-notice-color) 30%, transparent);
+    border-left: 4px solid var(--ipe-notice-color);
+    background: var(--ipe-notice-bg);
+    color: var(--ipe-color-text);
+  }
+  .ipe-notice--success {
+    --ipe-notice-color: var(--ipe-color-success);
+    --ipe-notice-bg: var(--ipe-color-success-soft);
+  }
+  .ipe-notice--warning {
+    --ipe-notice-color: var(--ipe-color-warning);
+    --ipe-notice-bg: var(--ipe-color-warning-soft);
+  }
+  .ipe-notice--error {
+    --ipe-notice-color: var(--ipe-color-danger);
+    --ipe-notice-bg: var(--ipe-color-danger-soft);
+  }
+  .ipe-notice__body {
+    flex: 1;
+    min-width: 0;
+  }
+  .ipe-notice__title {
+    font-family: var(--ipe-font-display);
+    font-weight: 800;
+    color: var(--ipe-notice-color);
+    margin-bottom: 2px;
+  }
+  .ipe-notice__content {
+    max-height: 14em;
+    overflow: auto;
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      font-family: var(--ipe-font-code);
+      font-size: 12px;
+    }
+  }
+  .ipe-notice__close {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--ipe-color-muted);
+    &:hover {
+      background: color-mix(in srgb, var(--ipe-notice-color) 15%, transparent);
+    }
+  }
+
+  // ===== Tag =====
+  .ipe-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--ipe-color-surface);
+    color: var(--ipe-color-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
   }
 
   // Narrow screens: the footer scrolls instead of wrapping its buttons

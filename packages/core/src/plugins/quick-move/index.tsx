@@ -40,7 +40,7 @@ const IconMove = () => (
     stroke-width="2"
     stroke-linecap="round"
     stroke-linejoin="round"
-    class="icon icon-tabler icon-tabler-forms"
+    class="ipe-icon icon-tabler icon-tabler-forms"
   >
     <path stroke="none" d="M0 0h24v24H0z" fill="none" />
     <path d="M12 3a3 3 0 0 0 -3 3v12a3 3 0 0 0 3 3" />
@@ -99,7 +99,7 @@ export class QuickMoveUIService extends Service {
     const modal = this.ctx.modal
       .createObject({
         title: $('quickMove'),
-        className: 'quick-move compact-buttons',
+        className: 'ipe-quick-move ipe-modal-compact-buttons',
         sizeClass: 'smallToMedium',
         center: true,
       })
@@ -194,7 +194,7 @@ export class QuickMoveUIService extends Service {
     modal.setContent(content)
     modal.addButton({
       label: $('submit'),
-      className: 'is-primary is-ghost',
+      className: 'ipe-is-primary ipe-is-ghost',
       method: () => form.requestSubmit(),
     })
     modal.show()

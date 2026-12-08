@@ -470,7 +470,7 @@ export class IPEModal {
 
     // If no backdrop, absolutely position around viewport top-center
     if (!hasBackdrop) {
-      $modal.classList.add('no-backdrop')
+      $modal.classList.add('ipe-no-backdrop')
       const scrollTop = window.pageYOffset || document.documentElement.scrollTop
       const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft
       const viewportWidth = window.innerWidth
@@ -483,7 +483,7 @@ export class IPEModal {
 
     // Window
     const $window = createEl('div', {
-      className: `ipe-ui ipe-modal-modal__window size--${this.options.sizeClass || 'auto'} plugin--${
+      className: `ipe-ui ipe-modal-modal__window ipe-modal-size--${this.options.sizeClass || 'auto'} ipe-modal-plugin--${
         this.pluginName
       }`,
     }) as HTMLDivElement & { modal: IPEModal }
@@ -530,7 +530,7 @@ export class IPEModal {
       $header.style.cursor = 'move'
       $header.style.userSelect = 'none'
       $header.addEventListener('pointerdown', this.onDragStart.bind(this))
-      $modal.classList.add('is-draggable')
+      $modal.classList.add('ipe-is-draggable')
     }
 
     // Content
@@ -575,9 +575,9 @@ export class IPEModal {
     }
 
     // position helpers & classes
-    if (this.options.center) this.$modal.classList.add('is-centered')
-    if (this.options.fitScreen) this.$modal.classList.add('is-fullscreen')
-    if (this.options.iconButtons) this.$header.classList.add('has-icon-buttons')
+    if (this.options.center) this.$modal.classList.add('ipe-is-centered')
+    if (this.options.fitScreen) this.$modal.classList.add('ipe-is-fullscreen')
+    if (this.options.iconButtons) this.$header.classList.add('ipe-has-icon-buttons')
     if (this.options.className) {
       this.$window.classList.add(...this.options.className.split(/[\s\.#+]+/g).filter(Boolean))
     }
@@ -586,7 +586,7 @@ export class IPEModal {
     if (typeof this.options.fixedHeight === 'number') {
       this.$window.style.height = `${Math.max(0, this.options.fixedHeight)}px`
     } else if (this.options.fixedHeight === true) {
-      this.$window.classList.add('is-fixed-height')
+      this.$window.classList.add('ipe-is-fixed-height')
     }
 
     // interactions - backdrop close
@@ -637,8 +637,8 @@ export class IPEModal {
     if (this.shouldLockBodyOnOpen()) STACK.lockBodyScroll()
 
     requestAnimationFrame(() => {
-      this.$backdrop?.classList.add('is-open')
-      this.$modal!.classList.add('is-open')
+      this.$backdrop?.classList.add('ipe-is-open')
+      this.$modal!.classList.add('ipe-is-open')
       this.applyAnimation(true)
       this.focusFirst()
     })
@@ -718,8 +718,8 @@ export class IPEModal {
     }
 
     this.applyAnimation(false)
-    this.$backdrop?.classList.remove('is-open')
-    this.$modal?.classList.remove('is-open')
+    this.$backdrop?.classList.remove('ipe-is-open')
+    this.$modal?.classList.remove('ipe-is-open')
 
     // lifecycle: close (modal)
     this.emit(IPEModalEvent.Close)
@@ -997,7 +997,7 @@ export class IPEModal {
   }
 
   changePreviewState(): this {
-    this.get$modal().classList.toggle('is-fullscreen')
+    this.get$modal().classList.toggle('ipe-is-fullscreen')
     return this
   }
 
@@ -1025,8 +1025,8 @@ export class IPEModal {
   setPluginName(name: string): this {
     if (this.$window) {
       this.$window.className = this.$window.className.replace(
-        `plugin--${this.pluginName}`,
-        `plugin--${name}`
+        `ipe-modal-plugin--${this.pluginName}`,
+        `ipe-modal-plugin--${name}`
       )
     }
     this.pluginName = name
@@ -1233,7 +1233,7 @@ export class IPEModal {
     document.addEventListener('pointermove', this.onDragMove)
     document.addEventListener('pointerup', this.onDragEnd)
 
-    modal.classList.add('is-dragging')
+    modal.classList.add('ipe-is-dragging')
   }
 
   private onDragMove = (e: PointerEvent): void => {
@@ -1263,7 +1263,7 @@ export class IPEModal {
     const window = this.get$window()
 
     // 移除拖拽状态类
-    modal.classList.remove('is-dragging')
+    modal.classList.remove('ipe-is-dragging')
 
     // 确保拖拽结束后不会重新播放动画
     // 通过设置 animation: none 来防止动画重新开始
@@ -1380,7 +1380,7 @@ export class IPEModal {
       buttons: [
         {
           label: 'OK',
-          className: 'is-primary is-ghost',
+          className: 'ipe-is-primary ipe-is-ghost',
           method: (e, mm) => {
             callback?.(e, mm)
             if (!e.defaultPrevented) m.close()
@@ -1403,8 +1403,8 @@ export class IPEModal {
   ) {
     options.title ??= 'Confirm'
     options.content ??= 'Are you sure you want to perform this action?'
-    const ok = options.okBtn ?? { label: 'OK', className: 'is-primary is-ghost' }
-    const cancel = options.cancelBtn ?? { label: 'Cancel', className: 'is-danger is-ghost' }
+    const ok = options.okBtn ?? { label: 'OK', className: 'ipe-is-primary ipe-is-ghost' }
+    const cancel = options.cancelBtn ?? { label: 'Cancel', className: 'ipe-is-danger ipe-is-ghost' }
     const m = new this({
       sizeClass: 'dialog',
       ...options,
@@ -1579,7 +1579,7 @@ export class IPEModal {
         options.okBtn = { label: 'OK' }
       }
       options.okBtn.label ??= 'OK'
-      options.okBtn.className ??= 'is-primary is-text ok-btn'
+      options.okBtn.className ??= 'ipe-is-primary ipe-is-text ipe-modal-ok-btn'
       ;(options.okBtn as Partial<IPEModalButtonOptions>).method = (e, m) => {
         callback?.(true, m, e)
         m.close()
@@ -1590,7 +1590,7 @@ export class IPEModal {
         options.cancelBtn = { label: 'Cancel' }
       }
       options.cancelBtn.label ??= 'Cancel'
-      options.cancelBtn.className ??= 'is-danger is-text cancel-btn'
+      options.cancelBtn.className ??= 'ipe-is-danger ipe-is-text ipe-modal-cancel-btn'
       ;(options.cancelBtn as Partial<IPEModalButtonOptions>).method = (e, m) => {
         callback?.(false, m, e)
         m.close()
@@ -1600,7 +1600,7 @@ export class IPEModal {
       Boolean
     ) as Partial<IPEModalButtonOptions>[]
 
-    const classes = `is-notify type-${type || 'default'} ${options.className ?? ''}`
+    const classes = `ipe-is-notify ipe-modal-type--${type || 'default'} ${options.className ?? ''}`
     const m = new this({
       ...options,
       className: classes,

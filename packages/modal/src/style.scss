@@ -154,7 +154,7 @@ body.ipe-modal-no-scroll {
   transition: background 180ms ease;
   pointer-events: none; /* 初始允许穿透；is-open 时接管点击 */
 }
-.ipe-modal-backdrop.is-open {
+.ipe-modal-backdrop.ipe-is-open {
   background: var(--ipe-color-backdrop);
   pointer-events: auto;
 }
@@ -176,19 +176,19 @@ body.ipe-modal-no-scroll {
     transform 220ms ease;
   pointer-events: none; /* 点外部命中 backdrop */
 }
-.ipe-modal-modal.is-open {
+.ipe-modal-modal.ipe-is-open {
   opacity: 1;
   transform: none;
 }
 
 /* 居中模式（与 TS 中 options.center 对应） */
-.ipe-modal-modal.is-centered {
+.ipe-modal-modal.ipe-is-centered {
   display: grid;
   align-items: center;
 }
 
 /* 全屏模式：窗口撑满视口 */
-.ipe-modal-modal.is-fullscreen .ipe-modal-modal__window {
+.ipe-modal-modal.ipe-is-fullscreen .ipe-modal-modal__window {
   width: 100vw;
   height: var(--ipe-modal-vh);
   max-width: none;
@@ -197,7 +197,7 @@ body.ipe-modal-no-scroll {
 }
 
 /* 无背景模态框（由 JS 绝对定位） */
-.ipe-modal-modal.no-backdrop {
+.ipe-modal-modal.ipe-no-backdrop {
   position: absolute;
   inset: auto;
   display: block;
@@ -206,13 +206,13 @@ body.ipe-modal-no-scroll {
 }
 
 /* 拖动状态：禁用过渡/动画，提高跟手性 */
-.ipe-modal-modal.is-dragging {
+.ipe-modal-modal.ipe-is-dragging {
   transition: none;
 }
-.ipe-modal-modal.is-dragging .ipe-modal-modal__window {
+.ipe-modal-modal.ipe-is-dragging .ipe-modal-modal__window {
   animation: none;
 }
-.ipe-modal-modal.is-dragging .ipe-modal-modal__header {
+.ipe-modal-modal.ipe-is-dragging .ipe-modal-modal__header {
   cursor: grabbing !important;
 }
 
@@ -239,37 +239,37 @@ body.ipe-modal-no-scroll {
 }
 
 /* ------------------------------- Sizes ------------------------------------- */
-.size--dialog {
+.ipe-modal-size--dialog {
   max-width: 420px;
 }
-.size--small {
+.ipe-modal-size--small {
   max-width: 520px;
 }
-.size--smallToMedium {
+.ipe-modal-size--smallToMedium {
   max-width: 640px;
 }
-.size--medium {
+.ipe-modal-size--medium {
   max-width: max(64%, 860px);
 }
-.size--mediumToLarge {
+.ipe-modal-size--mediumToLarge {
   max-width: max(72%, 1080px);
 }
-.size--large {
+.ipe-modal-size--large {
   max-width: max(80%, 1200px);
 }
-.size--full {
+.ipe-modal-size--full {
   width: 100vw;
   height: var(--ipe-modal-vh);
   max-width: none;
   max-height: none;
   border-radius: 0;
 }
-.size--auto {
+.ipe-modal-size--auto {
   max-width: var(--ipe-modal-window-max-w);
 }
 
-/* 固定高度模式（TS 会加上 .is-fixed-height） */
-.ipe-modal-modal__window.is-fixed-height {
+/* 固定高度模式（TS 会加上 .ipe-is-fixed-height） */
+.ipe-modal-modal__window.ipe-is-fixed-height {
   height: min(var(--ipe-modal-window-max-h), 80vh);
 }
 
@@ -369,7 +369,7 @@ body.ipe-modal-no-scroll {
   }
 }
 
-.ipe-modal-modal__window.plugin--toast {
+.ipe-modal-modal__window.ipe-modal-plugin--toast {
   --type-color: var(--ipe-color-border);
 
   width: 320px;
@@ -378,16 +378,16 @@ body.ipe-modal-no-scroll {
   box-shadow: var(--ipe-shadow);
   border-left: 4px solid var(--type-color);
 
-  &.type-info {
+  &.ipe-modal-type--info {
     --type-color: var(--ipe-color-primary);
   }
-  &.type-success {
+  &.ipe-modal-type--success {
     --type-color: var(--ipe-color-success);
   }
-  &.type-warning {
+  &.ipe-modal-type--warning {
     --type-color: var(--ipe-color-warning);
   }
-  &.type-error {
+  &.ipe-modal-type--error {
     --type-color: var(--ipe-color-danger);
   }
 
@@ -474,47 +474,47 @@ body.ipe-modal-no-scroll {
   transform: none;
 }
 
-.ipe-modal-btn.is-primary {
+.ipe-modal-btn.ipe-is-primary {
   border-color: transparent;
   background: var(--ipe-color-primary);
   color: var(--ipe-color-on-primary);
   font-weight: 800;
   box-shadow: 0 3px 0 var(--ipe-color-primary-strong);
 }
-.ipe-modal-btn.is-primary:hover {
+.ipe-modal-btn.ipe-is-primary:hover {
   background: color-mix(in srgb, var(--ipe-color-primary) 88%, white);
 }
-.ipe-modal-btn.is-primary:active {
+.ipe-modal-btn.ipe-is-primary:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--ipe-color-primary-strong);
 }
-.ipe-modal-btn.is-danger {
+.ipe-modal-btn.ipe-is-danger {
   border-color: transparent;
   background: var(--ipe-color-danger);
   color: #fff;
 }
-.ipe-modal-btn.is-ghost,
-.ipe-modal-btn.is-text {
+.ipe-modal-btn.ipe-is-ghost,
+.ipe-modal-btn.ipe-is-text {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
 }
-.ipe-modal-btn.is-ghost:hover,
-.ipe-modal-btn.is-text:hover {
+.ipe-modal-btn.ipe-is-ghost:hover,
+.ipe-modal-btn.ipe-is-text:hover {
   background: var(--ipe-color-surface);
 }
-.ipe-modal-btn.is-ghost.is-primary,
-.ipe-modal-btn.is-text.is-primary {
+.ipe-modal-btn.ipe-is-ghost.ipe-is-primary,
+.ipe-modal-btn.ipe-is-text.ipe-is-primary {
   color: var(--ipe-color-link);
 }
-.ipe-modal-btn.is-ghost.is-danger,
-.ipe-modal-btn.is-text.is-danger {
+.ipe-modal-btn.ipe-is-ghost.ipe-is-danger,
+.ipe-modal-btn.ipe-is-text.ipe-is-danger {
   color: var(--ipe-color-danger);
 }
 
 /* 紧凑按钮布局（dialog/notify） */
-.ipe-modal-modal__window.size--dialog,
-.ipe-modal-modal__window.compact-buttons {
+.ipe-modal-modal__window.ipe-modal-size--dialog,
+.ipe-modal-modal__window.ipe-modal-compact-buttons {
   /* 为了在窄屏上也可滚动，footer 依旧占位，窗口仍受 max-height 限制 */
   .ipe-modal-modal__footer {
     padding: 0;
@@ -529,11 +529,11 @@ body.ipe-modal-no-scroll {
       box-shadow: none;
       transform: none;
     }
-    .ipe-modal-btn.is-primary {
+    .ipe-modal-btn.ipe-is-primary {
       background: transparent;
       color: var(--ipe-color-link);
     }
-    .ipe-modal-btn.is-danger {
+    .ipe-modal-btn.ipe-is-danger {
       background: transparent;
       color: var(--ipe-color-danger);
     }

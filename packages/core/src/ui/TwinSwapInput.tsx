@@ -1,7 +1,7 @@
 import { createSignal, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { IconSwap } from './icons'
-import styles from './TwinSwapInput.module.sass'
+import './TwinSwapInput.scss'
 
 export interface TwinSwapField {
   name: string
@@ -42,13 +42,13 @@ export function TwinSwapInput(props: {
     const input = () => props.inputs[p.index]
     const id = () => input().id || input().name
     return (
-      <div class={[styles.inputWrapper, p.index === 0 ? styles.inputLeft : styles.inputRight]}>
+      <div class={['ipe-twin-swap-input__field', p.index === 0 ? 'ipe-twin-swap-input__field--left' : 'ipe-twin-swap-input__field--right']}>
         <Show when={input().label}>
           <label for={id()}>
             {input().label}
             <Show when={input().required}>
               {' '}
-              <span class="required">*</span>
+              <span class="ipe-required">*</span>
             </Show>
           </label>
         </Show>
@@ -67,10 +67,10 @@ export function TwinSwapInput(props: {
   }
 
   return (
-    <div class={['twin-swap-input', styles.twinSwapInput, props.class]}>
+    <div class={['ipe-twin-swap-input', props.class]}>
       <Input index={0} />
       <Input index={1} />
-      <div class={styles.swapButton}>
+      <div class="ipe-twin-swap-input__swap">
         <button
           type="button"
           aria-label={props.swapLabel}

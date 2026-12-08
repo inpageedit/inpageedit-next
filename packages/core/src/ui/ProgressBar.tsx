@@ -1,4 +1,4 @@
-import styles from './ProgressBar.module.sass'
+import './ProgressBar.scss'
 import type { JSX } from '@solidjs/web'
 
 /** Indeterminate unless `progress` (0–100) is given. */
@@ -9,7 +9,7 @@ export function ProgressBar(props: {
 }) {
   return (
     <div
-      class={['ipe-progress', styles.ipe_progress, props.class]}
+      class={['ipe-progress-bar', props.class]}
       data-indeterminate={String(typeof props.progress !== 'number')}
       style={{ width: '100%', '--progress': `${props.progress ?? 0}%`, ...props.style }}
     />

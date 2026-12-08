@@ -40,7 +40,7 @@ const IconRedirect = () => (
     stroke-width="2"
     stroke-linecap="round"
     stroke-linejoin="round"
-    class="icon icon-tabler icon-tabler-file-symlink"
+    class="ipe-icon icon-tabler icon-tabler-file-symlink"
   >
     <path stroke="none" d="M0 0h24v24H0z" fill="none" />
     <path d="M4 21v-4a3 3 0 0 1 3 -3h5" />
@@ -89,7 +89,7 @@ export class QuickRedirectUIService extends Service {
     const modal = this.ctx.modal
       .createObject({
         title: $('quickRedirect'),
-        className: 'quick-redirect compact-buttons',
+        className: 'ipe-quick-redirect ipe-modal-compact-buttons',
         sizeClass: 'smallToMedium',
         center: true,
       })
@@ -161,7 +161,7 @@ export class QuickRedirectUIService extends Service {
     modal.setContent(content)
     modal.addButton({
       label: $('submit'),
-      className: 'is-primary is-ghost',
+      className: 'ipe-is-primary ipe-is-ghost',
       method: () => form.requestSubmit(),
     })
     modal.show()

@@ -146,7 +146,7 @@ export class ToolboxService extends Service {
       <div
         id="ipe-edit-toolbox"
         ref={(el) => (this.container = el)}
-        class={{ 'is-persistent': persistent(), 'is-hovered': hovered() && !persistent() }}
+        class={{ 'ipe-is-persistent': persistent(), 'ipe-is-hovered': hovered() && !persistent() }}
         onMouseEnter={() => {
           clearTimeout(hoverTimer)
           setHovered(true)

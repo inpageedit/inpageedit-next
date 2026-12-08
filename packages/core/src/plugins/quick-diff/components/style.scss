@@ -1,18 +1,113 @@
-.ipe-ui.diff-type-table {
+// MediaWiki's diff table markup, coloured by the IPE tokens so it reads in both themes.
+// The wiki's own diff styles may load too; these selectors are scoped to win over them.
+.ipe-diff {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 4px;
+  margin: 0;
+  background: transparent;
+  color: var(--ipe-color-text);
+
+  col.diff-marker {
+    width: 2%;
+  }
+  col.diff-content {
+    width: 48%;
+  }
+
+  td {
+    padding: 0.2em 0.5em;
+    vertical-align: top;
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
   .diff-title {
     line-height: 1.5;
+    text-align: center;
+    vertical-align: top;
+    padding: 0.5em;
+    border-radius: var(--ipe-radius);
+    background: var(--ipe-color-surface);
+    font-family: var(--ipe-font-body);
   }
   .mw-diff-title--navigation {
     text-align: center;
-    color: #666;
+    color: var(--ipe-color-muted);
   }
   .diff-size {
     text-align: center;
+    color: var(--ipe-color-muted);
+    font-family: var(--ipe-font-body);
   }
+  .diff-lineno {
+    font-weight: 700;
+    font-family: var(--ipe-font-body);
+    color: var(--ipe-color-muted);
+  }
+  .diff-marker {
+    text-align: right;
+    font-weight: 700;
+    color: var(--ipe-color-muted);
+    &::before {
+      content: attr(data-marker);
+    }
+  }
+  .diff-addedline,
+  .diff-deletedline,
+  .diff-context {
+    font-size: 0.95em;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    border-radius: 6px;
+    border: 1px solid var(--ipe-color-border);
+    border-left-width: 4px;
+  }
+  .diff-addedline {
+    border-color: var(--ipe-color-primary);
+    background: var(--ipe-color-primary-soft);
+  }
+  .diff-deletedline {
+    border-color: #e6a700;
+    background: var(--ipe-color-warning-soft);
+  }
+  .diff-context {
+    background: var(--ipe-color-surface);
+    color: var(--ipe-color-muted);
+  }
+  .diffchange {
+    font-weight: 700;
+    text-decoration: none;
+    border-radius: 3px;
+    padding: 0.1em 0;
+  }
+  .diff-addedline .diffchange {
+    background: color-mix(in srgb, var(--ipe-color-primary) 28%, transparent);
+  }
+  .diff-deletedline .diffchange {
+    background: color-mix(in srgb, #e6a700 38%, transparent);
+  }
+  // The edit-font classes pick the face; MediaWiki's own rules set it on these classes too
+  &.diff-editfont-monospace td:is(.diff-addedline, .diff-deletedline, .diff-context) {
+    font-family: var(--ipe-font-code);
+  }
+  &.diff-editfont-sans-serif td:is(.diff-addedline, .diff-deletedline, .diff-context) {
+    font-family: var(--ipe-font-body);
+  }
+  &.diff-editfont-serif td:is(.diff-addedline, .diff-deletedline, .diff-context) {
+    font-family: Georgia, 'Noto Serif', 'Songti SC', serif;
+  }
+  &.diff-editfont-custom td:is(.diff-addedline, .diff-deletedline, .diff-context) {
+    font-family: inherit;
+  }
+
   .ipe-diff-empty {
     display: flex;
     justify-content: center;
     align-items: center;
     height: 5rem;
+    color: var(--ipe-color-muted);
   }
 }

@@ -13,13 +13,13 @@ export function Field(props: {
   children: JSX.Element
 }) {
   return (
-    <div class={['ipe-ui', 'ipe-input-box', props.class]}>
+    <div class={['ipe-input-box', props.class]}>
       <Show when={props.label}>
         <label for={props.for} style={{ display: 'block' }}>
           {props.label}
           <Show when={props.required}>
             {' '}
-            <span class="required">*</span>
+            <span class="ipe-required">*</span>
           </Show>
         </label>
       </Show>
@@ -46,7 +46,7 @@ export function CheckBox(props: {
   children?: JSX.Element
 }) {
   return (
-    <label class={['ipe-ui', 'ipe-checkbox', { 'is-disabled': !!props.disabled }]}>
+    <label class={['ipe-checkbox', { 'ipe-is-disabled': !!props.disabled }]}>
       <input
         type="checkbox"
         id={props.id}
@@ -55,7 +55,6 @@ export function CheckBox(props: {
         disabled={props.disabled}
         onChange={(e) => props.onChange?.(e.currentTarget.checked)}
       />
-      <span class="ipe-checkbox-box" />
       <span>{props.children}</span>
     </label>
   )
@@ -70,7 +69,7 @@ export function RadioBox(props: {
   children?: JSX.Element
 }) {
   return (
-    <label class={['ipe-ui', 'ipe-radio-box', { 'is-disabled': !!props.disabled }]}>
+    <label class={['ipe-radio-box', { 'ipe-is-disabled': !!props.disabled }]}>
       <input
         type="radio"
         name={props.name}
@@ -84,7 +83,6 @@ export function RadioBox(props: {
             ?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
         }}
       />
-      <span class="ipe-checkbox-box" />
       <span>{props.children}</span>
     </label>
   )

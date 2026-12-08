@@ -1,4 +1,4 @@
-.ipe-quickUpload {
+.ipe-quick-upload {
   &__container {
     display: grid;
     gap: 12px;
@@ -10,7 +10,7 @@
       border-color 0.15s,
       box-shadow 0.15s;
 
-    &.is-dragover {
+    &.ipe-is-dragover {
       border-color: var(--ipe-color-primary);
       background-color: color-mix(in srgb, var(--ipe-color-primary) 6%, transparent);
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--ipe-color-primary) 12%, transparent) inset;
@@ -84,7 +84,7 @@
     cursor: pointer;
     min-width: 0;
 
-    &.is-active {
+    &.ipe-is-active {
       background: color-mix(in srgb, var(--ipe-color-primary) 8%, transparent);
     }
   }
@@ -141,7 +141,7 @@
     .ipe-input-box {
       margin-top: 8px;
 
-      &.is-locked {
+      &.ipe-is-locked {
         opacity: 0.55;
         filter: grayscale(1);
         pointer-events: none;
@@ -208,7 +208,7 @@
       }
     }
 
-    &-placeholder.is-na {
+    &-placeholder.ipe-is-na {
       cursor: default;
     }
 

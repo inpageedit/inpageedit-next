@@ -13,7 +13,7 @@ function tabler(name: string, paths: string[]) {
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
-      class={['icon', 'icon-tabler', `icon-tabler-${name}`, props.class]}
+      class={['ipe-icon', 'icon-tabler', `icon-tabler-${name}`, props.class]}
       style={props.style}
     >
       <path stroke="none" d="M0 0h24v24H0z" fill="none" />
