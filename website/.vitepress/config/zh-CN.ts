@@ -25,6 +25,7 @@ export default defineConfig({
           { text: '插件开发手把手', link: '/development/plugins-101/1.first-plugin' },
           { text: '参与核心开发', link: '/development/contribute-to-core/1.start' },
           { text: 'API参考', link: '/development/api-references/' },
+          { text: '1.0 迁移指南', link: '/development/migration-1.0' },
         ],
       },
       {

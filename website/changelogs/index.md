@@ -32,6 +32,16 @@ import ChangeLog from '@/.vitepress/components/ChangeLog.vue'
 
 <!-- LATEST_CHANGELOG_HERE -->
 
+<ChangeLog version='1.0.0-alpha.0'>
+
+- <Badge type='rainbow'>破坏性变更</Badge> refactor!: split `@inpageedit/engine` from the browser layer
+  - IPE 拆分为环境无关的 `@inpageedit/engine` 与浏览器层 `@inpageedit/core`；插件 API、偏好、i18n、插件商店均有不兼容变化
+  - 0.19 的设置会在首次启动时自动迁移
+  - 预发布版发布在 npm 的 `canary` 标签，不带版本号的安装地址仍为 0.19
+  - 站点管理员、插件作者和插件市场维护者请阅读[1.0 迁移指南](/development/migration-1.0)
+
+</ChangeLog>
+
 <ChangeLog version='0.19.1'>
 
 - fix(quick-edit): reload the latest version on edit conflict (#70)
