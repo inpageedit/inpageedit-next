@@ -7,7 +7,8 @@ import {
   type PageParseData,
 } from '@inpageedit/engine'
 import type { IPEModalOptions } from '@inpageedit/modal'
-import { For, Show } from 'solid-js'
+import { createSignal, flush, For, Show } from 'solid-js'
+import { render } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import type { QuickEditView } from '../quick-edit'
 import { Alert } from '../../ui/Alert'
@@ -175,21 +176,99 @@ export class QuickPreviewUIService extends Service {
   }
 
   /** Preview button and shortcut in the quick-edit window */
+  /** "Preview" tab of a quick-edit window, plus its button and shortcut */
   private attachToQuickEdit(ctx: InPageEdit, view: QuickEditView) {
     const dispose = ctx.effect(() => {
-      let previewModal: CustomIPEModal | undefined
-      const preview = () => {
+      const textOf = () => {
         let text = view.getText()
         if (view.session.target.section === 'new') {
           const heading = view.getSummary()
           if (heading) text = `==${heading}==\n${text}`
         }
-        previewModal = this.previewWikitext(text, {
-          title: view.session.page.title,
-          modal: previewModal,
-          modalOptions: { backdrop: false, draggable: true },
-        })
+        return text
       }
+      const title = view.session.page.title
+      type State =
+        | { status: 'loading' }
+        | { status: 'done'; parse: PageParseData }
+        | { status: 'failed'; error: unknown }
+      let setState!: (state: State) => void
+      let output: HTMLDivElement | undefined
+      /** Text of the preview shown or loading; the same text is not parsed again */
+      let shown: string | undefined
+      let request = {}
+
+      const removeTab = view.addTab({
+        name: 'preview',
+        label: () => this.$('preview'),
+        index: 10,
+        render: (container) =>
+          render(() => {
+            const [state, set] = createSignal<State>({ status: 'loading' })
+            setState = set
+            return (
+              <section class="ipe-quick-preview__tab">
+                <Show when={state().status === 'loading'}>
+                  <ProgressBar />
+                </Show>
+                <Show when={state().status === 'done' && (state() as { parse: PageParseData })}>
+                  {(done) => (
+                    <>
+                      <div
+                        ref={(el) => (output = el)}
+                        class="mw-parser-output"
+                        innerHTML={done().parse.text}
+                      />
+                      <PreviewCategories ctx={this.ctx} categories={done().parse.categories} />
+                    </>
+                  )}
+                </Show>
+                <Show when={state().status === 'failed' && (state() as { error: unknown })}>
+                  {(failed) => (
+                    <Alert type="error" title={this.$('failed')}>
+                      <pre>
+                        {failed().error instanceof Error
+                          ? (failed().error as Error).message
+                          : String(failed().error)}
+                      </pre>
+                    </Alert>
+                  )}
+                </Show>
+              </section>
+            )
+          }, container),
+        onActivate: () => {
+          const text = textOf()
+          if (text === shown) return
+          shown = text
+          const current = (request = {})
+          setState({ status: 'loading' })
+          this.ctx.emit('quick-preview-ui/show', { modal: view.modal, text, title })
+          this.ctx.quickPreview
+            .parseWikitext(text, { title })
+            .then((parse) => {
+              if (current !== request) return
+              setState({ status: 'done', parse })
+              flush()
+              if (!output) return
+              fireWikipageContent(output)
+              this.ctx.emit('quick-preview-ui/loaded', {
+                modal: view.modal,
+                text,
+                title,
+                parse,
+                output,
+              })
+            })
+            .catch((error) => {
+              if (current !== request) return
+              // Failed text may parse next time (network): let the tab try again
+              shown = undefined
+              setState({ status: 'failed', error })
+            })
+        },
+      })
+      const preview = () => view.activateTab('preview')
       const buttonId = `ipe-quick-preview__quick-edit-button-${++buttonSerial}`
       view.modal.addButton(
         {
@@ -205,7 +284,7 @@ export class QuickPreviewUIService extends Service {
       return () => {
         offKey()
         view.modal.removeButton(buttonId)
-        previewModal?.destroy()
+        removeTab()
       }
     })
     view.modal.on(view.modal.Event.Destroy, () => void dispose())

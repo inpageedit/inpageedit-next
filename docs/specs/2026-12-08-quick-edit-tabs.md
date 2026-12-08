@@ -11,8 +11,8 @@
 
 ## 决定
 
-1. 快速编辑窗口顶部是一排选项卡，「编辑」是内置的第一个。其他插件在 `quick-edit-ui/opened` 里调用 `view.addTab({ name, label, index?, render(container), onActivate? })` 添加选项卡，选项卡跟着调用方的 ctx 自动回收。
-   Why：预览和差异本来就是监听这个事件往快速编辑里挂按钮，改成挂选项卡最顺；第三方插件（比如可视化预览、lint）也能用同一个入口。
+1. 快速编辑窗口顶部是一排选项卡，「编辑」是内置的第一个。其他插件在 `quick-edit-ui/opened` 里调用 `view.addTab({ name, label, index?, render(container), onActivate? })` 添加选项卡。`addTab` 返回移除函数，插件在 `ctx.effect` 里调用它，选项卡就随插件卸载而消失。
+   Why：预览和差异本来就是监听这个事件往快速编辑里挂按钮，改成挂选项卡最顺；第三方插件（比如可视化预览、lint）也能用同一个入口。`view` 是普通对象，拿不到调用方的 ctx，所以回收沿用 slots 那样的 `ctx.effect` 写法。
 2. `render` 在第一次切入时调用，之后选项卡的 DOM 保留；每次切入都调用 `onActivate`。预览和差异在 `onActivate` 里按当前文本刷新，文本没变就不重新请求。
    Why：保留 DOM 才不会丢掉差异视图的滚动位置之类的状态。
    Rejected：每次切入都清空重画——API 更小，但状态会丢。

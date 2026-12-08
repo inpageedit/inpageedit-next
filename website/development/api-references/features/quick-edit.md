@@ -23,11 +23,12 @@ title: 快速编辑 Quick Edit
 ## `quickEditUI`（core，界面）
 
 - `open(options?)`：打开编辑窗口，返回 `QuickEditView`；加载失败或用户在加载完成前关闭窗口时返回 `undefined`。不传目标时编辑当前页面。`options` 与 `quickEdit.load()` 相同，另加 `reloadAfterSave`（默认 `true`）。
+  桌面端的窗口没有遮罩、可以拖动，可以同时打开多个；窄屏上是带遮罩的全屏窗口。同一页面、同一段落、同一修订已经打开时不新开窗口，而是把已有窗口提到最前并闪一下，返回它的 `QuickEditView`；按页面 ID 或修订打开时，加载完成后才能判断。
 - `createLink(target, { label?, icon? })`：生成一个点击后打开快速编辑的链接，用于放进页面内容。
 - `editFont()`：按偏好计算编辑框字体的 class 和 `font-family`。
 - `prefs`：`quickEditUI` 命名空间的偏好句柄。
 
-`QuickEditView` 包含 `session`、`modal`、`textarea`、`getText()` / `setText()`、`getSummary()` / `setSummary()` 和 `slots`。`root` 是表单元素，其内部结构不是稳定接口。
+`QuickEditView` 包含 `session`、`modal`、`textarea`、`getText()` / `setText()`、`getSummary()` / `setSummary()`、`slots`，以及选项卡的 `addTab()`、`activateTab(name)`、`activeTab()`。`root` 是表单元素，其内部结构不是稳定接口。
 
 ## Slots
 
@@ -42,6 +43,34 @@ title: 快速编辑 Quick Edit
 | `footer` | 表单末尾 |
 
 底栏按钮用 `view.modal.addButton({ side: 'left', ... })` 添加。
+
+## 选项卡
+
+编辑框上方是一排选项卡：内置的「编辑」，以及快速预览、快速差异加的「预览」「差异」。只有「编辑」时不显示选项卡。插件在 `quick-edit-ui/opened` 里用 `view.addTab()` 添加选项卡，它返回移除函数；放在 `ctx.effect` 里调用，选项卡就随插件卸载而消失：
+
+```ts
+ctx.on('quick-edit-ui/opened', (view) => {
+  ctx.effect(() =>
+    view.addTab({
+      name: 'lint',
+      label: () => ctx.$('myLint.tab'),
+      index: 30,
+      render(container) {
+        // 第一次切到这个选项卡时调用；可返回清理函数
+      },
+      onActivate() {
+        // 每次切到这个选项卡时调用，按 view.getText() 刷新内容
+      },
+    })
+  )
+})
+```
+
+- `name`：窗口内唯一，`edit` 是内置的编辑框；
+- `label`：文字，或语言切换时重新读取的函数；
+- `index`：排序，`edit` 是 0，预览 10，差异 20，默认 50；
+- `render(container)`：第一次显示时填充内容，之后 DOM 保留，切走再切回不会重建；
+- `onActivate()`：每次显示时调用，包括第一次。
 
 ## 事件
 

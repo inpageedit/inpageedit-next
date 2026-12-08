@@ -46,5 +46,8 @@
       "serif": "Serif"
     },
     "keyshortcutSave": "Save button key shortcut (blank to disable)"
+  },
+  "tab": {
+    "edit": "Edit"
   }
 }

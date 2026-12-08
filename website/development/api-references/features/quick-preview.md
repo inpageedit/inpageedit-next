@@ -25,7 +25,7 @@ title: 快速预览 Quick Preview
 | 事件 | 参数 | 说明 |
 | --- | --- | --- |
 | `quick-preview/parsed` | `{ title, wikiTitle, text, parse }` | 解析完成 |
-| `quick-preview-ui/show` | `{ modal, text, title }` | 预览窗口已显示，正在解析 |
+| `quick-preview-ui/show` | `{ modal, text, title }` | 开始解析；来自快速编辑的「预览」选项卡时，`modal` 是快速编辑窗口 |
 | `quick-preview-ui/loaded` | `{ modal, text, title, parse, output }` | 预览内容已插入，`output` 是其中的 `.mw-parser-output` 元素 |
 
 预览内容插入后会触发 MediaWiki 的 `wikipage.content` 钩子，依赖它的站点脚本会对预览内容生效。

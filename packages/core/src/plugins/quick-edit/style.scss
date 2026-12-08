@@ -17,6 +17,37 @@
     margin: 0;
   }
 }
+// Tabs above the editor: underlined labels, like MediaWiki's own edit / preview links
+.ipe-quick-edit__tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: -6px;
+  border-bottom: 1px solid var(--ipe-color-border);
+}
+.ipe-ui .ipe-quick-edit__tab {
+  margin: 0 0 -1px;
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ipe-color-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover {
+    color: var(--ipe-color-text);
+  }
+  &.ipe-is-active {
+    border-bottom-color: var(--ipe-color-primary);
+    color: var(--ipe-color-primary);
+  }
+}
+.ipe-quick-edit__panels[hidden],
+.ipe-quick-edit__panel[hidden],
+.ipe-quick-edit__content[hidden] {
+  display: none;
+}
 .ipe-quick-edit__content,
 .ipe-quick-edit__options {
   display: flex;
