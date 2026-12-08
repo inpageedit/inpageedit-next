@@ -119,9 +119,23 @@
 }
 .ipe-ui :where(a) {
   color: var(--ipe-color-link);
+  font-weight: inherit;
   background: none;
   text-decoration: none;
   text-shadow: none;
+}
+.ipe-ui :where(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+}
+.ipe-ui :where(table, th, td) {
+  border: 0;
+  background: none;
 }
 
 @supports (height: 100dvh) {

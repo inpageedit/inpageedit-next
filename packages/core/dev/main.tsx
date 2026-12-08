@@ -1,16 +1,20 @@
 import { render } from '@solidjs/web'
-import { createSignal } from 'solid-js'
+import { createSignal, For } from 'solid-js'
 import loaderTemplateRaw from './loader.template.js?raw'
+import hostileSkin from './hostile-skin.css?raw'
 import { setupMockWiki } from './mock'
+import logo from '../../../website/.vitepress/public/images/logo/ipe-uwu.png'
 
 const ENTRY_URL = new URL(import.meta.env.DEV ? '/src/index.ts' : '/index.js', location.href)
 const LOADER = loaderTemplateRaw.replaceAll('__ENTRY_URL__', ENTRY_URL.href)
+
+type Theme = 'auto' | 'light' | 'dark'
 
 function CopyButton(props: { value: string }) {
   const [copied, setCopied] = createSignal(false)
   return (
     <button
-      class="copy-btn"
+      class="dev-btn"
       onClick={async () => {
         await navigator.clipboard.writeText(props.value)
         setCopied(true)
@@ -22,46 +26,114 @@ function CopyButton(props: { value: string }) {
   )
 }
 
+/** Theme switch and the hostile-skin test: both act on the real InPageEdit instance. */
+function Toolbar() {
+  const [theme, setTheme] = createSignal<Theme>('auto')
+  const [hostile, setHostile] = createSignal(false)
+  const applyTheme = (value: Theme) => {
+    setTheme(value)
+    void (window as any).ipe?.preferences.set('theme', 'theme', value)
+  }
+  const toggleHostile = () => {
+    const on = !hostile()
+    setHostile(on)
+    document.getElementById('dev-hostile-skin')?.remove()
+    if (on) {
+      const style = document.createElement('style')
+      style.id = 'dev-hostile-skin'
+      style.textContent = hostileSkin
+      document.head.append(style)
+    }
+  }
+  return (
+    <div class="dev-toolbar">
+      <div class="dev-segmented" role="radiogroup" aria-label="Theme">
+        <For each={['auto', 'light', 'dark'] as Theme[]}>
+          {(value) => (
+            <button
+              role="radio"
+              aria-checked={theme() === value}
+              class={{ 'is-active': theme() === value }}
+              onClick={() => applyTheme(value)}
+            >
+              {value}
+            </button>
+          )}
+        </For>
+      </div>
+      <label class="dev-switch" title="Inject skin CSS that restyles bare elements">
+        <input type="checkbox" checked={hostile()} onChange={toggleHostile} />
+        <span>Hostile skin</span>
+      </label>
+    </div>
+  )
+}
+
 function App() {
   return (
     <>
-      <h1>InPageEdit NEXT</h1>
-      <p>
-        This page fakes a MediaWiki page (RLCONF + an in-memory API) and loads the real autoloader.
-        To debug on a real wiki, paste the loader below into the browser console or your common.js.
-      </p>
-      <h2>Page content</h2>
-      <section class="card" id="mw-content-text">
-        <div class="mw-parser-output">
-          <p>
-            In-article links:{' '}
-            <a href="/wiki/Template:Notice" title="Template:Notice">
-              Template:Notice
-            </a>
-            {' · '}
-            <a
-              href="/w/index.php?title=Missing_page&action=edit&redlink=1"
-              class="new"
-              title="Missing page"
-            >
-              Missing page
-            </a>
-            {' · '}
-            <a href="/w/index.php?title=Example&diff=101&oldid=100">diff 100 → 101</a>
-          </p>
+      <header class="dev-header">
+        <div class="dev-brand">
+          <img src={logo} alt="" />
+          <div>
+            <strong>InPageEdit NEXT</strong>
+            <span>dev playground</span>
+          </div>
         </div>
-      </section>
-      <h2>Entrypoint</h2>
-      <section class="card">
-        <a href={ENTRY_URL.href}>{ENTRY_URL.href}</a> <CopyButton value={ENTRY_URL.href} />
-      </section>
-      <h2>Loader</h2>
-      <section class="card" style={{ position: 'relative' }}>
-        <pre>
-          <code>{LOADER}</code>
-        </pre>
-        <CopyButton value={LOADER} />
-      </section>
+        <Toolbar />
+      </header>
+
+      <main class="dev-main">
+        <article class="mw-body" id="content">
+          <h1 class="firstHeading">Example</h1>
+          <div id="mw-content-text">
+            <div class="mw-parser-output">
+              <p>
+                This page fakes a MediaWiki page (<code>RLCONF</code> and an in-memory API) and
+                loads the real autoloader. Nothing you save leaves the browser. Use the toolbox in
+                the bottom-right corner, or try the links below.
+              </p>
+              <p>
+                <a href="/wiki/Template:Notice" title="Template:Notice">
+                  Template:Notice
+                </a>
+                {' · '}
+                <a
+                  href="/w/index.php?title=Missing_page&action=edit&redlink=1"
+                  class="new"
+                  title="Missing page"
+                >
+                  Missing page
+                </a>
+                {' · '}
+                <a href="/w/index.php?title=Example&diff=101&oldid=100">diff 100 → 101</a>
+              </p>
+              <p>
+                <button type="button">A bare page button</button>{' '}
+                <input type="text" placeholder="A bare page input" />
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <aside class="dev-aside">
+          <section class="dev-card">
+            <h2>Entrypoint</h2>
+            <div class="dev-row">
+              <a href={ENTRY_URL.href}>{ENTRY_URL.href}</a>
+              <CopyButton value={ENTRY_URL.href} />
+            </div>
+          </section>
+          <section class="dev-card">
+            <h2>Loader</h2>
+            <p>Paste into the console or your common.js to debug on a real wiki.</p>
+            <pre>
+              <code>{LOADER}</code>
+            </pre>
+            <CopyButton value={LOADER} />
+          </section>
+        </aside>
+      </main>
     </>
   )
 }
