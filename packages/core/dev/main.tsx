@@ -52,7 +52,7 @@ function Toolbar() {
           {(value) => (
             <button
               role="radio"
-              aria-checked={theme() === value}
+              aria-checked={theme() === value ? 'true' : 'false'}
               class={{ 'is-active': theme() === value }}
               onClick={() => applyTheme(value)}
             >

@@ -304,7 +304,8 @@ function PluginList(props: {
         class={{
           'ipeps-item': true,
           'ipe-is-installed': installed() && state()?.status === 'active',
-          'ipeps-broken': installed() && ['missing', 'error', 'blocked'].includes(state()?.status ?? ''),
+          'ipeps-broken':
+            installed() && ['missing', 'error', 'blocked'].includes(state()?.status ?? ''),
           'ipe-is-incompatible': status() === 'incompatible',
         }}
         data-plugin-id={row.id}
@@ -321,7 +322,11 @@ function PluginList(props: {
               when={trustedHomepage(row.registry, row.registryUrl)}
               fallback={
                 <span
-                  class={{ 'ipeps-tag': true, 'ipeps-registry-tag': true, 'ipeps-broken': !row.registry }}
+                  class={{
+                    'ipeps-tag': true,
+                    'ipeps-registry-tag': true,
+                    'ipeps-broken': !row.registry,
+                  }}
                   title={row.registryUrl}
                 >
                   {registryLabel()}
@@ -381,7 +386,9 @@ function PluginList(props: {
               <span class="ipeps-version">v{shown()!.version}</span>
             </Show>
             <Show when={row.pkg?.downloads}>
-              <span class="ipeps-downloads">⬇ {$('downloads', { count: row.pkg!.downloads })}</span>
+              <span class="ipeps-downloads">
+                ⬇ {$('downloads', { count: row.pkg!.downloads })}
+              </span>
             </Show>
             <Show when={row.pkg?.author}>
               <span class="ipeps-author">👤 {row.pkg!.author}</span>
@@ -454,7 +461,11 @@ function PluginList(props: {
         </select>
         <button
           type="button"
-          class={{ 'ipeps-button': true, 'ipe-is-primary': true, 'ipeps-refreshing': props.refreshing }}
+          class={{
+            'ipeps-button': true,
+            'ipe-is-primary': true,
+            'ipeps-refreshing': props.refreshing,
+          }}
           disabled={props.refreshing || !props.registries.length}
           onClick={() => props.onRefresh()}
         >
