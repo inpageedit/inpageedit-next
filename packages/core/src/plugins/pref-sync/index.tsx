@@ -2,6 +2,7 @@ import { Service, WatchlistAction, type InPageEdit, type IWikiTitle } from '@inp
 import { createSignal, For, onSettled, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import { mapLegacyPreferences } from '../../bootstrap/migrate-0.19'
+import { withoutNewPluginSources, type PluginEntry } from './plugin-sources'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 
@@ -87,7 +88,7 @@ export class PrefSyncService extends Service {
   }
 
   /**
-   * Import a JSON object of "namespace.key" → value. 0.19 key names are mapped;
+   * Import a JSON object of "namespace.key" → value. 0.19 key names are mapped; plugin sources,
    * invalid and locked entries are skipped.
    */
   async importJSON(text: string): Promise<PrefSyncImportResult> {
@@ -95,9 +96,16 @@ export class PrefSyncService extends Service {
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
       throw new Error('Expected a JSON object of preferences')
     }
-    const record = mapLegacyPreferences(data)
-    const { skipped } = await this.ctx.preferences.importStored(record)
-    return { imported: Object.keys(record).filter((k) => !skipped.includes(k)), skipped }
+    const prefs = this.ctx.preferences
+    const { record, skipped: sources } = withoutNewPluginSources(mapLegacyPreferences(data), {
+      registries: (prefs.get('pluginStore', 'registries') as string[] | undefined) ?? [],
+      plugins: (prefs.get('pluginStore', 'plugins') as PluginEntry[] | undefined) ?? [],
+    })
+    const { skipped } = await prefs.importStored(record)
+    return {
+      imported: Object.keys(record).filter((k) => !skipped.includes(k)),
+      skipped: [...sources, ...skipped],
+    }
   }
 
   // ====== UI ======
