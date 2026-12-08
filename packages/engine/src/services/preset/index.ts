@@ -1,13 +1,13 @@
-import { Service, type Context, type Plugin } from '@cordisjs/core'
+import { Service, type Context } from '@cordisjs/core'
 import * as z from 'zod'
-import type { InPageEdit } from '../../InPageEdit.js'
+import type { InPageEdit, IPEPlugin } from '../../InPageEdit.js'
 import { DEFAULTS_PRIORITY } from '../preferences/index.js'
 
 const LAZY = Symbol.for('InPageEdit.lazyPlugin')
 
 export interface LazyPlugin {
   [LAZY]: true
-  load: () => Promise<Plugin | { default: Plugin }>
+  load: () => Promise<IPEPlugin | { default: IPEPlugin }>
 }
 
 /** Mark a dynamic import as a plugin to load on demand: `lazy(() => import('./quick-edit'))` */
@@ -19,7 +19,10 @@ function isLazy(value: unknown): value is LazyPlugin {
   return typeof value === 'object' && value !== null && LAZY in value
 }
 
-export type PluginEntry = Plugin | LazyPlugin | { plugin: Plugin | LazyPlugin; config?: unknown }
+export type PluginEntry =
+  | IPEPlugin
+  | LazyPlugin
+  | { plugin: IPEPlugin | LazyPlugin; config?: unknown }
 
 /** A named set of plugins plus default preference overrides. Pure data apart from plugin loaders. */
 export interface Preset {
@@ -54,6 +57,9 @@ const PreferencesSchema = z.object({
  */
 export class PresetService extends Service {
   static inject = ['preferences']
+
+  /** `lazy` for code that only has a context, such as a site's common.js */
+  readonly lazy = lazy
 
   private readonly presets = new Map<string, Preset>()
   private current?: { name: string; fork: { dispose(): void } }
@@ -97,7 +103,13 @@ export class PresetService extends Service {
       this.presets.set(preset.name, preset)
       this.ctx.root.emit('preset/registered')
       return () => {
-        if (this.presets.get(preset.name) === preset) this.presets.delete(preset.name)
+        if (this.presets.get(preset.name) !== preset) return
+        this.presets.delete(preset.name)
+        // The active preset's plugins go with it; registering it again brings them back
+        if (this.current?.name === preset.name) {
+          this.current.fork.dispose()
+          this.current = undefined
+        }
       }
     })
   }
@@ -155,8 +167,8 @@ export class PresetService extends Service {
   private install(ctx: InPageEdit, entry: PluginEntry) {
     const { plugin, config } =
       typeof entry === 'object' && entry !== null && 'plugin' in entry && !isLazy(entry)
-        ? (entry as { plugin: Plugin | LazyPlugin; config?: unknown })
-        : { plugin: entry as Plugin | LazyPlugin, config: undefined }
+        ? (entry as { plugin: IPEPlugin | LazyPlugin; config?: unknown })
+        : { plugin: entry as IPEPlugin | LazyPlugin, config: undefined }
     if (!isLazy(plugin)) {
       ctx.plugin(plugin, config as any)
       return

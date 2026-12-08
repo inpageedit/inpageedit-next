@@ -80,7 +80,7 @@ export default defineConfig(({ command }) => {
   // reads console methods by property access, so its output survives.
   config.build.minify = true
   config.build.rolldownOptions = {
-    output: { minify: { compress: { dropConsole: true } } },
+    output: { minify: { compress: { dropConsole: true }, mangle: true, codegen: true } },
   }
   return config
 })

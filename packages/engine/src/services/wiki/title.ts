@@ -264,7 +264,13 @@ export class WikiTitleService extends Service {
     } else if (curid) {
       pageId = curid
     } else if (titleText) {
-      title = this.newTitle(titleText)
+      // An invalid title (e.g. `/wiki/Talk:`) is not a page link; callers parse every anchor
+      // and every navigation, so this returns null rather than throwing
+      try {
+        title = this.newTitle(titleText)
+      } catch {
+        return null
+      }
     } else {
       // 无任何有效参数
       if (url.origin + url.pathname === this.ctx.wiki.landingPageUrl) {

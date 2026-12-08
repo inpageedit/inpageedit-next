@@ -2,7 +2,7 @@
 
 弹窗与通知，基于 `@inpageedit/modal`。core 层，仅在浏览器中可用。
 
-通过 `show`、`dialog`、`confirm`、`createObject` 创建的弹窗属于调用方插件：插件卸载时弹窗立即销毁。`notify` 创建的通知不受此约束。
+通过 `show`、`dialog`、`confirm`、`createObject`、`notify` 创建的弹窗和通知属于调用方插件：插件卸载时立即销毁。
 
 ## 方法
 

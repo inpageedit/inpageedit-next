@@ -34,4 +34,24 @@ describe('preset 选择', () => {
     ipe.preset.register({ name: 'minimal', title: 'minimal', plugins: [] })
     expect(ipe.preset.active).toBe('minimal')
   })
+
+  it('注销生效中的 preset 时卸载它的插件', async () => {
+    const { ipe } = await bootEngine()
+    let alive = false
+    const plugin = (ctx: Context) => {
+      alive = true
+      ctx.effect(() => () => void (alive = false))
+    }
+    const unregister = ipe.preset.register({
+      name: 'standard',
+      title: 'standard',
+      plugins: [plugin],
+    })
+    expect(ipe.preset.active).toBe('standard')
+    expect(alive).toBe(true)
+
+    unregister()
+    expect(ipe.preset.active).toBeUndefined()
+    expect(alive).toBe(false)
+  })
 })

@@ -7,7 +7,7 @@
 ## 范围
 
 - 包含：`@inpageedit/vite-plugin`；正式版内置 HMR 运行时；registry v2 格式；插件商店读取 v2 索引、按包名从 npm 安装、版本跟随、依赖检查；1.0 迁移指南。
-- 不包含：插件共享 Solid 运行时（不提供，见决定 21）；`@inpageedit/vite-plugin` 把对 core 的值导入改写为运行时取值（另立 spec）；UI 重新设计（另立 spec）；plugin-registry 仓库的重构，包括定时生成官方索引的任务和精选名单（在 vite-plugin 完成后单独进行，格式由本 spec 定义）。
+- 不包含：插件共享 Solid 运行时（不提供，见决定 21）；`@inpageedit/vite-plugin` 把对 core 的值导入改写为运行时取值（另立 spec）；UI 重新设计（另立 spec）；官方索引收录第三方 npm 包（见决定 6）。
 
 ## 决定
 
@@ -19,11 +19,10 @@
 4. 正式版始终安装 HMR 运行时 `__IPE_HMR__`。
    Why：作者在真实 wiki 上用正式版 IPE 调试；运行时只有几百字节，它能做的事页面脚本本来就能通过 `ipe.plugin` 做到。
 5. npm 插件以 `package.json#$ipe` 声明，格式：`{ "entry": "dist/index.js", "styles": ["dist/style.css"] }`。`entry` 是 ESM，默认导出 Cordis 插件；展示信息取 package.json 的 `name`、`description`、`author`、`repository`、`homepage`；依赖取 `peerDependencies`，规则与 registry 插件相同（`@inpageedit/core` / `@inpageedit/engine` 对照宿主版本，其他名字对照已安装插件的包名）。
-6. 发现走索引：plugin-registry 仓库的定时任务扫描 npm，生成 registry v2 索引，商店读取官方索引，搜索在索引内进行；客户端不实时搜索 npm。
-   Why：搜索只在服务端做一次，精选和安全名单有处可放，不受 npm 限流影响。Koishi 的插件市场也是这样做的。
-7. 索引任务的收录规则：用 npm 搜索 API 按关键词 `ipe-plugin` 搜索，并匹配包名 `ipe-plugin-*`、`@inpageedit/plugin-*`；读取候选包的 package.json，只收录带 `$ipe` 字段、且有版本与 1.x 兼容（看 `peerDependencies`）的包，已 deprecated 的版本跳过。任务每小时运行一次，包没有变化时不重新生成。
-   Why：npm 搜索不能按自定义字段过滤；只看包名会误判，例如 `ipe-plugin-zhwiki` 是一个市场而不是插件。
-8. 精选与安全名单：`@inpageedit/plugin-*` 自动标记为官方精选；`verified.txt` 人工加入社区精选；`insecure.txt` 标记不安全的包（保留在索引中，商店显示红色警告）；`ignored.txt` 直接剔除；`categories/*.txt` 人工归类。名单都通过 PR 维护。
+6. 官方索引只收录官方插件，不收录第三方 npm 包。第三方插件由作者放进自己的市场（registry v2 可以直接列出 npm 包），用户添加市场后安装；会写代码的用户也可以在代码中按包名安装。客户端不实时搜索 npm。
+   Why：自动收录意味着任何人发一个带关键词的包，就能出现在所有用户的官方商店里，而插件代码以用户的 wiki 账号权限运行，风险太大。等有第三方插件实际发布、需要集中发现时再设计收录与审核。
+7. 第三方 npm 插件的命名建议：包名用 `ipe-plugin-*`，`keywords` 包含 `ipe-plugin`，便于在 npm 上被找到。
+8. 官方索引的标记：`@inpageedit/plugin-*` 标记为官方精选（`verified`）；`insecure`、`deprecated`、`category` 由维护者在注册表仓库中维护。
 9. 从界面安装前只展示元信息（名称、版本、描述、作者、仓库、依赖及兼容性检查结果）和安全警告，不执行任何代码；用户确认后才安装。`inspectNpm` 供代码调用方在安装前查看同样的信息。同一个 npm 包只能装一份：已经从某个来源（索引或直接按包名）装过时，拒绝从另一个来源再装。
 10. 版本跟随同一大版本：安装时记录范围 `^<安装版本>`（npm 的插入号语义，0.x 时锁定次版本），每次启动解析到范围内最新的版本，通过依赖检查后加载；有跨大版本的更新时在商店里提示，由用户确认升级。解析结果缓存，带有效期。
 11. 版本解析使用 npm registry 的 packument（abbreviated metadata），文件经 CDN 读取。两者都可配置：`pluginStore.npmRegistry` 默认 `https://registry.npmjs.org`，`pluginStore.npmCdn` 默认 jsDelivr，可改成 npmmirror 等镜像。
@@ -33,7 +32,7 @@
     Why：第三方市场（如中文维基社区的市场）可以用同一个生成脚本产出索引；v1 的 schema 禁止未知字段，直接扩展 v1 会让老版本 IPE 报错。
 13. 1.0 商店只读 v2，不加载 v1 市场的插件（它们是为 0.19 的 API 写的，在 1.0 上会出错）。迁移设置时，官方 v1 地址换成官方身份（决定 18）；第三方 v1 地址移到"过期市场"列表，商店标明"该市场只支持 0.19，需要维护者升级到 1.0"并链接到用户迁移指南中解释过期市场的一节（该节再指向开发者指南的市场维护者一节），从它们装的插件保留在已安装列表中。每次打开商店时重查过期地址：原地址或同目录的 `registry.v2.json` 返回 v2 时，自动把它移回正常市场列表，已装插件改记到新地址下。官方 v1 registry 冻结：文件保持可访问，不再更新。
    Why：v1 插件按 0.19 API 编写，在 1.0 上基本无法运行。强迫用户手动重新添加市场、重装插件，多数人不知道怎么做；自动恢复让升级只需要维护者行动。官方 v1 文件保留给仍在 0.19 上的用户。1.0 先发 canary，0.19 用户不受影响，正式版前通知已知的第三方市场。
-14. 市场仓库可以只维护 monorepo 里的自托管插件，不必把每个插件发成 npm 包。官方索引由官方仓库构建出的自托管条目与定时扫描 npm 收录的包合并生成；某个插件改发 npm 后，用 npm 条目替换它的自托管条目。
+14. 市场仓库可以只维护 monorepo 里的自托管插件，不必把每个插件发成 npm 包。官方索引就是由官方仓库构建出的自托管条目组成；某个官方插件改发 npm 后，用 npm 条目替换它的自托管条目。
     Why：维护者没有精力维护大量 npm 包；第三方市场同样可以只维护自己的 monorepo。
 15. 迁移指南分两份，1.0 的更新日志链接到两者，都收进构建生成的 llms.txt。用户指南放 `guide/migration-1.0.md`：变化概览、设置自动迁移、"过期市场"提示的含义和处理、新界面。开发者指南放 `development/migration-1.0.md`，按读者分节：插件作者、市场维护者（v1 → v2 与插件移植）、站点管理员（common.js、小工具）。开发者指南以 AI 能逐条执行为主要目标：每节先给检查清单，再给新旧 API 对照表，最后给完整的改写示例；人类照着清单也能完成。
    Why：普通用户只需要知道升级后会看到什么、要不要做什么；写代码的人需要完整的对照表，混在一起两边都难读。
