@@ -19,12 +19,12 @@
 4. 正式版始终安装 HMR 运行时 `__IPE_HMR__`。
    Why：作者在真实 wiki 上用正式版 IPE 调试；运行时只有几百字节，它能做的事页面脚本本来就能通过 `ipe.plugin` 做到。
 5. npm 插件以 `package.json#$ipe` 声明，格式：`{ "entry": "dist/index.js", "styles": ["dist/style.css"] }`。`entry` 是 ESM，默认导出 Cordis 插件；展示信息取 package.json 的 `name`、`description`、`author`、`repository`、`homepage`；依赖取 `peerDependencies`，规则与 registry 插件相同（`@inpageedit/core` / `@inpageedit/engine` 对照宿主版本，其他名字对照已安装插件的包名）。
-6. 发现走索引：plugin-registry 仓库的定时任务扫描 npm，生成 registry v2 索引，商店默认读取官方索引，搜索在索引内进行；客户端不实时搜索 npm。用户也可以输入包名（可带版本范围），直接从 npm 安装索引之外的插件。
+6. 发现走索引：plugin-registry 仓库的定时任务扫描 npm，生成 registry v2 索引，商店读取官方索引，搜索在索引内进行；客户端不实时搜索 npm。
    Why：搜索只在服务端做一次，精选和安全名单有处可放，不受 npm 限流影响。Koishi 的插件市场也是这样做的。
 7. 索引任务的收录规则：用 npm 搜索 API 按关键词 `ipe-plugin` 搜索，并匹配包名 `ipe-plugin-*`、`@inpageedit/plugin-*`；读取候选包的 package.json，只收录带 `$ipe` 字段、且有版本与 1.x 兼容（看 `peerDependencies`）的包，已 deprecated 的版本跳过。任务每小时运行一次，包没有变化时不重新生成。
    Why：npm 搜索不能按自定义字段过滤；只看包名会误判，例如 `ipe-plugin-zhwiki` 是一个市场而不是插件。
 8. 精选与安全名单：`@inpageedit/plugin-*` 自动标记为官方精选；`verified.txt` 人工加入社区精选；`insecure.txt` 标记不安全的包（保留在索引中，商店显示红色警告）；`ignored.txt` 直接剔除；`categories/*.txt` 人工归类。名单都通过 PR 维护。
-9. 安装前只展示元信息（名称、版本、描述、作者、仓库、入口、依赖及兼容性检查结果）和安全警告（插件代码以当前账号的权限运行），不执行任何代码；用户确认后才安装。同一个 npm 包只能装一份：已经从某个来源（索引或直接按包名）装过时，拒绝从另一个来源再装。
+9. 从界面安装前只展示元信息（名称、版本、描述、作者、仓库、依赖及兼容性检查结果）和安全警告，不执行任何代码；用户确认后才安装。`inspectNpm` 供代码调用方在安装前查看同样的信息。同一个 npm 包只能装一份：已经从某个来源（索引或直接按包名）装过时，拒绝从另一个来源再装。
 10. 版本跟随同一大版本：安装时记录范围 `^<安装版本>`（npm 的插入号语义，0.x 时锁定次版本），每次启动解析到范围内最新的版本，通过依赖检查后加载；有跨大版本的更新时在商店里提示，由用户确认升级。解析结果缓存，带有效期。
 11. 版本解析使用 npm registry 的 packument（abbreviated metadata），文件经 CDN 读取。两者都可配置：`pluginStore.npmRegistry` 默认 `https://registry.npmjs.org`，`pluginStore.npmCdn` 默认 jsDelivr，可改成 npmmirror 等镜像。
    Why：两个端点都已确认支持跨域；中国大陆用户需要镜像。
@@ -37,10 +37,25 @@
     Why：维护者没有精力维护大量 npm 包；第三方市场同样可以只维护自己的 monorepo。
 15. 迁移指南放在网站 `development/migration-1.0.md`，1.0 的更新日志链接到它，并收进构建生成的 llms.txt。按读者分节：插件作者、registry/市场维护者、站点管理员（common.js、gadget）、普通用户。以 AI 能逐条执行为主要目标：每节先给检查清单，再给新旧 API 对照表，最后给完整的改写示例；人类照着清单也能完成。
 
+16. 商店界面首屏只有插件列表。插件源设置（第三方市场的添加和移除、官方索引镜像、npm registry 与 CDN 镜像）收在默认折叠的"高级"区域，并提示插件代码以当前账号的权限运行，只添加信任的来源。添加的第三方市场和官方索引一样可以浏览和安装。界面没有按包名安装 npm 包的入口，`installNpm`、`inspectNpm` 只供代码调用。
+   Why：插件代码以当前账号的权限运行。把来源设置放进折叠并加提示，普通用户不会误入；按包名直装最难判断可信度，只留给会写代码的用户。
+
+17. `ctx.pluginStore.loadPackage(url)` 读取任意地址的 package.json，带有效的 `$ipe` 时把它作为插件载入，返回 `Promise<ForkScope>`。`entry` 和 `styles` 相对 package.json 的地址解析；载入前照常检查 `peerDependencies`，不满足时以 `PluginPeerError` 拒绝；同一个包已由商店安装时拒绝。不写入偏好，商店也不列出它，生命周期由调用方通过返回的 fork 管理。
+   Why：用户在个人 JS 里手写这行代码，证明自己有能力判断并为此负责；每次加载页面都由自己的代码载入，不需要商店替它记状态。只收 URL，一条规则覆盖 npm（写 CDN 地址）和自托管。
+
+18. 官方索引的身份是固定的 `https://registry.ipe.wiki/registry.v2.json`，实际请求地址取偏好 `pluginStore.registryMirror`（默认同上）。官方索引里自托管插件的文件也从镜像地址解析。不允许访问 ipe.wiki 的站点（如 Miraheze）用 `ctx.preferences.setDefaults('pluginStore', { registryMirror: 'https://cdn.jsdelivr.net/gh/inpageedit/plugin-registry@dist/registry.v2.json' })` 切换。迁移 0.19 偏好时，ipe.wiki 和 jsDelivr 上的官方 v1 地址都换成官方身份并去重，装在它们下面的插件也记到官方身份下。
+   Why：已安装插件以"市场地址 + id"记录，换地址会让已装插件变成另一来源；镜像只换取文件的地方，已装插件和用户自己保存的市场列表都不受影响。思路同 npm CDN 镜像。
+
+19. 偏好导入（pref-sync）不新增插件来源：忽略 `pluginStore.registries`、`registryMirror`、`npmRegistry`、`npmCdn`；`pluginStore.plugins` 只导入来自本机已添加市场的条目，本机其他来源（npm 直装等）的条目保留。被忽略的条目列在导入结果的跳过项中。
+   Why：导入的 JSON 可能来自别人分享的地址，不能借此悄悄加入来源或换掉 CDN。
+
+20. 站点定制 IPE 的正式途径是 `__IPE_MODULES__` 里的模块：用 `ctx.preferences.setDefaults` 改默认值，用事件和 `slots` 改界面。不写用户已保存的偏好，不直接读写 IPE 的存储，不用 MutationObserver 等待 IPE 的 DOM。迁移指南的站点管理员一节以一个真实的 0.19 站点小工具为反例给出改写。常见需求缺少对应能力时补偏好或事件，首批：`quickUpload.defaultDescription`（上传描述的默认文本）。
+   Why：写用户偏好会把站点的选择变成用户的选择，用户无从得知也改不回默认；读写存储和 DOM 依赖内部结构，随版本失效。
+
 ## 验收
 
 - 在一个独立目录新建插件项目（只依赖 `@inpageedit/vite-plugin` 和 `@inpageedit/core` 的类型），`vite` 启动后打印加载代码；粘贴到 1005 端口的 IPE 页面后插件生效；修改插件源码后只有这个插件被重载。
-- 该项目 `vite build` 产出的包发布到本地模拟的 npm 源后：写进一份本地 v2 索引即能在商店中被搜索到；不在索引中时能按包名安装；安装确认前没有执行插件代码；`$ipe` 缺失或依赖不兼容时拒绝安装并说明原因。
+- 该项目 `vite build` 产出的包发布到本地模拟的 npm 源后：写进一份本地 v2 索引即能在商店中被搜索到；不在索引中时能用 `ctx.pluginStore.installNpm` 按包名安装，或用 `loadPackage` 按 package.json 地址载入并通过返回的 fork 卸载；安装确认前没有执行插件代码；`$ipe` 缺失或依赖不兼容时拒绝安装并说明原因。
 - 发布同一大版本的新版本后，刷新页面即加载新版本；发布新的大版本时，商店提示升级而不自动加载。
 - v2 索引里的 npm 条目和自托管条目都能安装和加载；`insecure` 条目显示警告。
 - 0.19 用户偏好中的官方 v1 地址在迁移后变为官方 v2 地址；第三方 v1 地址不再被请求，商店显示提示。
