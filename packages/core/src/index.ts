@@ -4,7 +4,7 @@
  */
 import { Endpoints } from './constants/endpoints'
 import { createBrowserInPageEdit, type InPageEdit } from './browser'
-import { MissingPageContextError, readPageContext, apiEndpointOf } from './bootstrap/rlconf'
+import { readPageContext, apiEndpointOf } from './bootstrap/rlconf'
 import { installModuleQueue } from './bootstrap/modules'
 import { installHmrRuntime } from './bootstrap/hmr'
 
@@ -19,21 +19,33 @@ declare global {
 
 const AUTOLOADED = Symbol.for('InPageEdit.autoloaded')
 
+/**
+ * Releases ship the stylesheet as a sibling `style.css`, and a wiki loads only this script, so the
+ * autoloader fetches it. Read the script URL now: `document.currentScript` (the UMD fallback) is
+ * only set while the script is first evaluated.
+ */
+// The UMD bundle has no import.meta (it becomes `{}`). Also keep `new URL('…', import.meta.url)`
+// off one line: Vite would treat that as a source asset to bundle.
+const SCRIPT_URL =
+  import.meta.env.VITE_BUILD_FORMAT === 'bundle'
+    ? (document.currentScript as HTMLScriptElement | null)?.src
+    : import.meta.url
+const STYLE_URL =
+  import.meta.env.PROD && SCRIPT_URL ? new URL('style.css', SCRIPT_URL).href : undefined
+
 async function autoload() {
   const w = window as any
   if (w[AUTOLOADED]) return
   w[AUTOLOADED] = true
 
-  let page
-  try {
-    page = readPageContext()
-  } catch (error) {
-    if (error instanceof MissingPageContextError) return console.warn(error.message)
-    throw error
-  }
+  // Throws MissingPageContextError outside a MediaWiki page: the rejection is the console report
+  // (production builds strip console.* calls) and stops the startup.
+  const page = readPageContext()
 
   const ipe = createBrowserInPageEdit({ page })
   window.ipe = ipe
+  if (STYLE_URL)
+    ipe.inject(['resourceLoader'], (ctx) => void ctx.resourceLoader.loadStyle(STYLE_URL))
   if (import.meta.hot) installHmrRuntime(ipe)
 
   const modulesInstalled = installModuleQueue(ipe)
