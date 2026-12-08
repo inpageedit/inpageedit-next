@@ -101,7 +101,9 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
   }
 
   get isMainPage(): boolean {
-    return !!this.pageContext.wgIsMainPage
+    // RLCONF describes the page loaded first, not one reached by in-page navigation
+    if (!this.navigated) return !!this.pageContext.wgIsMainPage
+    return !!this.wikiTitle?.equals(this.ctx.wikiTitle.newMainPageTitle())
   }
 
   /** Whether the page can hold wikitext to edit (not special, not a virtual namespace) */
