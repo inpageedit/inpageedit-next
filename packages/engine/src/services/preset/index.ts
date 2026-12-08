@@ -58,6 +58,9 @@ const PreferencesSchema = z.object({
 export class PresetService extends Service {
   static inject = ['preferences']
 
+  /** `lazy` for code that only has a context, such as a site's common.js */
+  readonly lazy = lazy
+
   private readonly presets = new Map<string, Preset>()
   private current?: { name: string; fork: { dispose(): void } }
   private unknownCheckQueued = false

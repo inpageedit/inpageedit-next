@@ -12,6 +12,7 @@
 | `list(): Preset[]` | 已注册的 preset |
 | `active: string \| undefined` | 当前生效的 preset 名称 |
 | `use(name: string): () => void` | 在代码中选择 preset，等价于 `ctx.preferences.lock('preset', { name })`，随调用方卸载而解除 |
+| `lazy(load): LazyPlugin` | 与导出的 `lazy` 相同，供只拿得到上下文的代码使用 |
 
 ```ts
 interface Preset {
@@ -24,10 +25,10 @@ interface Preset {
   preferences?: Record<string, Record<string, unknown>>
 }
 
-type PluginEntry = Plugin | LazyPlugin | { plugin: Plugin | LazyPlugin; config?: unknown }
+type PluginEntry = IPEPlugin | LazyPlugin | { plugin: IPEPlugin | LazyPlugin; config?: unknown }
 ```
 
-`LazyPlugin` 由 `lazy(() => import('./my-plugin'))` 创建（从 `@inpageedit/engine` 或 `@inpageedit/core` 导入），在 preset 生效时才加载。
+`LazyPlugin` 由 `lazy(() => import('./my-plugin'))` 创建，在 preset 生效时才加载。打包的插件从 `@inpageedit/engine` 或 `@inpageedit/core` 导入 `lazy`；common.js 这类只拿得到上下文的代码用 `ctx.preset.lazy`。
 
 ```ts twoslash
 import type { Plugin } from '@inpageedit/core'
