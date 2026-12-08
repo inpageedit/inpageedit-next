@@ -32,6 +32,7 @@ declare module '@inpageedit/engine' {
   }
   interface Events {
     'toolbox/toggle'(payload: { opened: boolean }): void
+    'toolbox/button-clicked'(payload: { id: string; event: MouseEvent }): void
   }
 }
 
@@ -127,7 +128,10 @@ export class ToolboxService extends Service {
                   id={`ipe-toolbox__${entry.id}-btn`.replace(/[\s.#]+/g, '-')}
                   data-id={entry.id}
                   disabled={this.flag(entry.disabled)}
-                  onClick={(e) => entry.onClick?.(e)}
+                  onClick={(e) => {
+                    this.ctx.emit('toolbox/button-clicked', { id: entry.id, event: e })
+                    entry.onClick?.(e)
+                  }}
                 >
                   {renderContent(entry.icon)}
                 </button>

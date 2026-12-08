@@ -93,6 +93,7 @@ export class QuickUsageUIService extends Service {
 
   /** Open a non-blocking, draggable window listing what the page uses. */
   show(kind: QuickUsageKind, target: QuickUsageTarget): CustomIPEModal {
+    this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: `${kind}-used` })
     const [entries, setEntries] = createSignal<QuickUsageEntry[] | undefined>()
     const modal = this.ctx.modal.show({
       title: this.$(kind),

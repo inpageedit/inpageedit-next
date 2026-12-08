@@ -113,6 +113,29 @@ export class AnalyticsService extends Service {
     ctx.on('quick-edit/submitted', (session) => {
       this.addEvent('quick-edit', 'submit', session.page.title)
     })
+    // Every listener below is inert unless that feature's plugin is installed
+    ctx.on('toolbox/button-clicked', ({ id }) => {
+      this.addEvent('toolbox', `button-clicked#${id || 'unknown'}`)
+    })
+    ctx.on('quick-preview-ui/loaded', ({ title }) => {
+      this.addEvent('quick-preview', 'loaded', title)
+    })
+    ctx.on('quick-diff-ui/loaded', ({ compare }) => {
+      this.addEvent('quick-diff', 'loaded', compare.fromtitle)
+    })
+    ctx.on('quick-move/moved', () => this.addEvent('quick-move', 'submit'))
+    ctx.on('quick-redirect/created', (options) => {
+      this.addEvent('quick-redirect', 'submit', options.to || undefined)
+    })
+    ctx.on('quick-upload/before-upload', ({ request }) => {
+      this.addEvent('quick-upload', undefined, request.filename || undefined)
+    })
+    ctx.on('in-article-links/anchor-clicked', ({ action }) => {
+      this.addEvent(
+        'in-article-links',
+        action.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+      )
+    })
     ctx.on('plugin-store/plugin-installed', ({ registry, pkg }) => {
       this.addEvent('plugin-store', 'plugin-installed', `${pkg.id}@${registry.name}`)
     })
