@@ -86,116 +86,13 @@ const session = await ipe.quickEdit.load({ title: 'Sandbox' })
 | 成员 | 说明 |
 | --- | --- |
 | `version` | 版本号 |
+| `previousVersion` | 宿主创建实例时传入的上次运行版本，可用于判断升级或降级。浏览器中是上次在这个浏览器运行的版本，首次运行时为 `undefined` |
+| `z` | IPE 自带的 zod，用于声明偏好（见[插件配置](../plugins-101/5.configuration.md)） |
 | `logger(name)` | 创建带名字的日志记录器 |
 | `ready` | 所有内置服务就绪时 resolve 的 Promise |
 
-## 服务
+## 服务与功能
 
-服务一览见[服务与依赖](../plugins-101/4.services.md)，事件一览见[事件系统](../plugins-101/2.event.md#事件一览)。
+- [内置服务](./services/)：`ctx.api`、`ctx.wiki`、`ctx.wikiPage`、`ctx.preferences`、`ctx.i18n`、`ctx.modal` 等，每个服务一页，包括它的事件。
+- [内置功能](./features/)：快速编辑、移动、上传等功能的服务接口、slots 与事件。
 
-### `ctx.preferences`
-
-| 方法 | 说明 |
-| --- | --- |
-| `define(namespace, { schema, form })` | 声明配置，返回句柄 `{ get, getAll, set, watch }` |
-| `get(namespace, key)` / `getAll(namespace)` | 读取有效值 |
-| `set(namespace, key, value)` | 保存用户值；被锁定的字段会抛错 |
-| `watch(namespace, key, callback)` | 监听有效值变化 |
-| `setDefaults(namespace, values)` | 站点默认值 |
-| `lock(namespace, values)` | 锁定值 |
-| `getLock(namespace, key)` | 读取锁定信息 `{ value, source }` |
-| `exportStored()` / `importStored(record)` | 导出、导入用户保存的值 |
-
-详见[插件配置](../plugins-101/5.configuration.md)。
-
-### `ctx.i18n`
-
-| 方法 | 说明 |
-| --- | --- |
-| `define(namespace, sources)` | 注册词条；`define('$<语言>', messages)` 注册覆盖层 |
-| `$(key, params?)`（也可写作 `ctx.$`） | 翻译 |
-| `text(keyOrText, params?)` | 词条存在时翻译，否则原样返回 |
-| `has(key)` | 词条是否存在 |
-| `language` / `setLanguage(language)` | 当前语言 |
-
-详见[国际化](../plugins-101/6.i18n.md)。
-
-### `ctx.storage`
-
-```ts twoslash
-const db = ctx.storage.createDatabase<{ count: number }>('my-plugin', {
-  ttl: 24 * 60 * 60 * 1000, // 可选：过期时间（毫秒）
-})
-await db.set('stats', { count: 1 })
-const stats = await db.get('stats')
-//    ^?
-```
-
-所有接口都是异步的。数据库默认按 wiki 隔离；`scope: 'global'` 可以在多个 wiki 之间共享。浏览器中使用 IndexedDB，不可用时退回 localStorage。
-
-### `ctx.preset`
-
-| 方法 | 说明 |
-| --- | --- |
-| `register(preset)` | 注册一个 preset（插件列表加默认配置） |
-| `use(name)` | 在代码中选择 preset（锁定 `preset.name`） |
-| `list()` / `active` | 已注册的 preset、当前生效的 preset |
-
-官方提供 `standard`（全部官方功能，默认）和 `minimal`（快速编辑、预览、差异与设置面板）。
-
-### `ctx.toolbox`
-
-```ts twoslash
-ctx.inject(['toolbox'], (ctx) => {
-  ctx.toolbox.addButton({
-    id: 'my-button', // 相同 id 会替换已有按钮
-    icon: '⭐', // DOM 节点、文本，或返回 JSX 的函数
-    tooltip: () => ctx.$('std.cancel'),
-    group: 'auto', // 'group1' 竖排，'group2' 横排
-    index: 10, // 排序
-    disabled: () => false,
-    onClick: (event) => {},
-  })
-})
-```
-
-### `ctx.mount`
-
-```ts twoslash
-const node = document.createElement('div')
-const unmount = ctx.mount(document.body, node) // 插件卸载时自动移除
-```
-
-第二个参数也可以是返回 Solid JSX 的函数；第三个参数是插入位置 `'append' | 'prepend' | 'before' | 'after'`。
-
-### `ctx.resourceLoader`
-
-```ts twoslash
-await ctx.resourceLoader.loadStyle('https://example.org/my-plugin.css')
-await ctx.resourceLoader.loadScript('https://example.org/lib.js')
-```
-
-样式表在最后一个使用它的插件卸载时移除；脚本无法卸载，同一地址只会加载一次。
-
-### `ctx.modal`
-
-```ts twoslash
-const modal = ctx.modal.show({
-  title: 'Hello',
-  content: 'hello, world',
-})
-ctx.modal.notify('success', { content: '保存成功' })
-```
-
-通过 `ctx.modal` 打开的弹窗会在插件卸载时关闭。
-
-### `ctx.api`
-
-[wiki-saikou](https://github.com/moegirlwiki/wiki-saikou) 的 MediaWiki API 客户端，已配置好当前 wiki 的地址：
-
-```ts twoslash
-const { data } = await ctx.api.get({
-  action: 'query',
-  meta: 'siteinfo',
-})
-```

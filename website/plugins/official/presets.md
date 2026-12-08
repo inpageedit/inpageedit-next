@@ -33,31 +33,4 @@ title: 功能组合 Presets
 
 ## 开发者参考
 
-服务名 `preset`（engine）。
-
-- `register(preset)`：注册一个可选的功能组合，随调用方插件卸载自动移除。
-- `use(name)`：从代码中选择功能组合，并锁定设置项。
-- `list()`：所有已注册的功能组合。
-- `active`：当前生效的功能组合名称。
-
-```ts
-interface Preset {
-  name: string
-  /** i18n 词条或文字 */
-  title: string
-  description?: string
-  /** 插件、lazy(() => import(...)) 或 { plugin, config } */
-  plugins: PluginEntry[]
-  /** 命名空间 → 默认值，优先级低于站点默认值 */
-  preferences?: Record<string, Record<string, unknown>>
-}
-```
-
-功能组合自带的 `preferences` 和站点默认值属于同一层，但优先级更低：站点的 `setDefaults` 总是覆盖功能组合的默认值。
-
-### 事件
-
-| 事件 | 参数 | 说明 |
-| --- | --- | --- |
-| `preset/applied` | `{ name }` | 功能组合已应用 |
-| `preset/registered` | — | 有新的功能组合可以选择 |
+本功能的服务接口与事件见 [API 参考：ctx.preset](/development/api-references/services/preset)。

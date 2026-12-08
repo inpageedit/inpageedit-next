@@ -233,7 +233,7 @@
 | `current-page/resolve-title`、`current-page/resolve-action`、`current-page/resolve-main-page` | 无 | 当前页面以 `RLCONF` 为准，不可覆盖 |
 | `toolbox/toggle`、`toolbox/button-clicked`、`theme/changed`、`analytics/event`、`in-article-links/*`、`plugin-store/registry-fetched`、`plugin-store/plugin-installed`、`plugin-store/plugin-uninstalled` | 同名 | 参数不再带 `ctx` |
 
-完整的事件列表见[事件系统：事件一览](./plugins-101/2.event.md#事件一览)。
+完整的事件列表见 API 参考中的[内置功能](./api-references/features/)与[内置服务](./api-references/services/)。
 
 #### 常见改写示例
 
