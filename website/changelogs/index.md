@@ -32,6 +32,14 @@ import ChangeLog from '@/.vitepress/components/ChangeLog.vue'
 
 <!-- LATEST_CHANGELOG_HERE -->
 
+<ChangeLog version='1.0.0-alpha.2'>
+
+- fix(core): read the page context from `mw.config` via `RLQ`
+  - 修复 1.0.0-alpha.0/alpha.1 在真实 wiki 上无法启动的问题：`RLCONF` 中没有 `wgServer` 等站点信息，现在改为在 MediaWiki 的 startup 模块就绪后从 `mw.config` 读取，不等待 jQuery 等其他模块
+  - 从 common.js 或小工具加载时立即启动；用油猴等方式更早注入时等到 startup 就绪；不是 MediaWiki 的页面上不会启动
+
+</ChangeLog>
+
 <ChangeLog version='1.0.0-alpha.1'>
 
 - docs: npm READMEs for `@inpageedit/engine` and `@inpageedit/vite-plugin`
