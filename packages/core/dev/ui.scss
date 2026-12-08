@@ -1,0 +1,90 @@
+// Gallery chrome only (`gallery-*`); every specimen inside is IPE's own styling.
+body {
+  margin: 0;
+  background: #e9ecf2;
+  color: #1d2129;
+  font-family:
+    system-ui,
+    -apple-system,
+    'PingFang SC',
+    sans-serif;
+}
+.gallery-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 10px 24px;
+  background: #fff;
+  border-bottom: 1px solid #dde1e7;
+  font-size: 14px;
+  strong {
+    font-size: 16px;
+  }
+}
+.gallery-main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 24px 80px;
+}
+.gallery-section {
+  margin-top: 28px;
+  h2 {
+    margin: 0;
+    font-size: 15px;
+  }
+}
+.gallery-note {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #5b6472;
+  font-family: ui-monospace, Menlo, monospace;
+}
+.gallery-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+  @media (max-width: 800px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.gallery-cell {
+  padding: 20px;
+  border-radius: 12px;
+  background: #d9dee8;
+  &[data-ipe-theme='dark'] {
+    background: #0d0f13;
+  }
+}
+// The specimen surface sits on the window background colour, like a modal's content
+.gallery-surface {
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--ipe-color-bg);
+}
+.gallery-flex {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.gallery-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gallery-icons svg {
+  width: 22px;
+  height: 22px;
+}
+// Static copies of modal windows: no fixed positioning or open animation
+.gallery-window {
+  margin: 0 !important;
+  width: 100% !important;
+}
+.ipe-modal-plugin--toast.ipe-modal-modal__window {
+  width: 100%;
+}

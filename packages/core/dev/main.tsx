@@ -47,6 +47,7 @@ function Toolbar() {
   }
   return (
     <div class="dev-toolbar">
+      <a href="/ui.html">UI gallery</a>
       <div class="dev-segmented" role="radiogroup" aria-label="Theme">
         <For each={['auto', 'light', 'dark'] as Theme[]}>
           {(value) => (
