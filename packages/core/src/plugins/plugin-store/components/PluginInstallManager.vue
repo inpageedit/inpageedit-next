@@ -25,15 +25,15 @@
     .ipeps-item(
       v-for='plugin in allPluginsToDisplay',
       :key='plugin._key',
-      :class='{ installed: isInstalledKey(plugin._key), broken: plugin.isBroken }'
+      :class='{ installed: isInstalledKey(plugin._key) && !isPeerBlocked(plugin), broken: plugin.isBroken || isPeerBlocked(plugin) }'
     )
       .plugin-info
         .plugin-header
           .item-name {{ plugin.name || plugin.id }}
           span.ipeps-badge(
-            v-if='isInstalledKey(plugin._key) || plugin.isBroken',
-            :class='{ "is-installed": isInstalledKey(plugin._key), "is-broken": plugin.isBroken }'
-          ) {{ plugin.isBroken ? $$`plugin-store.tags.broken` : $$`plugin-store.tags.installed` }}
+            v-if='isInstalledKey(plugin._key) || plugin.isBroken || getPeerProblems(plugin).length',
+            :class='{ "is-installed": isInstalledKey(plugin._key) && !isPeerBlocked(plugin), "is-broken": plugin.isBroken || getPeerProblems(plugin).length }'
+          ) {{ getBadge(plugin) }}
         .ipeps-tags
           a.ipeps-tag.registry-tag(
             v-if='plugin.registryHomepage && !plugin.isRegistryMissing',
@@ -48,6 +48,8 @@
           ) {{ plugin.registryLabel }}
           .plugin-id.ipeps-tag(:class='{ broken: plugin.isBroken && !plugin.isRegistryMissing }') {{ plugin.id }}
         .plugin-desc(:class='{ "broken-desc": plugin.isBroken }') {{ getDesc(plugin) }}
+        ul.plugin-peer-problems(v-if='getPeerProblems(plugin).length')
+          li(v-for='(problem, index) in getPeerProblems(plugin)', :key='index') {{ describeProblem(problem) }}
         .plugin-meta
           span.version(v-if='plugin.version') v{{ plugin.version }}
           span.author(v-if='plugin.author') 👤 {{ plugin.author }}
@@ -66,6 +68,7 @@
 <script setup lang="ts" vapor>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { PluginStorePackage, PluginStoreRegistry } from '../schema.js'
+import type { PeerProblem } from '../peer-deps.js'
 import UIBaseButton from './ui/UIBaseButton.vue'
 
 interface RegistryWithUrl extends PluginStoreRegistry {
@@ -184,9 +187,63 @@ const getDesc = (p: any) => {
     : $$`plugin-store.broken.plugin-removed`
 }
 
+// peerDependencies
+// The store is not reactive: bump on store events so peer results are recomputed
+const peerTick = ref(0)
+const peerProblemsByKey = computed(() => {
+  peerTick.value
+  const map = new Map<string, PeerProblem[]>()
+  for (const p of allPluginsToDisplay.value) {
+    if (p.isBroken) continue
+    const problems = isInstalledKey(p._key)
+      ? ctx.store.getPeerProblems(p.registry, p.id)
+      : ctx.store.checkPackage(p.registry, p)
+    if (problems?.length) map.set(p._key, problems)
+  }
+  return map
+})
+const getPeerProblems = (p: any): PeerProblem[] => peerProblemsByKey.value.get(p._key) ?? []
+/** Installed, but not loaded because of unsatisfied peers */
+const isPeerBlocked = (p: any) => isInstalledKey(p._key) && getPeerProblems(p).length > 0
+
+const describeProblem = (problem: PeerProblem) => {
+  const name = ctx.store.findPackageByName(problem.name)?.name ?? problem.name
+  const { range } = problem
+  if (problem.type === 'version') {
+    return $({
+      name,
+      range,
+      found: problem.found,
+    })`Requires {{ name }} {{ range }} (current: {{ found }})`
+  }
+  if (problem.type === 'missing') {
+    return $({
+      name,
+      range,
+    })`Requires the plugin {{ name }} {{ range }}, which is not installed or cannot be loaded`
+  }
+  return $({ name, range })`Invalid version range for {{ name }}: {{ range }}`
+}
+
+const getBadge = (p: any) => {
+  if (p.isBroken) return $$`plugin-store.tags.broken`
+  if (isPeerBlocked(p)) return $`⚠️ Not loaded`
+  if (isInstalledKey(p._key)) return $$`plugin-store.tags.installed`
+  return $`Incompatible`
+}
+
 // actions
 const enablePlugin = async (registry: string, id: string) => {
-  ctx.store.installAndSetPreference(registry, id)
+  try {
+    await ctx.store.installAndSetPreference(registry, id)
+  } catch (error: any) {
+    if (error?.name !== 'PluginPeerError') throw error
+    const pkg: PluginStorePackage = error.pkg
+    ctx.modal.notify('warning', {
+      title: $({ name: pkg.name || pkg.id })`{{ name }} cannot be installed`,
+      content: (error.problems as PeerProblem[]).map(describeProblem).join('\n'),
+    })
+  }
 }
 const disablePlugin = async (registry: string, id: string) => {
   ctx.store.uninstallAndRemovePreference(registry, id)
@@ -260,11 +317,23 @@ function onPreferencesChanged(payload: { changes: Record<string, unknown> }) {
   }
 }
 
+const bumpPeerTick = () => {
+  peerTick.value++
+}
+const peerListeners: (() => void)[] = []
+
 onMounted(() => {
   init()
   ctx.on('preferences/changed', onPreferencesChanged)
+  peerListeners.push(
+    ctx.on('plugin-store/peer-status-changed', bumpPeerTick),
+    ctx.on('plugin-store/plugin-installed', bumpPeerTick),
+    ctx.on('plugin-store/plugin-uninstalled', bumpPeerTick)
+  )
 })
-onBeforeUnmount(() => {})
+onBeforeUnmount(() => {
+  peerListeners.forEach((dispose) => dispose())
+})
 </script>
 
 <style scoped lang="scss">
@@ -311,6 +380,14 @@ onBeforeUnmount(() => {})
     color: color-mix(in srgb, var(--ipe-modal-warning) 80%, var(--ipe-modal-text));
     font-style: italic;
   }
+}
+.plugin-peer-problems {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25em;
+  list-style: disc;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--ipe-modal-warning) 80%, var(--ipe-modal-text));
 }
 .plugin-meta {
   font-size: 0.75rem;
