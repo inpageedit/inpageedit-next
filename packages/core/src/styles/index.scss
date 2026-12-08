@@ -90,6 +90,17 @@
     cursor: pointer;
   }
 
+  input[type='file']::file-selector-button {
+    margin-inline-end: 8px;
+    padding: 4px 12px;
+    border: 1px solid var(--ipe-color-border);
+    border-radius: 999px;
+    background: var(--ipe-color-surface);
+    color: var(--ipe-color-text);
+    font: 700 13px var(--ipe-font-display);
+    cursor: pointer;
+  }
+
   // Edit font: the classes are MediaWiki's own (skins style them too); the pref picks one
   .mw-editfont-monospace,
   .diff-editfont-monospace {
@@ -242,6 +253,28 @@ svg.ipe-icon {
   height: max(1em, 1lh);
   width: auto;
   vertical-align: middle;
+}
+
+// Links IPE puts into page content (`createLink()`, in-article links). Skins style `#content a`
+// and `.mw-body a`; `:not(#ipe-_)` lifts the rule to id specificity so it wins without !important.
+// The colour stays the skin's: the link belongs to the page, whose theme may differ from IPE's.
+a.ipe-page-link:not(#ipe-_) {
+  display: inline;
+  margin: 0 0 0 0.2em;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  font-weight: inherit;
+  text-decoration: none;
+  text-shadow: none;
+  text-transform: none;
+  letter-spacing: normal;
+  user-select: none;
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 // ===== Prose: rendered help text, intros, about pages =====

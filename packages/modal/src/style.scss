@@ -30,8 +30,10 @@
   --ipe-shadow-stamp: 0 4px 0 #cddcf7;
   --ipe-font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', Roboto, sans-serif;
-  --ipe-font-display: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN',
-    'Arial Rounded MT Bold', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* Rounded Latin only: a rounded CJK face lacks most Chinese glyphs, and mixing it with the
+     fallback face within one heading looks broken */
+  --ipe-font-display: ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', system-ui, -apple-system,
+    'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --ipe-font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 
   /* Layout of the modal itself */

@@ -14,7 +14,7 @@ IPE 现有界面是能用的默认样式：两套并行的 CSS 变量（`--ipe-m
 1. 设计原则：默认与原生 MediaWiki 一致；优先提供扩展点（事件、slot）而不是把行为写死在控件里；`ipe-*` 样式类名和 CSS 变量是公开契约。
    Why: 用户拿 IPE 和原生编辑器比（#36 的章节摘要、#62 的 diff 编辑字体），原生有而 IPE 没有就被视为缺陷；插件作者想改一点行为却找不到介入点（#36），想让插件和 IPE 外观一致（#18）。
 
-2. 视觉：IPE 自己的风格，精修。主色取 logo 蓝：亮色按钮底 `#155ee8`、链接 `#0050d8`、浅底 `#e8f1ff`；暗色主色 `#6ea2ff`、按钮字 `#0b1530`、浅底 `#1d2d52`。中性色为冷灰（亮：背景 `#ffffff`、次级面 `#f3f4f7`、边框 `#dde1e7`、正文 `#1d2129`、次要文字 `#5b6472`；暗：`#1d2027`、`#252932`、`#363b47`、`#e7e9ee`、`#a2a9b6`）。正文用系统字体，标题和按钮用圆体字（`ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN'`，回退到系统字体）。主按钮为胶囊形，带 3px 实心偏移投影；弹窗和卡片带同款浅色投影；toolbox 的彩色圆点作点缀。toolbox 保持原样。设计稿：https://claude.ai/artifact/MSxWPz4qh7NfNmGVxvsZU9
+2. 视觉：IPE 自己的风格，精修。主色取 logo 蓝：亮色按钮底 `#155ee8`、链接 `#0050d8`、浅底 `#e8f1ff`；暗色主色 `#6ea2ff`、按钮字 `#0b1530`、浅底 `#1d2d52`。中性色为冷灰（亮：背景 `#ffffff`、次级面 `#f3f4f7`、边框 `#dde1e7`、正文 `#1d2129`、次要文字 `#5b6472`；暗：`#1d2027`、`#252932`、`#363b47`、`#e7e9ee`、`#a2a9b6`）。正文用系统字体，标题和按钮的拉丁字母用圆体字（`ui-rounded, 'SF Pro Rounded'`），中文用系统字体（圆体中文字库缺字，同一标题里混用两种字形很难看）。主按钮为胶囊形，带 3px 实心偏移投影；弹窗和卡片带同款浅色投影；toolbox 的彩色圆点作点缀。toolbox 保持原样。设计稿：https://claude.ai/artifact/MSxWPz4qh7NfNmGVxvsZU9
    Why: 编辑工具要专业；圆体、实心投影、胶囊按钮、彩色圆点取自 logo 和 CLI 登录页，保留工具开发者的一点特色。纯 logo 蓝 `#1a6dff` 配白字对比度不到 4.5:1，按钮底和链接因此压深。
 
 3. 设计变量：一套 `--ipe-*` 变量（如 `--ipe-color-primary`、`--ipe-color-surface`、`--ipe-color-border`、`--ipe-color-text`、`--ipe-color-muted`、`--ipe-color-success|warning|danger` 及其浅底、`--ipe-radius`、`--ipe-shadow`、`--ipe-shadow-stamp`、`--ipe-font-body|display|code`），取代 `--ipe-modal-*` 和 `--color-*`。modal 包只读这套变量。变量名写进文档，作为稳定 API。

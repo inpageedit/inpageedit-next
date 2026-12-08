@@ -513,9 +513,7 @@ export class QuickEditUIService extends Service {
   createLink(target: QuickEditOpenOptions, options: { label?: string; icon?: boolean } = {}) {
     const a = document.createElement('a')
     a.href = '#ipe://quick-edit/'
-    a.className = 'ipe-quick-edit'
-    a.style.userSelect = 'none'
-    a.style.marginLeft = '0.2em'
+    a.className = 'ipe-page-link ipe-quick-edit-link'
     for (const [k, v] of Object.entries(target)) if (v !== undefined) a.dataset[k] = String(v)
     a.addEventListener('click', (e) => {
       e.preventDefault()
