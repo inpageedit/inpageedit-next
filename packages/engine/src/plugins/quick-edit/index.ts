@@ -97,6 +97,17 @@ declare module '../../InPageEdit.js' {
 /** Variables summary templates may use. */
 export const QUICK_EDIT_TEMPLATE_VARIABLES = ['page', 'section', 'revision', 'user', 'site']
 
+/** Sample session for previewing summary templates in the settings panel */
+const PREVIEW_SECTION = {
+  page: { title: 'Example', isNew: false },
+  section: { number: 2, heading: 'History', autocomment: '/* History */' },
+  revision: { id: 12345, isOld: false, permalink: '[[Special:Permalink/12345|#12345]]' },
+}
+const PREVIEW_OLD_REVISION = {
+  ...PREVIEW_SECTION,
+  revision: { ...PREVIEW_SECTION.revision, isOld: true },
+}
+
 export const QuickEditPreferences = z.object({
   summary: z.string().default('{section.autocomment} [IPE-NEXT] Quick edit'),
   summaryOldRevision: z
@@ -141,12 +152,14 @@ export class QuickEditService extends Service {
             label: '.prefs.summary',
             help: '.prefs.summaryHelp',
             variables: QUICK_EDIT_TEMPLATE_VARIABLES,
+            preview: PREVIEW_SECTION,
           },
           {
             key: 'summaryOldRevision',
             type: 'template',
             label: '.prefs.summaryOldRevision',
             variables: QUICK_EDIT_TEMPLATE_VARIABLES,
+            preview: PREVIEW_OLD_REVISION,
           },
           { key: 'minor', type: 'boolean', label: '.prefs.minor' },
           {

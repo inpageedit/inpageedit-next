@@ -72,7 +72,13 @@ export class PresetService extends Service {
         index: -90,
         title: 'std.preset.title',
         fields: [
-          { key: 'name', type: 'select', label: 'std.preset.label', help: 'std.preset.help' },
+          {
+            key: 'name',
+            type: 'select',
+            label: 'std.preset.label',
+            help: 'std.preset.help',
+            options: () => Object.fromEntries(this.list().map((p) => [p.name, p.title])),
+          },
         ],
       },
     })

@@ -35,7 +35,9 @@
   "language": {
     "title": "語言偏好",
     "label": "語言",
-    "help": "@user 跟隨你在 wiki 的介面語言，@site 跟隨 wiki 內容語言；也可以填寫語言代碼，例如 zh-hant。"
+    "help": "選擇一種語言，或選擇「自訂」後填寫語言代碼。",
+    "user": "跟隨我的 wiki 介面語言",
+    "site": "跟隨 wiki 內容語言"
   },
   "preset": {
     "title": "功能組合",

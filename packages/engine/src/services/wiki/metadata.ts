@@ -172,6 +172,11 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
   get userInfo() {
     return this._userinfo
   }
+  /** What the host page was rendered for (user, interface language), when it told us */
+  get bootstrap(): WikiBootstrap | undefined {
+    return this.config.bootstrap
+  }
+
   get userOptions() {
     return this.userInfo.options
   }

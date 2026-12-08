@@ -77,7 +77,8 @@ export class InPageEdit extends Context {
     this.ready = this.withInject([...BUILTIN_SERVICES])
   }
 
-  private markBuiltin(names: readonly string[]) {
+  /** Let plugins use these services without `inject`. Only for services that live as long as the instance. */
+  markBuiltin(names: readonly string[]) {
     for (const name of names) {
       const internal = this[Context.internal][name]
       if (internal?.type === 'service') internal.builtin = true

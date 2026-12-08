@@ -101,7 +101,16 @@ export class I18nService extends Service {
             type: 'text',
             label: 'std.language.label',
             help: 'std.language.help',
-            placeholder: '@user',
+            placeholder: 'zh-hans',
+            // Language names are written in their own language, so they need no translation
+            suggestions: {
+              '@user': 'std.language.user',
+              '@site': 'std.language.site',
+              en: 'English',
+              'zh-hans': '简体中文',
+              'zh-hant': '繁體中文',
+              ja: '日本語',
+            },
           },
         ],
       },
@@ -114,7 +123,12 @@ export class I18nService extends Service {
 
   private resolveLanguage(pref: string): string {
     if (!pref || pref === '@user') {
-      return (this.ctx.wiki.userOptions?.language as string) || this.ctx.wiki.general.lang || 'en'
+      return (
+        this.ctx.wiki.bootstrap?.userLanguage ||
+        (this.ctx.wiki.userOptions?.language as string) ||
+        this.ctx.wiki.general.lang ||
+        'en'
+      )
     }
     if (pref === '@site') return this.ctx.wiki.general.lang || 'en'
     return pref
@@ -211,12 +225,14 @@ export class I18nService extends Service {
   private async loadNamespace(namespace: string) {
     const sources = this.sources.get(namespace)
     if (!sources) return
+    let lazyLoaded = false
     await Promise.all(
       this.chain.map(async (locale) => {
         const id = `${namespace}@${locale}`
         const source = sources.get(locale)
         if (!source || this.loaded.has(id)) return
         this.loaded.add(id)
+        if (typeof source === 'function') lazyLoaded = true
         try {
           let messages = typeof source === 'function' ? await source() : source
           if (isPlainObject(messages) && isPlainObject(messages.default)) {
@@ -236,6 +252,8 @@ export class I18nService extends Service {
         }
       })
     )
+    // UI rendered with the fallback text before an async locale arrived must re-render
+    if (lazyLoaded) this.ctx.emit('i18n/changed', { language: this.language })
   }
 
   // ====== translate ======

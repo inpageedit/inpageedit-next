@@ -35,7 +35,9 @@
   "language": {
     "title": "Language preferences",
     "label": "Language",
-    "help": "@user follows your wiki interface language, @site follows the wiki content language. You can also enter a language code such as zh-hans."
+    "help": "Pick a language, or choose Custom and enter a language code.",
+    "user": "Follow my wiki interface language",
+    "site": "Follow the wiki content language"
   },
   "preset": {
     "title": "Feature set",

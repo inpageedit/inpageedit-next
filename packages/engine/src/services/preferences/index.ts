@@ -27,8 +27,14 @@ export interface PreferenceField {
   when?: Record<string, unknown>
   /** `select` / `multiselect`: text shown for an option value (i18n key or literal) */
   optionLabels?: Record<string, string>
+  /** `select`: choices when the schema is not an enum (value → label); may change at runtime */
+  options?: () => Record<string, string>
   /** `template`: variable paths the template may use; others are flagged before saving */
   variables?: string[]
+  /** `text`: values offered in a dropdown while still accepting any input (value → label) */
+  suggestions?: Record<string, string>
+  /** `template`: sample variables for the live preview */
+  preview?: Record<string, unknown>
 }
 
 export interface PreferencesForm {
