@@ -1,5 +1,5 @@
 import { Service, type InPageEdit, type IWikiTitle } from '@inpageedit/engine'
-import type { PageContext } from '../bootstrap/rlconf'
+import type { PageContext } from '../bootstrap/page-context'
 
 declare module '@inpageedit/engine' {
   interface InPageEdit {
@@ -38,10 +38,10 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
 
   url = new URL(location.href)
   wikiTitle: IWikiTitle | null = null
-  /** Facts MediaWiki rendered this page with (RLCONF). Not updated by SPA navigation. */
+  /** Facts MediaWiki rendered this page with (mw.config at startup). Not updated by SPA navigation. */
   readonly pageContext: PageContext
   /**
-   * Set once the URL shows another page than the one MediaWiki rendered. From then on RLCONF
+   * Set once the URL shows another page than the one MediaWiki rendered. From then on `pageContext`
    * describes the wrong page: never fall back to `pageContext` for per-page facts.
    */
   private navigated = false
@@ -101,7 +101,7 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
   }
 
   get isMainPage(): boolean {
-    // RLCONF describes the page loaded first, not one reached by in-page navigation
+    // pageContext describes the page loaded first, not one reached by in-page navigation
     if (!this.navigated) return !!this.pageContext.wgIsMainPage
     return !!this.wikiTitle?.equals(this.ctx.wikiTitle.newMainPageTitle())
   }

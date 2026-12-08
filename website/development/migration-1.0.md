@@ -140,10 +140,10 @@
 
 | 0.19 | 1.0 | 注意 |
 | --- | --- | --- |
-| `ctx.wiki.mwConfig.get('wgPageName')` | `ctx.currentPage.pageContext.wgPageName` | 来自 `RLCONF`；`mwConfig` 已删除 |
+| `ctx.wiki.mwConfig.get('wgPageName')` | `ctx.currentPage.pageContext.wgPageName` | 来自启动时的 `mw.config` 快照；`mwConfig` 已删除 |
 | `ctx.currentPage.wikiTitle` | `ctx.currentPage.wikiTitle` | 不变 |
 | `ctx.currentPage.wikiAction` | `ctx.currentPage.action` | |
-| `ctx.currentPage.canonicalUrl` | 无 | 当前页面以 `RLCONF` 为准 |
+| `ctx.currentPage.canonicalUrl` | 无 | 当前页面以 `mw.config` 为准 |
 | `ctx.getSciprtUrl()`、`ctx.getMainpageUrl()` | `ctx.wiki.getScriptUrl()`、`ctx.wiki.getMainpageUrl()` | `ctx.getUrl()` 不变 |
 | `ctx.storage.createDatabase(name, ttl, version, engine)` | `ctx.storage.createDatabase(name, { ttl, version, scope })` | 存储实现由宿主决定；默认按 wiki 隔离，`scope: 'global'` 跨 wiki 共享 |
 | `db.get(key)` 返回 `null` | `db.get(key)` 返回 `undefined` | |
@@ -229,7 +229,7 @@
 | `preferences-ui/vue-app-mounted`、`preferences-ui/modal-tab-changed`、`preferences-ui/modal-closed` | 无 | |
 | `plugin-store/registry-not-found`、`plugin-store/registry-removed` | 无 | |
 | `current-page/popstate` | `current-page/changed` | |
-| `current-page/resolve-title`、`current-page/resolve-action`、`current-page/resolve-main-page` | 无 | 当前页面以 `RLCONF` 为准，不可覆盖 |
+| `current-page/resolve-title`、`current-page/resolve-action`、`current-page/resolve-main-page` | 无 | 当前页面以 `mw.config` 为准，不可覆盖 |
 | `toolbox/toggle`、`toolbox/button-clicked`、`theme/changed`、`analytics/event`、`in-article-links/*`、`plugin-store/registry-fetched`、`plugin-store/plugin-installed`、`plugin-store/plugin-uninstalled` | 同名 | 参数不再带 `ctx` |
 
 完整的事件列表见 API 参考中的[内置功能](./api-references/features/)与[内置服务](./api-references/services/)。
@@ -650,7 +650,7 @@ v1 包改写成 v2：把顶层的 `loader` 移进 `"source": { "type": "files", 
 https://cdn.jsdelivr.net/npm/@inpageedit/core@canary/dist/index.js
 ```
 
-1.0 从页面 `<head>` 中的 `RLCONF` 读取当前页面、用户和地址信息，不再解析 `link[rel=EditURI]` 或 `link[rel=canonical]`。页面上没有 `RLCONF` 时，IPE 会在控制台报错并停止启动。
+1.0 通过 `RLQ` 等待 MediaWiki 的 startup 模块，然后从 `mw.config` 读取当前页面、用户和地址信息，不再解析 `link[rel=EditURI]` 或 `link[rel=canonical]`。它不等待 jQuery 等其他模块：从 common.js 或小工具加载时立即启动，用油猴等方式更早注入时等到 startup 运行。不是 MediaWiki 的页面没有 `RLQ` 处理者，IPE 不会启动。
 
 ### 0.19 写法与 1.0 写法对照
 

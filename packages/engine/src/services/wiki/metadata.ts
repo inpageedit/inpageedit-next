@@ -6,7 +6,7 @@ import type { MwApiParams } from '../api.js'
 import { makeSearchParams, makeURL, resolveServer, wikiUrlencode } from '../../utils/url.js'
 
 /**
- * Facts the host already knows without asking the API (in browsers: from RLCONF).
+ * Facts the host already knows without asking the API (in browsers: from mw.config).
  * The engine does not care where they come from.
  */
 export interface WikiBootstrap {

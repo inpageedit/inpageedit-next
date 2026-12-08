@@ -4,8 +4,8 @@ import { MockFileRepo } from '../../engine/src/__test__/utils/mockFileRepo'
 import { MOCK_SITE_INFO, MOCK_USER_INFO } from '../../engine/src/__test__/utils/constants'
 
 /**
- * Turn the current page into a fake MediaWiki page: an RLCONF for "Example" and an in-memory
- * API. The wiki claims this origin as its server (as a real wiki page would), so in-page links
+ * Turn the current page into a fake MediaWiki page: a `mw.config` for "Example", an RLQ that runs
+ * like it does once MediaWiki's startup module has loaded, and an in-memory API. The wiki claims this origin as its server (as a real wiki page would), so in-page links
  * and URLs resolve like on a wiki; API calls to `<origin>/w/api.php` go to the mock.
  * Call before loading the autoloader.
  */
@@ -28,7 +28,9 @@ export function setupMockWiki() {
   MOCK_SITE_INFO.general.scriptpath = '/w'
   MOCK_SITE_INFO.general.script = '/w/index.php'
   const pageEndpoint = `${origin}/w/api.php`
-  window.RLCONF = {
+  // As on a real wiki, the site facts come from the startup module and the page facts from RLCONF;
+  // only mw.config holds both, which is what IPE reads.
+  const config: Record<string, unknown> = {
     wgServer: origin,
     wgScriptPath: '/w',
     wgArticlePath: '/wiki/$1',
@@ -61,5 +63,10 @@ export function setupMockWiki() {
     const target = MOCK_ENDPOINT + url.slice(pageEndpoint.length)
     return wiki.fetch(input instanceof Request ? new Request(target, input) : target, init)
   }
+  const w = window as any
+  w.mw = { config: { get: () => ({ ...config }) } }
+  const queue: Array<() => void> = Array.isArray(w.RLQ) ? w.RLQ : []
+  w.RLQ = { push: (callback: () => void) => callback() }
+  queue.forEach((callback) => callback())
   return wiki
 }

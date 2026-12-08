@@ -90,7 +90,7 @@ function App() {
           <div id="mw-content-text">
             <div class="mw-parser-output">
               <p>
-                This page fakes a MediaWiki page (<code>RLCONF</code> and an in-memory API) and
+                This page fakes a MediaWiki page (<code>mw.config</code> and an in-memory API) and
                 loads the real autoloader. Nothing you save leaves the browser. Use the toolbox in
                 the bottom-right corner, or try the links below.
               </p>

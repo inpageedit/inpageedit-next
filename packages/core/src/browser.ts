@@ -4,7 +4,7 @@
  * webviews) can assemble their own instance from these parts.
  */
 import { InPageEdit, LoggerLevel } from '@inpageedit/engine'
-import { apiEndpointOf, bootstrapOf, type PageContext } from './bootstrap/rlconf'
+import { apiEndpointOf, bootstrapOf, type PageContext } from './bootstrap/page-context'
 import { legacyPreferencesMigration } from './bootstrap/migrate-0.19'
 import { browserApiClientProvider, createPageApiClient } from './providers/api'
 import { createBrowserStorageDriver } from './providers/storage'
@@ -19,7 +19,7 @@ import presetsEn from './presets/locales/en.json'
 import './styles/index.scss'
 
 export * from '@inpageedit/engine'
-export * from './bootstrap/rlconf'
+export * from './bootstrap/page-context'
 export type { IPEModule } from './bootstrap/modules'
 export * from './providers/api'
 export * from './providers/storage'

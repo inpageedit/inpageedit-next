@@ -4,7 +4,7 @@
  */
 import { Endpoints } from './constants/endpoints'
 import { createBrowserInPageEdit, InPageEdit } from './browser'
-import { readPageContext, apiEndpointOf } from './bootstrap/rlconf'
+import { readPageContext, apiEndpointOf } from './bootstrap/page-context'
 import { installModuleQueue } from './bootstrap/modules'
 import { installHmrRuntime } from './bootstrap/hmr'
 import { compareVersions, parseVersion } from './plugins/plugin-store/peer-deps'
@@ -74,8 +74,8 @@ async function autoload() {
     await running.stop()
   }
 
-  // Throws MissingPageContextError outside a MediaWiki page: the rejection is the console report
-  // (production builds strip console.* calls) and stops the startup.
+  // Throws MissingPageContextError if mw.config lacks the site facts: the rejection is the console
+  // report (production builds strip console.* calls) and stops the startup.
   const page = readPageContext()
 
   const ipe = createBrowserInPageEdit({ page, previousVersion: readLastVersion() })
@@ -104,4 +104,11 @@ async function autoload() {
     )
 }
 
-autoload()
+/**
+ * Start from an RLQ callback: MediaWiki's startup module runs it right after filling mw.config,
+ * without waiting for any other module. Loaded from common.js or a gadget, startup has already
+ * run and the callback runs at once; injected earlier (a userscript), it waits for startup. Off
+ * MediaWiki it never runs, so IPE stays silent there. Keep the callback from throwing: on a real
+ * wiki an exception would escape into startup's RLQ processing.
+ */
+;(window.RLQ ||= []).push(() => void autoload())

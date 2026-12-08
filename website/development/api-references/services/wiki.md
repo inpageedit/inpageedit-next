@@ -2,7 +2,7 @@
 
 站点信息、当前用户与地址。engine 层，在 Node.js 中同样可用。
 
-数据来自 `action=query&meta=siteinfo|filerepoinfo|userinfo`，并缓存在 `ctx.storage` 中：站点信息缓存 3 天；用户信息超过 30 分钟时先使用缓存，再在后台刷新。宿主告知的当前用户（浏览器中来自 `RLCONF`）与缓存不一致时，不使用缓存。
+数据来自 `action=query&meta=siteinfo|filerepoinfo|userinfo`，并缓存在 `ctx.storage` 中：站点信息缓存 3 天；用户信息超过 30 分钟时先使用缓存，再在后台刷新。宿主告知的当前用户（浏览器中来自 `mw.config`）与缓存不一致时，不使用缓存。
 
 ## 站点
 

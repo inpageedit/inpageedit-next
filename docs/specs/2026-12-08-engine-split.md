@@ -73,11 +73,11 @@
 
 ### 页面上下文
 
-18. 浏览器层的 autoload 假定 `window.RLCONF` 存在，启动时读取它的浅拷贝作为 `pageContext`，读不到就直接中止启动并报错。除了 RLCONF、第 16 条的 hook 和 `wikipage.content` hook 之外，不接触 `mw`：预览渲染完成后触发 `wikipage.content`，让站点 gadget 初始化折叠框、标签页等；页内链接监听它，以便处理 MediaWiki 自行替换的内容。两者都经由 RLQ 等待 `mw`，没有 `mw` 时什么都不做。当前页面、当前用户身份和地址（`wgServer`、`wgScriptPath`、`wgArticlePath`）以 RLCONF 为准；命名空间、fileRepos、权限等以 API 加缓存为准。API 端点由 RLCONF 推算。engine 只接收纯数据形式的 bootstrap，不知道数据来自哪里。
-    Why：`link[rel=canonical]` 在中央用户页等场景下会指向别的 wiki，导致误判当前页面。RLCONF 是 `<head>` 里的内联全局变量，比 `mw` 更早出现，不会拖慢启动。
-    Rejected：多级兜底（`mw.config.values`、等待 DOMContentLoaded、URL 解析）——太过拧巴；用户明确选择了"脆弱但简单"。
+18. 浏览器层的 autoload 在 `RLQ` 回调中启动，读取 `mw.config.get()` 的浅拷贝作为 `pageContext`，其中缺少 `wgServer` 就中止启动并报错。除了 `mw.config`、第 16 条的 hook 和 `wikipage.content` hook 之外，不接触 `mw`，也不 `using` 任何模块：预览渲染完成后触发 `wikipage.content`，让站点 gadget 初始化折叠框、标签页等；页内链接监听它，以便处理 MediaWiki 自行替换的内容。两者都经由 RLQ 等待 `mw`，没有 `mw` 时什么都不做。当前页面、当前用户身份和地址（`wgServer`、`wgScriptPath`、`wgArticlePath`）以 `pageContext` 为准；命名空间、fileRepos、权限等以 API 加缓存为准。API 端点由 `pageContext` 推算。engine 只接收纯数据形式的 bootstrap，不知道数据来自哪里。
+    Why：`link[rel=canonical]` 在中央用户页等场景下会指向别的 wiki，导致误判当前页面。`window.RLCONF` 只有页面级变量（`wgPageName`、`wgUserName`……）；`wgServer`、`wgScriptPath`、`wgArticlePath`、`wgUserLanguage`、`wgContentLanguage` 由 startup 模块写入 `mw.config`，只能从那里读。startup 写完 `mw.config` 就同步执行 RLQ 回调，不等 jQuery 等其他模块：从 common.js 或小工具加载时 startup 早已运行，回调立即执行；油猴等更早注入时等到 startup 运行。非 MediaWiki 页面没有 RLQ 处理者，IPE 不启动。
+    Rejected：多级兜底（`window.RLCONF`、等待 DOMContentLoaded、`link[rel=EditURI]`、URL 解析）——来源拼凑且更脆弱。
     Why（`wikipage.content`）：它是 MediaWiki 页面内容增强的公共约定，不接入就会让预览里的折叠框失效、Ajax 替换的内容缺少页内链接，这是 0.19 已有的体验。
-19. 启动时用 RLCONF 中的 `wgUserId`、`wgUserName` 校验缓存的 userinfo，不一致就让所有与用户相关的缓存失效。userinfo 采用 stale-while-revalidate，发现身份变化时发出 `wiki/user-changed` 事件。engine 的 `wiki` 服务自己查询 siteinfo/userinfo 并持久化缓存；删除 `mwConfig` 访问器。
+19. 启动时用 `pageContext` 中的 `wgUserId`、`wgUserName` 校验缓存的 userinfo，不一致就让所有与用户相关的缓存失效。userinfo 采用 stale-while-revalidate，发现身份变化时发出 `wiki/user-changed` 事件。engine 的 `wiki` 服务自己查询 siteinfo/userinfo 并持久化缓存；删除 `mwConfig` 访问器。
     Why：修复同一浏览器中切换账号后用户判定错误的 bug。
 
 ### 存储
@@ -123,7 +123,7 @@
 
 34. 首次启动 1.0 时，浏览器层把旧库 `preferences:${userId}` 一次性迁移到新的按命名空间存储：按 key 的第一段拆分命名空间，少数改名的字段通过映射表处理，每个值都经过新的 schema 校验，迁移完成后删除旧库。删除现有的 `_migrateFromLegacyMasterDB`。迁移代码保留到 1.x 的最后一个版本。
 35. `@inpageedit/logger` 必须支持按上下文配置日志级别（例如只为 quickEdit 开启 debug），现有实现满足不了就重写。`schemastery-form` 留在仓库中，在 npm 上标记为 deprecated。移除 `schemastery`、`vue`、`pug`、`jsx-dom`、`unplugin-auto-import`。
-36. 单测只覆盖逻辑层：模板引擎（以默认摘要模板作为锚点用例）、i18n 解析与覆盖层、偏好分层与锁定以及"等于默认值不持久化"、0.19 数据迁移、`peerDependencies` 检查、RLCONF 推导与身份校验。CI 中的 Node smoke test 用 mock 的 API client 走一遍 quick-edit 的完整流程，不连接真实 wiki。
+36. 单测只覆盖逻辑层：模板引擎（以默认摘要模板作为锚点用例）、i18n 解析与覆盖层、偏好分层与锁定以及"等于默认值不持久化"、0.19 数据迁移、`peerDependencies` 检查、页面上下文推导与身份校验。CI 中的 Node smoke test 用 mock 的 API client 走一遍 quick-edit 的完整流程，不连接真实 wiki。
 37. 文档、skill 和 llms.txt 等公共 API 在 canary 阶段稳定下来以后再写；canary 阶段先提供迁移指南。开发文档要删除"插件手动 `on('dispose')` 回收资源"的错误教学。插件开发 skill 放在仓库的 `skills/` 目录，覆盖正式插件和 `__IPE_MODULES__` 快速扩展两条路径以及常见的反模式。llms.txt 由 VitePress 在构建时生成。仓库中的 `CLAUDE.md` 同步重写。
 
 ## 实施顺序
@@ -134,7 +134,7 @@
    - engine 骨架：Context、builtin 服务、存储 driver、preferences、i18n、模板引擎；
    - 打通 Node smoke test；
    - 以 quick-edit 及其 preview、diff 为样板拆分逻辑和 UI，然后迁移其余功能；
-   - core 浏览器层：autoload、RLCONF、preset、`__IPE_MODULES__`、toolbox、设置面板；
+   - core 浏览器层：autoload、页面上下文、preset、`__IPE_MODULES__`、toolbox、设置面板；
    - HMR；
    - 0.19 偏好数据迁移；
    - 发布 canary；
@@ -143,7 +143,7 @@
 ## 验收
 
 - 在纯 Node 环境（不带 jsdom）中 import engine，smoke test 能走完 quick-edit 的加载、`before-submit` 拦截、提交和冲突处理；engine 的依赖树中没有 DOM 或 UI 相关的包。
-- 用户通过原有的 `@inpageedit/core/dist/index.js` 地址加载 canary 版本，toolbox 和各功能都能正常使用；读不到 RLCONF 时，控制台报错并中止启动。
+- 用户通过原有的 `@inpageedit/core/dist/index.js` 地址加载 canary 版本，toolbox 和各功能都能正常使用；`mw.config` 缺少 `wgServer` 时，控制台报错并中止启动。
 - 在中央用户页等 canonical 指向其他 wiki 的页面上，当前页面识别正确；在同一浏览器中切换账号后，用户身份识别正确。
 - 在 common.js 中 `__IPE_MODULES__.push(ctx => ctx.preferences.lock('quickEdit', { summary: 'x' }))` 之后，设置面板里只有这一个字段被禁用并显示来源，其余字段照常可编辑；在 IPE 启动前和启动后 push 都能生效；对象形式的 module 加上 `inject: ['quickEditUI']` 能正常运行。
 - 编辑段落的最新版本时，默认摘要为 `/* 标题 */ [IPE-NEXT] Quick edit`；编辑历史版本时，默认摘要带有 `(From [[Special:Permalink/…|#…]])`；新建页面时，摘要里不会出现空的 permalink。
@@ -156,5 +156,5 @@
 
 ## 待定问题
 
-- `RLCONF` 从哪个 MediaWiki 版本开始存在：确认后作为 1.0 支持的最低 MW 版本写进文档。
+- 1.0 支持的最低 MediaWiki 版本（取决于 `RLQ` 函数回调的引入版本）：确认后写进文档。
 - Solid 2 相对 1.x 的变更细节：动手前先读官方迁移文档。

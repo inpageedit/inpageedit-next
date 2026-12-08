@@ -1,8 +1,10 @@
 import type { WikiBootstrap } from '@inpageedit/engine'
 
 /**
- * The page facts MediaWiki inlines into every page as `window.RLCONF` (the initial
- * `mw.config` values). Read once at startup; IPE does not otherwise touch `mw`.
+ * A snapshot of `mw.config`, read once at startup. Page facts (wgPageName, wgUserName…) come
+ * from the inline `RLCONF`, but site facts (wgServer, wgScriptPath, wgArticlePath,
+ * wgUserLanguage…) only from the startup module, so `window.RLCONF` alone is not enough: read
+ * `mw.config` from an RLQ callback, which runs as soon as startup has set it.
  */
 export interface PageContext {
   wgServer: string
@@ -24,20 +26,16 @@ export interface PageContext {
   [key: string]: unknown
 }
 
-declare global {
-  interface Window {
-    RLCONF?: Record<string, unknown>
-  }
-}
-
 export class MissingPageContextError extends Error {
   readonly name = 'MissingPageContextError'
   constructor() {
-    super('[InPageEdit] window.RLCONF not found: InPageEdit only runs on MediaWiki pages.')
+    super('[InPageEdit] mw.config has no wgServer: InPageEdit only runs on MediaWiki pages.')
   }
 }
 
-export function readPageContext(source = window.RLCONF): PageContext {
+export function readPageContext(
+  source: Record<string, unknown> | undefined = (window as any).mw?.config?.get()
+): PageContext {
   if (!source || typeof source !== 'object' || typeof source.wgServer !== 'string') {
     throw new MissingPageContextError()
   }
