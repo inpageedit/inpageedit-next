@@ -21,6 +21,8 @@ function applyAttrs(el: Element, attrs?: Attrs) {
  */
 export class ResourceLoaderService extends Service {
   private readonly users = new Map<string, number>()
+  /** One promise per resource: a second caller waits for the same load instead of resolving early */
+  private readonly loading = new Map<string, Promise<Element>>()
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'resourceLoader', true)
@@ -43,6 +45,7 @@ export class ResourceLoaderService extends Service {
         const left = (this.users.get(key) ?? 1) - 1
         if (left > 0) return void this.users.set(key, left)
         this.users.delete(key)
+        this.loading.delete(key)
         el.remove()
       }
     })
@@ -51,39 +54,50 @@ export class ResourceLoaderService extends Service {
   loadStyle(href: string, attrs?: Attrs): Promise<HTMLLinkElement> {
     const key = `style:${href}`
     let link = document.querySelector<HTMLLinkElement>(`link[data-ipe="${CSS.escape(key)}"]`)
-    const loaded = !!link
     if (!link) {
-      link = document.createElement('link')
-      link.rel = 'stylesheet'
-      link.href = href
-      link.dataset.ipe = key
-      applyAttrs(link, attrs)
-      this.anchor().before(link)
+      const el = (link = document.createElement('link'))
+      el.rel = 'stylesheet'
+      el.href = href
+      el.dataset.ipe = key
+      applyAttrs(el, attrs)
+      this.loading.set(
+        key,
+        new Promise((resolve, reject) => {
+          el.onload = () => resolve(el)
+          el.onerror = (e) => reject(e)
+        })
+      )
+      this.anchor().before(el)
     }
     this.track(key, link)
-    if (loaded) return Promise.resolve(link)
-    const el = link
-    return new Promise((resolve, reject) => {
-      el.onload = () => resolve(el)
-      el.onerror = (e) => reject(e)
-    })
+    // No entry: the element came from an earlier IPE instance and has loaded long ago
+    return (this.loading.get(key) as Promise<HTMLLinkElement> | undefined) ?? Promise.resolve(link)
   }
 
   /** Scripts cannot be unloaded once run; the element is kept for de-duplication. */
   loadScript(src: string, attrs?: Attrs): Promise<HTMLScriptElement> {
     const key = `script:${src}`
+    const pending = this.loading.get(key)
+    if (pending) return pending as Promise<HTMLScriptElement>
     const existed = document.querySelector<HTMLScriptElement>(
       `script[data-ipe="${CSS.escape(key)}"]`
     )
     if (existed) return Promise.resolve(existed)
-    return new Promise((resolve, reject) => {
+    const promise = new Promise<HTMLScriptElement>((resolve, reject) => {
       const script = document.createElement('script')
       script.src = src
       script.dataset.ipe = key
       applyAttrs(script, attrs)
       script.onload = () => resolve(script)
-      script.onerror = (e) => reject(e)
+      // Drop the failed element and the record, so the next call tries again
+      script.onerror = (e) => {
+        script.remove()
+        this.loading.delete(key)
+        reject(e)
+      }
       document.head.append(script)
     })
+    this.loading.set(key, promise)
+    return promise
   }
 }
