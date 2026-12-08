@@ -177,6 +177,7 @@ export class QuickEditUIService extends Service {
         className: 'ipe-quick-edit',
         sizeClass: 'large',
         center: false,
+        narrowFullscreen: true,
         outSideClose: this.prefs.get('outSideClose'),
       })
       .init()

@@ -115,6 +115,7 @@ export class QuickPreviewUIService extends Service {
           className: 'ipe-quick-preview',
           sizeClass: 'large',
           center: false,
+          narrowFullscreen: true,
           ...options.modalOptions,
         })
         .init()

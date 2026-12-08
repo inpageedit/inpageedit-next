@@ -287,6 +287,44 @@ body.ipe-modal-no-scroll {
   max-width: $window-max-w;
 }
 
+/* Phones. A window that opts in with `narrowFullscreen` fills the screen; the rest stay cards,
+   and the wider sizes get narrow side gaps. Windows without a backdrop are floating and
+   draggable, so they keep their size. */
+@media (max-width: 600px) {
+  .ipe-modal-modal.ipe-is-narrow-fullscreen:not(.ipe-no-backdrop) {
+    align-items: stretch;
+    > .ipe-modal-modal__window {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      max-width: none;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      > .ipe-modal-modal__content {
+        flex: 1;
+        min-height: 0;
+        max-height: none;
+      }
+    }
+  }
+  .ipe-modal-modal:not(.ipe-no-backdrop, .ipe-is-narrow-fullscreen) > .ipe-modal-modal__window {
+    &.ipe-modal-size--small,
+    &.ipe-modal-size--smallToMedium,
+    &.ipe-modal-size--medium,
+    &.ipe-modal-size--mediumToLarge,
+    &.ipe-modal-size--large {
+      width: calc(100vw - 16px);
+      max-width: none;
+    }
+  }
+}
+
 /* 固定高度模式（TS 会加上 .ipe-is-fixed-height）：不超出视口（含安全区与上下留白），滚动在 content 内部 */
 .ipe-modal-modal__window.ipe-is-fixed-height {
   $chrome: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom) + #{$viewport-gap-y * 2});

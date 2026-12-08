@@ -125,6 +125,7 @@ export class QuickDiffUIService extends Service {
           content: '',
           className: 'ipe-quick-diff',
           center: false,
+          narrowFullscreen: true,
           ...options.modalOptions,
         })
         .init()
