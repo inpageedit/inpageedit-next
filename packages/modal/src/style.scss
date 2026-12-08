@@ -28,12 +28,14 @@
   --ipe-radius-lg: 12px;
   --ipe-shadow: 0 8px 24px rgba(16, 24, 40, 0.14);
   --ipe-shadow-stamp: 0 4px 0 #cddcf7;
-  --ipe-font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', Roboto, sans-serif;
+  --ipe-font-body:
+    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', Roboto, sans-serif;
   /* Rounded Latin only: a rounded CJK face lacks most Chinese glyphs, and mixing it with the
      fallback face within one heading looks broken */
-  --ipe-font-display: ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', system-ui, -apple-system,
-    'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --ipe-font-display:
+    ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', system-ui, -apple-system, 'Segoe UI',
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --ipe-font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 
   /* Layout of the modal itself */
@@ -253,6 +255,23 @@ body.ipe-modal-no-scroll {
   margin-top: var(--ipe-modal-viewport-gap-y, 20px);
   margin-bottom: var(--ipe-modal-viewport-gap-y, 20px);
 }
+/* Click on a backdrop that does not close: the window pulses. Uses `scale`, not `animation`,
+   so the open animation is not replayed. */
+.ipe-modal-modal__window {
+  transition: scale 150ms ease-out;
+}
+.ipe-modal-modal__window.ipe-is-static {
+  scale: 1.02;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ipe-modal-modal__window {
+    transition: none;
+  }
+  .ipe-modal-modal__window.ipe-is-static {
+    scale: none;
+    outline: 2px solid var(--ipe-color-primary);
+  }
+}
 
 /* ------------------------------- Sizes ------------------------------------- */
 .ipe-modal-size--dialog {
@@ -465,20 +484,25 @@ body.ipe-modal-no-scroll {
 }
 
 /* -------------------------------- Buttons ---------------------------------- */
-/* Pill buttons; the primary one sits on a solid "stamp" shadow like the InPageEdit logo. */
+/* Pill buttons on a solid "stamp" shadow like the InPageEdit logo. Every variant has the same
+   size and the same press (it sinks by the stamp depth); variants differ only in colour.
+   Ghost and text buttons are flat: depth 0. */
 .ipe-modal-btn {
+  --ipe-btn-stamp: var(--ipe-color-border);
+  --ipe-btn-depth: 2px;
   appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 34px;
+  height: 32px;
   padding: 0 16px;
-  margin: 0;
+  margin: 0 0 var(--ipe-btn-depth);
   border: 1px solid var(--ipe-color-border);
   border-radius: 999px;
   background: var(--ipe-color-bg);
   color: var(--ipe-color-text);
+  box-shadow: 0 var(--ipe-btn-depth) 0 var(--ipe-btn-stamp);
   font-family: var(--ipe-font-display);
   font-size: 14px;
   font-weight: 700;
@@ -488,15 +512,15 @@ body.ipe-modal-no-scroll {
   cursor: pointer;
   transition:
     background-color 0.15s,
-    border-color 0.15s,
-    box-shadow 0.15s,
+    box-shadow 0.1s,
     transform 0.1s;
 }
 .ipe-modal-btn:hover {
   background: var(--ipe-color-surface);
 }
-.ipe-modal-btn:active {
-  transform: translateY(1px);
+.ipe-modal-btn:active:not(:disabled) {
+  transform: translateY(var(--ipe-btn-depth));
+  box-shadow: 0 0 0 var(--ipe-btn-stamp);
 }
 .ipe-modal-btn:focus-visible {
   outline: 2px solid var(--ipe-color-primary);
@@ -505,37 +529,39 @@ body.ipe-modal-no-scroll {
 .ipe-modal-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-  transform: none;
 }
 
 .ipe-modal-btn.ipe-is-primary {
+  --ipe-btn-stamp: var(--ipe-color-primary-strong);
   border-color: transparent;
   background: var(--ipe-color-primary);
   color: var(--ipe-color-on-primary);
-  font-weight: 800;
-  box-shadow: 0 3px 0 var(--ipe-color-primary-strong);
 }
 .ipe-modal-btn.ipe-is-primary:hover {
   background: color-mix(in srgb, var(--ipe-color-primary) 88%, white);
 }
-.ipe-modal-btn.ipe-is-primary:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--ipe-color-primary-strong);
-}
 .ipe-modal-btn.ipe-is-danger {
+  --ipe-btn-stamp: color-mix(in srgb, var(--ipe-color-danger) 65%, black);
   border-color: transparent;
   background: var(--ipe-color-danger);
   color: #fff;
 }
+.ipe-modal-btn.ipe-is-danger:hover {
+  background: color-mix(in srgb, var(--ipe-color-danger) 88%, white);
+}
 .ipe-modal-btn.ipe-is-ghost,
 .ipe-modal-btn.ipe-is-text {
+  --ipe-btn-depth: 0px;
   border-color: transparent;
   background: transparent;
-  box-shadow: none;
 }
 .ipe-modal-btn.ipe-is-ghost:hover,
 .ipe-modal-btn.ipe-is-text:hover {
   background: var(--ipe-color-surface);
+}
+.ipe-modal-btn.ipe-is-ghost:active:not(:disabled),
+.ipe-modal-btn.ipe-is-text:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ipe-color-surface) 85%, var(--ipe-color-text));
 }
 .ipe-modal-btn.ipe-is-ghost.ipe-is-primary,
 .ipe-modal-btn.ipe-is-text.ipe-is-primary {
@@ -554,22 +580,39 @@ body.ipe-modal-no-scroll {
     padding: 0;
     background-color: transparent;
     .ipe-modal-btn {
+      --ipe-btn-depth: 0px;
       flex: 1;
       height: auto;
       border: 0;
       margin: 0;
       padding: 1rem;
       border-radius: 0;
-      box-shadow: none;
-      transform: none;
+    }
+    /* Flat full-width buttons: hover and press tint the cell in the button's own colour.
+       The focus ring is drawn inside, since the window's overflow clips anything outside. */
+    .ipe-modal-btn {
+      --ipe-btn-tint: var(--ipe-color-text);
+      background: transparent;
+      color: var(--ipe-color-text);
     }
     .ipe-modal-btn.ipe-is-primary {
-      background: transparent;
+      --ipe-btn-tint: var(--ipe-color-primary);
       color: var(--ipe-color-link);
     }
     .ipe-modal-btn.ipe-is-danger {
-      background: transparent;
+      --ipe-btn-tint: var(--ipe-color-danger);
       color: var(--ipe-color-danger);
+    }
+    .ipe-modal-btn:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--ipe-btn-tint) 8%, transparent);
+    }
+    .ipe-modal-btn:active:not(:disabled) {
+      background: color-mix(in srgb, var(--ipe-btn-tint) 16%, transparent);
+    }
+    .ipe-modal-btn:focus-visible {
+      outline: 2px solid var(--ipe-color-primary);
+      outline-offset: -4px;
+      border-radius: 8px;
     }
     .ipe-modal-btn:not(:first-child) {
       border-left: 1px solid var(--ipe-color-border);

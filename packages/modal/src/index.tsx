@@ -383,6 +383,7 @@ export class IPEModal {
 
   // elements
   private $backdrop?: HTMLDivElement
+  private staticPulse?: ReturnType<typeof setTimeout>
   private $modal?: HTMLDivElement & { modal: IPEModal } // host container (independent from backdrop)
   private $window?: HTMLDivElement & { modal: IPEModal } // actual dialog window
   private $header?: HTMLDivElement
@@ -592,8 +593,12 @@ export class IPEModal {
     // interactions - backdrop close
     if ($backdrop) {
       $backdrop.addEventListener('pointerup', (e) => {
-        if (!this.options.outSideClose) return
-        if (e.target === $backdrop) this.close()
+        if (e.target !== $backdrop) return
+        if (this.options.outSideClose) return void this.close()
+        // Locked backdrop: a quick pulse says "answer the window first"
+        clearTimeout(this.staticPulse)
+        $window.classList.add('ipe-is-static')
+        this.staticPulse = setTimeout(() => $window.classList.remove('ipe-is-static'), 150)
       })
     }
 
