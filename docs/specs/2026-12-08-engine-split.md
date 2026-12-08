@@ -109,7 +109,7 @@
 ### 开发与发布
 
 29. dev server 仍然在 core 中运行 `pnpm dev`（端口 1005），loader 机制不变，engine 通过 workspace alias 直接引用源码。一个项目内的 Vite 插件会给每个插件入口注入 HMR 边界：模块更新时 dispose 旧的 fork，再用原来的配置重新 `ipe.plugin()`。插件代码里不需要写任何 HMR 相关的内容。
-30. 1.0 先以 `1.0.0-canary.x` 发布到 `canary` dist-tag；官方插件全部迁移完、第三方给出反馈后，才切换到 latest。发布 workflow 由 tag 触发时，根据版本号的预发布标识推导 dist-tag（没有预发布标识时用 latest），并把 GitHub Release 标记为 prerelease。engine 有自己的发布 workflow，tag 前缀为 `engine/`。
+30. 版本号是标准 semver，预发布版写作 `a.b.c-{alpha,beta,rc}.n`。所有预发布版发布到 `canary` dist-tag（即 next 通道），正式版发布到 latest；1.0 从 `1.0.0-alpha.0` 开始，官方插件全部迁移完、第三方给出反馈后才发布正式版。发布 workflow 由 tag 触发时，按版本号是否带预发布标识选择 dist-tag，并把预发布版的 GitHub Release 标记为 prerelease。engine 有自己的发布 workflow，tag 前缀为 `engine/`。
     Why：CDN 地址没有锁版本，现在的 workflow 由 tag 触发时会写死 latest，直接发布 1.0 会让所有用户立即升级，第三方插件同时坏掉。
 31. 本轮重构 engine 不依赖 `@wiki-saikou/ops`：WikiTitle、WikiPage 模型（含乐观锁）以及段落标题、autocomment 等领域逻辑先以纯函数或模型形式留在 engine 内，接口与 ops 的方向保持一致。engine 稳定后再把它们抽到 ops，ops 发 `next` 版本，定版时先发 ops 再发 ipen。
    Why: ops 尚未经过实战；link 安装在 worktree 与主仓库路径不同、CI 需要额外 checkout，徒增本地闭环的成本。
@@ -127,7 +127,7 @@
 
 ## 实施顺序
 
-1. 分支 `fix/release-dist-tag`：修改发布 workflow，推导 dist-tag 和 prerelease 标记。必须在第一次打 canary tag 之前合并。
+1. 分支 `fix/release-dist-tag`：修改发布 workflow，推导 dist-tag 和 prerelease 标记。必须在第一次打预发布 tag 之前合并。
 2. 分支 `feat/plugin-peer-deps`：给 0.19.x 的 plugin-store 增加 `peerDependencies` 检查并发布 minor 版本；同步修改 plugin-registry 的构建脚本。
 3. 主线 `refactor/engine-split`：
    - engine 骨架：Context、builtin 服务、存储 driver、preferences、i18n、模板引擎；
@@ -149,7 +149,7 @@
 - 翻译文本中写 `{{ alert(1) }}` 不会执行任何代码；中文界面没有未翻译的硬编码英文。
 - 在 dev 环境下修改 quick-preview 的源码，只有 quick-preview 被重载，已经打开的 quick-edit 弹窗不受影响。
 - 插件卸载后，它加载的 CSS、注册的按钮、偏好表单、i18n 词条和挂载的 DOM 全部消失，插件本身没有写任何 dispose 代码。
-- 打 tag `core/1.0.0-canary.1` 后，npm 上的 latest 仍然是 0.19.x，canary 指向新版本。
+- 打 tag `core/1.0.0-alpha.1` 后，npm 上的 latest 仍然是 0.19.x，canary 指向新版本。
 - 0.19 用户升级后，之前的设置保留。
 
 ## 待定问题

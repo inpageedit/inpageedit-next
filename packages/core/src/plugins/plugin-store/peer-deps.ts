@@ -199,7 +199,7 @@ export function isValidRange(range: string): boolean {
 /**
  * Whether `version` satisfies the npm-style `range` (`^1.2.0`, `>=1.0.0-0 <2`, `1.x || 2.x`,
  * `1.0.0 - 1.5`). Follows npm: prereleases only match ranges that mention a prerelease of the
- * same `major.minor.patch` (write `^1.0.0-0` to accept `1.0.0-canary.3`). Invalid input → false.
+ * same `major.minor.patch` (write `^1.0.0-0` to accept `1.0.0-alpha.3`). Invalid input → false.
  */
 export function satisfies(version: string, range: string): boolean {
   const parsed = parseVersion(version)

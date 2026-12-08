@@ -25,10 +25,10 @@ describe('satisfies', () => {
   })
 
   it('预发布版本只匹配声明了同一 x.y.z 预发布的范围', () => {
-    expect(satisfies('1.0.0-canary.3', '^1.0.0')).toBe(false)
-    expect(satisfies('1.0.0-canary.3', '^1.0.0-0')).toBe(true)
-    expect(satisfies('1.0.0-canary.3', '>=1.0.0-canary.1')).toBe(true)
-    expect(satisfies('1.0.0-canary.0', '>=1.0.0-canary.1')).toBe(false)
+    expect(satisfies('1.0.0-alpha.3', '^1.0.0')).toBe(false)
+    expect(satisfies('1.0.0-alpha.3', '^1.0.0-0')).toBe(true)
+    expect(satisfies('1.0.0-alpha.3', '>=1.0.0-alpha.1')).toBe(true)
+    expect(satisfies('1.0.0-alpha.0', '>=1.0.0-alpha.1')).toBe(false)
     expect(satisfies('1.1.0-beta.1', '^1.0.0-0')).toBe(false)
     expect(satisfies('1.0.0', '^1.0.0-0')).toBe(true)
   })
