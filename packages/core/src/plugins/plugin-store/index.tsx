@@ -234,7 +234,9 @@ export class PluginPluginStore extends BasePlugin {
    * written for 1.0 (`@inpageedit/engine: ^1`) is refused here instead of crashing.
    */
   get hostVersions(): Record<string, string> {
-    return { '@inpageedit/core': this.ctx.version, '@inpageedit/engine': this.ctx.version }
+    // Dev servers append `-dev.<date>`; drop it so the dev page judges peers like the release does
+    const version = this.ctx.version.replace(/-dev\.\d+$/, '')
+    return { '@inpageedit/core': version, '@inpageedit/engine': version }
   }
 
   /** Every plugin package name the known registries list; peers on other names are ignored. */
