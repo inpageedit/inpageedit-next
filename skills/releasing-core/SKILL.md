@@ -1,17 +1,45 @@
 ---
 name: releasing-core
-description: Use when asked to release, publish, bump the version of, or cut a new version of @inpageedit/core (e.g. "发个版", "准备发版", "publish core to npm"), or when a core/x.y.z tag or its CI run needs attention.
+description: Use when asked to release, publish, bump or cut a version of an InPageEdit package (@inpageedit/core, engine, modal, logger, vite-plugin), e.g. "发个版", "发 canary", "publish core to npm", or when a `<package>/x.y.z` tag or its CI run needs attention.
 ---
 
-# Releasing @inpageedit/core
+# Releasing InPageEdit packages
 
-Publishing is fully done by CI: pushing a `core/x.y.z` tag triggers
-`.github/workflows/core-npm-publish.yml` (npm publish + jsDelivr purge) and
-`core-release-notes.yml` (GitHub Release). Your job is everything before the tag:
-the version in `packages/core/package.json` must equal the tag, and the changelog
-must be written.
+CI publishes. Pushing a tag `<prefix>/<version>` runs that package's workflow, which checks the tag
+against `package.json`, picks the npm dist-tag from the version and creates the GitHub Release.
+Your job is everything before the tag: versions, changelog, verification, approval.
 
-Everything you need is below — no need to explore the repo for formats.
+| Package                   | Directory              | Tag prefix     | Workflow                                            |
+| ------------------------- | ---------------------- | -------------- | --------------------------------------------------- |
+| `@inpageedit/logger`      | `packages/logger`      | `logger/`      | `logger-npm-publish.yml`                            |
+| `@inpageedit/modal`       | `packages/modal`       | `modal/`       | `modal-npm-publish.yml`                             |
+| `@inpageedit/engine`      | `packages/engine`      | `engine/`      | `engine-npm-publish.yml`                            |
+| `@inpageedit/core`        | `packages/core`        | `core/`        | `core-npm-publish.yml` (+ `core-release-notes.yml`) |
+| `@inpageedit/vite-plugin` | `packages/vite-plugin` | `vite-plugin/` | `vite-plugin-npm-publish.yml`                       |
+
+## Release lines
+
+| Line             | Branch                  | Versions                  | npm dist-tag |
+| ---------------- | ----------------------- | ------------------------- | ------------ |
+| 0.19 (stable)    | `v0.x`                  | `0.19.x`                  | `latest`     |
+| 1.0 (prerelease) | `master`                | `1.0.0-{alpha,beta,rc}.n` | `canary`     |
+
+The workflows derive the dist-tag from the version: any `-` prerelease goes to `canary`, a stable
+version to `latest`. The CDN URL users load is not version-pinned, so whatever sits on `latest`
+reaches every user at once: 1.0 stays on `canary` until the user decides to ship 1.0.0. On the
+0.19 line only core is released, and `v0.x` only takes backports and bug fixes, no new features.
+
+## Order and lockstep
+
+Publish in this order: **logger and modal → engine → core and vite-plugin**. On publish, `workspace:`
+dependencies become the dependency's current version (`workspace:*` exactly, `workspace:^` as a
+caret range), so each dependency must already be on npm at that version.
+
+Core and engine always share one version, and a core release always releases engine with it: the
+plugin store checks a plugin's `@inpageedit/engine` peer range against core's version. Logger and
+modal and vite-plugin have their own versions; release them only when they changed. Core pins engine
+and modal exactly (`workspace:*`, its type declarations re-export both), so a core release whose
+modal changed releases modal first.
 
 ## Steps
 
@@ -19,118 +47,137 @@ Everything you need is below — no need to explore the repo for formats.
 
 ```bash
 git fetch origin --tags
-git switch master
-git status -sb    # must be "## master...origin/master" with no ahead/behind
+git switch <branch of the line>
+git status -sb    # in sync with origin, no ahead/behind
 ```
 
-Release from `master` only. Behind → `git pull`. Unrelated uncommitted changes:
-leave them alone and never stage them into the release commit.
+Behind → `git pull`. Leave unrelated uncommitted changes alone; never stage them into the release
+commit.
 
 ### 2. Collect changes
 
+For each package of the release:
+
 ```bash
-LAST=$(git describe --tags --match 'core/*' --abbrev=0)
-git log $LAST..HEAD --no-merges --format='%h %s (%an)'
+LAST=$(git describe --tags --match '<prefix>/*' --abbrev=0)
+git log $LAST..HEAD --no-merges --format='%h %s (%an)' -- packages/<dir>
 ```
 
-- Keep only changes that affect core behavior. Skip docs/website/CI/repo chores.
-- Changes to `packages/modal` or `packages/schemastery-form` ship inside core — include them briefly.
-- PR number is in the squash subject `(#NN)`. Get the author handle with
+For core, drop the path filter: engine, modal and idb-plus ship inside core, so their changes count
+too. No previous tag means this is the package's first release.
+
+- Keep changes users of that package notice; skip docs, website, CI and repo chores.
+- The PR number is in the squash subject `(#NN)`; the author handle comes from
   `gh pr view NN --json author -q .author.login`.
-- When a subject is too vague to write a user-facing note, read that commit's diff (`git show --stat <sha>`, then the relevant file).
+- When a subject is too vague for a user-facing note, read the commit (`git show --stat <sha>`).
 
-### 3. Pick the version (0.x semver)
+### 3. Pick the versions
 
-| Change set | Bump |
-|---|---|
-| Fixes, small tweaks | patch `0.18.0 → 0.18.1` |
-| New user-facing features, new/changed public API | minor `0.18.0 → 0.19.0` |
-| Breaking changes | minor + rainbow badge in changelog |
+- 1.0 line: bump the prerelease number (`1.0.0-alpha.1 → 1.0.0-alpha.2`). Moving to `beta`, `rc`
+  or `1.0.0` is the user's call.
+- 0.19 line: patch for fixes, minor for new features or public API.
+- logger / modal / vite-plugin: semver of their own API; a breaking modal change during the 1.0
+  prerelease is a prerelease of the next major (`2.0.0-alpha.n`).
 
-This is a proposal — the user confirms it in step 6.
+This is a proposal; the user confirms it in step 6.
 
-### 4. Bump the version
+### 4. Bump
 
-Edit only the top-level `"version"` field (near the top) of `packages/core/package.json` — no `v` prefix. It is the only `"version"` key in that file.
+Edit only the top-level `"version"` of each released `package.json` (no `v` prefix).
 
-### 5. Write the changelog
+### 5. Write the changelog (core releases)
 
-File: `website/changelogs/index.md` (long — read only the first ~60 lines).
-Insert the new entry directly **below** `<!-- LATEST_CHANGELOG_HERE -->`, keeping the marker.
+File: `website/changelogs/index.md`. Read its first ~60 lines: the comment there holds the entry
+format. Insert the entry directly below `<!-- LATEST_CHANGELOG_HERE -->` and keep the marker.
 
-```md
-<!-- LATEST_CHANGELOG_HERE -->
-
-<ChangeLog version='0.18.0'>
-
-- feat(quick-upload): open file url / open file page (#45 by @t7ru)
-  - 上传完成后可直接打开文件 URL 或文件页
-- fix(WikiPage): ensure only one of title or pageid is sent on delete
-  - 修复了 `WikiPage.delete` 同时发送 `title` 和 `pageid` 可能导致的冲突
-
-</ChangeLog>
-
-<ChangeLog version='...previous...'>
-```
-
-(Example copied from a past release — write your own from step 2.)
-
-- First line: English, conventional-commit style. Sub-bullets: Chinese, what users notice (not implementation).
+- First line English, conventional-commit style; sub-bullets Chinese, what users notice.
 - `(#NN by @handle)` for contributors; just `(#NN)` or nothing for the maintainer (dragon-fish).
-- Merge multiple commits of one feature/fix into one entry.
-- Headline or breaking release: `<template #title>0.19.0 <Badge type='rainbow'>重量级</Badge></template>` right after the opening tag; a single highlighted line: prefix it with `<Badge type='rainbow'>新功能</Badge>` (or `破坏性变更`).
+- One entry per feature or fix, however many commits.
+- Breaking or headline change: prefix with `<Badge type='rainbow'>破坏性变更</Badge>` (or
+  `新功能`); a headline release adds
+  `<template #title>x.y.z <Badge type='rainbow'>重量级</Badge></template>` after the opening tag.
+
+Engine and modal changes go in core's entry. Logger, modal and vite-plugin have no changelog file; their GitHub
+Release notes are generated from the commits.
 
 ### 6. Verify, then STOP for approval
 
-CI does **not** run tests, so this is the only gate:
+Run the block of every package in the release:
 
 ```bash
-pnpm --filter core typecheck && pnpm --filter core test
-pnpm --filter modal build && pnpm --filter schemastery-form build && pnpm --filter core build
+# logger
+pnpm --filter @inpageedit/logger typecheck && pnpm --filter @inpageedit/logger build
+# modal
+pnpm --filter @inpageedit/modal typecheck && pnpm --filter @inpageedit/modal build
+# engine
+pnpm --filter @inpageedit/engine typecheck && pnpm --filter @inpageedit/engine test \
+  && pnpm --filter @inpageedit/engine build
+# core (reads modal from its dist)
+pnpm --filter @inpageedit/modal build && pnpm --filter core typecheck \
+  && pnpm --filter core test && pnpm --filter core build
+# vite-plugin
+pnpm --filter @inpageedit/vite-plugin typecheck && pnpm --filter @inpageedit/vite-plugin test \
+  && pnpm --filter @inpageedit/vite-plugin build
 ```
 
-Then show the user: the version + reason, the changelog entry, verification results.
-**Do not commit, tag, or push until the user explicitly approves.** Adjust and re-show if asked.
+Show the user: each version and why, the changelog entry, the verification results.
+**Commit, tag and push only after the user explicitly approves.** Adjust and re-show if asked.
 
-### 7. Commit, tag, push
+### 7. Commit, push, tag
 
 ```bash
-git add packages/core/package.json website/changelogs/index.md
-git commit -m "chore(core): release 0.19.0"
-git tag core/0.19.0            # lightweight tag, no "v"
-git push origin master
-git push origin core/0.19.0    # this triggers the release
+git add <the bumped package.json files> website/changelogs/index.md
+git commit -m "chore(core,engine): release 1.0.0-alpha.2"
+git push origin <branch>
+gh run list --workflow ci.yml -L 1    # wait until it is green
 ```
 
-Push the commit before the tag.
+Then push the tags one by one in the publish order, each after the previous package's publish run
+is green:
+
+```bash
+git tag engine/1.0.0-alpha.2 && git push origin engine/1.0.0-alpha.2
+git tag core/1.0.0-alpha.2 && git push origin core/1.0.0-alpha.2
+```
+
+Tags are lightweight, with the package prefix and no `v`.
 
 ### 8. Watch CI and report
 
 ```bash
-gh run list --workflow core-npm-publish.yml -L 1
+gh run list --workflow <workflow> -L 1
 gh run watch <run-id> --exit-status
-npm view @inpageedit/core version    # expect the new version
-gh release view core/0.19.0
+npm view <package> dist-tags    # 1.0 line: canary = new version, latest unchanged
+gh release view <prefix>/<version>
 ```
 
-Report the npm version and Release link. If CI fails, show the log
-(`gh run view <run-id> --log-failed`) and ask before deleting or re-pushing any tag —
-a published npm version can never be republished.
+Report each npm version and Release link. On failure show `gh run view <run-id> --log-failed` and
+ask before deleting or re-pushing any tag: a published npm version can never be republished.
 
-## Common Mistakes
+## A package not on npm yet
 
-| Mistake | Consequence |
-|---|---|
-| Tag ≠ `package.json` version | CI "Version mismatch", nothing published |
-| Tag with `v` prefix, or without `core/` | Workflow not triggered (`core/*.*.*` only) |
-| Committing before approval | Needs amend/extra commits; approval is before commit |
-| Releasing from a feature branch | Tag points at unmerged code |
-| Pushing tag before the commit | Tag references a commit the remote doesn't have yet |
-| Skipping local tests/build | CI publishes a broken build — its test step is disabled |
+CI publishes through npm trusted publishing, which is configured per package on npmjs.com and needs
+the package to exist. For a package's first version: build it, publish by hand from the release
+commit (`pnpm --filter <package> publish --tag canary` for a prerelease), then ask the user to
+register the workflow file name as the package's trusted publisher. Later versions go through CI.
 
-## Other channels
+## Forcing a dist-tag
 
-Versions are standard semver; a prerelease is `a.b.c-{alpha,beta,rc}.n` (never `-canary`). Every prerelease publishes to the `canary` dist-tag (the next channel) and marks the GitHub Release as prerelease; a stable version publishes to `latest`. So a prerelease follows the normal tag flow (`core/1.0.0-alpha.1`) and never lands on `latest`.
+```bash
+gh workflow run <workflow> --ref <branch> -f version=<version> -f npm_tag=<tag>
+```
 
-To force a different dist-tag (version already bumped on master):
-`gh workflow run core-npm-publish.yml -f version=0.19.0-beta.1 -f npm_tag=<tag>`
+`version` must equal the package's `package.json` on that branch. Manual runs create no GitHub
+Release.
+
+## Common mistakes
+
+| Mistake                                     | Consequence                                                                 |
+| ------------------------------------------- | --------------------------------------------------------------------------- |
+| Tag ≠ `package.json` version                | CI "Version mismatch", nothing published                                    |
+| Tag without the package prefix, or with `v` | Workflow not triggered                                                      |
+| Core and engine on different versions       | Plugins' `@inpageedit/engine` peer ranges checked against the wrong version |
+| Core tag before engine is on npm            | `npm i @inpageedit/core` fails to resolve engine                            |
+| 1.0 prerelease tagged from `master`         | Tag points at 0.19 code                                                     |
+| Tag pushed before the commit                | Tag references a commit the remote does not have                            |
+| Committing before approval                  | Needs amend or extra commits; approval comes before commit                  |

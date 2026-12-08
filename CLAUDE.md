@@ -1,17 +1,20 @@
 # CLAUDE.md
 
-InPageEdit NEXT: a modular MediaWiki editing toolkit on the Cordis IoC/DI framework. pnpm workspace, ESM throughout, Node >= 22.14. Package scripts live in each `package.json`; the root has `dev`, `build`, `website:dev`, `website:build`.
+InPageEdit NEXT: a modular MediaWiki editing toolkit on the Cordis IoC/DI framework. pnpm workspace, ESM throughout, Node >= 22.14. Package scripts live in each `package.json`; the root has `dev` and `build` (core only), `website:dev`, `website:build`.
 
 The architecture and the reason behind each decision are in `docs/specs/2026-12-08-engine-split.md`. Read it before changing how layers, plugins, preferences, i18n or startup work.
 
 ## Layers
 
+<!-- prettier-ignore -->
 | Package | Role |
-|---|---|
+| --- | --- |
 | `@inpageedit/engine` (`packages/engine`) | Environment-agnostic orchestration: the `InPageEdit` Cordis context, wiki models, `api`, `storage`, `preferences` (zod), `i18n`, `preset`, the template engine, and each feature's logic service (`quickEdit`, `quickDiff`, `quickUpload`…). |
 | `@inpageedit/core` (`packages/core`) | Browser layer and distribution: Solid 2 UI plugins (`xxxUI`), toolbox, modal, theme, plugin store, presets, and the autoloader `src/index.ts` that one-click users load as `dist/index.js`. Bundles the engine. |
 | `@inpageedit/vite-plugin` (`packages/vite-plugin`) | Third-party plugin dev and build: per-plugin HMR on any IPE page, store-ready output checked against `package.json#$ipe`. Core's dev server uses its `ipeHmr` from source. |
 | `@inpageedit/modal`, `logger`, `idb-plus` | Support packages. Core consumes modal from its built `dist`: run `pnpm --filter @inpageedit/modal build` after changing it. |
+| `@inpageedit/cli` (`packages/cli`) | Standalone MediaWiki CLI for AI agents; independent of engine and core. |
+| `schemastery-form` | Deprecated; core no longer uses it. |
 | `website` | VitePress docs; its try-it demo runs the workspace core against the dev mock wiki. |
 
 The engine is pure: no `window`, `document`, `mw`, IndexedDB or JSX, and only relative imports. Anything touching the page belongs in core. Type augmentations are the one exception to relative paths: write `declare module '@inpageedit/engine'` in both packages, because the bundled `.d.ts` keeps the specifier verbatim and a relative one points nowhere for consumers.
@@ -33,9 +36,9 @@ The engine is pure: no `window`, `document`, `mw`, IndexedDB or JSX, and only re
 ## Dev and verification
 
 - `pnpm dev` serves core on port 1005. `dev/mock.ts` fakes a same-origin wiki (RLCONF plus an in-memory API with parse, compare, upload and a foreign file repo) and loads the real autoloader. Editing a plugin entry hot-reloads only that plugin.
-- Tests: vitest per package (`pnpm --filter <pkg> test`), Chinese test names, unit tests only for logic. Engine smoke tests use `src/__test__/utils/mockWiki.ts` and its extensions.
+- Tests: vitest per package (`pnpm --filter <pkg> test`), Chinese test names, unit tests only for logic. CI (`.github/workflows/ci.yml`) runs the typecheck and tests of engine, core and vite-plugin on push and PR. Engine smoke tests use `src/__test__/utils/mockWiki.ts` and its extensions.
 - Formatting: Prettier (no semicolons, single quotes, 100 columns). ESLint is disabled.
 
 ## Release
 
-Follow the `releasing-core` skill (`skills/releasing-core/SKILL.md`); human steps in `website/development/release.md`.
+Follow the `releasing-core` skill (`skills/releasing-core/SKILL.md`) for core, engine, modal, logger and vite-plugin; human steps in `website/development/release.md`.

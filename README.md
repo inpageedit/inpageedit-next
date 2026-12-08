@@ -10,7 +10,7 @@
 
 → <https://www.ipe.wiki> ←
 
-[![](https://data.jsdelivr.com/v1/package/npm/@inpageedit/core/badge)](https://www.jsdelivr.com/package/npm/@inpageedit/core) [![Crowdin](https://badges.crowdin.net/inpageedit/localized.svg)](https://crowdin.com/project/inpageedit)
+[![](https://data.jsdelivr.com/v1/package/npm/@inpageedit/core/badge)](https://www.jsdelivr.com/package/npm/@inpageedit/core)
 
 </div>
 
@@ -32,33 +32,27 @@ document.body.append(
 ## Supported languages
 
 - **English (en)**
-- العربية (ar)
-- Français (fr)
-- Hindī (hi)
+- 简体中文 (zh-hans)
+- 繁體中文 (zh-hant)
 - 日本語 (ja)
-- Nederlands (nl)
-- Polski (pl)
-- Português do Brasil (pt_BR)
-- **中文(简体) (zh-Hans)**
-- 中文(繁體) (zh-Hant)
-- _(and more, using machine translation...)_
 
-[Help us translate](https://crowdin.com/project/inpageedit)
+Translations live next to each plugin in `locales/*.json`; `en.json` is the source. Pull requests for new languages are welcome.
 
 ## For developers
 
 This is a monorepo:
 
-| package            | description                                                                      | directory                                              |
-| ------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| @inpageedit/core   | 🚀 Modular, Extensible Supercharged Plugin for MediaWiki                         | [packages/core](packages/core)                         |
-| @inpageedit/cli    | 🤖 Let your AI agent read and edit MediaWiki safely                              | [packages/cli](packages/cli)                           |
-| @inpageedit/logger | Flexible, Extensible Console Logger with Colored Labels and Hierarchical Loggers | [packages/logger](packages/logger)                     |
-| @inpageedit/modal  | Yet another lightweight, framework-free modal and toast notification utility     | [packages/modal](packages/modal)                       |
-| idb-plus           | 🗄️ Minimal Promise based IndexedDB Wrapper with Map-like API                     | [packages/idb-plus](packages/idb-plus)                 |
-| schemastery-form   | 🧩 WebComponent for Schemastery Form Generation                                  | [packages/schemastery-form](packages/schemastery-form) |
-| website            | InPageEdit Portal Site (ipe.wiki)                                                | [website](website)                                     |
-| plugins            | Official Plugins                                                                 | [plugins](plugins)                                     |
+| package                 | description                                                                           | directory                                              |
+| ----------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| @inpageedit/core        | 🚀 Browser layer and distribution: UI plugins, toolbox, plugin store, autoloader      | [packages/core](packages/core)                         |
+| @inpageedit/engine      | Environment-agnostic orchestration engine: wiki models, API, preferences, i18n, logic | [packages/engine](packages/engine)                     |
+| @inpageedit/vite-plugin | Develop and build InPageEdit plugins with Vite: per-plugin HMR and store-ready output | [packages/vite-plugin](packages/vite-plugin)           |
+| @inpageedit/cli         | 🤖 Let your AI agent read and edit MediaWiki safely                                   | [packages/cli](packages/cli)                           |
+| @inpageedit/logger      | Flexible, Extensible Console Logger with Colored Labels and Hierarchical Loggers      | [packages/logger](packages/logger)                     |
+| @inpageedit/modal       | Yet another lightweight, framework-free modal and toast notification utility          | [packages/modal](packages/modal)                       |
+| idb-plus                | 🗄️ Minimal Promise based IndexedDB Wrapper with Map-like API                          | [packages/idb-plus](packages/idb-plus)                 |
+| schemastery-form        | 🧩 WebComponent for Schemastery Form Generation (deprecated, no longer used by core)  | [packages/schemastery-form](packages/schemastery-form) |
+| website                 | InPageEdit Portal Site (ipe.wiki)                                                     | [website](website)                                     |
 
 ---
 
@@ -68,4 +62,4 @@ This is a monorepo:
 >
 > InPageEdit-NEXT Copyright © 2025-present dragon-fish
 
-See more: [GitHub](https://github.com/inpageedit/inpageedit-next) | [Change Logs](https://www.ipe.wiki/changelogs/) | [File Issues](https://github.com/inpageedit/inpageedit-next/issues) | [Plugin Registry](https://github.com/inpageedit/plugin-registry) | [Translate (Crowdin)](https://crowdin.com/project/inpageedit)
+See more: [GitHub](https://github.com/inpageedit/inpageedit-next) | [Change Logs](https://www.ipe.wiki/changelogs/) | [File Issues](https://github.com/inpageedit/inpageedit-next/issues) | [Plugin Registry](https://github.com/inpageedit/plugin-registry)

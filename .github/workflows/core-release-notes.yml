@@ -11,6 +11,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       # A version with a prerelease identifier (core/1.0.0-alpha.1) is a prerelease.
       - name: Resolve prerelease
@@ -24,8 +26,19 @@ jobs:
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # Compare against the previous core/* tag only; GitHub would otherwise pick the latest tag of another package.
+      - name: Find previous core tag
+        id: previous
+        run: |
+          # The core/* tag sorted right below this one, so a patch of an older line is not compared
+          # with a newer prerelease. versionsort.suffix sorts 1.0.0-rc.1 before 1.0.0.
+          PREV=$(git -c versionsort.suffix=- tag --list 'core/*' --sort=v:refname \
+            | grep -Fx -B1 "$GITHUB_REF_NAME" | grep -Fvx "$GITHUB_REF_NAME" || true)
+          echo "tag=$PREV" >> "$GITHUB_OUTPUT"
+
       - name: GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           prerelease: ${{ steps.prerelease.outputs.prerelease == 'true' }}
           generate_release_notes: true
+          previous_tag: ${{ steps.previous.outputs.tag }}

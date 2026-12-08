@@ -12,6 +12,10 @@ title: 贡献插件
 
 这是 InPageEdit 官方维护的插件注册表仓库。所有在[插件商店](/plugins/official/plugin-store)中默认可见的第三方插件，都来自这里。
 
+::: tip 不想进 monorepo？
+插件也可以放在你自己的仓库里开发，以 npm 包发布：包名用 `ipe-plugin-*`、`keywords` 包含 `ipe-plugin`，官方索引会定时收录。见[用 `@inpageedit/vite-plugin` 开发并发布到 npm](/development/migration-1.0#vite-plugin)。
+:::
+
 ## 上架流程
 
 整个过程比你想象的要简单——我们甚至准备了脚手架帮你生成模板：
@@ -46,17 +50,18 @@ pnpm run new
 pnpm dev
 ```
 
-开发服务器会在 `http://localhost:1029/` 启动。你可以把 `http://localhost:1029/registry.v1.json` 添加到 InPageEdit 的插件商店设置中，实时预览你的插件效果。修改代码后刷新即可生效，无需重启。
+开发服务器会在 `http://localhost:1029/` 启动。你可以在插件商店的「插件源（高级）」中添加 `http://localhost:1029/registry.v2.json`，实时预览你的插件效果。修改代码后刷新即可生效，无需重启。InPageEdit 1.0 只读取 v2 格式的注册表，格式说明见[自建插件注册表](./self-hosted.md)和 [registry v2 字段参考](/development/migration-1.0#registry-v2-fields)。
 
 ### 5. 提交 PR
 
 确认一切正常后，向仓库提交 Pull Request。维护团队审核通过后，你的插件就会出现在官方注册表中。
 
 ::: tip 小贴士
+
 - 项目内置了 VS Code 的 JSON Schema 支持，编辑 `package.json` 时 `$ipe` 字段会有智能提示
 - `$ipe.dev_loader` 可以单独指定开发环境的入口文件，避免路径猜测问题
 - 详细的配置说明和字段文档请参考[仓库 README](https://github.com/inpageedit/plugin-registry#readme)
-:::
+  :::
 
 ## 插件配置参考
 
@@ -88,12 +93,12 @@ pnpm dev
 
 加载方式 (`loader.kind`) 支持以下几种：
 
-| Kind | Description |
-|------|-------------|
-| `module` | ES module; its default export (or `main_export`) is the plugin: a function, an object or a class |
-| `umd` | UMD bundle, auto-registers on load |
-| `autoload` | Script that runs immediately on load |
-| `styles` | CSS-only package, no JavaScript |
+| Kind       | Description                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| `module`   | ES module; its default export (or `main_export`) is the plugin: a function, an object or a class |
+| `umd`      | UMD bundle, auto-registers on load                                                               |
+| `autoload` | Script that runs immediately on load                                                             |
+| `styles`   | CSS-only package, no JavaScript                                                                  |
 
 完整的 Schema 定义: [ipe-package.schema.v1.json](https://registry.ipe.wiki/ipe-package.schema.v1.json)
 

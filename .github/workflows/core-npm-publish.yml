@@ -109,14 +109,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
-      - name: Build (workspace)
+      # Vite aliases engine, logger and idb-plus to their sources; only modal is read from its dist.
+      - name: Build
         run: |
-          pnpm --filter modal build
-          pnpm --filter schemastery-form build
-          pnpm --filter core build
-
-      # - name: Unit test
-      #   run: pnpm test
+          pnpm --filter @inpageedit/modal build
+          pnpm --filter @inpageedit/core build
 
       - name: Publish @inpageedit/core
         run: |

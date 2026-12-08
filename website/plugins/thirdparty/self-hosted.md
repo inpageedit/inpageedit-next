@@ -8,15 +8,15 @@ title: 自建注册表
 
 ## 注册表格式
 
-插件注册表本质上是一个遵循 [registry.v1.schema.json](https://registry.ipe.wiki/registry.v1.schema.json) 规范的 JSON 文件。你只需要把这个 JSON 文件托管在任何可以通过 HTTP(S) 访问的地方即可。
+插件注册表本质上是一个 registry v2 格式的 JSON 文件（InPageEdit 1.0 只读取 v2）。你只需要把这个 JSON 文件托管在任何可以通过 HTTP(S) 访问的地方即可，习惯上命名为 `registry.v2.json`。
 
-一个最小的注册表示例：
+一个最小的注册表示例，包含两种来源的插件：
 
 ```json
 {
-  "manifest_version": 1,
+  "manifest_version": 2,
   "name": "My Wiki Plugins",
-  "base_url": "https://your-server.example.com/plugins/",
+  "base_url": "./",
   "packages": [
     {
       "id": "my-plugin",
@@ -27,38 +27,66 @@ title: 自建注册表
       "peer_dependencies": {
         "@inpageedit/core": "^1.0.0-alpha.0"
       },
-      "loader": {
-        "kind": "module",
-        "entry": "my-plugin/dist/index.mjs"
+      "source": {
+        "type": "files",
+        "loader": {
+          "kind": "module",
+          "entry": "my-plugin/dist/index.js",
+          "styles": ["my-plugin/dist/style.css"]
+        }
+      }
+    },
+    {
+      "id": "ipe-plugin-hello",
+      "name": "Hello",
+      "version": "1.1.0",
+      "description": "Adds an H button to the toolbox",
+      "package_name": "ipe-plugin-hello",
+      "peer_dependencies": {
+        "@inpageedit/core": "^1.0.0-alpha.0"
+      },
+      "source": {
+        "type": "npm",
+        "package": "ipe-plugin-hello",
+        "manifest": {
+          "entry": "dist/index.js",
+          "styles": ["dist/style.css"]
+        }
       }
     }
   ]
 }
 ```
 
-关键字段说明：
+顶层字段：
 
-| Field | Description |
-|-------|-------------|
-| `manifest_version` | 固定为 `1` |
-| `name` | 注册表的显示名称 |
-| `base_url` | 插件资源的基础 URL，`loader.entry` 等路径会相对于此 URL 解析 |
-| `packages` | 插件列表数组 |
+| Field              | Description                                               |
+| ------------------ | --------------------------------------------------------- |
+| `manifest_version` | 固定为 `2`                                                |
+| `name`             | 注册表的显示名称                                          |
+| `base_url`         | 自托管文件的基础 URL，相对注册表文件的地址解析，默认 `./` |
+| `homepage`         | 可选。必须与注册表文件同源，否则插件商店会显示警告        |
+| `packages`         | 插件列表数组                                              |
 
-每个 package 的 `loader.entry` 路径会与 `base_url` 拼接，得到最终的插件加载地址。
+每个插件条目的 `source` 决定从哪里加载：
 
-package 的可选字段 `package_name` 和 `peer_dependencies` 用于兼容性检查：
+- **`files`（自托管文件）**：插件文件和注册表放在一起。`loader.entry` 和 `loader.styles` 相对 `base_url` 解析。`loader.kind` 可选 `module`（ES module，默认导出插件，或用 `main_export` 指定导出名）、`umd`、`autoload`、`styles`（纯 CSS）。
+- **`npm`（npm 包）**：`package` 是包名，`manifest` 是该版本 `package.json#$ipe` 的快照（`entry`、`styles`），只用于展示。用户安装时记录版本范围 `^<version>`，之后自动跟随同一大版本内的新版本，文件从 npm CDN 读取。
 
-| Field | Description |
-|-------|-------------|
-| `package_name` | 插件的 npm 包名（`package.json` 的 `name`），其他插件在 `peer_dependencies` 中用它引用这个插件 |
+可选字段 `package_name` 和 `peer_dependencies` 用于兼容性检查：
+
+| Field               | Description                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `package_name`      | 插件的 npm 包名（`package.json` 的 `name`），其他插件在 `peer_dependencies` 中用它引用这个插件                |
 | `peer_dependencies` | 插件 `package.json` 的 `peerDependencies`：对 `@inpageedit/core`、`@inpageedit/engine` 及其他插件包的版本要求 |
 
 插件商店在安装和加载时检查 `peer_dependencies`，不满足时不加载该插件并显示原因。详见[声明兼容的版本](./contributing.md#声明兼容的版本)。
 
+条目还可以带 `verified`（精选）、`insecure`（不安全，安装前要求确认）、`deprecated`、`category` 等标记。从 v1 注册表迁移，以及完整的字段说明，见开发者迁移指南的 [registry v2 字段参考](/development/migration-1.0#registry-v2-fields)。
+
 ## 使用自建注册表
 
-在 InPageEdit 的插件商店设置中，添加你的注册表 JSON 地址即可。用户可以同时使用多个注册表。
+在插件商店底部展开「插件源（高级）」，添加你的注册表 JSON 地址即可。用户可以同时使用多个注册表。
 
 ## :warning: 安全警告
 
@@ -81,5 +109,5 @@ InPageEdit 的第三方插件是 **在 wiki 页面环境中直接执行的 JavaS
 
 - **代码审查**：在上架插件前，仔细审查插件的源代码
 - **限制访问**：如果注册表仅供特定社区使用，考虑通过网络层限制访问
-- **版本锁定**：关注插件更新，避免自动加载未经审查的新版本
+- **版本锁定**：npm 来源的插件会自动跟随同一大版本内的新版本；需要锁定时改用自托管文件，审查后再更新
 - **使用 HTTPS**：确保注册表通过 HTTPS 提供服务，防止中间人篡改

@@ -82,7 +82,7 @@
 
 20. 统一使用异步接口 `ctx.storage.createDatabase(name, { ttl?, version? })`，存储实现由宿主注入 driver：浏览器层用 IndexedDB（不可用时退回 localStorage），CLI、MCP 用文件，测试用 memory。库名自动加上 wiki 标识进行隔离，`storageNamespace` 作为最外层前缀。删除同步的 `simpleKV`。
 21. 浏览器层的 driver 使用仓库内的 `idb-plus`（IndexedDB 不可用时退回 localStorage）。
-   Why: idb-plus 已在线上验证，按需建 store、断线重连、分批游标都已具备，体积小；换 localspace 只增加一个外部依赖，没有实际收益。
+    Why: idb-plus 已在线上验证，按需建 store、断线重连、分批游标都已具备，体积小；换 localspace 只增加一个外部依赖，没有实际收益。
 
 ### i18n 与模板
 
@@ -112,8 +112,7 @@
 30. 版本号是标准 semver，预发布版写作 `a.b.c-{alpha,beta,rc}.n`。所有预发布版发布到 `canary` dist-tag（即 next 通道），正式版发布到 latest；1.0 从 `1.0.0-alpha.0` 开始，官方插件全部迁移完、第三方给出反馈后才发布正式版。发布 workflow 由 tag 触发时，按版本号是否带预发布标识选择 dist-tag，并把预发布版的 GitHub Release 标记为 prerelease。engine 有自己的发布 workflow，tag 前缀为 `engine/`。
     Why：CDN 地址没有锁版本，现在的 workflow 由 tag 触发时会写死 latest，直接发布 1.0 会让所有用户立即升级，第三方插件同时坏掉。
 31. 本轮重构 engine 不依赖 `@wiki-saikou/ops`：WikiTitle、WikiPage 模型（含乐观锁）以及段落标题、autocomment 等领域逻辑先以纯函数或模型形式留在 engine 内，接口与 ops 的方向保持一致。engine 稳定后再把它们抽到 ops，ops 发 `next` 版本，定版时先发 ops 再发 ipen。
-   Why: ops 尚未经过实战；link 安装在 worktree 与主仓库路径不同、CI 需要额外 checkout，徒增本地闭环的成本。
-    Why：ops 的设计还没有经过实战检验，要从 ipen 的需求中不断迭代。
+    Why：ops 的设计还没有经过实战检验，要从 ipen 的需求中不断迭代；而且 link 安装在 worktree 与主仓库中路径不同、CI 需要额外 checkout，徒增本地闭环的成本。
 32. plugin-registry 复用插件 `package.json` 中的 `peerDependencies` 声明对 `@inpageedit/core`、`@inpageedit/engine` 以及其他插件包的版本约束。plugin-store 在安装时和加载时检查，不满足的插件不加载并显示原因，不自动寻找兼容版本，也不自动安装被依赖的插件。这个检查先在 0.19.x 中以 minor 版本发布。
     Why：registry 中每个插件只保留一个版本，只能做到"检查后拒绝"；必须让 0.19 的用户在 1.0 转正之前就能拦下不兼容的插件。
 33. plugin-store 整体属于浏览器层。Node 侧使用插件的方式是 `npm i` 后 import，再调用 `ipe.plugin()`；插件入口在顶层不能 import 浏览器专属的东西。
@@ -156,5 +155,4 @@
 ## 待定问题
 
 - `RLCONF` 从哪个 MediaWiki 版本开始存在：确认后作为 1.0 支持的最低 MW 版本写进文档。
-- 浏览器层存储 driver 的选型（第 21 条）：在实现阶段评估。
 - Solid 2 相对 1.x 的变更细节：动手前先读官方迁移文档。
