@@ -223,7 +223,7 @@ export class AnalyticsService extends Service {
       mwUserId: String(this.ctx.wiki.userInfo.id),
     })}`
     return (
-      <section class="theme-ipe-prose ipe-analytics-intro">
+      <section class="ipe-prose ipe-analytics-intro">
         <p>{this.$('intro')}</p>
         <h4>{this.$('data.title')}</h4>
         <this.DataList />

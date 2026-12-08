@@ -54,7 +54,7 @@ function modalContent(
   open: (content: HTMLElement) => { on: (...args: any[]) => unknown; Event: { Destroy: any } }
 ) {
   const content = document.createElement('div')
-  content.className = 'theme-ipe-prose'
+  content.className = 'ipe-prose'
   const dispose = render(view, content)
   const modal = open(content)
   modal.on(modal.Event.Destroy, () => void dispose())
@@ -545,7 +545,7 @@ function RegistryManager(props: {
       return
     }
     const content = document.createElement('div')
-    content.className = 'theme-ipe-prose'
+    content.className = 'ipe-prose'
     const dispose = render(
       () => (
         <>

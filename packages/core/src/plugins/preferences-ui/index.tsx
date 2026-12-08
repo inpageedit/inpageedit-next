@@ -341,7 +341,7 @@ export class PreferencesUIService extends Service {
     const $ = (key: string) => this.ctx.$(`preferencesUI.about.${key}`)
     return render(
       () => (
-        <section class="theme-ipe-prose">
+        <section class="ipe-prose">
           <h2>✏️ InPageEdit NEXT</h2>
           <p>{$('intro')}</p>
           <h3>{$('portals')}</h3>

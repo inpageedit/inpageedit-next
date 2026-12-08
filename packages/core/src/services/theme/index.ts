@@ -121,7 +121,6 @@ export class ThemeService extends Service {
       const root = document.body
       // Skip redundant writes: they wake up MutationObservers on the body
       if (root.getAttribute('data-ipe-theme') !== theme) {
-        root.classList.toggle('ipe-theme-dark', theme === 'dark')
         root.setAttribute('data-ipe-theme', theme)
         this.ctx.emit('theme/changed', { theme })
       }
@@ -141,6 +140,6 @@ export class ThemeService extends Service {
   }
 
   get currentTheme(): ThemeMode {
-    return document.body.classList.contains('ipe-theme-dark') ? 'dark' : 'light'
+    return document.body.getAttribute('data-ipe-theme') === 'dark' ? 'dark' : 'light'
   }
 }

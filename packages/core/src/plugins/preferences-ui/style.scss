@@ -36,14 +36,14 @@
     h3 {
       margin: 0;
       font-size: 1.05em;
-      border-bottom: 1px solid var(--color-border-light, #efefef);
+      border-bottom: 1px solid var(--ipe-color-border);
       padding-bottom: 0.25em;
     }
   }
 
   &__description {
     margin: 0;
-    color: var(--color-border-dark, #72777d);
+    color: var(--ipe-color-muted);
   }
 }
 
@@ -55,13 +55,13 @@
     margin-top: 0.25em;
   }
   .ipe-input-box__help {
-    color: var(--color-border-dark, #72777d);
+    color: var(--ipe-color-muted);
   }
   .ipe-input-box__error {
-    color: var(--color-danger, #d33);
+    color: var(--ipe-color-danger);
   }
   .ipe-input-box__locked {
-    color: var(--color-primary, #36c);
+    color: var(--ipe-color-primary);
   }
   &--boolean {
     display: flex;
@@ -86,7 +86,7 @@
   border: 0;
   background: none;
   cursor: pointer;
-  color: var(--color-primary, #36c);
+  color: var(--ipe-color-primary);
   padding: 0 0.25em;
   font-size: 1em;
 }

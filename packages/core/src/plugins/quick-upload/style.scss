@@ -11,9 +11,9 @@
       box-shadow 0.15s;
 
     &.is-dragover {
-      border-color: var(--color-primary-hover);
-      background-color: color-mix(in srgb, var(--color-primary) 6%, transparent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent) inset;
+      border-color: var(--ipe-color-primary);
+      background-color: color-mix(in srgb, var(--ipe-color-primary) 6%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--ipe-color-primary) 12%, transparent) inset;
       cursor: copy;
     }
   }
@@ -52,7 +52,7 @@
 
   &__progress-fill {
     height: 100%;
-    background: var(--color-primary);
+    background: var(--ipe-color-primary);
     transition: width 0.2s;
   }
 
@@ -78,14 +78,14 @@
   }
 
   &__item {
-    border: 1px solid var(--color-border-gray);
+    border: 1px solid var(--ipe-color-border);
     border-radius: 8px;
     padding: 8px;
     cursor: pointer;
     min-width: 0;
 
     &.is-active {
-      background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+      background: color-mix(in srgb, var(--ipe-color-primary) 8%, transparent);
     }
   }
 
@@ -133,7 +133,7 @@
   &__preview {
     text-align: center;
     margin-bottom: 1rem;
-    border: 1px solid var(--color-border-gray);
+    border: 1px solid var(--ipe-color-border);
     border-radius: 8px;
     padding: 10px;
     min-width: 0;
@@ -191,7 +191,7 @@
       width: 320px;
       max-width: 100%;
       aspect-ratio: 4 / 3;
-      background-color: color-mix(in srgb, var(--color-border-dark) 10%, transparent);
+      background-color: color-mix(in srgb, var(--ipe-color-muted) 10%, transparent);
       border-radius: 0.5rem;
       cursor: pointer;
 
@@ -235,7 +235,7 @@
   }
 
   &__footer {
-    border-top: 1px solid var(--color-border-gray);
+    border-top: 1px solid var(--ipe-color-border);
     padding-top: 10px;
     display: grid;
     gap: 10px;

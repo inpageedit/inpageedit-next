@@ -151,7 +151,7 @@ export function DiffTable(props: DiffTableProps) {
   const size = (bytes?: number) =>
     bytes === undefined ? '' : $(props.ctx, 'bytes', { count: bytes })
   return (
-    <table class="theme-ipe diff diff-type-table" data-mw="interface">
+    <table class="ipe-ui diff diff-type-table" data-mw="interface">
       <colgroup>
         <col class="diff-marker" />
         <col class="diff-content" />

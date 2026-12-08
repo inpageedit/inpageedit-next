@@ -14,7 +14,6 @@ declare module '@inpageedit/engine' {
 
 export class CustomIPEModal extends IPEModal {
   constructor(options: Partial<IPEModalOptions> = {}) {
-    options.className = `${options.className || ''} theme-ipe`
     options.modalAnimation ||= { show: 'ipe-modal-fade-in', hide: 'ipe-modal-fade-out' }
     super(options)
   }

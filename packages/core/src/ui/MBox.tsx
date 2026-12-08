@@ -38,7 +38,7 @@ export function MBox(props: {
       <div
         ref={(el) => (box = el)}
         class={[
-          'theme-ipe',
+          'ipe-ui',
           'ipe-mbox',
           `mbox-type-${props.type || 'default'}`,
           styles.mbox,

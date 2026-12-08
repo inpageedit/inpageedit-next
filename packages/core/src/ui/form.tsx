@@ -13,7 +13,7 @@ export function Field(props: {
   children: JSX.Element
 }) {
   return (
-    <div class={['theme-ipe', 'ipe-input-box', props.class]}>
+    <div class={['ipe-ui', 'ipe-input-box', props.class]}>
       <Show when={props.label}>
         <label for={props.for} style={{ display: 'block' }}>
           {props.label}
@@ -46,7 +46,7 @@ export function CheckBox(props: {
   children?: JSX.Element
 }) {
   return (
-    <label class={['theme-ipe', 'ipe-checkbox', { 'is-disabled': !!props.disabled }]}>
+    <label class={['ipe-ui', 'ipe-checkbox', { 'is-disabled': !!props.disabled }]}>
       <input
         type="checkbox"
         id={props.id}
@@ -70,7 +70,7 @@ export function RadioBox(props: {
   children?: JSX.Element
 }) {
   return (
-    <label class={['theme-ipe', 'ipe-radio-box', { 'is-disabled': !!props.disabled }]}>
+    <label class={['ipe-ui', 'ipe-radio-box', { 'is-disabled': !!props.disabled }]}>
       <input
         type="radio"
         name={props.name}

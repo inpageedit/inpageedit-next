@@ -1,38 +1,129 @@
 /* --------------------------------------------------------------------------
-   IPE Modal — Base styles with CSS variables
-   Customize via :root { --ipe-modal-* } or on a container scope
+   InPageEdit UI base: design tokens, the `.ipe-ui` root, and the modal / toast.
+
+   Tokens (--ipe-color-*, --ipe-font-*, --ipe-radius*, --ipe-shadow*) are a public API: sites
+   and themes override them on `body` or under `[data-ipe-theme="<name>"]`. Custom properties
+   resolve where they are declared, so a token here never aliases another token: an override on
+   body would not reach the alias.
    -------------------------------------------------------------------------- */
 :root {
-  --ipe-modal-z: 1000;
-  --ipe-modal-backdrop-bg: rgba(0, 0, 0, 0.5);
-  --ipe-modal-bg: #ffffff;
-  --ipe-modal-secondary-bg: #eaecf0;
-  --ipe-modal-text: #111827; /* gray-900 */
-  --ipe-modal-text--rgb: 17, 24, 39;
-  --ipe-modal-muted: #6b7280; /* gray-500 */
-  --ipe-modal-accent: #3b82f6; /* blue-500 */
-  --ipe-modal-accent--rgb: 59, 130, 246;
-  --ipe-modal-success: #10b981; /* emerald-500 */
-  --ipe-modal-info: #3b82f6; /* blue-500 */
-  --ipe-modal-warning: #f59e0b; /* amber-500 */
-  --ipe-modal-danger: #ef4444; /* red-500 */
-  --ipe-modal-danger--rgb: 239, 68, 68;
-  --ipe-modal-border-color: #eaecf0;
-  --ipe-modal-divider-color: #e5e7eb;
-  --ipe-modal-radius: 8px;
-  --ipe-modal-button-radius: 6px;
-  --ipe-modal-shadow: 0 0 40px rgba(127, 127, 127, 0.5);
-  --ipe-modal-spacing: 12px;
-  --ipe-modal-viewport-gap-y: 20px; /* 窗口上下留白 */
-  --ipe-modal-window-max-w: 96vw;
-  /* 动画变量（由 JS 注入 animation-name 到 --ipe-modal-anim） */
-  --ipe-modal-anim: none;
+  --ipe-color-primary: #155ee8;
+  --ipe-color-primary-strong: #0044b8;
+  --ipe-color-primary-soft: #e8f1ff;
+  --ipe-color-on-primary: #ffffff;
+  --ipe-color-link: #0050d8;
+  --ipe-color-bg: #ffffff;
+  --ipe-color-surface: #f3f4f7;
+  --ipe-color-border: #dde1e7;
+  --ipe-color-text: #1d2129;
+  --ipe-color-muted: #5b6472;
+  --ipe-color-success: #1e7d4f;
+  --ipe-color-success-soft: #e2f3e9;
+  --ipe-color-warning: #8a5a00;
+  --ipe-color-warning-soft: #fff5df;
+  --ipe-color-danger: #c62828;
+  --ipe-color-danger-soft: #fdecec;
+  --ipe-color-backdrop: rgba(16, 20, 28, 0.5);
+  --ipe-radius: 8px;
+  --ipe-radius-lg: 12px;
+  --ipe-shadow: 0 8px 24px rgba(16, 24, 40, 0.14);
+  --ipe-shadow-stamp: 0 4px 0 #cddcf7;
+  --ipe-font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', Roboto, sans-serif;
+  --ipe-font-display: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN',
+    'Arial Rounded MT Bold', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --ipe-font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 
-  /* 视口与安全区变量 */
+  /* Layout of the modal itself */
+  --ipe-modal-z: 1000;
+  --ipe-modal-spacing: 14px;
+  --ipe-modal-viewport-gap-y: 20px;
+  --ipe-modal-window-max-w: 96vw;
+  /* JS writes the animation name here */
+  --ipe-modal-anim: none;
   --ipe-modal-safe-area-top: env(safe-area-inset-top);
   --ipe-modal-safe-area-bottom: env(safe-area-inset-bottom);
-  --ipe-modal-vh: 100vh; /* fallback */
+  --ipe-modal-vh: 100vh;
 }
+
+[data-ipe-theme='dark'] {
+  --ipe-color-primary: #6ea2ff;
+  --ipe-color-primary-strong: #3d6fd6;
+  --ipe-color-primary-soft: #1d2d52;
+  --ipe-color-on-primary: #0b1530;
+  --ipe-color-link: #8db6ff;
+  --ipe-color-bg: #1d2027;
+  --ipe-color-surface: #252932;
+  --ipe-color-border: #363b47;
+  --ipe-color-text: #e7e9ee;
+  --ipe-color-muted: #a2a9b6;
+  --ipe-color-success: #6fd3a0;
+  --ipe-color-success-soft: #173627;
+  --ipe-color-warning: #f5c063;
+  --ipe-color-warning-soft: #33290f;
+  --ipe-color-danger: #ff8a80;
+  --ipe-color-danger-soft: #3a1d1d;
+  --ipe-color-backdrop: rgba(0, 0, 0, 0.6);
+  --ipe-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --ipe-shadow-stamp: 0 4px 0 #0c0e12;
+}
+
+/* -------------------------------- UI root ----------------------------------
+   Every InPageEdit surface (modal window, toast, toolbox, injected buttons) carries `ipe-ui`.
+   Skins and site CSS style bare elements: the root takes no inherited property from the page,
+   and the element reset below (specificity 0,1,0) beats the element selectors skins use.
+   Component classes override the reset: rules of the same specificity must come after it, so
+   this block stays at the top of the first stylesheet IPE loads.
+   Do not move this into @layer: unlayered site CSS beats every layer. */
+.ipe-ui {
+  color: var(--ipe-color-text);
+  font-family: var(--ipe-font-body);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: start;
+  text-indent: 0;
+  text-transform: none;
+  text-shadow: none;
+  white-space: normal;
+  direction: ltr;
+  color-scheme: light;
+}
+[data-ipe-theme='dark'] .ipe-ui {
+  color-scheme: dark;
+}
+.ipe-ui :where(*, *::before, *::after) {
+  box-sizing: border-box;
+}
+.ipe-ui :where(button, input, select, textarea) {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+  text-shadow: none;
+  box-shadow: none;
+  min-width: 0;
+  min-height: 0;
+}
+.ipe-ui :where(button) {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+}
+.ipe-ui :where(a) {
+  color: var(--ipe-color-link);
+  background: none;
+  text-decoration: none;
+  text-shadow: none;
+}
+
 @supports (height: 100dvh) {
   :root {
     --ipe-modal-vh: 100dvh;
@@ -64,7 +155,7 @@ body.ipe-modal-no-scroll {
   pointer-events: none; /* 初始允许穿透；is-open 时接管点击 */
 }
 .ipe-modal-backdrop.is-open {
-  background: var(--ipe-modal-backdrop-bg);
+  background: var(--ipe-color-backdrop);
   pointer-events: auto;
 }
 
@@ -128,10 +219,14 @@ body.ipe-modal-no-scroll {
 /* -------------------------------- Window ----------------------------------- */
 .ipe-modal-modal__window {
   position: relative;
-  background: var(--ipe-modal-bg);
-  color: var(--ipe-modal-text);
-  border-radius: var(--ipe-modal-radius);
-  box-shadow: var(--ipe-modal-shadow);
+  background: var(--ipe-color-bg);
+  color: var(--ipe-color-text);
+  border: 1px solid var(--ipe-color-border);
+  border-radius: var(--ipe-radius-lg);
+  box-shadow: var(--ipe-shadow-stamp), var(--ipe-shadow);
+  font-family: var(--ipe-font-body);
+  font-size: 14px;
+  line-height: 1.5;
   max-width: var(--ipe-modal-window-max-w);
   width: min(92vw, var(--ipe-modal-window-max-w));
   overflow: hidden;
@@ -185,12 +280,13 @@ body.ipe-modal-no-scroll {
   gap: 8px;
   align-items: center;
   padding: calc(var(--ipe-modal-spacing) * 0.75) var(--ipe-modal-spacing);
-  border-bottom: 1px solid var(--ipe-modal-divider-color);
+  border-bottom: 1px solid var(--ipe-color-border);
 }
 .ipe-modal-modal__title {
+  font-family: var(--ipe-font-display);
   font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1;
+  font-weight: 800;
+  line-height: 1.3;
   margin: 0;
 }
 .ipe-modal-modal__icons {
@@ -213,16 +309,16 @@ body.ipe-modal-no-scroll {
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: var(--ipe-modal-button-radius);
+  border-radius: var(--ipe-radius);
   background: transparent;
   font-size: 22px;
   line-height: 1;
-  color: var(--ipe-modal-muted);
+  color: var(--ipe-color-muted);
   cursor: pointer;
 }
 .ipe-modal-modal__close:hover {
-  background: rgba(0, 0, 0, 0.06);
-  color: var(--ipe-modal-text);
+  background: var(--ipe-color-surface);
+  color: var(--ipe-color-text);
 }
 
 /* ------------------------------- Content ----------------------------------- */
@@ -235,13 +331,13 @@ body.ipe-modal-no-scroll {
 
 /* -------------------------------- Footer ----------------------------------- */
 .ipe-modal-modal__footer {
-  background: var(--ipe-modal-secondary-bg);
+  background: var(--ipe-color-surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: calc(var(--ipe-modal-spacing) * 0.75) var(--ipe-modal-spacing);
-  border-top: 1px solid var(--ipe-modal-divider-color);
+  border-top: 1px solid var(--ipe-color-border);
 }
 .ipe-modal-modal__buttons {
   display: inline-flex;
@@ -274,142 +370,146 @@ body.ipe-modal-no-scroll {
 }
 
 .ipe-modal-modal__window.plugin--toast {
-  --type-color: var(--ipe-modal-bg);
-  --text-color: var(--ipe-modal-text);
+  --type-color: var(--ipe-color-border);
 
-  width: 300px;
-  border-radius: calc(var(--ipe-modal-radius) * 0.75);
+  width: 320px;
   margin-top: 0;
   margin-bottom: 0;
-  border: 0;
-  border-left: calc(var(--ipe-modal-radius) * 0.75) solid var(--type-color);
+  box-shadow: var(--ipe-shadow);
+  border-left: 4px solid var(--type-color);
 
-  &.type-default {
-    --type-color: var(--ipe-modal-secondary-bg);
-    // .ipe-modal-modal__header {
-    //   border-bottom: 1px solid var(--ipe-modal-divider-color);
-    // }
-  }
   &.type-info {
-    --type-color: var(--ipe-modal-info);
-    --text-color: #fff;
-    --ipe-modal-muted: #fff;
+    --type-color: var(--ipe-color-primary);
   }
   &.type-success {
-    --type-color: var(--ipe-modal-success);
-    --text-color: #fff;
-    --ipe-modal-muted: #fff;
+    --type-color: var(--ipe-color-success);
   }
   &.type-warning {
-    --type-color: var(--ipe-modal-warning);
-    --text-color: #fff;
-    --ipe-modal-muted: #fff;
+    --type-color: var(--ipe-color-warning);
   }
   &.type-error {
-    --type-color: var(--ipe-modal-danger);
-    --text-color: #fff;
-    --ipe-modal-muted: #fff;
+    --type-color: var(--ipe-color-danger);
   }
 
   .ipe-modal-modal__header {
-    padding: 0.5em 0.5em;
-    background-color: var(--type-color);
-    color: var(--text-color);
+    padding: 10px 10px 0 12px;
     border-bottom: 0;
     .ipe-modal-modal__title {
       display: flex;
       align-items: center;
+      font-size: 0.95rem;
       .ipe-modal-notify-icon {
-        margin-right: 0.5em;
-        width: 20px;
-        height: 20px;
+        margin-right: 0.4em;
+        width: 18px;
+        height: 18px;
+        color: var(--type-color);
       }
     }
   }
 
   .ipe-modal-modal__close {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     font-size: 16px;
-    color: var(--ipe-modal-muted);
   }
 
   .ipe-modal-modal__content {
-    padding: 1em 0.5em;
+    padding: 4px 12px 12px;
+    color: var(--ipe-color-muted);
   }
 
   .ipe-modal-modal__footer {
-    padding: 0.5em;
+    padding: 0 12px 10px;
     background-color: transparent;
     border-top: 0;
   }
 
   .ipe-modal-btn {
-    padding: 0.25em 0.75em !important;
+    height: 30px;
+    padding: 0 12px;
   }
 }
 
 /* -------------------------------- Buttons ---------------------------------- */
+/* Pill buttons; the primary one sits on a solid "stamp" shadow like the InPageEdit logo. */
 .ipe-modal-btn {
-  --accent-color: #fff;
-  --text-color: var(--ipe-modal-text);
-  --active-color: rgba(0, 0, 0, 0.1);
   appearance: none;
-  border: 1px solid rgba(0, 0, 0, 0.14);
-  background: var(--accent-color);
-  color: var(--text-color);
-  padding: 8px 12px;
-  border-radius: var(--ipe-modal-button-radius);
-  cursor: pointer;
-  font: inherit;
-  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 16px;
+  margin: 0;
+  border: 1px solid var(--ipe-color-border);
+  border-radius: 999px;
+  background: var(--ipe-color-bg);
+  color: var(--ipe-color-text);
+  font-family: var(--ipe-font-display);
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.1s;
 }
 .ipe-modal-btn:hover {
-  background: rgba(0, 0, 0, 0.04);
-}
-.ipe-modal-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  background: var(--ipe-color-surface);
 }
 .ipe-modal-btn:active {
-  background: rgba(0, 0, 0, 0.06);
-  box-shadow: 0 0 0 2px var(--active-color);
+  transform: translateY(1px);
 }
-.ipe-modal-btn:focus {
-  box-shadow: 0 0 0 2px var(--active-color);
+.ipe-modal-btn:focus-visible {
+  outline: 2px solid var(--ipe-color-primary);
+  outline-offset: 2px;
+}
+.ipe-modal-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .ipe-modal-btn.is-primary {
-  --accent-color: var(--ipe-modal-accent);
-  --text-color: #fff;
-  --active-color: rgba(var(--ipe-modal-accent--rgb), 0.5);
-  border-color: var(--accent-color);
-  background: var(--accent-color);
+  border-color: transparent;
+  background: var(--ipe-color-primary);
+  color: var(--ipe-color-on-primary);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--ipe-color-primary-strong);
+}
+.ipe-modal-btn.is-primary:hover {
+  background: color-mix(in srgb, var(--ipe-color-primary) 88%, white);
+}
+.ipe-modal-btn.is-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ipe-color-primary-strong);
 }
 .ipe-modal-btn.is-danger {
-  --accent-color: var(--ipe-modal-danger);
-  --text-color: #fff;
-  --active-color: rgba(var(--ipe-modal-danger--rgb), 0.2);
-  border-color: var(--accent-color);
-  background: var(--accent-color);
-  color: var(--text-color);
+  border-color: transparent;
+  background: var(--ipe-color-danger);
+  color: #fff;
 }
 .ipe-modal-btn.is-ghost,
 .ipe-modal-btn.is-text {
+  border-color: transparent;
   background: transparent;
+  box-shadow: none;
 }
-.ipe-modal-btn.is-text {
-  border: 0;
-  color: var(--ipe-modal-text);
+.ipe-modal-btn.is-ghost:hover,
+.ipe-modal-btn.is-text:hover {
+  background: var(--ipe-color-surface);
 }
 .ipe-modal-btn.is-ghost.is-primary,
 .ipe-modal-btn.is-text.is-primary {
-  color: var(--ipe-modal-accent);
+  color: var(--ipe-color-link);
 }
 .ipe-modal-btn.is-ghost.is-danger,
 .ipe-modal-btn.is-text.is-danger {
-  color: var(--ipe-modal-danger);
+  color: var(--ipe-color-danger);
 }
 
 /* 紧凑按钮布局（dialog/notify） */
@@ -421,13 +521,24 @@ body.ipe-modal-no-scroll {
     background-color: transparent;
     .ipe-modal-btn {
       flex: 1;
+      height: auto;
       border: 0;
       margin: 0;
       padding: 1rem;
       border-radius: 0;
+      box-shadow: none;
+      transform: none;
+    }
+    .ipe-modal-btn.is-primary {
+      background: transparent;
+      color: var(--ipe-color-link);
+    }
+    .ipe-modal-btn.is-danger {
+      background: transparent;
+      color: var(--ipe-color-danger);
     }
     .ipe-modal-btn:not(:first-child) {
-      border-left: 1px solid rgba(0, 0, 0, 0.06);
+      border-left: 1px solid var(--ipe-color-border);
     }
   }
   .ipe-modal-modal__buttons--left {

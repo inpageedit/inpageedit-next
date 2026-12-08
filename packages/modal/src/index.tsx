@@ -483,7 +483,7 @@ export class IPEModal {
 
     // Window
     const $window = createEl('div', {
-      className: `ipe-modal-modal__window size--${this.options.sizeClass || 'auto'} plugin--${
+      className: `ipe-ui ipe-modal-modal__window size--${this.options.sizeClass || 'auto'} plugin--${
         this.pluginName
       }`,
     }) as HTMLDivElement & { modal: IPEModal }

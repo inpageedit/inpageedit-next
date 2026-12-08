@@ -258,7 +258,7 @@ export class PrefSyncService extends Service {
     )
 
     return (
-      <div class="theme-ipe-prose ipe-pref-sync">
+      <div class="ipe-prose ipe-pref-sync">
         <Show when={title}>
           {(t) => (
             <section>
