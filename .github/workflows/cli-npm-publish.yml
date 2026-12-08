@@ -10,7 +10,7 @@ on:
         description: 'The version to publish'
         required: true
       npm_tag:
-        description: 'The npm dist-tag to publish; empty derives it from the version (1.0.0-canary.1 -> canary, 1.0.0 -> latest)'
+        description: 'The npm dist-tag to publish; empty derives it from the version (1.0.0-beta.1 -> canary, 1.0.0 -> latest)'
         required: false
         default: ''
 
@@ -74,13 +74,12 @@ jobs:
           VERSION: ${{ steps.package-version.outputs.version }}
           INPUT_TAG: ${{ inputs.npm_tag }}
         run: |
-          # The prerelease identifier picks the dist-tag (1.0.0-canary.1 -> canary, 1.0.0 -> latest).
+          # Every prerelease (a.b.c-{alpha,beta,rc}.n) goes to canary, the next channel; stable to latest.
           # Never hard-code latest here: CDN URLs are not version-pinned, so a prerelease on latest
           # upgrades every user at once.
           CORE="${VERSION%%+*}"
           if [[ "$CORE" == *-* ]]; then
-            PRE="${CORE#*-}"
-            DERIVED="${PRE%%.*}"
+            DERIVED=canary
             PRERELEASE=true
           else
             DERIVED=latest

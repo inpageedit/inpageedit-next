@@ -130,7 +130,7 @@ a published npm version can never be republished.
 
 ## Other channels
 
-The dist-tag comes from the version's prerelease identifier: `1.0.0-canary.1` → `canary`, `0.19.2-beta.0` → `beta`, no identifier → `latest`. A prerelease version also marks the GitHub Release as prerelease. So a prerelease follows the normal tag flow (`core/1.0.0-canary.1`) and never lands on `latest`.
+Versions are standard semver; a prerelease is `a.b.c-{alpha,beta,rc}.n` (never `-canary`). Every prerelease publishes to the `canary` dist-tag (the next channel) and marks the GitHub Release as prerelease; a stable version publishes to `latest`. So a prerelease follows the normal tag flow (`core/1.0.0-alpha.1`) and never lands on `latest`.
 
 To force a different dist-tag (version already bumped on master):
-`gh workflow run core-npm-publish.yml -f version=0.19.0-beta.1 -f npm_tag=next`
+`gh workflow run core-npm-publish.yml -f version=0.19.0-beta.1 -f npm_tag=<tag>`
