@@ -700,7 +700,10 @@ function RegistryManager(props: {
                   </div>
                   <div class="ipeps-item-meta">
                     {$('legacy.expired')}{' '}
-                    <a href={`${Endpoints.HOME_URL}guide/migration-1.0`} target="_blank">
+                    <a
+                      href={`${Endpoints.HOME_URL}guide/migration-1.0#expired-registries`}
+                      target="_blank"
+                    >
                       {$('legacy.learnMore')}
                     </a>
                   </div>

@@ -16,10 +16,10 @@
 
 | 你是 | 要做的事 | 章节 |
 | --- | --- | --- |
-| 普通用户 | 基本不用做什么，设置会自动迁移 | [普通用户](#users) |
-| 站点管理员（common.js、gadget） | 加载地址不变；改写 `__IPE_MODULES__` 和 `mw.hook` 里的代码 | [站点管理员](#site-admins) |
+| 普通用户 | 基本不用做什么，设置会自动迁移 | [1.0 迁移指南（用户）](../guide/migration-1.0.md) |
 | 插件作者 | 按清单改写插件，可选发布到 npm | [插件作者](#plugin-authors) |
-| 插件市场维护者 | 把 v1 注册表迁移到 v2 | [插件市场维护者](#registry-maintainers) |
+| 插件市场维护者 | 把插件移植到 1.0，把 v1 注册表迁移到 v2 | [插件市场维护者](#registry-maintainers) |
+| 站点管理员（common.js、gadget） | 加载地址不变；改写 `__IPE_MODULES__` 和 `mw.hook` 里的代码 | [站点管理员](#site-admins) |
 
 ::: tip 写给 AI agent
 每节开头的检查清单可以逐条执行。清单里的搜索模式是字面字符串，用 `grep -rn` 或同类工具在插件源码中查找；每命中一处，按随后的对照表改写。
@@ -27,196 +27,7 @@
 
 ## 普通用户 {#users}
 
-### 检查清单
-
-- [ ] （可选，升级前）在 0.19 的设置面板中把偏好备份到用户页 `User:<用户名>/ipe-prefs.json` 或导出为 JSON 文件。1.0 迁移完成后会清空旧数据，退回 0.19 时设置会变回默认值；备份可以在两个版本中导入。
-- [ ] 升级后打开设置面板，检查“快速编辑”的编辑摘要：如果你在 0.19 中自定义过摘要，请按下文[编辑摘要](#summary)一节调整。
-- [ ] 如果你在 0.19 中添加过第三方插件市场，打开插件商店确认提示：这些市场在 1.0 中暂不可用。
-
-### 设置会自动迁移
-
-首次启动 1.0 时，IPE 会把当前账号在 0.19 中保存的设置一次性搬到新的存储中，然后清空旧数据。迁移按 wiki 分别进行（浏览器存储本来就按站点隔离），每个值都会经过 1.0 的校验，不合法的值被跳过；如果你已经在 1.0 中改过某一项，以 1.0 中的值为准。
-
-| 0.19 设置项 | 1.0 设置项 | 说明 |
-| --- | --- | --- |
-| `quickEdit.editSummary` | `quickEdit.summary` | 语法有变化，见[编辑摘要](#summary) |
-| `quickEdit.editMinor` | `quickEdit.minor` | |
-| `quickEdit.watchList` | `quickEdit.watchlist` | |
-| `quickEdit.outSideClose` | `quickEditUI.outSideClose` | |
-| `quickEdit.keyshortcut.save` | `quickEditUI.keyshortcutSave` | |
-| `quickEdit.editFont` | `quickEditUI.editFont` | |
-| `quickPreview.keyshortcut` | `quickPreviewUI.keyshortcut` | |
-| `quickDiff.keyshortcut` | `quickDiffUI.keyshortcut` | |
-| `quickMove.reason` | `quickMove.reason` | 不变 |
-| `quickRedirect.reason` | `quickRedirect.reason` | 不变 |
-| `quickUpload.summary` | `quickUpload.summary` | 不变 |
-| `toolboxAlwaysShow` | `toolbox.alwaysShow` | |
-| `theme` | `theme.theme` | |
-| `language` | `i18n.language` | |
-| `inArticleLinks.enable` | `inArticleLinks.enable` | 不变 |
-| `inArticleLinks.quickEdit.enable` | `inArticleLinks.quickEdit` | |
-| `inArticleLinks.quickDiff.enable` | `inArticleLinks.quickDiff` | |
-| `inArticleLinks.quickEdit.redlinks` | `inArticleLinks.redlinks` | |
-| `analytics.enabled` | `analytics.enabled` | 不变 |
-| `pluginStore.registries` | `pluginStore.registries` | 官方 v1 地址换成官方 v2 地址；其他 v1 地址保留但不再请求 |
-| `pluginStore.plugins` | `pluginStore.plugins` | 从官方注册表安装的插件随地址一起换到 v2 |
-
-以下 0.19 设置项被丢弃：
-
-| 0.19 设置项 | 原因 |
-| --- | --- |
-| `pluginStore.cdnForNpm` | 1.0 从 npm 安装插件的方式重新设计，旧值不再适用 |
-| `i18n.index_url` | 1.0 的界面文字随 IPE 打包，不再联网下载 |
-
-1.0 新增了 `quickEdit.summaryOldRevision`（编辑历史版本时的摘要）和 `preset.name`（功能组合）两项设置。
-
-0.19 的备份文件（用户页 `ipe-prefs.json` 或导出的 JSON）在 1.0 的设置面板“同步”分页中导入时，会按上表自动换成新的设置项。
-
-### 编辑摘要 {#summary}
-
-1.0 的默认摘要是：
-
-- 编辑最新版本：`{section.autocomment} [IPE-NEXT] Quick edit`，编辑段落时会自动带上 `/* 段落标题 */`；
-- 编辑历史版本：`{section.autocomment} [IPE-NEXT] Quick edit (From {revision.permalink})`。
-
-摘要是模板：`{变量}` 会被替换，模板永远不会执行代码。如果你的 0.19 自定义摘要是一段纯文本，迁移后它不会带段落标题，可以在开头加上 `{section.autocomment} `；如果摘要里本来就有字面的 `{`，需要写成 `\{`。可用的变量见[国际化：模板语法](./plugins-101/6.i18n.md#模板语法)。
-
-### 界面变化
-
-- **设置面板**：被站点或你自己的 common.js 锁定的设置项会被禁用，并显示锁定它的模块名；同一分组中的其他项照常可改。与默认值相同的值不会被保存，以后站点或新版本修改默认值时你会自动跟随。
-- **功能组合（preset）**：设置面板中可以在 `standard`（全部官方功能，默认）和 `minimal`（快速编辑、预览、差异与设置面板）之间切换。
-- **界面语言**：默认跟随 wiki 的用户界面语言，也可以跟随站点内容语言或指定语言代码。
-- **插件商店**：只读取 registry v2 格式的市场；可以输入 npm 包名直接安装官方索引以外的插件，安装前会显示元信息和安全提示。0.19 中添加的第三方 v1 市场仍保留在设置中，但 1.0 不会再请求它们，商店会提示该市场尚未支持 1.0。v1 市场上的插件按 0.19 的 API 编写，在 1.0 上基本无法运行，需要等市场维护者迁移。
-- **快速编辑**：不内置编辑提示（editnotice）。站点可以用 gadget 自行添加，见[站点管理员](#site-admins)一节的示例。
-
-## 站点管理员（common.js / gadget） {#site-admins}
-
-### 检查清单
-
-- [ ] 加载 IPE 的代码**不需要改**：`https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js`（以及 `lib/` 下的捆绑包）的路径保持不变。
-- [ ] 在站点的 `MediaWiki:*.js` 和你的 `Special:MyPage/common.js` 中搜索 `__IPE_MODULES__`、`InPageEdit.ready`、`window.ipe`、`ipe.`，逐处按下面的对照表改写。
-- [ ] 搜索 `preferences.set(`：0.19 中常见的“在 gadget 里写用户偏好”改成 `ctx.preferences.setDefaults(...)`（用户仍可修改）或 `ctx.preferences.lock(...)`（强制）。
-- [ ] 搜索 `quick-edit/wiki-page`、`quick-edit/show-modal`、`get$content`、`MutationObserver`：往快速编辑窗口里插内容的代码改成监听 `quick-edit-ui/opened` 并挂到 `view.slots` 上。
-- [ ] 想要精简功能时，用 `ctx.preferences.setDefaults('preset', { name: 'minimal' })`。
-- [ ] 在页面中确认控制台没有 `[InPageEdit]` 报错。
-
-### 加载与版本
-
-自动加载器的地址不变。1.0 的预发布版发布在 npm 的 `canary` 标签上，不带版本号的地址在 1.0 正式发布前仍然是 0.19。想提前试用，把地址换成：
-
-```
-https://cdn.jsdelivr.net/npm/@inpageedit/core@canary/dist/index.js
-```
-
-1.0 从页面 `<head>` 中的 `RLCONF` 读取当前页面、用户和地址信息，不再解析 `link[rel=EditURI]` 或 `link[rel=canonical]`。页面上没有 `RLCONF` 时，IPE 会在控制台报错并停止启动。
-
-### 0.19 写法与 1.0 写法对照
-
-| 0.19 | 1.0 | 注意 |
-| --- | --- | --- |
-| `__IPE_MODULES__.push((ipe) => { ... })`：函数收到 IPE **根实例**，直接被调用一次 | `__IPE_MODULES__.push((ctx) => { ... })`：每个模块都交给 `ipe.plugin()` 加载，收到的是**这个模块自己的**插件上下文 | 用 `ctx` 做的事情可以被追踪和撤销；对象和类形式的模块也会被加载（0.19 会静默忽略它们） |
-| IPE 加载后对 `window.__IPE_MODULES__` 重新赋值会覆盖队列 | 赋值和 `push` 都会安装模块，加载前后均可 | |
-| `mw.hook('InPageEdit.ready').add((ipe) => ...)`：在模块执行**之前**触发 | 仍然可用，在 `__IPE_MODULES__` 中的模块安装**之后**触发，参数仍是根实例 | 新代码请用 `__IPE_MODULES__`。在回调里用 `ipe.plugin(...)` 包住你的代码，副作用才能被回收 |
-| `ipe.preferences.set('quickEdit.editSummary', '...')`：写进用户自己的设置，用户改不回来 | `ctx.preferences.setDefaults('quickEdit', { summary: '...' })` | 站点默认值：用户仍可在面板中修改，没改过的用户跟随站点 |
-| 无 | `ctx.preferences.lock('quickEdit', { summary: '...' })` | 锁定：面板中这一项被禁用并显示模块名。通常只写在用户自己的 common.js 中 |
-| 无法关闭部分功能 | `ctx.preferences.setDefaults('preset', { name: 'minimal' })`；或 `ctx.preset.use('minimal')`（等价于锁定 `preset.name`） | |
-| `ipe.on('quick-edit/wiki-page', ({ modal }) => modal.get$content()...)` | `ctx.on('quick-edit-ui/opened', (view) => ctx.mount(view.slots.notices, el))` | 需要 `inject: ['quickEditUI']`。slots 是唯一承诺稳定的界面契约，见[事件系统：slots](./plugins-101/2.event.md#扩展界面-slots) |
-| 修改界面文字：无正式方式 | `ctx.i18n.define('$zh-hans', { 'quickEditUI.quickEdit': '...' })` | `$<语言>` 覆盖层优先级最高，见[国际化：覆盖词条](./plugins-101/6.i18n.md#覆盖词条) |
-| `ipe.quickEdit({ title })` | `ctx.quickEditUI.open({ title })` | 需要 `inject: ['quickEditUI']`。其他功能见[插件作者对照表](#api-mapping) |
-
-偏好的四层优先级（schema 默认值 < 站点默认值 < 用户值 < 锁定值）见[插件配置：配置的优先级](./plugins-101/5.configuration.md#配置的优先级)。
-
-### 完整示例
-
-一个站点 gadget：加载 IPE，设置站点默认值，并在快速编辑窗口中显示编辑提示。
-
-::: code-group
-
-```js [0.19: MediaWiki:Gadget-IPE-NEXT.js]
-mw.hook('InPageEdit.ready').add((ipe) => {
-  ipe.preferences.set('quickEdit.editMinor', true)
-  ipe.preferences.set('quickEdit.editSummary', '快速编辑')
-
-  ipe.plugin({
-    name: 'edit-notice',
-    inject: [],
-    apply(ctx) {
-      ctx.on('quick-edit/wiki-page', ({ modal, wikiPage }) => {
-        modal
-          .get$content()
-          .before($('<p>').text(`你正在编辑 ${wikiPage.title}`).css({ color: 'red' }))
-      })
-    },
-  })
-})
-
-document.body.append(
-  Object.assign(document.createElement('script'), {
-    src: 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js',
-    type: 'module',
-  })
-)
-```
-
-```js twoslash [1.0: MediaWiki:Gadget-IPE-NEXT.js]
-;(window.__IPE_MODULES__ ||= []).push(
-  {
-    name: 'site-defaults',
-    apply(ctx) {
-      ctx.preferences.setDefaults('quickEdit', {
-        minor: true,
-        summary: '{section.autocomment} 快速编辑',
-      })
-    },
-  },
-  {
-    name: 'edit-notice',
-    inject: ['quickEditUI'],
-    apply(ctx) {
-      ctx.on('quick-edit-ui/opened', (view) => {
-        const notice = document.createElement('p')
-        notice.style.color = 'red'
-        notice.textContent = `你正在编辑 ${view.session.page.title}`
-        ctx.mount(view.slots.notices, notice)
-      })
-    },
-  }
-)
-
-document.body.append(
-  Object.assign(document.createElement('script'), {
-    src: 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js',
-    type: 'module',
-  })
-)
-```
-
-:::
-
-用户自己的 common.js 锁定一项设置：
-
-```js twoslash [Special:MyPage/common.js]
-;(window.__IPE_MODULES__ ||= []).push({
-  name: 'my-summary',
-  apply(ctx) {
-    ctx.preferences.lock('quickEdit', { summary: '{section.autocomment} 小修' })
-  },
-})
-```
-
-仍在使用 `mw.hook` 的 gadget，把代码包进 `ipe.plugin()`：
-
-```js twoslash
-mw.hook('InPageEdit.ready').add((ipe) => {
-  ipe.plugin({
-    name: 'my-gadget',
-    inject: ['toolbox'],
-    apply(ctx) {
-      ctx.toolbox.addButton({ id: 'my-gadget', icon: '⭐', onClick: () => alert('hi') })
-    },
-  })
-})
-```
+普通用户需要了解的变化（设置自动迁移、编辑摘要、「过期」的插件市场、新界面）已移到[1.0 迁移指南（用户）](../guide/migration-1.0.md)。其中的[设置项对照表](../guide/migration-1.0.md#设置会自动迁移)也适用于在代码中读写 0.19 设置项的站点管理员和插件作者。
 
 ## 插件作者 {#plugin-authors}
 
@@ -237,8 +48,10 @@ mw.hook('InPageEdit.ready').add((ipe) => {
 11. [ ] **服务方法**：搜索 `ctx.quickEdit(`、`.showModal(`、`comparePages(`、`createQuickDiffButton(`、`ctx.store`、`withInject(`、`mwConfig`、`getSciprtUrl`、`simpleKV`、`createDatabase(`，按[对照表](#api-mapping)改写。
 12. [ ] **MediaWiki 全局**：搜索 `mw.config.get(`。在浏览器层插件里，`wgPageName` 等页面信息改从 `ctx.currentPage.pageContext` 读取，当前标题用 `ctx.currentPage.wikiTitle`；用户和站点信息用 `ctx.wiki`。仍需要 `mw`（例如 `mw.loader`）时可以继续使用，但插件就只能在 MediaWiki 页面中运行。
 13. [ ] **导入路径**：搜索 `@inpageedit/core/`（带子路径）。`./core`、`./InPageEdit`、`./components`、`./models`、`./plugins`、`./services` 子路径已删除，类型从 `@inpageedit/core` 导入。类型扩展写 `declare module '@inpageedit/core' { interface InPageEdit {...}; interface Events {...} }`。
-14. [ ] **兼容声明**：在 `package.json` 的 `peerDependencies` 中写 `"@inpageedit/core": "^1.0.0-alpha.0"`（只用 engine 能力时写 `@inpageedit/engine`）。
-15. [ ] **验证**：用 `@inpageedit/vite-plugin` 启动 dev server（见[下文](#vite-plugin)），在装有 IPE 1.0 的 wiki 页面控制台中执行 `import('<dev server 打印的入口地址>').then((m) => (window.fork = ipe.plugin(m.default)))`，确认插件生效、控制台没有 `is not registered` 警告；再执行 `fork.dispose()`，确认它加的按钮、样式、DOM 全部消失。
+14. [ ] **页面模型与引擎**：搜索 `createOnly(`、`reloadSelfInfo(`、`newFromAnyKind(`、`createInstance(`、`.touched`、`ctx.provide(`、`ipe.ready`、`.submit(`，按[引擎与页面模型](#engine-mapping)改写。
+15. [ ] **样式与弹窗**：在 CSS 和代码中搜索 `btn-tip`、`btn-group`、`toolbox-toggler`、`ipe-quick`、`quick-diff`、`quick-move`、`quick-redirect`、`ipe__in-article-link`、`icon-tabler`、`is-primary`、`is-danger`、`is-ghost`、`compact-buttons`、`size--`、`--ipe-modal-`，以及弹窗选项 `stack`、`navigation`、`position`、`displayTime`、`backdrop:`，按[样式类名](#css-classes)和[`@inpageedit/modal` 2.0](#modal-2) 改写。
+16. [ ] **兼容声明**：在 `package.json` 的 `peerDependencies` 中写 `"@inpageedit/core": "^1.0.0-alpha.0"`（只用 engine 能力时写 `@inpageedit/engine`）。
+17. [ ] **验证**：用 `@inpageedit/vite-plugin` 启动 dev server（见[下文](#vite-plugin)），在装有 IPE 1.0 的 wiki 页面控制台中执行 `import('<dev server 打印的入口地址>').then((m) => (window.fork = ipe.plugin(m.default)))`，确认插件生效、控制台没有 `is not registered` 警告；再执行 `fork.dispose()`，确认它加的按钮、样式、DOM 全部消失。
 
 ### 新旧 API 对照表 {#api-mapping}
 
@@ -338,6 +151,60 @@ mw.hook('InPageEdit.ready').add((ipe) => {
 | `db.set({ a, b })` 批量写入 | 逐个 `db.set(key, value)` | |
 | `db.keys()`、`db.values()`、`db.entries()`、`db.updatedAt()` | 无（有 `db.getEntry(key)`） | |
 | `ctx.storage.kv`、`simpleKV`、`memoryKV` | 无 | 自己 `createDatabase()` |
+
+#### 引擎与页面模型 {#engine-mapping}
+
+| 0.19 | 1.0 | 注意 |
+| --- | --- | --- |
+| 无 | `await ipe.ready`：所有内置服务就绪时 resolve；任一内置服务启动失败时以该错误 reject | 等待它的代码需要处理拒绝 |
+| `wikiPage.createOnly(payload)` | `wikiPage.edit({ ...payload, createonly: 1 })` | `IWikiPage.createOnly()` 已删除 |
+| `wikiPage.reloadSelfInfo()` | `await ctx.wikiPage.newFromTitle(title)` 重新获取 | `IWikiPage.reloadSelfInfo()` 已删除 |
+| `WikiPage.newFromAnyKind({ title, pageId, revisionId })` | `ctx.wikiPage.newFromTitle()` / `newFromPageId()` / `newFromRevision()` | 已删除 |
+| `wikiPage.edit(payload, params)` | `wikiPage.edit({ ...payload, ...params })` | 第二个参数已删除，额外的 API 参数并入第一个参数 |
+| `ctx.wikiPage.createInstance(payload, noCache)` | `ctx.wikiPage.newFromTitle()` / `newFromPageId()` / `newFromRevision()` | `WikiPageService.createInstance()` 已删除 |
+| `newFromTitle(title, converttitles, rvsection, noCache)` 等末尾的 `noCache` | 删除该参数 | `newFromTitle`、`newFromPageId`、`newFromRevision` 每次都会请求 API |
+| `PageInfo.touched` 总是存在 | `touched?: string` | 可能为 `undefined`，读取前先判断 |
+| 同一次快速编辑可以反复 `submit()` | 一个 `quickEdit` 会话只保存一次 | 保存成功后再次提交会抛错，先 `ctx.quickEdit.refresh(session)` 或重新 `load()` |
+| 用 `ctx.provide(name, value)` 提供服务 | `ctx.set(name, value)` 或继承 `Service` | 内置服务名（`api`、`preferences`、`wikiPage` 等）上，`provide(name, value)` 会被忽略 |
+
+#### 样式类名 {#css-classes}
+
+给 IPE 界面写过站点 CSS 或用选择器查找 IPE 元素的代码，按下表改写。1.0 的类名统一以 `ipe-` 开头，状态类以 `ipe-is-` 开头。
+
+| 0.19 | 1.0 |
+| --- | --- |
+| `#ipe-edit-toolbox .btn-group`、`.btn-group.group1` / `.group2` | `.ipe-toolbox__group`、`.ipe-toolbox__group--group1` / `--group2` |
+| `#ipe-edit-toolbox .btn-tip-group` | `.ipe-toolbox__item` |
+| `#ipe-edit-toolbox .btn-tip` | `.ipe-toolbox__tip` |
+| `#toolbox-toggler` | `.ipe-toolbox__toggler` |
+| `#ipe-edit-toolbox.is-persistent` / `.is-hovered` | `#ipe-edit-toolbox.ipe-is-persistent` / `.ipe-is-hovered` |
+| `.ipe-quickEdit` | `.ipe-quick-edit` |
+| `.quick-diff` | `.ipe-quick-diff` |
+| `.in-page-edit.ipe-quickPreview`、`.ipe-quickPreview__content` | `.ipe-quick-preview`、`.ipe-quick-preview__content` |
+| `.quick-move`、`.quick-redirect`、`.ipe-quickUpload` | `.ipe-quick-move`、`.ipe-quick-redirect`、`.ipe-quick-upload` |
+| `.ipe__in-article-link` | `.ipe-in-article-link` |
+| `.icon-tabler`、`.icon-tabler-<名称>` | `.ipe-icon`、`.ipe-icon--<名称>`（名称不变，如 `pencil-bolt`） |
+| 弹窗的 `.is-primary`、`.is-danger`、`.is-ghost`、`.is-text`、`.is-open` 等 | `.ipe-is-primary`、`.ipe-is-danger`、`.ipe-is-ghost`、`.ipe-is-text`、`.ipe-is-open` 等 |
+| `.compact-buttons` | `.ipe-modal-compact-buttons` |
+| `.size--<尺寸>` | `.ipe-modal-size--<尺寸>` |
+| `.plugin--toast`、`.is-notify`、`.type-<类型>` | `.ipe-modal-plugin--toast`、`.ipe-is-notify`、`.ipe-modal-type--<类型>` |
+| `.ipe-modal-toast-container.top.right` 等 | `.ipe-modal-toast-container--top.ipe-modal-toast-container--right` 等 |
+| `.no-backdrop` | `.ipe-no-backdrop` |
+
+快速编辑、移动、重定向、上传窗口里的元素结构可能随版本变化；要往窗口里加内容，请用 `view.slots`，不要依赖内部类名。
+
+#### `@inpageedit/modal` 2.0 {#modal-2}
+
+1.0 使用 `@inpageedit/modal` 2.0（`ctx.modal` 即它的实例）。除上表的类名外：
+
+| 1.x | 2.0 | 注意 |
+| --- | --- | --- |
+| 选项 `stack`、`navigation`、`position` | 删除 | |
+| `closeAfter: { time, displayTime, resetOnHover }` | `closeAfter: { time, resetOnHover }` | `displayTime` 已删除 |
+| `backdrop: 'shared' \| 'byKindShared'` | `backdrop: true \| false` | 只接受布尔值 |
+| `--ipe-modal-*` CSS 变量 | `--ipe-color-*`、`--ipe-radius` 等 IPE 设计变量 | 见 modal 的 README |
+| `confirm()` 的回调只在点击按钮时调用 | 回调恰好调用一次：点“确定”为 `true`，取消、Esc、×、点击背景或弹窗被销毁时为 `false` | 依赖“关闭时不回调”的代码要改 |
+| 无 | 按钮尺寸 `ipe-is-small` | |
 
 #### 事件 {#events-mapping}
 
@@ -577,7 +444,7 @@ export default {
 
 ### 用 `@inpageedit/vite-plugin` 开发并发布到 npm {#vite-plugin}
 
-插件可以放在自己的仓库里开发，以 npm 包发布；用户在插件商店中按包名安装，或通过官方索引搜索到它。
+插件可以放在自己的仓库里开发，以 npm 包发布。被官方索引收录后，用户在插件商店中搜索安装；会写代码的用户也可以按包名安装或直接载入，见[在代码中安装或载入插件](#code-only-install)。
 
 #### 1. 初始化项目
 
@@ -666,14 +533,41 @@ npm publish
 - 能用函数或对象插件时，不继承 `Service`；
 - 需要 `z` 时请留意产物体积，并关注后续版本的说明。
 
+### 在代码中安装或载入插件 {#code-only-install}
+
+插件商店的界面只从已添加的市场安装插件，不提供按 npm 包名安装的入口。会写代码的用户（例如在自己的 common.js 中）可以调用下面三个方法，它们都需要 `inject: ['pluginStore']`：
+
+| 方法 | 作用 |
+| --- | --- |
+| `ctx.pluginStore.inspectNpm(spec)` | 查看安装 `spec`（`name` 或 `name@range`）会得到什么，不安装也不执行插件代码。返回 `{ info, pkg, range, problems }`：解析出的版本信息、商店格式的条目、将要跟随的版本范围（默认 `^<最新版本>`），以及 `peerDependencies` 不满足的问题列表 |
+| `ctx.pluginStore.installNpm(spec)` | 从 npm 安装并写入偏好，以后每次启动都会加载，并跟随同一大版本的更新；`problems` 非空时以 `PluginPeerError` 拒绝。安装后的插件出现在商店的插件列表中（来源显示为 npm），可以在那里卸载，或调用 `ctx.pluginStore.uninstall('npm:', name)` |
+| `ctx.pluginStore.loadPackage(url)` | 读取任意地址的 `package.json`，按其中的 `$ipe` 把插件载入当前页面，返回 `Promise<ForkScope>`。`entry` 和 `styles` 相对 `package.json` 的地址解析；`peerDependencies` 不满足时以 `PluginPeerError` 拒绝；同一个包已由商店安装时拒绝。它**不写入偏好**，商店也不列出它：每次加载页面都要由你的代码再调用一次，卸载时调用返回的 fork 的 `dispose()` |
+
+同一个 npm 包只能装一份：已经从某个来源（市场或 npm）装过时，从另一个来源再装会被拒绝。
+
+```js twoslash [Special:MyPage/common.js]
+;(window.__IPE_MODULES__ ||= []).push({
+  name: 'my-plugins',
+  inject: ['pluginStore'],
+  apply(ctx) {
+    // Load a package straight from a CDN on every page view; nothing is saved
+    ctx.pluginStore
+      .loadPackage('https://cdn.jsdelivr.net/npm/ipe-plugin-example@1/package.json')
+      .catch((error) => console.error('[my-plugins]', error))
+  },
+})
+```
+
+插件代码以当前账号的权限运行。只载入你信任的包。
+
 ## 插件市场维护者 {#registry-maintainers}
 
 ### 检查清单
 
-- [ ] 保持 v1 注册表文件可访问、不再更新：它只服务于因 CDN 缓存暂时停留在 0.19 的用户。不要修改 v1 文件的格式，v1 的 schema 禁止未知字段，加字段会让 0.19 报错。
+- [ ] 保持 v1 注册表文件可访问：仍在 0.19 上的用户（1.0 正式发布前是大多数用户）读取它。不要修改 v1 文件的格式，v1 的 schema 禁止未知字段，加字段会让 0.19 报错。
 - [ ] 按本页[插件作者](#plugin-authors)的清单，把仓库中的每个插件改写到 1.0 API，并在各自 `package.json` 中写 `peerDependencies`（`"@inpageedit/core": "^1.0.0-alpha.0"`）。
-- [ ] 用生成脚本从 monorepo 产出 v2 索引，发布到一个**新地址**；不要覆盖 v1 地址。
-- [ ] 通知你的用户：在 1.0 的插件商店中添加 v2 地址。1.0 不会读取他们设置中残留的 v1 地址，只会提示该市场尚未支持 1.0。
+- [ ] 用生成脚本从 monorepo 产出 v2 索引，发布为 v1 文件**同一目录**下的 `registry.v2.json`；不要覆盖 v1 文件。
+- [ ] 确认迁移效果：用户升级到 1.0 后，你的 v1 地址在插件商店中显示为「过期」；每次打开商店时，1.0 会重新检查过期地址本身和它同目录的 `registry.v2.json`，任一返回 v2 索引时，自动把市场移回正常列表，从它安装的插件也改记到新地址下。用户不需要手动添加新地址。
 - [ ] （可选）把部分插件改为发布 npm 包，并在索引中用 npm 条目替换对应的自托管条目。
 
 ### 迁移步骤
@@ -685,7 +579,7 @@ npm publish
    - **npm 包**：包名加版本范围，以及生成时快照的 `$ipe`、展示信息和 `peerDependencies`。
 
    **你可以只维护 monorepo 中的自托管插件，不必把每个插件发成 npm 包。** 官方索引也是这样做的：由官方仓库构建出的自托管条目，与定时扫描 npm 收录的包合并生成；某个插件改发 npm 后，用 npm 条目替换它的自托管条目。
-4. **使用新地址**。v2 索引放在与 v1 不同的地址；1.0 迁移用户设置时只会把官方 v1 地址换成官方 v2 地址，第三方市场需要用户手动添加新地址。
+4. **把 v2 放在 v1 旁边**。1.0 迁移用户设置时，官方 v1 地址换成官方 v2 索引；第三方 v1 地址移到「过期」列表，并在用户每次打开商店时重查：原地址或同目录的 `registry.v2.json` 返回 v2 索引时自动恢复（[用户看到的说明](../guide/migration-1.0.md#expired-registries)）。原地址直接改成 v2 也能恢复，但仍在 0.19 上的用户会读不了你的市场，所以推荐同目录的 `registry.v2.json`。
 5. **精选与安全名单**。每个条目带 `verified`、`insecure`、`deprecated`、`category` 等标记，由维护者通过名单文件管理：
    - **精选**：官方的 `@inpageedit/plugin-*` 自动标记为官方精选；社区插件由人工加入精选名单。
    - **不安全**：被标记的包保留在索引中，商店显示红色警告。插件代码以当前用户账号的权限运行，这个标记用来提醒用户。
@@ -696,4 +590,269 @@ npm publish
 
 ### registry v2 字段参考 {#registry-v2-fields}
 
-见下节（待补充）。
+与 v1 的区别只有两处：`manifest_version` 是 `2`；每个包的加载方式从顶层的 `loader` 移到 `source` 中，并新增 npm 来源。其余字段沿用 v1。商店用 zod 校验整个文件，可选字段写 `null` 和省略等价；校验失败的注册表整个不会加载。
+
+**注册表**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `manifest_version` | `2` | 必填，固定为 `2` |
+| `name` | string | 必填，市场的显示名称 |
+| `base_url` | string | `files` 来源的基础地址，相对注册表文件的地址解析，默认 `./` |
+| `homepage` | string? | 市场主页。与注册表文件不同源时商店会显示警告 |
+| `generated_at` | string? | 生成时间 |
+| `maintainers` | `{ name, email?, url? }[]`? | 维护者 |
+| `repository` | `{ type, url }`? | 源码仓库 |
+| `packages` | 包对象数组 | 必填 |
+
+**包**
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | string | 必填，在本市场内唯一。已安装的插件以“市场地址 + id”记录，发布后不要改 |
+| `name` | string | 必填，显示名称 |
+| `version` | string | 必填 |
+| `description`、`author`、`license`、`homepage`、`repository`、`category` | string? | 展示用 |
+| `verified` | boolean? | 精选。只有官方索引的包会显示认证标记 |
+| `insecure` | boolean? | 不安全，安装前要求用户确认 |
+| `deprecated` | boolean? | 已弃用 |
+| `downloads` | number? | npm 近一个月下载量 |
+| `package_name` | string? | npm 包名，其他插件在 `peer_dependencies` 中用它引用本插件 |
+| `peer_dependencies` | `Record<string, string>`? | 对 `@inpageedit/core`、`@inpageedit/engine` 和其他插件包的版本要求；不满足时商店拒绝安装和升级 |
+| `source` | 见下表 | 必填 |
+
+**`source`**
+
+| `type` | 其他字段 | 说明 |
+| --- | --- | --- |
+| `"files"` | `loader: { kind, entry?, styles?, main_export? }` | 文件托管在 `base_url` 下。`kind` 为 `autoload`（默认）、`module`、`umd` 或 `styles`，含义与 v1 的 `loader` 相同 |
+| `"npm"` | `package: string`、`manifest: { entry, styles? }` | 从 npm 加载：经偏好中的 npm registry 解析版本，再从 npm CDN 取文件。`manifest` 是该版本 `package.json#$ipe` 的快照，只用于展示 |
+
+v1 包改写成 v2：把顶层的 `loader` 移进 `"source": { "type": "files", "loader": … }`，再把 `manifest_version` 改成 `2`。
+
+## 站点管理员（common.js / gadget） {#site-admins}
+
+### 检查清单
+
+- [ ] 加载 IPE 的代码**不需要改**：`https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js`（以及 `lib/` 下的捆绑包）的路径保持不变。
+- [ ] 在站点的 `MediaWiki:*.js` 和你的 `Special:MyPage/common.js` 中搜索 `__IPE_MODULES__`、`InPageEdit.ready`、`window.ipe`、`ipe.`，逐处按下面的对照表改写。
+- [ ] 搜索 `preferences.set(`、`preferences.setMany(`、`localStorage`：0.19 中常见的“在 gadget 里写用户偏好”改成 `ctx.preferences.setDefaults(...)`（用户仍可修改）或 `ctx.preferences.lock(...)`（强制）。不要写用户已保存的偏好，也不要直接读写 IPE 的存储。见[反例](#site-admins-example)。
+- [ ] 搜索 `registry.v1.json`、`i18n.index_url`：访问不到 ipe.wiki 的站点改用 `ctx.preferences.setDefaults('pluginStore', { registryMirror: '...' })`；`i18n.index_url` 已删除。
+- [ ] 搜索 `quick-edit/wiki-page`、`quick-edit/show-modal`、`get$content`、`MutationObserver`：往快速编辑窗口里插内容的代码改成监听 `quick-edit-ui/opened` 并挂到 `view.slots` 上；只是想预填上传描述的，改用 `quickUpload.defaultDescription` 的站点默认值。
+- [ ] 在站点 CSS 和脚本中搜索 `ipe`、`btn-tip`、`toolbox-toggler`、`is-primary`、`icon-tabler`：IPE 的类名有改动，按[样式类名对照](#css-classes)改写。
+- [ ] 想要精简功能时，用 `ctx.preferences.setDefaults('preset', { name: 'minimal' })`。
+- [ ] 在页面中确认控制台没有 `[InPageEdit]` 报错。
+
+### 加载与版本
+
+自动加载器的地址不变。1.0 的预发布版发布在 npm 的 `canary` 标签上，不带版本号的地址在 1.0 正式发布前仍然是 0.19。想提前试用，把地址换成（试用的注意事项见[1.0 预告](../guide/v1.md#try-canary)）：
+
+```
+https://cdn.jsdelivr.net/npm/@inpageedit/core@canary/dist/index.js
+```
+
+1.0 从页面 `<head>` 中的 `RLCONF` 读取当前页面、用户和地址信息，不再解析 `link[rel=EditURI]` 或 `link[rel=canonical]`。页面上没有 `RLCONF` 时，IPE 会在控制台报错并停止启动。
+
+### 0.19 写法与 1.0 写法对照
+
+| 0.19 | 1.0 | 注意 |
+| --- | --- | --- |
+| `__IPE_MODULES__.push((ipe) => { ... })`：函数收到 IPE **根实例**，直接被调用一次 | `__IPE_MODULES__.push((ctx) => { ... })`：每个模块都交给 `ipe.plugin()` 加载，收到的是**这个模块自己的**插件上下文 | 用 `ctx` 做的事情可以被追踪和撤销；对象和类形式的模块也会被加载（0.19 会静默忽略它们） |
+| IPE 加载后对 `window.__IPE_MODULES__` 重新赋值会覆盖队列 | 赋值和 `push` 都会安装模块，加载前后均可 | |
+| `mw.hook('InPageEdit.ready').add((ipe) => ...)`：在模块执行**之前**触发 | 仍然可用，在 `__IPE_MODULES__` 中的模块安装**之后**触发，参数仍是根实例 | 新代码请用 `__IPE_MODULES__`。在回调里用 `ipe.plugin(...)` 包住你的代码，副作用才能被回收 |
+| `ipe.preferences.set('quickEdit.editSummary', '...')`：写进用户自己的设置，用户改不回来 | `ctx.preferences.setDefaults('quickEdit', { summary: '...' })` | 站点默认值：用户仍可在面板中修改，没改过的用户跟随站点 |
+| 无 | `ctx.preferences.lock('quickEdit', { summary: '...' })` | 锁定：面板中这一项被禁用并显示模块名。通常只写在用户自己的 common.js 中 |
+| 无法关闭部分功能 | `ctx.preferences.setDefaults('preset', { name: 'minimal' })`；或 `ctx.preset.use('minimal')`（等价于锁定 `preset.name`） | |
+| `ipe.on('quick-edit/wiki-page', ({ modal }) => modal.get$content()...)` | `ctx.on('quick-edit-ui/opened', (view) => ctx.mount(view.slots.notices, el))` | 需要 `inject: ['quickEditUI']`。slots 是唯一承诺稳定的界面契约，见[事件系统：slots](./plugins-101/2.event.md#扩展界面-slots) |
+| 修改界面文字：无正式方式 | `ctx.i18n.define('$zh-hans', { 'quickEditUI.quickEdit': '...' })` | `$<语言>` 覆盖层优先级最高，见[国际化：覆盖词条](./plugins-101/6.i18n.md#覆盖词条) |
+| `ipe.quickEdit({ title })` | `ctx.quickEditUI.open({ title })` | 需要 `inject: ['quickEditUI']`。其他功能见[插件作者对照表](#api-mapping) |
+
+偏好的四层优先级（schema 默认值 < 站点默认值 < 用户值 < 锁定值）见[插件配置：配置的优先级](./plugins-101/5.configuration.md#配置的优先级)。
+
+### 完整示例
+
+一个站点 gadget：加载 IPE，设置站点默认值，并在快速编辑窗口中显示编辑提示。
+
+::: code-group
+
+```js [0.19: MediaWiki:Gadget-IPE-NEXT.js]
+mw.hook('InPageEdit.ready').add((ipe) => {
+  ipe.preferences.set('quickEdit.editMinor', true)
+  ipe.preferences.set('quickEdit.editSummary', '快速编辑')
+
+  ipe.plugin({
+    name: 'edit-notice',
+    inject: [],
+    apply(ctx) {
+      ctx.on('quick-edit/wiki-page', ({ modal, wikiPage }) => {
+        modal
+          .get$content()
+          .before($('<p>').text(`你正在编辑 ${wikiPage.title}`).css({ color: 'red' }))
+      })
+    },
+  })
+})
+
+document.body.append(
+  Object.assign(document.createElement('script'), {
+    src: 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js',
+    type: 'module',
+  })
+)
+```
+
+```js [1.0: MediaWiki:Gadget-IPE-NEXT.js]
+;(window.__IPE_MODULES__ ||= []).push(
+  {
+    name: 'site-defaults',
+    apply(ctx) {
+      ctx.preferences.setDefaults('quickEdit', {
+        minor: true,
+        summary: '{section.autocomment} 快速编辑',
+      })
+    },
+  },
+  {
+    name: 'edit-notice',
+    inject: ['quickEditUI'],
+    apply(ctx) {
+      ctx.on('quick-edit-ui/opened', (view) => {
+        const notice = document.createElement('p')
+        notice.style.color = 'red'
+        notice.textContent = `你正在编辑 ${view.session.page.title}`
+        ctx.mount(view.slots.notices, notice)
+      })
+    },
+  }
+)
+
+document.body.append(
+  Object.assign(document.createElement('script'), {
+    src: 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js',
+    type: 'module',
+  })
+)
+```
+
+:::
+
+用户自己的 common.js 锁定一项设置：
+
+```js twoslash [Special:MyPage/common.js]
+;(window.__IPE_MODULES__ ||= []).push({
+  name: 'my-summary',
+  apply(ctx) {
+    ctx.preferences.lock('quickEdit', { summary: '{section.autocomment} 小修' })
+  },
+})
+```
+
+仍在使用 `mw.hook` 的 gadget，把代码包进 `ipe.plugin()`：
+
+```js twoslash
+mw.hook('InPageEdit.ready').add((ipe) => {
+  ipe.plugin({
+    name: 'my-gadget',
+    inject: ['toolbox'],
+    apply(ctx) {
+      ctx.toolbox.addButton({ id: 'my-gadget', icon: '⭐', onClick: () => alert('hi') })
+    },
+  })
+})
+```
+
+### 反例：改写一个 0.19 小工具 {#site-admins-example}
+
+下面是某 Miraheze 站点的 0.19 小工具（节选，省略了与 IPE 无关的部分）。它在 0.19 上能用，但几乎每一部分都是 1.0 不再支持的写法：
+
+```js [0.19: MediaWiki:Gadget-InPageEditNext.js（节选）]
+$('<script src="https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js" type="module"></script>').appendTo('body')
+
+mw.hook('InPageEdit.ready').add(() => {
+  // ① 只执行一次：把站点的选择写进当前用户自己的设置
+  if (!localStorage.getItem('ipe_patched')) {
+    ipe.plugin({
+      inject: ['preferences'],
+      apply: async (ctx) => {
+        const registries = await ctx.preferences.get('pluginStore.registries')
+        await ctx.preferences.setMany({
+          theme: 'site',
+          'i18n.index_url': 'https://cdn.jsdelivr.net/gh/inpageedit/plugin-registry@dist/i18n/index.json',
+          'pluginStore.registries': [
+            ...registries,
+            'https://cdn.jsdelivr.net/gh/inpageedit/plugin-registry@dist/registry.v1.json',
+          ],
+        })
+        localStorage.setItem('ipe_patched', '1')
+      },
+    })
+  }
+
+  // ② 监视整个页面，等上传窗口出现后往描述框里填默认内容
+  new MutationObserver(() => {
+    const $description = $('.ipe-quickUpload textarea#mu_text')
+    if ($description.length && !$description.val().trim()) {
+      $description.val('== {{int:filedesc}} ==\n……')
+      $description.trigger('input')
+    }
+  }).observe(document.body, { childList: true, subtree: true })
+
+  // ③ 给正文中的快速编辑链接加上皮肤的按钮样式
+  ipe.on('in-article-links/anchor-parsed', () => {
+    Promise.resolve().then(() => {
+      $('.mw-editsection .ipe__in-article-link').addClass('cdx-button ……')
+    })
+  })
+})
+```
+
+逐段看它在 1.0 上的问题：
+
+- **加载地址**：这一行不用改。不带版本号的地址在 1.0 正式发布时会自动指向 1.0，所以其余代码要在那之前改好。
+- **① 写用户设置**：
+  - 1.0 的 `preferences.get` 和 `setMany` 都要先传命名空间（`get('pluginStore', 'registries')`、`setMany('pluginStore', {...})`）。旧的单参数 `get` 读不到值，随后展开 `registries` 时抛错；错误被 `catch` 吞掉，标记不会写入，于是每次加载页面都重试一次。
+  - 即使调用成功，写进用户设置也是错的：站点的选择变成了用户自己的选择，用户看不出它来自站点，也无法“恢复默认”；站点以后改主意，已经被写过的用户不会跟随。`localStorage` 标记还只按浏览器记录，换浏览器或换账号的结果各不相同。站点要的是**站点默认值**：`ctx.preferences.setDefaults()`。
+  - `i18n.index_url` 在 1.0 中已删除，界面文字随 IPE 打包。
+  - 追加 jsDelivr 上的官方 v1 注册表，是为了在访问不到 ipe.wiki 的站点上使用官方插件。1.0 不读取 v1；应当设置官方索引的镜像 `pluginStore.registryMirror`。镜像只改变下载索引的地址，用户已安装的插件和自己添加的市场都不受影响。
+  - 0.19 时已经写进用户设置的值，会在迁移时成为这些用户自己的设置；其中 jsDelivr 上的官方 v1 地址会被换成官方 v2 索引。
+- **② MutationObserver**：它在每个页面上监视整个 `body` 的所有变化，开销不小；而且 1.0 的上传窗口没有 `.ipe-quickUpload` 类，也没有 `#mu_text` 这个 id，这段代码会静默失效。1.0 提供了设置项 `quickUpload.defaultDescription`（上传描述的默认内容），站点用 `setDefaults` 设置即可，用户仍可在设置面板中修改。
+- **③ 给链接加样式**：
+  - 类名 `ipe__in-article-link` 在 1.0 中改为 `ipe-in-article-link`，见[样式类名对照](#css-classes)。
+  - `ipe.on(...)` 挂在根实例上，副作用无法被回收；要监听事件，请在 `__IPE_MODULES__` 的模块里用 `ctx.on(...)`。
+  - `in-article-links/anchor-parsed` 只在一个链接**第一次**被解析时触发。用户修改相关设置后，IPE 会重建快速编辑链接，但不会再次触发这个事件，新建的链接就拿不到这些类。只想改外观时，更可靠的做法是在站点 CSS 中直接为 `.mw-editsection .ipe-in-article-link` 写样式。
+
+改写为 1.0：
+
+```js twoslash [1.0: MediaWiki:Gadget-InPageEditNext.js]
+;(window.__IPE_MODULES__ ||= []).push({
+  name: 'site-defaults',
+  apply(ctx) {
+    // Site defaults: users can still change them in the settings panel
+    ctx.preferences.setDefaults('theme', { theme: 'site' })
+    // This wiki cannot reach ipe.wiki: fetch the official index from jsDelivr
+    ctx.preferences.setDefaults('pluginStore', {
+      registryMirror:
+        'https://cdn.jsdelivr.net/gh/inpageedit/plugin-registry@dist/registry.v2.json',
+    })
+    ctx.preferences.setDefaults('quickUpload', {
+      defaultDescription: '== {{int:filedesc}} ==\n……',
+    })
+  },
+})
+
+document.body.append(
+  Object.assign(document.createElement('script'), {
+    src: 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js',
+    type: 'module',
+  })
+)
+```
+
+```css [MediaWiki:Gadget-InPageEditNext.css]
+/* Style the quick-edit links next to section edit links */
+.mw-editsection .ipe-in-article-link {
+  /* …… */
+}
+```
+
+`__IPE_MODULES__` 可以在加载 IPE 之前或之后写入，所以模块和加载代码的先后顺序无所谓。

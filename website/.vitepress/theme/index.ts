@@ -30,12 +30,14 @@ import 'vitepress-markdown-timeline/dist/theme/index.css'
 
 import './style.scss'
 import DateFormat from '../components/DateFormat.vue'
+import VersionBanner from '../components/VersionBanner.vue'
 
 export default {
   extends: DefaultTheme,
   Layout: () => {
     return h(DefaultTheme.Layout, null, {
       // https://vitepress.dev/guide/extending-default-theme#layout-slots
+      'layout-top': () => h(VersionBanner),
     })
   },
   async enhanceApp({ app, router, siteData }) {

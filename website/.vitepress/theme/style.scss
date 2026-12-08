@@ -111,6 +111,21 @@
 }
 
 /**
+ * Component: VersionBanner (layout-top slot)
+ * Fallback height before hydration; the component sets the measured value.
+ * -------------------------------------------------------------------------- */
+
+:root {
+  --vp-layout-top-height: 33px;
+}
+
+@media (max-width: 639px) {
+  :root {
+    --vp-layout-top-height: 53px;
+  }
+}
+
+/**
  * Component: Custom Block
  * -------------------------------------------------------------------------- */
 
