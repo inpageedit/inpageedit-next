@@ -20,7 +20,9 @@
    - **按需展开**：事件与 slots 清单、偏好表单字段、i18n 模板语法、`@inpageedit/vite-plugin` 的开发与发布，链接到文档站现有页面，不复制内容。
    Why：skill 的正文每次加载都占上下文；清单类内容已有单一来源（API 参考），复制会过时。
 3. 写法遵循环境无关、工具无关：只写方法论和 IPE 的约定，不写某台机器、某个编辑器的步骤。
-4. 分发：skill 放在仓库 `skills/` 下；文档站发布它（llms.txt 收录或提供下载链接）；主 README 和插件开发教程各加一句安装方式（`npx skills add …`）。
+4. 只教 engine-split spec 决定 6 承诺的 Cordis 子集；`ctx.scope` 等内部接口不出现在 skill 中。
+   Why：1.x 固定在 Cordis 3，公开契约越窄，将来迁移 Cordis 4 越可能在 1.x 内完成。
+5. 分发：skill 放在仓库 `skills/` 下；文档站发布它（llms.txt 收录或提供下载链接）；主 README 和插件开发教程各加一句安装方式（`npx skills add …`）。
    Why：第三方作者不需要克隆本仓库或安装任何包就能拿到。
 
 ## Acceptance

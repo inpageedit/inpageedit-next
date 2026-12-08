@@ -43,6 +43,9 @@
 
 6. 插件统一使用 Cordis 原生写法（函数、对象、类），删除 `BasePlugin`。不使用任何装饰器：依赖用类的 `static inject` 或对象插件的 `inject` 字段声明。
    Why：Cordis 是唯一的事实来源；装饰器在 TS 7 + Vite 8 下可能出现怪异行为。
+   1.x 固定使用 Cordis 3，不跟进 Cordis 4。公开文档和 skill 只承诺一个子集：函数、对象、类三种写法，`inject`，`ctx.effect`，事件（`ctx.on` / `emit` / `parallel` / `serial`），`Service`；`ctx.scope` 等 Cordis 内部接口不写进公开文档。
+   Why：Cordis 3 的模型够用，随 core 打包，上游停止更新也不影响运行。插件就是 Cordis 插件，跟进 Cordis 4 就是 IPE 的大版本；4.x 在 rc 阶段几乎每个版本都有破坏性变更。收窄公开契约，将来迁移时才有机会在 1.x 内用兼容层完成。
+   Rejected：1.0 正式版前跟进 Cordis 4——用 IPE 的 alpha 去追 Cordis 的 rc，1.0 会被拖住，4.0 正式版再变一轮仍要重改。
 7. 所有会产生副作用的 service 方法（加载 CSS、往 toolbox 加按钮、注册偏好、定义 i18n、挂载 DOM 等）都通过**调用方的** `this.ctx.effect()` 登记回收逻辑，插件不需要自己写 `on('dispose')`。浏览器层提供 `ctx.mount(parent, el | () => JSX)`，等价于 append（或 Solid render）加上自动回收。
    Why：已在 Cordis 3.18.1 上验证过：service 方法内部的 `this.ctx` 是调用方的 ctx，调用方 dispose 时，登记的 effect 会被执行。这也是按插件 HMR 的前提。
 8. 每个功能拆成逻辑插件和 UI 插件。逻辑插件在 engine 中提供服务 `xxx`（例如 `quickEdit`：load、submit 等可编排的方法）；UI 插件在 core 中通过 inject 依赖逻辑服务，并提供 `xxxUI`。依赖方向只能是 UI → 逻辑。preview、diff 这类功能在逻辑层是各自独立的服务。
