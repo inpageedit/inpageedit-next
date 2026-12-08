@@ -121,6 +121,7 @@ export class InPageEdit extends Context {
   async #initCorePlugins() {
     const plugins = [
       import('@/plugins/analytics/index.js').then(({ PluginAnalytics }) => PluginAnalytics),
+      import('@/plugins/next-notice/index.js').then(({ PluginNextNotice }) => PluginNextNotice),
       import('@/plugins/in-article-links/index.js').then(
         ({ PluginInArticleLinks }) => PluginInArticleLinks
       ),
