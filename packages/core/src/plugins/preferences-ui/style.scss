@@ -13,9 +13,11 @@
     white-space: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+    // Tabs share the full width; on narrow screens they keep their text width and the strip scrolls
     .ipe-preferences__tab {
-      flex: none;
+      flex: 1 0 auto;
       padding: 6px 14px;
+      text-align: center;
       border-radius: 999px;
       font-family: var(--ipe-font-display);
       font-weight: 700;
@@ -28,10 +30,20 @@
       &:hover {
         color: var(--ipe-color-text);
       }
+      &:focus-visible {
+        outline: 2px solid var(--ipe-color-primary);
+        outline-offset: -2px;
+      }
       &.ipe-is-active {
         color: var(--ipe-color-primary);
         background: var(--ipe-color-bg);
         box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12);
+      }
+    }    @media (max-width: 480px) {
+      gap: 0;
+      .ipe-preferences__tab {
+        padding: 6px 8px;
+        font-size: 13px;
       }
     }
   }
@@ -120,43 +132,184 @@
   gap: 0.5em 1em;
 }
 
-// The author's little flourish: like the CLI login page, the settings card floats on pastel
-// bubbles. They are painted on the modal shell, behind the window, peeking out around its
-// top-left and bottom-right corners; the window itself stays plain. The window is centred, at
-// most 520px wide (`small`) and as tall as the viewport allows (its content has a min-height),
-// which places its edges at 50% ± --ipe-pref-half and near the top and bottom of the viewport.
-.ipe-modal-modal:has(> .ipe-modal-modal__window.ipe-preference) {
-  --ipe-pref-half: min(46vw, 260px);
-  --ipe-pref-pink: #ffd6e4;
-  --ipe-pref-mint: #d4f4f7;
-  --ipe-pref-cream: #ffe9b8;
-  --ipe-pref-left: calc(50% - var(--ipe-pref-half));
-  --ipe-pref-right: calc(50% + var(--ipe-pref-half));
-  background:
-    radial-gradient(
-      circle at calc(var(--ipe-pref-left) - 10px) 60px,
-      var(--ipe-pref-pink) 0 90px,
-      transparent 91px
-    ),
-    radial-gradient(
-      circle at calc(var(--ipe-pref-left) - 100px) 170px,
-      var(--ipe-pref-mint) 0 30px,
-      transparent 31px
-    ),
-    radial-gradient(
-      circle at calc(var(--ipe-pref-right) + 10px) calc(100% - 70px),
-      var(--ipe-pref-cream) 0 110px,
-      transparent 111px
-    ),
-    radial-gradient(
-      circle at calc(var(--ipe-pref-right) + 125px) calc(100% - 200px),
-      var(--ipe-pref-pink) 0 28px,
-      transparent 29px
-    );
+// About tab: a hero with the logo (seven clicks set off confetti), and link tiles.
+.ipe-about {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 0 8px;
 }
-// Dark: deeper, more saturated hues, dimmed into the background (pastels turn grey there)
-[data-ipe-theme='dark'] .ipe-modal-modal:has(> .ipe-modal-modal__window.ipe-preference) {
-  --ipe-pref-pink: color-mix(in srgb, #ff5c93 30%, var(--ipe-color-bg));
-  --ipe-pref-mint: color-mix(in srgb, #2ec4cf 30%, var(--ipe-color-bg));
-  --ipe-pref-cream: color-mix(in srgb, #f5b335 26%, var(--ipe-color-bg));
+.ipe-about__hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 12px 18px;
+  border-radius: var(--ipe-radius-lg);
+  background: var(--ipe-color-surface);
+  text-align: center;
+}
+.ipe-about__logo {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  img {
+    display: block;
+    width: 220px;
+    max-width: 100%;
+    height: auto;
+    user-select: none;
+    transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  &:hover img {
+    transform: rotate(-3deg) scale(1.04);
+  }
+  &:active img {
+    transform: scale(0.94);
+  }
+}
+.ipe-about__name {
+  margin: 0;
+  font-family: var(--ipe-font-display);
+  font-size: 24px;
+  font-weight: 800;
+}
+.ipe-about__intro {
+  margin: 0;
+  color: var(--ipe-color-muted);
+}
+.ipe-about__pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.ipe-about__pills .ipe-tag {
+  background: var(--ipe-color-bg);
+}
+.ipe-about__pills .ipe-about__channel {
+  background: var(--ipe-color-warning-soft);
+  color: var(--ipe-color-warning);
+}
+.ipe-about__party {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  pointer-events: none;
+  i {
+    position: absolute;
+    width: 7px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--c);
+    opacity: 0;
+    animation: ipe-about-confetti 1.4s cubic-bezier(0.2, 0.7, 0.4, 1) var(--d) forwards;
+  }
+}
+.ipe-about__egg {
+  position: absolute;
+  top: -60px;
+  left: 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ipe-color-primary);
+  color: var(--ipe-color-on-primary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  animation: ipe-about-egg 2.4s ease forwards;
+}
+.ipe-about__links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ipe-about__link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ipe-color-border);
+  border-radius: var(--ipe-radius-lg);
+  background: var(--ipe-color-bg);
+  box-shadow: 0 2px 0 var(--ipe-color-border);
+  color: var(--ipe-color-text);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s,
+    border-color 0.15s;
+  strong {
+    color: var(--ipe-color-text);
+    font-family: var(--ipe-font-display);
+    font-weight: 800;
+  }
+  span {
+    overflow: hidden;
+    color: var(--ipe-color-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover {
+    border-color: var(--ipe-color-primary);
+    color: var(--ipe-color-text);
+    text-decoration: none;
+  }
+  &:active {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ipe-color-primary);
+    outline-offset: 2px;
+  }
+}
+.ipe-about__copyright {
+  margin: 0;
+  color: var(--ipe-color-muted);
+  font-size: 12px;
+  text-align: center;
+}
+@keyframes ipe-about-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 140px)) rotate(var(--r));
+  }
+}
+@keyframes ipe-about-egg {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  15%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -10px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ipe-about__logo img {
+    transition: none;
+  }
+  .ipe-about__party i {
+    animation: none;
+  }
 }

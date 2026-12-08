@@ -8,6 +8,7 @@ import {
 import { For, Match, Show, Switch, createMemo } from 'solid-js'
 import type { z } from '@inpageedit/engine'
 import { CheckBox, Field } from '../../ui/form'
+import { KeyCombo } from '../../ui/KeyCombo'
 import { IconLock } from '../../ui/icons'
 
 /** Strip default/optional wrappers to reach the schema that describes the value. */
@@ -31,16 +32,6 @@ export function enumOptions(schema: z.ZodType | undefined): string[] {
 }
 
 /** Keyboard combination in the format `@inpageedit/modal` accepts, e.g. "ctrl-s". */
-export function formatKeyCombo(e: KeyboardEvent): string {
-  const mods = [
-    e.ctrlKey && 'ctrl',
-    e.altKey && 'alt',
-    e.shiftKey && 'shift',
-    e.metaKey && 'meta',
-  ].filter(Boolean)
-  return [...mods, e.key.toLowerCase()].join('-')
-}
-
 export interface FieldModel {
   ctx: InPageEdit
   namespace: string
@@ -270,19 +261,16 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
           />
         </Match>
         <Match when={m.field.type === 'keyshortcut'}>
-          <input
+          <KeyCombo
             id={id}
             value={String(m.value() ?? '')}
-            readonly
             disabled={locked()}
-            placeholder={m.ctx.$('preferencesUI.pressKeys')}
-            onKeyDown={(e) => {
-              if (e.key === 'Tab') return
-              e.preventDefault()
-              if (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Escape')
-                return m.setValue('')
-              if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return
-              m.setValue(formatKeyCombo(e))
+            onChange={(v) => m.setValue(v)}
+            labels={{
+              idle: m.ctx.$('preferencesUI.keyCombo.idle'),
+              recording: m.ctx.$('preferencesUI.pressKeys'),
+              hint: m.ctx.$('preferencesUI.keyCombo.hint'),
+              clear: m.ctx.$('preferencesUI.keyCombo.clear'),
             }}
           />
         </Match>

@@ -11,6 +11,8 @@ import '../src/plugins/plugin-store/style.scss'
 import '../src/plugins/quick-diff/components/style.scss'
 import { CheckBox, Field, RadioBox } from '../src/ui/form'
 import { Alert } from '../src/ui/Alert'
+import { Segmented } from '../src/ui/Segmented'
+import { KeyCombo } from '../src/ui/KeyCombo'
 import { ProgressBar } from '../src/ui/ProgressBar'
 import { TwinSwapInput } from '../src/ui/TwinSwapInput'
 import { IconEdit, IconQuickDiff, IconQuickEdit, IconUpload } from '../src/ui/icons'
@@ -208,6 +210,39 @@ function App() {
           )}
         </Specimen>
 
+        <Specimen title="Segmented" note="Segmented from src/ui/Segmented, native radios">
+          {() => (
+            <Segmented
+              name={`seg-${Math.random().toString(36).slice(2)}`}
+              value="preferences"
+              options={[
+                { value: 'preferences', label: '遵循 MW' },
+                { value: 'nochange', label: '保持' },
+                { value: 'watch', label: '监视' },
+                { value: 'unwatch', label: '取消监视' },
+              ]}
+            />
+          )}
+        </Specimen>
+
+        <Specimen title="Key combo" note="KeyCombo from src/ui/KeyCombo: click, then press keys">
+          {() => {
+            const [value, setValue] = createSignal('ctrl-shift-s')
+            return (
+              <KeyCombo
+                value={value()}
+                onChange={setValue}
+                labels={{
+                  idle: '点击录入快捷键',
+                  recording: '按下组合键',
+                  hint: 'Esc 取消 · Backspace 清除',
+                  clear: '清除快捷键',
+                }}
+              />
+            )
+          }}
+        </Specimen>
+
         <Specimen title="Alert" note="Alert from src/ui/Alert">
           {() => (
             <div>
@@ -305,11 +340,17 @@ function App() {
         <Specimen title="Settings tabs and section" note="preferences-ui">
           {() => (
             <div class="ipe-preferences">
-              <nav class="ipe-preferences__tabs">
-                <a class="ipe-preferences__tab ipe-is-active">通用</a>
-                <a class="ipe-preferences__tab">编辑器</a>
-                <a class="ipe-preferences__tab">插件商店</a>
-              </nav>
+              <div class="ipe-preferences__tabs" role="tablist">
+                <button type="button" role="tab" class="ipe-preferences__tab ipe-is-active">
+                  通用
+                </button>
+                <button type="button" role="tab" class="ipe-preferences__tab">
+                  编辑器
+                </button>
+                <button type="button" role="tab" class="ipe-preferences__tab">
+                  插件商店
+                </button>
+              </div>
               <section class="ipe-preferences__section">
                 <h3>外观</h3>
                 <Field label="主题">
@@ -330,19 +371,22 @@ function App() {
                   <div class="ipeps-plugin-info">
                     <div class="ipeps-plugin-header">
                       <div class="ipeps-item-name">Hello plugin</div>
+                      <span class="ipeps-version">v1.1.0</span>
                       <span class="ipeps-badge ipe-is-active">已启用</span>
                     </div>
+                    <div class="ipeps-plugin-desc">Says hello on every page.</div>
                     <div class="ipeps-tags">
-                      <a class="ipeps-tag ipeps-registry-tag">IPE Official</a>
-                      <span class="ipeps-plugin-id ipeps-tag">hello</span>
-                      <span class="ipeps-tag ipe-is-verified">已验证</span>
+                      <span class="ipeps-tag">编辑</span>
+                      <span class="ipeps-tag ipe-is-verified">已认证</span>
                       <span class="ipeps-tag ipe-is-insecure">不安全</span>
                     </div>
-                    <div class="ipeps-plugin-desc">Says hello on every page.</div>
                     <div class="ipeps-plugin-meta">
-                      <span class="ipeps-version">v1.1.0</span>
+                      <span class="ipeps-plugin-id">hello</span>
                       <span class="ipeps-author">dragon-fish</span>
                       <span class="ipeps-license">MIT</span>
+                      <a class="ipeps-registry" href="#">
+                        InPageEdit Official Plugin Central (dev mock)
+                      </a>
                     </div>
                   </div>
                   <div class="ipeps-actions">
@@ -354,11 +398,13 @@ function App() {
                   <div class="ipeps-plugin-info">
                     <div class="ipeps-plugin-header">
                       <div class="ipeps-item-name">Wiki editor tools</div>
+                      <span class="ipeps-version">v1.2.0</span>
+                    </div>
+                    <div class="ipeps-plugin-desc">
+                      A longer description that wraps onto a second line, to check how the card
+                      grows and where the action button stays.
                     </div>
                     <div class="ipeps-tags">
-                      <span class="ipeps-tag ipeps-registry-tag">npm</span>
-                      <span class="ipeps-plugin-id ipeps-tag">ipe-plugin-tools</span>
-                      <span class="ipeps-tag">编辑</span>
                       <span class="ipeps-tag ipe-is-deprecated">已弃用</span>
                     </div>
                     <div class="ipeps-plugin-upgrade">
@@ -366,9 +412,10 @@ function App() {
                       <button class="ipeps-button ipe-is-primary">升级到 2.0.0</button>
                     </div>
                     <div class="ipeps-plugin-meta">
-                      <span class="ipeps-version">v1.2.0</span>
-                      <span class="ipeps-downloads">1,234 次下载</span>
+                      <span class="ipeps-plugin-id">ipe-plugin-tools</span>
                       <span class="ipeps-author">someone</span>
+                      <span class="ipeps-downloads">1,234 次下载</span>
+                      <span class="ipeps-registry">npm</span>
                     </div>
                   </div>
                   <div class="ipeps-actions">

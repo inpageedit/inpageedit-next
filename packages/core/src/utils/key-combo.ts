@@ -43,6 +43,11 @@ export function keyComboOf(
   return [...mods, key].join('+')
 }
 
+/** Stored form of the key pressed in `e` ("ctrl-shift-s"), as the preferences keep it */
+export function formatKeyCombo(e: Parameters<typeof keyComboOf>[0]) {
+  return keyComboOf(e).split('+').join('-')
+}
+
 /**
  * Run `action` when the shortcut is pressed while focus is inside `target`.
  * Like modal buttons, plain keys are ignored while typing in a field.

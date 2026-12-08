@@ -57,6 +57,9 @@ function CustomMount(props: { class: string; render: (el: HTMLElement) => void |
   return container
 }
 
+/** Confetti colours: the seven dots in the InPageEdit logo */
+const ABOUT_DOTS = ['#e91e63', '#ff5722', '#ffc107', '#009688', '#2196f3', '#00bcd4', '#3f51b5']
+
 export class PreferencesUIService extends Service {
   static inject = ['modal', 'preferences', 'i18n']
 
@@ -279,14 +282,19 @@ export class PreferencesUIService extends Service {
 
     return (
       <div class="ipe-preferences">
-        <nav class="ipe-preferences__tabs">
+        <div class="ipe-preferences__tabs" role="tablist">
           <For each={tabs()}>
             {(tab) => (
-              <a
-                class={{ 'ipe-preferences__tab': true, 'ipe-is-active': activeCategory()?.name === tab.name }}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeCategory()?.name === tab.name ? 'true' : 'false'}
+                class={{
+                  'ipe-preferences__tab': true,
+                  'ipe-is-active': activeCategory()?.name === tab.name,
+                }}
                 data-value={tab.name}
                 onClick={(e) => {
-                  e.preventDefault()
                   setActive(tab.name)
                   e.currentTarget.scrollIntoView({
                     behavior: 'smooth',
@@ -296,10 +304,10 @@ export class PreferencesUIService extends Service {
                 }}
               >
                 {(version(), text(tab.label))}
-              </a>
+              </button>
             )}
           </For>
-        </nav>
+        </div>
         <div class="ipe-preferences__content" data-category={activeCategory()?.name}>
           <Show when={activeCategory()?.render} keyed>
             {(renderer) => <CustomMount class="ipe-preferences__custom" render={renderer} />}
@@ -339,42 +347,110 @@ export class PreferencesUIService extends Service {
 
   private renderAbout(container: HTMLElement) {
     const $ = (key: string) => this.ctx.$(`preferencesUI.about.${key}`)
+    const version = this.ctx.version
+    const release = version.split('-')[0]
+    const channel = /-(alpha|beta|rc|dev)/.exec(version)?.[1]
+    const [copied, setCopied] = createSignal(false)
+    const [logoFailed, setLogoFailed] = createSignal(false)
+    // Seven clicks on the logo set off the confetti
+    const [clicks, setClicks] = createSignal(0)
+    const [party, setParty] = createSignal(0)
+    const [game, setGame] = createSignal<typeof import('./AboutGame').AboutGame>()
+    const pokeLogo = () => {
+      const next = clicks() + 1
+      if (next >= 7) {
+        setClicks(0)
+        setParty((n) => n + 1)
+        // The game is its own chunk, fetched only once someone finds the egg
+        if (!game()) {
+          this.ctx.emit('analytics/event', { feature: 'easter-egg', subtype: 'about-game' })
+          void import('./AboutGame').then((m) => setGame(() => m.AboutGame))
+        }
+      } else setClicks(next)
+    }
+    const copyQQ = async () => {
+      await navigator.clipboard?.writeText(String(Endpoints.QQ_GROUP_ID))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    }
+
     return render(
       () => (
-        <section class="ipe-prose">
-          <h2>✏️ InPageEdit NEXT</h2>
-          <p>{$('intro')}</p>
-          <h3>{$('portals')}</h3>
-          <ul>
-            <li>
-              <a href={Endpoints.HOME_URL} target="_blank">
-                {$('website')}
-              </a>
-            </li>
-            <li>
-              <a
-                href={`${Endpoints.UPDATE_LOGS_URL}#${this.ctx.version.split('-')[0]}`}
-                target="_blank"
-              >
-                {$('changelog')}
-              </a>
-            </li>
-          </ul>
-          <h3>{$('joinUs')}</h3>
-          <ul>
-            <li>
-              <strong>GitHub</strong>:{' '}
-              <a
-                href={Endpoints.GITHUB_URL}
-                target="_blank"
-              >{`${Endpoints.GITHUB_OWNER}/${Endpoints.GITHUB_REPO}`}</a>
-            </li>
-            <li>
-              <strong>{$('qqGroup')}</strong>: {Endpoints.QQ_GROUP_ID}
-            </li>
-          </ul>
-          <hr />
-          <p style={{ 'text-align': 'center' }}>{$('copyright')}</p>
+        <section class="ipe-about">
+          <header class="ipe-about__hero">
+            <Show when={!logoFailed()} fallback={<h2 class="ipe-about__name">InPageEdit NEXT</h2>}>
+              <button type="button" class="ipe-about__logo" tabindex={-1} onClick={pokeLogo}>
+                <img
+                  src={`${Endpoints.HOME_URL}images/logo/ipe-next-uwu.png`}
+                  alt="InPageEdit NEXT"
+                  draggable={false}
+                  onError={() => setLogoFailed(true)}
+                />
+              </button>
+            </Show>
+            <p class="ipe-about__intro">{$('intro')}</p>
+            <div class="ipe-about__pills">
+              <span class="ipe-tag">v{release}</span>
+              <Show when={channel}>
+                <span class="ipe-tag ipe-about__channel">{channel}</span>
+              </Show>
+              <span class="ipe-tag">{this.ctx.i18n.language}</span>
+            </div>
+            {/* Each new party value remounts the confetti, so the animation replays */}
+            <For each={party() ? [party()] : []}>
+              {() => (
+                <div class="ipe-about__party" aria-live="polite">
+                  <For each={Array.from({ length: 28 })}>
+                    {(_, i) => (
+                      <i
+                        style={{
+                          '--c': ABOUT_DOTS[i() % ABOUT_DOTS.length],
+                          '--x': `${Math.round(Math.random() * 240 - 120)}px`,
+                          '--y': `${Math.round(-60 - Math.random() * 110)}px`,
+                          '--r': `${Math.round(Math.random() * 720 - 360)}deg`,
+                          '--d': `${Math.round(Math.random() * 150)}ms`,
+                        }}
+                      />
+                    )}
+                  </For>
+                  <span class="ipe-about__egg">{$('egg')}</span>
+                </div>
+              )}
+            </For>
+          </header>
+
+          <Show when={game()}>
+            {(Game) =>
+              Game()({ t: (key, params) => this.ctx.$(`preferencesUI.about.${key}`, params) })
+            }
+          </Show>
+
+          <div class="ipe-about__links">
+            <a class="ipe-about__link" href={Endpoints.HOME_URL} target="_blank">
+              <strong>{$('website')}</strong>
+              <span>{new URL(Endpoints.HOME_URL).host}</span>
+            </a>
+            <a
+              class="ipe-about__link"
+              href={`${Endpoints.UPDATE_LOGS_URL}#${release}`}
+              target="_blank"
+            >
+              <strong>{$('changelog')}</strong>
+              <span>v{release}</span>
+            </a>
+            <a class="ipe-about__link" href={Endpoints.GITHUB_URL} target="_blank">
+              <strong>GitHub</strong>
+              <span>{`${Endpoints.GITHUB_OWNER}/${Endpoints.GITHUB_REPO}`}</span>
+            </a>
+            <button type="button" class="ipe-about__link" onClick={copyQQ}>
+              <strong>{$('qqGroup')}</strong>
+              <span>
+                {Endpoints.QQ_GROUP_ID} · {copied() ? $('copied') : $('clickToCopy')}
+              </span>
+            </button>
+          </div>
+
+          <p class="ipe-about__copyright">{$('copyright')}</p>
         </section>
       ),
       container
