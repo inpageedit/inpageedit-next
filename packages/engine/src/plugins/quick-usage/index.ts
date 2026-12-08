@@ -15,7 +15,7 @@ export interface QuickUsageEntry {
   title: string
 }
 
-declare module '../../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     quickUsage: QuickUsageService
   }

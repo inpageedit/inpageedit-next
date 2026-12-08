@@ -8,7 +8,7 @@ import {
 import type { PageInfo } from '../../models/WikiPage/types/PageInfo.js'
 import type { IWikiTitle } from '../../models/WikiTitle/index.js'
 
-declare module '../../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     wikiPage: WikiPageService
   }

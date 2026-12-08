@@ -53,7 +53,7 @@ export interface CompareResult {
   body: string
 }
 
-declare module '../../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     quickDiff: QuickDiffService
   }

@@ -17,7 +17,7 @@ export interface TranslateOptions {
   fallback?: string
 }
 
-declare module '../../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     i18n: I18nService
     /**

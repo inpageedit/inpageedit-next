@@ -94,7 +94,7 @@ export interface PreferencesHandle<S extends z.ZodObject> {
   ): () => void
 }
 
-declare module '../../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     preferences: PreferencesService
   }

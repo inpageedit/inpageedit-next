@@ -12,7 +12,7 @@ export interface QuickPreviewOptions {
   params?: MwApiParams
 }
 
-declare module '../../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     quickPreview: QuickPreviewService
   }

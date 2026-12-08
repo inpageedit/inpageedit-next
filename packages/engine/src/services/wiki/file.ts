@@ -5,7 +5,7 @@ import type { WikiFileRepo } from '../../types/WikiMetadata.js'
 import { md5, toHex } from '../../utils/hash.js'
 import { resolveServer } from '../../utils/url.js'
 
-declare module '../../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     wikiFile: WikiFileService
   }

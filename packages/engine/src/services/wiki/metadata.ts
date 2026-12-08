@@ -20,7 +20,7 @@ export interface WikiMetadataConfig {
   bootstrap?: WikiBootstrap
 }
 
-declare module '../../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     wiki: WikiMetadataService
     getUrl: WikiMetadataService['getUrl']

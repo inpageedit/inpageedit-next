@@ -13,7 +13,7 @@ The architecture and the reason behind each decision are in `docs/specs/2026-12-
 | `@inpageedit/modal`, `logger`, `idb-plus` | Support packages. Core consumes modal from its built `dist`: run `pnpm --filter @inpageedit/modal build` after changing it. |
 | `website` | VitePress docs; its try-it demo runs the workspace core against the dev mock wiki. |
 
-The engine is pure: no `window`, `document`, `mw`, IndexedDB or JSX, and only relative imports. Anything touching the page belongs in core.
+The engine is pure: no `window`, `document`, `mw`, IndexedDB or JSX, and only relative imports. Anything touching the page belongs in core. Type augmentations are the one exception to relative paths: write `declare module '@inpageedit/engine'` in both packages, because the bundled `.d.ts` keeps the specifier verbatim and a relative one points nowhere for consumers.
 
 ## Plugin rules
 

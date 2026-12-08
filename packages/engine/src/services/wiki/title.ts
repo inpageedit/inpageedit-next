@@ -8,7 +8,7 @@ import {
 } from '../../models/WikiTitle/index.js'
 import { promiseWithResolvers } from '../../utils/object.js'
 
-declare module '../../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     wikiTitle: WikiTitleService
   }

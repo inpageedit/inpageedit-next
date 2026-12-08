@@ -70,7 +70,7 @@ export class QuickEditConflictError extends Error {
   }
 }
 
-declare module '../../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     quickEdit: QuickEditService
   }

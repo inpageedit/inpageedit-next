@@ -32,7 +32,7 @@ export interface Preset {
   preferences?: Record<string, Record<string, unknown>>
 }
 
-declare module '../../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     preset: PresetService
   }

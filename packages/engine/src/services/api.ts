@@ -22,7 +22,7 @@ export interface ApiServiceConfig {
   createClient?: ApiClientProvider
 }
 
-declare module '../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     api: ApiClient
     apiService: ApiService

@@ -41,7 +41,7 @@ export interface DatabaseOptions {
   scope?: 'wiki' | 'global'
 }
 
-declare module '../../InPageEdit.js' {
+declare module '@inpageedit/engine' {
   interface InPageEdit {
     storage: StorageService
   }
