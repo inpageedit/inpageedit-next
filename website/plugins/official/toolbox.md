@@ -26,7 +26,7 @@ title: 工具盒 Toolbox
 
 ## For Developers
 
-Toolbox extends Cordis `Service` (not `BasePlugin`), registered as `ctx.toolbox`.
+Toolbox is a Cordis `Service`, registered as `ctx.toolbox`.
 
 ### Public API
 
