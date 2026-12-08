@@ -14,6 +14,7 @@ import { WikiFileService } from './services/wiki/file.js'
 import { PreferencesService } from './services/preferences/index.js'
 import { I18nService } from './services/i18n/index.js'
 import { PresetService } from './services/preset/index.js'
+import * as zod from './zod.js'
 
 export interface InPageEditConfig {
   api: ApiServiceConfig
@@ -51,6 +52,11 @@ export const BUILTIN_SERVICES = [
 export class InPageEdit extends Context {
   static readonly version: string = import.meta.env.__VERSION__ || '0.0.0'
   readonly version = InPageEdit.version
+  /**
+   * The zod that preferences are validated with. Plugins loaded at runtime (plugin store, CDN) use
+   * it instead of bundling their own copy: `ctx.preferences.define('x', { schema: ctx.z.object(…) })`.
+   */
+  readonly z = zod
   /**
    * The version that last ran for this user and wiki; `undefined` on first run or when the host
    * does not record it. Plugins compare it with `version` to migrate their own data.

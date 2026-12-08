@@ -27,4 +27,17 @@ describe('引擎生命周期', () => {
       expect(ipe[Context.internal][name], name).toMatchObject({ type: 'service', builtin: true })
     }
   })
+
+  it('插件可以用 ctx.z 声明偏好，不必自带 zod', async () => {
+    const { ipe } = await bootEngine()
+    let value: number | undefined
+    ipe.plugin((ctx: InPageEdit) => {
+      const prefs = ctx.preferences.define('zDemo', {
+        schema: ctx.z.object({ count: ctx.z.number().default(3) }),
+      })
+      value = prefs.get('count')
+    })
+    expect(ipe.z).toBeDefined()
+    expect(value).toBe(3)
+  })
 })

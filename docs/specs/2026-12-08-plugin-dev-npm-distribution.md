@@ -7,7 +7,7 @@
 ## 范围
 
 - 包含：`@inpageedit/vite-plugin`；正式版内置 HMR 运行时；registry v2 格式；插件商店读取 v2 索引、按包名从 npm 安装、版本跟随、依赖检查；1.0 迁移指南。
-- 不包含：插件共享 Solid/zod 运行时（另立 spec）；UI 重新设计（另立 spec）；plugin-registry 仓库的重构，包括定时生成官方索引的任务和精选名单（在 vite-plugin 完成后单独进行，格式由本 spec 定义）。
+- 不包含：插件共享 Solid 运行时（不提供，见决定 21）；`@inpageedit/vite-plugin` 把对 core 的值导入改写为运行时取值（另立 spec）；UI 重新设计（另立 spec）；plugin-registry 仓库的重构，包括定时生成官方索引的任务和精选名单（在 vite-plugin 完成后单独进行，格式由本 spec 定义）。
 
 ## 决定
 
@@ -52,6 +52,9 @@
 
 20. 站点定制 IPE 的正式途径是 `__IPE_MODULES__` 里的模块：用 `ctx.preferences.setDefaults` 改默认值，用事件和 `slots` 改界面。不写用户已保存的偏好，不直接读写 IPE 的存储，不用 MutationObserver 等待 IPE 的 DOM。迁移指南的站点管理员一节以一个真实的 0.19 站点小工具为反例给出改写。常见需求缺少对应能力时补偏好或事件，首批：`quickUpload.defaultDescription`（上传描述的默认文本）。
    Why：写用户偏好会把站点的选择变成用户的选择，用户无从得知也改不回默认；读写存储和 DOM 依赖内部结构，随版本失效。
+
+21. 插件通过 `ctx.z` 取得 IPE 自带的 zod，用它声明偏好，不自己打包 zod。暂不向插件提供 UI 运行时（`ctx.h`、共享 Solid）：插件用 DOM API 或自带框架，挂载用 `ctx.mount`。
+    Why：运行时加载的插件各自打包 zod 会多出约 85 KB，从 core 导入 `z` 会把整个 core 打进插件；`ctx.z` 几行代码就解决。共享 Solid 会把公开 API 和 Solid 的版本绑定，承诺成本高。
 
 ## 验收
 
