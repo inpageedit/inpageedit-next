@@ -162,7 +162,9 @@ export class PluginStoreService extends Service {
 
   /** Versions peerDependencies are checked against. Core bundles the engine of the same version. */
   get hostVersions(): Record<string, string> {
-    return { '@inpageedit/core': this.ctx.version, '@inpageedit/engine': this.ctx.version }
+    // Dev servers append `-dev.<date>`; drop it so the dev page judges peers like the release does
+    const version = this.ctx.version.replace(/-dev\.\d+$/, '')
+    return { '@inpageedit/core': version, '@inpageedit/engine': version }
   }
 
   private touch() {
