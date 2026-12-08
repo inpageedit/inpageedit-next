@@ -313,53 +313,35 @@ function PluginList(props: {
         <div class="ipeps-plugin-info">
           <div class="ipeps-plugin-header">
             <div class="ipeps-item-name">{row.pkg?.name || row.id}</div>
+            <Show when={shown()?.version}>
+              <span class="ipeps-version">v{shown()!.version}</span>
+            </Show>
             <Show when={status()}>
               {(s) => <span class={['ipeps-badge', `ipe-is-${s()}`]}>{$(`status.${s()}`)}</span>}
             </Show>
           </div>
-          <div class="ipeps-tags">
-            <Show
-              when={trustedHomepage(row.registry, row.registryUrl)}
-              fallback={
-                <span
-                  class={{
-                    'ipeps-tag': true,
-                    'ipeps-registry-tag': true,
-                    'ipeps-broken': !row.registry,
-                  }}
-                  title={row.registryUrl}
-                >
-                  {registryLabel()}
-                </span>
-              }
-            >
-              {(homepage) => (
-                <a
-                  class="ipeps-tag ipeps-registry-tag"
-                  href={homepage()}
-                  target="_blank"
-                  title={row.registryUrl}
-                >
-                  {registryLabel()}
-                </a>
-              )}
-            </Show>
-            <span class="ipeps-plugin-id ipeps-tag">{row.id}</span>
-            <Show when={row.pkg?.category}>{(c) => <span class="ipeps-tag">{c()}</span>}</Show>
-            <Show when={row.pkg?.verified}>
-              <span class="ipeps-tag ipe-is-verified">{$('tag.verified')}</span>
-            </Show>
-            <Show when={row.pkg?.insecure}>
-              <span class="ipeps-tag ipe-is-insecure" title={$('insecure.hint')}>
-                {$('tag.insecure')}
-              </span>
-            </Show>
-            <Show when={row.pkg?.deprecated}>
-              <span class="ipeps-tag ipe-is-deprecated">{$('tag.deprecated')}</span>
-            </Show>
-          </div>
           <Show when={row.pkg?.description}>
             <div class="ipeps-plugin-desc">{row.pkg!.description}</div>
+          </Show>
+          <Show
+            when={
+              row.pkg?.category || row.pkg?.verified || row.pkg?.insecure || row.pkg?.deprecated
+            }
+          >
+            <div class="ipeps-tags">
+              <Show when={row.pkg?.category}>{(c) => <span class="ipeps-tag">{c()}</span>}</Show>
+              <Show when={row.pkg?.verified}>
+                <span class="ipeps-tag ipe-is-verified">{$('tag.verified')}</span>
+              </Show>
+              <Show when={row.pkg?.insecure}>
+                <span class="ipeps-tag ipe-is-insecure" title={$('insecure.hint')}>
+                  {$('tag.insecure')}
+                </span>
+              </Show>
+              <Show when={row.pkg?.deprecated}>
+                <span class="ipeps-tag ipe-is-deprecated">{$('tag.deprecated')}</span>
+              </Show>
+            </div>
           </Show>
           <Show when={reasons().length}>
             <ul class="ipeps-plugin-reasons">
@@ -382,17 +364,32 @@ function PluginList(props: {
             )}
           </Show>
           <div class="ipeps-plugin-meta">
-            <Show when={shown()?.version}>
-              <span class="ipeps-version">v{shown()!.version}</span>
-            </Show>
-            <Show when={row.pkg?.downloads}>
-              <span class="ipeps-downloads">{$('downloads', { count: row.pkg!.downloads })}</span>
-            </Show>
+            <span class="ipeps-plugin-id">{row.id}</span>
             <Show when={row.pkg?.author}>
               <span class="ipeps-author">{row.pkg!.author}</span>
             </Show>
             <Show when={row.pkg?.license}>
               <span class="ipeps-license">{row.pkg!.license}</span>
+            </Show>
+            <Show when={row.pkg?.downloads}>
+              <span class="ipeps-downloads">{$('downloads', { count: row.pkg!.downloads })}</span>
+            </Show>
+            <Show
+              when={trustedHomepage(row.registry, row.registryUrl)}
+              fallback={
+                <span
+                  class={{ 'ipeps-registry': true, 'ipeps-broken': !row.registry }}
+                  title={row.registryUrl}
+                >
+                  {registryLabel()}
+                </span>
+              }
+            >
+              {(homepage) => (
+                <a class="ipeps-registry" href={homepage()} target="_blank" title={row.registryUrl}>
+                  {registryLabel()}
+                </a>
+              )}
             </Show>
           </div>
         </div>

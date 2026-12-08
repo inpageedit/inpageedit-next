@@ -52,18 +52,22 @@
     flex: none;
   }
 
-  // ===== Buttons: the modal's pill buttons, one size smaller =====
+  // ===== Buttons: the modal's stamped pill buttons, one size smaller =====
   .ipeps-button {
+    --ipe-btn-stamp: var(--ipe-color-border);
+    --ipe-btn-depth: 2px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: 32px;
+    height: 30px;
     padding: 0 14px;
+    margin-bottom: var(--ipe-btn-depth);
     border: 1px solid var(--ipe-color-border);
     border-radius: 999px;
     background: var(--ipe-color-bg);
     color: var(--ipe-color-text);
+    box-shadow: 0 var(--ipe-btn-depth) 0 var(--ipe-btn-stamp);
     font-family: var(--ipe-font-display);
     font-size: 13px;
     font-weight: 700;
@@ -71,42 +75,45 @@
     cursor: pointer;
     transition:
       background-color 0.15s,
+      box-shadow 0.1s,
       transform 0.1s;
     &:hover:not(:disabled) {
       background: var(--ipe-color-surface);
     }
     &:active:not(:disabled) {
-      transform: translateY(1px);
+      transform: translateY(var(--ipe-btn-depth));
+      box-shadow: 0 0 0 var(--ipe-btn-stamp);
     }
     &:disabled {
       opacity: 0.55;
       cursor: not-allowed;
     }
     &.ipe-is-primary {
+      --ipe-btn-stamp: var(--ipe-color-primary-strong);
       border-color: transparent;
       background: var(--ipe-color-primary);
       color: var(--ipe-color-on-primary);
-      box-shadow: 0 3px 0 var(--ipe-color-primary-strong);
       &:hover:not(:disabled) {
         background: color-mix(in srgb, var(--ipe-color-primary) 88%, white);
       }
-      &:active:not(:disabled) {
-        transform: translateY(2px);
-        box-shadow: 0 1px 0 var(--ipe-color-primary-strong);
-      }
     }
     &.ipe-is-danger {
-      border-color: color-mix(in srgb, var(--ipe-color-danger) 35%, transparent);
+      --ipe-btn-stamp: color-mix(in srgb, var(--ipe-color-danger) 45%, var(--ipe-color-border));
+      border-color: color-mix(in srgb, var(--ipe-color-danger) 35%, var(--ipe-color-border));
       color: var(--ipe-color-danger);
       &:hover:not(:disabled) {
         background: var(--ipe-color-danger-soft);
       }
     }
     &.ipe-is-ghost {
+      --ipe-btn-depth: 0px;
       border-color: transparent;
       background: transparent;
       &:hover:not(:disabled) {
         background: var(--ipe-color-surface);
+      }
+      &:active:not(:disabled) {
+        background: color-mix(in srgb, var(--ipe-color-surface) 85%, var(--ipe-color-text));
       }
     }
     &.ipeps-refreshing {
@@ -154,7 +161,7 @@
   }
   .ipeps-item {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 16px;
     padding: 16px;
     border: 1px solid var(--ipe-color-border);
@@ -177,14 +184,22 @@
   .ipeps-registry-info {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     flex: 1;
     min-width: 0;
   }
+  // Name, version and status on one line; the actions column sits level with it
   .ipeps-plugin-header {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    min-height: 30px;
+    align-content: center;
+  }
+  .ipeps-version {
+    color: var(--ipe-color-muted);
+    font-size: 12px;
   }
   .ipeps-item-name {
     font-family: var(--ipe-font-display);
@@ -193,16 +208,21 @@
   }
   .ipeps-plugin-desc,
   .ipeps-item-desc {
-    color: var(--ipe-color-muted);
     font-size: 13px;
+    line-height: 1.5;
   }
   // "v1.1.0 · author · MIT": one muted line, dot-separated
+  // "id · author · MIT · registry": one muted line; only the registry name shrinks (ellipsis)
   .ipeps-plugin-meta,
   .ipeps-item-meta {
     display: flex;
-    flex-wrap: wrap;
+    margin-top: 2px;
     color: var(--ipe-color-muted);
-    font-size: 13px;
+    font-size: 12px;
+    white-space: nowrap;
+    > * {
+      flex: none;
+    }
     > * + *::before {
       content: '·';
       margin: 0 6px;
@@ -265,15 +285,16 @@
       color: var(--ipe-color-warning);
     }
   }
-  .ipeps-registry-tag {
-    background: var(--ipe-color-primary-soft);
-    color: var(--ipe-color-link);
-    &:is(a):hover {
-      text-decoration: underline;
+  .ipeps-plugin-meta > .ipeps-registry {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    &:is(a) {
+      color: var(--ipe-color-link);
     }
     &.ipeps-broken {
-      background: var(--ipe-color-surface);
-      color: var(--ipe-color-muted);
       text-decoration: line-through;
     }
   }
