@@ -11,6 +11,16 @@ export async function useMockInPageEdit(): Promise<InPageEdit> {
     function docsSiteDemo(ctx: InPageEdit) {
       // Never send usage data from the docs site
       ctx.preferences.lock('analytics', { enabled: false })
+      // Docs URLs are not wiki links, so after VitePress navigates (pushState) the current page
+      // would resolve to no title and every editing tool would turn disabled. Keep pretending each
+      // docs page is the mock "Example"; prepended so the tools re-check against it.
+      ctx.inject(['currentPage', 'wikiTitle'], (ctx) => {
+        ctx.on(
+          'current-page/changed',
+          () => void (ctx.currentPage.wikiTitle = ctx.wikiTitle.newTitle('Example')),
+          { prepend: true }
+        )
+      })
       ctx.on('quick-edit-ui/opened', (view) => {
         const notice = document.createElement('div')
         notice.textContent =
