@@ -35,6 +35,8 @@ export interface QuickEditSlots {
   options: HTMLElement
   /** End of the form */
   footer: HTMLElement
+  /** In the button bar, right after Submit: buttons acting on the edit (preview, diff) */
+  actions: HTMLElement
 }
 
 /** One open quick-edit window. */
@@ -248,12 +250,14 @@ export class QuickEditUIService extends Service {
     const font = this.editFont()
 
     const slots = Object.fromEntries(
-      (['notices', 'toolbar', 'afterEditor', 'options', 'footer'] as const).map((name) => {
-        const el = document.createElement('div')
-        el.className = `ipe-quickEdit__slot ipe-quickEdit__slot--${name}`
-        el.dataset.ipeSlot = name
-        return [name, el]
-      })
+      (['notices', 'toolbar', 'afterEditor', 'options', 'footer', 'actions'] as const).map(
+        (name) => {
+          const el = document.createElement('div')
+          el.className = `ipe-quickEdit__slot ipe-quickEdit__slot--${name}`
+          el.dataset.ipeSlot = name
+          return [name, el]
+        }
+      )
     ) as unknown as QuickEditSlots
 
     let form!: HTMLFormElement
@@ -468,6 +472,9 @@ export class QuickEditUIService extends Service {
       },
       0
     )
+    // `display: contents` lets the slot's buttons join the bar's own layout
+    slots.actions.style.display = 'contents'
+    modal.get$buttons('leftButtons').append(slots.actions)
 
     const isDirty = () => view.getText() !== session.originalText
     modal.setOptions({

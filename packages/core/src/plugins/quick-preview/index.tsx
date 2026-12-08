@@ -192,6 +192,7 @@ export class QuickPreviewUIService extends Service {
         })
       }
       const holder = document.createElement('span')
+      holder.style.display = 'contents'
       holder.className = 'ipe-quickPreview__quickEditButton'
       holder.dataset.ipeQuickPreview = ''
       const unrender = render(
@@ -202,7 +203,7 @@ export class QuickPreviewUIService extends Service {
         ),
         holder
       )
-      view.slots.footer.prepend(holder)
+      view.slots.actions.prepend(holder)
       const offKey = onKeyCombo(view.modal.get$window(), this.prefs.get('keyshortcut'), preview)
       return () => {
         offKey()

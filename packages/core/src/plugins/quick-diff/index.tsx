@@ -252,6 +252,7 @@ export class QuickDiffUIService extends Service {
         )
       }
       const holder = document.createElement('span')
+      holder.style.display = 'contents'
       holder.className = 'ipe-quickDiff__quickEditButton'
       holder.dataset.ipeQuickDiff = ''
       const unrender = render(
@@ -262,7 +263,7 @@ export class QuickDiffUIService extends Service {
         ),
         holder
       )
-      view.slots.footer.append(holder)
+      view.slots.actions.append(holder)
       const offKey = onKeyCombo(view.modal.get$window(), this.prefs.get('keyshortcut'), diff)
       return () => {
         offKey()
