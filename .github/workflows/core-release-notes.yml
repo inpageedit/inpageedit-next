@@ -12,8 +12,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      # A version with a prerelease identifier (core/1.0.0-canary.1) is a prerelease.
+      - name: Resolve prerelease
+        id: prerelease
+        run: |
+          VERSION="${GITHUB_REF_NAME#core/}"
+          VERSION="${VERSION%%+*}"
+          if [[ "$VERSION" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          prerelease: false
+          prerelease: ${{ steps.prerelease.outputs.prerelease == 'true' }}
           generate_release_notes: true

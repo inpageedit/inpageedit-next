@@ -12,5 +12,6 @@
    - Example: `"version": "0.17.2"` → `git tag core/0.17.2`
 5. Push commits and tag — GitHub Actions will handle publishing automatically
    - **The git tag must match the version in package.json exactly, otherwise CI validation will fail**
+   - The npm dist-tag follows the version's prerelease identifier: `1.0.0-canary.1` → `canary`, `0.19.2-beta.0` → `beta`, no identifier → `latest`. Prerelease versions are also marked as prerelease on GitHub Releases
 
 > AI agents: follow the `releasing-core` skill in `skills/releasing-core/SKILL.md`.
