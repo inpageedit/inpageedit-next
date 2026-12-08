@@ -19,14 +19,24 @@ declare global {
 export function installModuleQueue(ipe: InPageEdit): Promise<void> {
   const logger = ipe.logger('MODULES')
   const initial = Array.isArray(window.__IPE_MODULES__) ? [...window.__IPE_MODULES__] : []
-  const install = (mod: IPEModule) =>
-    ipe.ready.then((ctx) => {
+  let serial = 0
+  const install = (mod: IPEModule) => {
+    // Locks and defaults show the owning plugin's name; an anonymous arrow function would
+    // otherwise report the root context, which tells the user nothing.
+    serial += 1
+    if (typeof mod === 'function' && !mod.name) {
+      Object.defineProperty(mod, 'name', { value: `__IPE_MODULES__#${serial}` })
+    } else if (mod && typeof mod === 'object' && !(mod as { name?: string }).name) {
+      ;(mod as { name?: string }).name = `__IPE_MODULES__#${serial}`
+    }
+    return ipe.ready.then((ctx) => {
       try {
         ctx.plugin(mod as any)
       } catch (error) {
         logger.error('Failed to install module', mod, error)
       }
     })
+  }
   let count = initial.length
   const queue = {
     push(...modules: IPEModule[]) {
