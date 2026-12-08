@@ -120,20 +120,18 @@
   gap: 0.5em 1em;
 }
 
-// The author's little flourish: the settings window wears the CLI login page's pastel bubbles
-// and dot grid. Mixed into --ipe-color-bg so the dark theme gets dimmed bubbles.
+// The author's little flourish: the settings window wears the CLI login page's pastel bubbles.
+// Mixed into --ipe-color-bg so the dark theme gets dimmed bubbles.
 .ipe-modal-modal__window.ipe-preference {
   --ipe-pref-pink: color-mix(in srgb, #ffd6e4 var(--ipe-pref-bubble), var(--ipe-color-bg));
   --ipe-pref-mint: color-mix(in srgb, #d4f4f7 var(--ipe-pref-bubble), var(--ipe-color-bg));
   --ipe-pref-cream: color-mix(in srgb, #ffe9b8 var(--ipe-pref-bubble), var(--ipe-color-bg));
-  --ipe-pref-dot: color-mix(in srgb, #9dbcff 45%, var(--ipe-color-bg));
   --ipe-pref-bubble: 100%;
   background:
     radial-gradient(circle at 6% 10%, var(--ipe-pref-pink) 0 5rem, transparent 5.1rem),
     radial-gradient(circle at 96% 6%, var(--ipe-pref-mint) 0 6rem, transparent 6.1rem),
     radial-gradient(circle at 94% 94%, var(--ipe-pref-cream) 0 4.5rem, transparent 4.6rem),
     radial-gradient(circle at 4% 78%, var(--ipe-pref-mint) 0 2.5rem, transparent 2.6rem),
-    radial-gradient(var(--ipe-pref-dot) 1.5px, transparent 1.6px) 0 0 / 22px 22px,
     var(--ipe-color-bg);
   .ipe-modal-modal__header,
   .ipe-modal-modal__footer {
@@ -142,5 +140,4 @@
 }
 [data-ipe-theme='dark'] .ipe-modal-modal__window.ipe-preference {
   --ipe-pref-bubble: 16%;
-  --ipe-pref-dot: color-mix(in srgb, #6ea2ff 22%, var(--ipe-color-bg));
 }

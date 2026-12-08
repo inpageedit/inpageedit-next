@@ -26,7 +26,7 @@ title: 使用情况 Quick Usage
 ctx.quickUsage.getWrapperForQuickEdit(modal: IPEModal): HTMLElement
 ```
 
-`getWrapperForQuickEdit` returns (or creates) the `.ipe-quickEdit__usages` container element within the quick-edit modal. Other plugins can use this to inject additional usage-related content.
+`getWrapperForQuickEdit` returns (or creates) the `.ipe-quick-edit__usages` container element within the quick-edit modal. Other plugins can use this to inject additional usage-related content.
 
 ### Events
 
