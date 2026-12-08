@@ -151,6 +151,11 @@ npm view <package> dist-tags    # 1.0 line: canary = new version, latest unchang
 gh release view <prefix>/<version>
 ```
 
+npm holds a new version for a security scan before serving it: a green publish run shows up in
+`npm view` after 10 minutes or more, depending on how busy npm is. Query the official registry
+with `--prefer-online --registry https://registry.npmjs.org`: a mirror lags further behind. Wait it out; a
+missing version right after a green run is not a failed publish.
+
 Report each npm version and Release link. On failure show `gh run view <run-id> --log-failed` and
 ask before deleting or re-pushing any tag: a published npm version can never be republished.
 
