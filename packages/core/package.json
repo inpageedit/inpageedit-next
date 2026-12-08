@@ -29,7 +29,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "run-p build:import build:bundle && npm run build:types",
+    "build": "run-s build:import build:bundle build:types",
     "build:import": "cross-env VITE_BUILD_FORMAT=import vite build",
     "build:bundle": "cross-env VITE_BUILD_FORMAT=bundle vite build",
     "build:types": "rolldown -c rolldown.config.ts",
