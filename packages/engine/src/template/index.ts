@@ -18,11 +18,6 @@ type Token =
 
 const IDENT = /^[A-Za-z_][\w.]*$/
 
-export interface TemplateVariableReport {
-  /** Every variable path referenced by the template, including section names */
-  paths: string[]
-}
-
 export function parseTemplate(source: string): Token[] {
   const root: Token[] = []
   const stack: { path: string; children: Token[] }[] = [{ path: '', children: root }]

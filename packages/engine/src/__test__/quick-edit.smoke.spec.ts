@@ -34,6 +34,23 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('lead\n== 历史 ==\nnew\n')
   })
 
+  it('保存成功的会话不能再次提交，refresh 后可以继续', async () => {
+    const wiki = new MockWiki()
+    wiki.write('Foo', 'base')
+    const { ipe } = await boot(wiki)
+    const session = await ipe.quickEdit.load({ title: 'Foo' })
+
+    await ipe.quickEdit.submit(session, { ...session.defaults, text: 'one' })
+    await expect(
+      ipe.quickEdit.submit(session, { ...session.defaults, text: 'two' })
+    ).rejects.toThrow(/already saved/)
+    expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('one')
+
+    await ipe.quickEdit.refresh(session)
+    await ipe.quickEdit.submit(session, { ...session.defaults, text: 'two' })
+    expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('two')
+  })
+
   it('编辑历史版本时使用 summaryOldRevision', async () => {
     const wiki = new MockWiki()
     const page = wiki.write('Foo', 'v1')
@@ -82,6 +99,40 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     expect(session.page.isNew).toBe(true)
   })
 
+  it('他人在编辑期间创建同名页面时报告 articleexists，再次提交成为普通编辑', async () => {
+    const wiki = new MockWiki()
+    const { ipe } = await boot(wiki)
+    const session = await ipe.quickEdit.load({ title: 'Foo' })
+    expect(session.page.isNew).toBe(true)
+    wiki.write('Foo', 'someone else')
+
+    const submission = { ...session.defaults, text: 'mine' }
+    const error = await ipe.quickEdit.submit(session, submission).catch((e) => e)
+    expect(error).toBeInstanceOf(QuickEditConflictError)
+    expect(error.cause.code).toBe('articleexists')
+    expect(session.page.isNew).toBe(false)
+    expect(session.originalText).toBe('someone else')
+
+    await ipe.quickEdit.submit(session, submission)
+    expect(wiki.requests.at(-1)!.createonly).toBeUndefined()
+    expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('mine')
+  })
+
+  it('段落编辑冲突后重新获取的是同一段落', async () => {
+    const wiki = new MockWiki()
+    wiki.write('Foo', 'lead\n== A ==\na\n== B ==\nb\n')
+    const { ipe } = await boot(wiki)
+    const session = await ipe.quickEdit.load({ title: 'Foo', section: 2 })
+    wiki.write('Foo', 'lead\n== A ==\na\n== B ==\nb2\n')
+
+    const error = await ipe.quickEdit
+      .submit(session, { ...session.defaults, text: '== B ==\nmine\n' })
+      .catch((e) => e)
+    expect(error).toBeInstanceOf(QuickEditConflictError)
+    expect(session.originalText).toBe('== B ==\nb2\n')
+    expect(session.section?.heading).toBe('B')
+  })
+
   it('before-submit 监听器可以修改提交内容或中止', async () => {
     const wiki = new MockWiki()
     wiki.write('Foo', 'base')
@@ -96,7 +147,8 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     off()
 
     ipe.on('quick-edit/before-submit', () => 'blocked')
-    await expect(ipe.quickEdit.submit(session, { ...session.defaults, text: 'b' })).rejects.toThrow(
+    const next = await ipe.quickEdit.load({ title: 'Foo' })
+    await expect(ipe.quickEdit.submit(next, { ...next.defaults, text: 'b' })).rejects.toThrow(
       'blocked'
     )
   })

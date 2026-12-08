@@ -30,7 +30,7 @@ export class WikiTitleService extends Service {
   readonly Title: WikiTitleConstructor
   constructor(public ctx: InPageEdit) {
     super(ctx, 'wikiTitle', true)
-    this.Title = createWikiTitleModel(this.ctx.wiki.siteInfo)
+    this.Title = createWikiTitleModel(this.ctx.wiki.siteInfo, this.ctx.wiki.baseUrl)
   }
   private get logger() {
     return this.ctx.logger('WikiTitleService')

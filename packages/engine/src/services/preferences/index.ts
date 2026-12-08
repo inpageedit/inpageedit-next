@@ -87,7 +87,10 @@ export interface PreferencesHandle<S extends z.ZodObject> {
     key: K,
     value: z.output<S>[K] | undefined
   ): Promise<void>
-  /** Called with the new value on every change of `key`. Removed with the caller. */
+  /**
+   * Called with the new value on every change of `key`.
+   * Removed with the plugin that called `define()`, not with the caller of `watch()`.
+   */
   watch<K extends keyof z.output<S> & string>(
     key: K,
     callback: (value: z.output<S>[K]) => void

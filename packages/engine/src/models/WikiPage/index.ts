@@ -19,16 +19,7 @@ export interface IWikiPage {
     params?: MwApiParams
   ): Promise<FexiosFinalContext<MwApiResponse<{ parse: PageParseData }>>>
   edit(
-    payload: WikiPageActionEditRequest & MwApiParams,
-    /** @deprecated Append params in `payload` instead */
-    params?: MwApiParams
-  ): Promise<FexiosFinalContext<MwApiResponse<{ edit: WikiPageActionEditResult }>>>
-  createOnly(
-    payload: Pick<WikiPageActionEditRequest, 'summary' | 'watchlist'> & {
-      text: string
-      recreate?: boolean
-    },
-    params?: MwApiParams
+    payload: WikiPageActionEditRequest & MwApiParams
   ): Promise<FexiosFinalContext<MwApiResponse<{ edit: WikiPageActionEditResult }>>>
   delete(
     reason?: string,
@@ -56,7 +47,6 @@ export interface IWikiPage {
   ): Promise<FexiosFinalContext<MwApiResponse<{ success: boolean }>>>
   userCan(action: keyof PageInfo['actions']): boolean
   userCanEdit(): boolean
-  reloadSelfInfo(): Promise<this>
   // sugar getters (instance level)
   readonly pageid: PageInfo['pageid']
   readonly title: PageInfo['title']
@@ -77,15 +67,6 @@ export interface WikiPageConstructor {
   // Static members
   newFromApi(payload: MwApiParams): Promise<IWikiPage>
   newBlankPage(init?: Partial<PageInfo>): IWikiPage
-  /**
-   * Create a new WikiPage instance from any kind of identifier
-   * priority: revid > pageid > title
-   */
-  newFromAnyKind(payload: {
-    title?: string
-    pageid?: number
-    revid?: number
-  }): Promise<IWikiPage | null>
   newBatchFromApi(
     params: MwApiParams & {
       titles?: string[]
@@ -124,7 +105,6 @@ export function createWikiPageModel(api: ApiClient): WikiPageConstructor {
       pagelanguage: '',
       pagelanguagehtmlcode: '',
       pagelanguagedir: 'ltr',
-      touched: new Date().toISOString(),
       lastrevid: 0,
       length: 0,
       protection: [],
@@ -182,17 +162,6 @@ export function createWikiPageModel(api: ApiClient): WikiPageConstructor {
     static newBlankPage(init: Partial<PageInfo> = {}) {
       return new WikiPage(init, false)
     }
-    static async newFromAnyKind(payload: { title?: string; pageId?: number; revisionId?: number }) {
-      const { title, pageId, revisionId } = payload || {}
-      if (revisionId) {
-        return this.newFromApi({ revids: parseInt(revisionId.toString(), 10) })
-      } else if (pageId) {
-        return this.newFromApi({ pageids: parseInt(pageId.toString(), 10) })
-      } else if (title) {
-        return this.newFromApi({ titles: title.toString() })
-      }
-      return null
-    }
     static async newBatchFromApi(
       params: MwApiParams & {
         titles?: string[]
@@ -244,7 +213,7 @@ export function createWikiPageModel(api: ApiClient): WikiPageConstructor {
         ...params,
       })
     }
-    async edit(payload: WikiPageActionEditRequest & MwApiParams, params?: MwApiParams) {
+    async edit(payload: WikiPageActionEditRequest & MwApiParams) {
       const response = await this.api.postWithEditToken<{ edit: WikiPageActionEditResult }>({
         action: 'edit',
         title: this.title,
@@ -253,7 +222,6 @@ export function createWikiPageModel(api: ApiClient): WikiPageConstructor {
         starttimestamp: this.fetchedAt,
         basetimestamp: this.revisions[0]?.timestamp,
         ...payload,
-        ...params,
       })
       if (response.data?.edit?.result === 'Success') {
         return response
@@ -276,15 +244,6 @@ export function createWikiPageModel(api: ApiClient): WikiPageConstructor {
           response
         )
       }
-    }
-    async createOnly(
-      payload: Pick<WikiPageActionEditRequest, 'summary' | 'watchlist'> & {
-        text: string
-        recreate?: boolean
-      },
-      params?: MwApiParams
-    ) {
-      return this.edit(payload, { createonly: 1, recreate: payload.recreate, ...params })
     }
     async delete(reason?: string, params?: MwApiParams & { deletetalk?: boolean }) {
       const title = this.pageInfo.title
@@ -335,28 +294,6 @@ export function createWikiPageModel(api: ApiClient): WikiPageConstructor {
     userCanEdit() {
       return this.userCan('edit')
     }
-    async reloadSelfInfo() {
-      const page = await WikiPage.newFromApi({
-        pageids: this.pageInfo.pageid,
-        titles: this.pageInfo.title,
-      })
-      const revisions = (this.pageInfo.revisions || [])
-        .concat(page.revisions || [])
-        .sort((a, b) => a.revid - b.revid)
-        .reduce(
-          (acc, cur) => {
-            if (!acc.find((rev) => rev.revid === cur.revid)) acc.push(cur)
-            return acc
-          },
-          [] as Required<PageInfo>['revisions']
-        )
-      this.pageInfo = page.pageInfo
-      this.pageInfo.revisions = revisions
-      this.fetchedAt = page.fetchedAt
-      this._loaded = true
-      return this
-    }
-
     // === sugar getters ===
     get pageid() {
       return this.pageInfo.pageid

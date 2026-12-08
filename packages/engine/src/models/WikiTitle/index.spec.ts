@@ -14,7 +14,7 @@ describe('WikiTitle', () => {
 
   beforeEach(() => {
     metadata = getSiteMetadata()
-    WikiTitle = createWikiTitleModel(metadata)
+    WikiTitle = createWikiTitleModel(metadata, metadata.general.server)
   })
 
   describe('基本功能', () => {
@@ -191,8 +191,8 @@ describe('WikiTitle', () => {
 
   describe('缓存机制', () => {
     it('应该为相同的 metadata 返回相同的构造函数', () => {
-      const WikiTitle1 = createWikiTitleModel(metadata)
-      const WikiTitle2 = createWikiTitleModel(metadata)
+      const WikiTitle1 = createWikiTitleModel(metadata, metadata.general.server)
+      const WikiTitle2 = createWikiTitleModel(metadata, metadata.general.server)
 
       expect(WikiTitle1).toBe(WikiTitle2)
     })
@@ -201,8 +201,8 @@ describe('WikiTitle', () => {
       const metadata2 = { ...getSiteMetadata() }
       metadata2.general.sitename = 'Different Wiki'
 
-      const WikiTitle1 = createWikiTitleModel(metadata)
-      const WikiTitle2 = createWikiTitleModel(metadata2)
+      const WikiTitle1 = createWikiTitleModel(metadata, metadata.general.server)
+      const WikiTitle2 = createWikiTitleModel(metadata2, metadata2.general.server)
 
       expect(WikiTitle1).not.toBe(WikiTitle2)
     })

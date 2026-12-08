@@ -23,7 +23,7 @@ export interface PageInfo {
   pagelanguage: string
   pagelanguagehtmlcode: string
   pagelanguagedir: 'ltr' | 'rtl'
-  touched: string
+  touched?: string
   lastrevid: number
   length: number
   protection: []

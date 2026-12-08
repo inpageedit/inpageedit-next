@@ -124,7 +124,10 @@ export class WikiFileService extends Service {
       throw new Error('No file repository found')
     }
     const hashPath = this.getHashPath(title)
-    const url = new URL(`${resolveServer(repo.rootUrl)}/${hashPath}`, this.ctx.wiki.baseUrl)
+    const url = new URL(
+      `${resolveServer(repo.rootUrl, this.ctx.apiService.endpoint)}/${hashPath}`,
+      this.ctx.wiki.baseUrl
+    )
     return url.toString()
   }
 

@@ -47,9 +47,15 @@ describe('preferences 分层', () => {
   })
 
   it('无效的存储值与锁定值被忽略', async () => {
-    const { ipe } = await bootEngine()
+    const driver = new MemoryStorageDriver()
+    const first = await bootEngine({ driver })
+    await first.ipe.preferences.database.set('demo.text', 123)
+    const { ipe } = await bootEngine({ driver })
     const prefs = ipe.preferences.define('demo', { schema })
-    ipe.preferences.lock('demo', { text: 123 })
+    expect(ipe.preferences.exportStored()).toEqual({ 'demo.text': 123 })
+    expect(prefs.get('text')).toBe('a')
+
+    ipe.preferences.lock('demo', { text: 456 })
     expect(prefs.get('text')).toBe('a')
     await expect(prefs.set('text', 1 as any)).rejects.toThrow()
   })

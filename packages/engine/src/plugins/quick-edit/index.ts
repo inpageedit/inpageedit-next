@@ -130,6 +130,8 @@ export class QuickEditService extends Service {
 
   readonly prefs
   private readonly i18nReady: Promise<void>
+  /** Sessions saved successfully; their timestamps are stale until `refresh()` */
+  private readonly saved = new WeakSet<QuickEditSession>()
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickEdit', false)
@@ -264,8 +266,14 @@ export class QuickEditService extends Service {
    *
    * On a conflict the session is refreshed to the latest version in place and a
    * {@link QuickEditConflictError} is thrown: submitting again saves over the latest version.
+   *
+   * A session saves once. Submitting it again throws until it is `refresh()`ed or a new one
+   * is loaded: its timestamps would report the session's own save as a conflict.
    */
   async submit(session: QuickEditSession, input: QuickEditSubmission) {
+    if (this.saved.has(session)) {
+      throw new Error('This session was already saved; refresh() it or load the page again')
+    }
     const submission = { ...input }
     const aborted = await this.ctx.serial('quick-edit/before-submit', session, submission)
     if (aborted !== undefined) throw new QuickEditAbortError(aborted)
@@ -281,6 +289,7 @@ export class QuickEditService extends Service {
         // Read at submit time: a conflict refresh may have changed whether the page exists
         createonly: wikiPage.pageid === 0 || undefined,
       })
+      this.saved.add(session)
       this.ctx.emit('quick-edit/submitted', session, submission, data.edit)
       return data.edit
     } catch (error) {
@@ -304,6 +313,7 @@ export class QuickEditService extends Service {
     wikiPage.pageInfo = latest.pageInfo
     wikiPage.fetchedAt = latest.fetchedAt
     this.deriveFromPage(session)
+    this.saved.delete(session)
     return session
   }
 }

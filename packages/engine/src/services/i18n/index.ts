@@ -285,8 +285,8 @@ export class I18nService extends Service {
     for (const locale of this.chain) {
       const candidates = [full]
       if (typeof count === 'number') {
-        const form = new Intl.PluralRules(locale === '$' ? 'en' : locale).select(count)
-        candidates.unshift(`${full}_${form}`, `${full}_other`)
+        const form = pluralForm(locale, count)
+        candidates.unshift(...(form ? [`${full}_${form}`] : []), `${full}_other`)
       }
       for (const layer of ['$' + locale, locale]) {
         const dict = this.messages.get(layer)
@@ -358,4 +358,17 @@ const STD_LOCALES: Record<string, MessageSource> = {
   'zh-hans': () => import('./locales/zh-hans.json'),
   'zh-hant': () => import('./locales/zh-hant.json'),
   ja: () => import('./locales/ja.json'),
+}
+
+/**
+ * Plural category of `count` in `locale`, or undefined when Intl rejects the locale.
+ * MediaWiki codes such as `zh-classical`, `zh-min-nan` or `bat-smg` are not valid BCP 47 tags:
+ * `new Intl.PluralRules()` throws a RangeError for them, so never call it unguarded.
+ */
+function pluralForm(locale: string, count: number): Intl.LDMLPluralRule | undefined {
+  try {
+    return new Intl.PluralRules(locale).select(count)
+  } catch {
+    return undefined
+  }
 }

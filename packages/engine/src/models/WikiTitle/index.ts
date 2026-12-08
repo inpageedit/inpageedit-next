@@ -1,5 +1,4 @@
 import { WikiSiteInfo } from '../../types/WikiMetadata'
-import { resolveServer } from '../../utils/url.js'
 
 // 使用 WeakMap 避免内存泄漏
 const caches = new WeakMap<WikiSiteInfo, WikiTitleConstructor>()
@@ -267,7 +266,11 @@ const namespaceUtils = {
   }),
 }
 
-export function createWikiTitleModel(metadata: WikiSiteInfo): WikiTitleConstructor {
+/** @param baseUrl absolute `$wgServer` of the same wiki (`WikiMetadataService.baseUrl`) */
+export function createWikiTitleModel(
+  metadata: WikiSiteInfo,
+  baseUrl: string
+): WikiTitleConstructor {
   const exists = caches.get(metadata)
   if (exists) {
     return exists
@@ -473,7 +476,7 @@ export function createWikiTitleModel(metadata: WikiSiteInfo): WikiTitleConstruct
     ): URL {
       const articlePath = WikiTitle._meta.general.articlepath
       const path = articlePath.replace('$1', prefixedDbKey)
-      const url = new URL(path, resolveServer(WikiTitle._meta.general.server))
+      const url = new URL(path, baseUrl)
       if (params) {
         const searchParams =
           params instanceof URLSearchParams ? params : new URLSearchParams(params)

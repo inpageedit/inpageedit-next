@@ -1,4 +1,9 @@
-import { Context, type Events as CordisEvents, type Plugin as CordisPlugin } from '@cordisjs/core'
+import {
+  Context,
+  ScopeStatus,
+  type Events as CordisEvents,
+  type Plugin as CordisPlugin,
+} from '@cordisjs/core'
 import { createLogger, LoggerLevel, type Logger } from '@inpageedit/logger'
 import { ApiService, type ApiServiceConfig } from './services/api.js'
 import { StorageService, type StorageServiceConfig } from './services/storage/index.js'
@@ -9,7 +14,6 @@ import { WikiFileService } from './services/wiki/file.js'
 import { PreferencesService } from './services/preferences/index.js'
 import { I18nService } from './services/i18n/index.js'
 import { PresetService } from './services/preset/index.js'
-import { promiseWithResolvers } from './utils/object.js'
 
 export interface InPageEditConfig {
   api: ApiServiceConfig
@@ -47,7 +51,7 @@ export class InPageEdit extends Context {
   readonly version = InPageEdit.version
   readonly logger: Logger
   readonly config: InPageEditConfig
-  /** Resolves when every builtin service is ready */
+  /** Resolves when every builtin service is ready; rejects with the first service failure */
   readonly ready: Promise<this>
 
   constructor(config: InPageEditConfig) {
@@ -59,22 +63,41 @@ export class InPageEdit extends Context {
       level: config.logLevel ?? LoggerLevel.info,
     })
 
-    this.plugin(ApiService, config.api)
-    this.plugin(StorageService, config.storage ?? {})
-    this.plugin(WikiMetadataService, { bootstrap: config.bootstrap })
-    this.plugin(WikiPageService)
-    this.plugin(WikiTitleService)
-    this.plugin(WikiFileService)
-    this.plugin(PreferencesService)
-    this.plugin(I18nService)
-    this.plugin(PresetService)
     this.markBuiltin(BUILTIN_SERVICES)
-    this.ready = new Promise((resolve) => this.inject([...BUILTIN_SERVICES], () => resolve(this)))
+    const services = new Set<unknown>(
+      [
+        this.plugin(ApiService, config.api),
+        this.plugin(StorageService, config.storage ?? {}),
+        this.plugin(WikiMetadataService, { bootstrap: config.bootstrap }),
+        this.plugin(WikiPageService),
+        this.plugin(WikiTitleService),
+        this.plugin(WikiFileService),
+        this.plugin(PreferencesService),
+        this.plugin(I18nService),
+        this.plugin(PresetService),
+      ].map((fork) => fork.runtime)
+    )
+    this.ready = new Promise((resolve, reject) => {
+      this.inject([...BUILTIN_SERVICES], () => resolve(this))
+      // A failed service only cancels its own scope (the plugin's main scope, not the fork):
+      // `start()` still resolves and the inject above never fires, so `ready` would hang forever.
+      this.on('internal/status', (scope) => {
+        if (scope.status === ScopeStatus.FAILED && services.has(scope.runtime)) {
+          reject(scope.error)
+        }
+      })
+    })
   }
 
-  /** Let plugins use these services without `inject`. Only for services that live as long as the instance. */
+  /**
+   * Let plugins use these services without `inject`. Only for services that live as long as the
+   * instance. Works before or after the services are plugged: a service with `inject` registers its
+   * name only once constructed, so the name is declared here, and an existing one gets the flag.
+   * Services must publish with `ctx.set()`: `ctx.provide(name, value)` ignores a declared name.
+   */
   markBuiltin(names: readonly string[]) {
     for (const name of names) {
+      this.provide(name, undefined, true)
       const internal = this[Context.internal][name]
       if (internal?.type === 'service') internal.builtin = true
     }

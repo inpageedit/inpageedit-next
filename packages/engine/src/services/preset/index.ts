@@ -38,6 +38,8 @@ declare module '@inpageedit/engine' {
   }
   interface Events {
     'preset/applied'(payload: { name: string }): void
+    /** A preset became selectable */
+    'preset/registered'(): void
   }
 }
 
@@ -55,6 +57,7 @@ export class PresetService extends Service {
 
   private readonly presets = new Map<string, Preset>()
   private current?: { name: string; fork: { dispose(): void } }
+  private unknownCheckQueued = false
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'preset', true)
@@ -83,7 +86,7 @@ export class PresetService extends Service {
       },
     })
     prefs.watch('name', () => this.sync())
-    this.ctx.on('preset/registered' as any, () => this.sync())
+    this.ctx.on('preset/registered', () => this.sync())
     this.ctx.effect(() => () => this.current?.fork.dispose())
     this.sync()
   }
@@ -92,7 +95,7 @@ export class PresetService extends Service {
   register(preset: Preset) {
     return this.ctx.effect(() => {
       this.presets.set(preset.name, preset)
-      this.ctx.root.emit('preset/registered' as any)
+      this.ctx.root.emit('preset/registered')
       return () => {
         if (this.presets.get(preset.name) === preset) this.presets.delete(preset.name)
       }
@@ -117,7 +120,7 @@ export class PresetService extends Service {
     if (this.current?.name === name) return
     const preset = this.presets.get(name)
     if (!preset) {
-      if (this.presets.size) this.logger.warn(`Unknown preset "${name}"`)
+      this.warnIfStillUnknown()
       return
     }
     this.current?.fork.dispose()
@@ -132,6 +135,21 @@ export class PresetService extends Service {
       },
     })
     this.current = { name, fork }
+  }
+
+  /**
+   * Hosts register presets one after another in the same tick and the first `register` already
+   * syncs, so a stored name may only be missing for now. Check once the current tick is done;
+   * warning right away would flag a valid preset.
+   */
+  private warnIfStillUnknown() {
+    if (this.unknownCheckQueued) return
+    this.unknownCheckQueued = true
+    queueMicrotask(() => {
+      this.unknownCheckQueued = false
+      const name = this.ctx.preferences.get('preset', 'name') as string
+      if (this.presets.size && !this.presets.has(name)) this.logger.warn(`Unknown preset "${name}"`)
+    })
   }
 
   private install(ctx: InPageEdit, entry: PluginEntry) {

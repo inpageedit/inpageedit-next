@@ -71,9 +71,11 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
   }
 
   protected async start() {
-    const [siteinfo, userinfo] = await Promise.all([this.loadSiteInfo(), this.loadUserInfo()])
+    const [siteinfo, user] = await Promise.all([this.loadSiteInfo(), this.loadUserInfo()])
     this._siteinfo = siteinfo
-    this._userinfo = userinfo
+    this._userinfo = user.info
+    // Only after the assignment: a revalidation finishing first would be overwritten by stale data
+    if (user.stale) void this.revalidateUserInfo()
     this.ctx.set('getUrl', this.getUrl.bind(this))
     this.ctx.on('clear-cache', () => this.db.clear())
   }
@@ -96,23 +98,21 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
 
   /**
    * The bootstrap user (what the page was rendered for) is authoritative:
-   * a cache written for another account is dropped before use.
-   * Otherwise stale-while-revalidate, reporting an identity change found in the background.
+   * a cache written for another account is refetched, never used.
+   * Otherwise stale-while-revalidate: `stale` asks the caller to revalidate in the background.
    */
-  private async loadUserInfo(): Promise<WikiUserInfo> {
+  private async loadUserInfo(): Promise<{ info: WikiUserInfo; stale: boolean }> {
     const entry = await this.db.getEntry('userinfo')
     const expected = this.config.bootstrap?.user
     const cached = entry?.value as WikiUserInfo | undefined
     if (cached && expected && cached.id !== expected.id) {
-      this.logger.info('Cached user differs from the current one, dropping user caches')
-      await this.ctx.parallel('clear-cache')
+      this.logger.info('Cached user differs from the current one, refetching userinfo')
     } else if (cached && entry) {
-      if (Date.now() - entry.time > TTL.userinfo) void this.revalidateUserInfo()
-      return cached
+      return { info: cached, stale: Date.now() - entry.time > TTL.userinfo }
     }
     const fresh = await this.fetchFromApi<WikiUserInfo>('userinfo')
     await this.db.set('userinfo', fresh)
-    return fresh
+    return { info: fresh, stale: false }
   }
 
   private async revalidateUserInfo() {
@@ -121,7 +121,7 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
       await this.db.set('userinfo', fresh)
       const previous = this._userinfo
       this._userinfo = fresh
-      if (previous && previous.id !== fresh.id) {
+      if (previous.id !== fresh.id) {
         this.ctx.emit('wiki/user-changed', { previous, current: fresh })
       }
     } catch (e) {
@@ -221,7 +221,7 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
   // ====== urls ======
   /** e.g. "https://mediawiki.org" */
   get baseUrl() {
-    return resolveServer(this.general.server)
+    return resolveServer(this.general.server, this.ctx.apiService.endpoint)
   }
   get landingPageUrl() {
     return this.general.base
@@ -250,7 +250,10 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
     return `${this.scriptBaseUrl}/${name.replace(/\.php$/, '')}.php`
   }
   getMainpageUrl(params?: Record<string, any>): string {
-    return makeURL(resolveServer(this.general.base), params).toString()
+    return makeURL(
+      resolveServer(this.general.base, this.ctx.apiService.endpoint),
+      params
+    ).toString()
   }
   getUrl(title: string, params?: Record<string, any>): string
   getUrl(pageId: number, params?: Record<string, any>): string

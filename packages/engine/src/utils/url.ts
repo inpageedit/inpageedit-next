@@ -70,13 +70,11 @@ export const makeURL = (url: string | URL, params?: Record<string, any>, hash?: 
 }
 
 /**
- * `$wgServer` may be protocol-relative ("//example.org").
- * Use the page protocol when there is one (browser), otherwise https.
+ * `$wgServer` and file-repo URLs may be protocol-relative ("//example.org").
+ * They take the protocol of the API endpoint (absolute URL): the wiki is reached the same way.
+ * Do not read `location`: Node hosts have none.
  */
-export function resolveServer(server: string): string {
-  if (server.startsWith('//')) {
-    const protocol = (globalThis as any).location?.protocol || 'https:'
-    return `${protocol}${server}`
-  }
+export function resolveServer(server: string, endpoint: string): string {
+  if (server.startsWith('//')) return `${new URL(endpoint).protocol}${server}`
   return server
 }

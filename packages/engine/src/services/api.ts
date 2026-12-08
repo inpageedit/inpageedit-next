@@ -40,7 +40,7 @@ export class ApiService extends Service<ApiServiceConfig> {
     super(ctx, 'apiService', true)
     if (!config?.client) throw new Error('[InPageEdit] api.client is required')
     this.client = config.client
-    ctx.provide('api', this.client, true)
+    ctx.set('api', this.client)
   }
 
   /** API endpoint of the primary wiki, e.g. "https://example.org/w/api.php" */
@@ -71,6 +71,6 @@ export class ApiService extends Service<ApiServiceConfig> {
   }
 
   getClientByFileRepo(repo: WikiFileRepo): ApiClient {
-    return this.getClient(`${resolveServer(repo.scriptDirUrl)}/api.php`)
+    return this.getClient(`${resolveServer(repo.scriptDirUrl, this.endpoint)}/api.php`)
   }
 }

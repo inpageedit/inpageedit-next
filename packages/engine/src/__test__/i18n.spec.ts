@@ -59,4 +59,21 @@ describe('i18n', () => {
     expect(ctx.$('.n', { count: 1 })).toBe('1 byte')
     expect(ctx.$('.n', { count: 3 })).toBe('3 bytes')
   })
+
+  it('Intl 不认识的 MediaWiki 语言代码（zh-classical）带 count 翻译时不抛错', async () => {
+    const { ipe } = await bootEngine()
+    let ctx!: InPageEdit
+    ipe.plugin({
+      name: 'baz',
+      apply(c: Context) {
+        ctx = c as InPageEdit
+        ctx.i18n.define('baz', {
+          en: { n_one: '{count} byte', n_other: '{count} bytes' },
+          'zh-hans': { n: '{count} 字节' },
+        })
+      },
+    })
+    await ipe.i18n.setLanguage('zh-classical')
+    expect(ctx.$('.n', { count: 2 })).toBe('2 字节')
+  })
 })
