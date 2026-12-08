@@ -1,4 +1,5 @@
 import { WikiSiteInfo } from '../../types/WikiMetadata'
+import { wikiUrlencode } from '../../utils/url.js'
 
 // 使用 WeakMap 避免内存泄漏
 const caches = new WeakMap<WikiSiteInfo, WikiTitleConstructor>()
@@ -475,7 +476,9 @@ export function createWikiTitleModel(
       params?: Record<string, string> | URLSearchParams
     ): URL {
       const articlePath = WikiTitle._meta.general.articlepath
-      const path = articlePath.replace('$1', prefixedDbKey)
+      const encoded = wikiUrlencode(prefixedDbKey)
+      // A replacer function: a string replacement would read `$&`, `$'`… in the title as patterns
+      const path = articlePath.replace('$1', () => encoded)
       const url = new URL(path, baseUrl)
       if (params) {
         const searchParams =

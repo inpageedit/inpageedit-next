@@ -78,3 +78,13 @@ export function resolveServer(server: string, endpoint: string): string {
   if (server.startsWith('//')) return `${new URL(endpoint).protocol}${server}`
   return server
 }
+
+/**
+ * Title as it appears in a wiki URL, like MediaWiki's `wfUrlencode` / `mw.util.wikiUrlencode`:
+ * spaces become `_`, `?` `#` `&` and the rest are escaped, `: / ; @ $ ,` stay readable.
+ */
+export function wikiUrlencode(title: string): string {
+  return encodeURIComponent(title.replace(/ /g, '_'))
+    .replace(/'/g, '%27')
+    .replace(/%(3B|40|24|2C|2F|3A)/g, (escape) => decodeURIComponent(escape))
+}

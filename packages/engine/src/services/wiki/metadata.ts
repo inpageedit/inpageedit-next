@@ -3,7 +3,7 @@ import type { InPageEdit } from '../../InPageEdit.js'
 import type { WikiSiteInfo, WikiUserBlockInfo, WikiUserInfo } from '../../types/WikiMetadata.js'
 import type { Database } from '../storage/index.js'
 import type { MwApiParams } from '../api.js'
-import { makeSearchParams, makeURL, resolveServer } from '../../utils/url.js'
+import { makeSearchParams, makeURL, resolveServer, wikiUrlencode } from '../../utils/url.js'
 
 /**
  * Facts the host already knows without asking the API (in browsers: from RLCONF).
@@ -261,7 +261,9 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
     const searchParams = makeSearchParams(params)
     let url: URL
     if (typeof titleOrPageId === 'string' && titleOrPageId !== '') {
-      url = new URL(this.articleBaseUrl.replace('$1', titleOrPageId))
+      // A replacer function: a string replacement would read `$&`, `$'`… in the title as patterns
+      const path = wikiUrlencode(titleOrPageId)
+      url = new URL(this.articleBaseUrl.replace('$1', () => path))
     } else {
       if (typeof titleOrPageId === 'number') searchParams.set('curid', String(titleOrPageId))
       url = new URL(this.getScriptUrl('index'))
