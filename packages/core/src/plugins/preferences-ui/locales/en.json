@@ -50,7 +50,8 @@
         "3": "114514 seconds",
         "4": "until you count those braces"
       }
-    }
+    },
+    "clearCache": "Clear caches & reload"
   },
   "keyCombo": {
     "idle": "Click to record a shortcut",

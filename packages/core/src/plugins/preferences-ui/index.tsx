@@ -410,6 +410,10 @@ export class PreferencesUIService extends Service {
         }
       } else setClicks(next)
     }
+    const clearCaches = async () => {
+      await this.ctx.parallel('clear-cache')
+      location.reload()
+    }
     const copyQQ = async () => {
       await navigator.clipboard?.writeText(String(Endpoints.QQ_GROUP_ID))
       setCopied(true)
@@ -484,6 +488,13 @@ export class PreferencesUIService extends Service {
               <strong>GitHub</strong>
               <span>{`${Endpoints.GITHUB_OWNER}/${Endpoints.GITHUB_REPO}`}</span>
             </a>
+            {/* The only place `clear-cache` is emitted: for when IPE shows the wrong user or site */}
+            <button type="button" class="ipe-about__link" onClick={clearCaches}>
+              <strong>{$('clearCache')}</strong>
+              <span>
+                {this.ctx.wiki.userInfo.name} @ {this.ctx.wiki.general.sitename}
+              </span>
+            </button>
             <button type="button" class="ipe-about__link" onClick={copyQQ}>
               <strong>{$('qqGroup')}</strong>
               <span>

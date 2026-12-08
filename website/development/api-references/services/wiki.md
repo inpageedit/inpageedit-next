@@ -63,4 +63,4 @@ const sitename = ctx.wiki.general.sitename
 | 事件 | 参数 | 说明 |
 | --- | --- | --- |
 | `wiki/user-changed` | `{ previous, current }` | 后台刷新发现 API 已经以另一个用户的身份应答（例如在其他标签页中切换了账号）。`userInfo` 已更新为 `current` |
-| `clear-cache` | — | 要求丢弃缓存，监听者各自清理。`ctx.wiki` 和快速上传会响应它。触发：`await ctx.parallel('clear-cache')` |
+| `clear-cache` | — | 要求丢弃缓存，监听者各自清理。`ctx.wiki` 和快速上传会响应它。设置面板「关于」页的「清除缓存并重新加载」按钮会触发它；插件也可以自己触发：`await ctx.parallel('clear-cache')` |
