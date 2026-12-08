@@ -326,14 +326,7 @@ export class QuickEditUIService extends Service {
               </Field>
             </Show>
             <Field label={this.ctx.$('std.watchlist')}>
-              <div
-                style={{
-                  display: 'flex',
-                  gap: '1rem',
-                  'white-space': 'nowrap',
-                  'overflow-x': 'auto',
-                }}
-              >
+              <div style={{ display: 'flex', gap: '0.5rem 1rem', 'flex-wrap': 'wrap' }}>
                 <For
                   each={[
                     WatchlistAction.preferences,
@@ -480,7 +473,10 @@ export class QuickEditUIService extends Service {
             content: $('confirmClose.content'),
             center: true,
             okBtn: { label: $('confirmClose.giveUp'), className: 'ipe-is-danger ipe-is-ghost' },
-            cancelBtn: { label: $('confirmClose.continue'), className: 'ipe-is-primary ipe-is-ghost' },
+            cancelBtn: {
+              label: $('confirmClose.continue'),
+              className: 'ipe-is-primary ipe-is-ghost',
+            },
           },
           (confirmed: boolean) => {
             if (confirmed) {

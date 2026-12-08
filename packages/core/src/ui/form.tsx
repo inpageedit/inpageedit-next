@@ -78,9 +78,6 @@ export function RadioBox(props: {
         disabled={props.disabled}
         onChange={(e) => {
           if (e.currentTarget.checked) props.onChange?.(props.value)
-          e.currentTarget
-            .closest('label')
-            ?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
         }}
       />
       <span>{props.children}</span>

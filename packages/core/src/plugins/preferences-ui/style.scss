@@ -120,32 +120,43 @@
   gap: 0.5em 1em;
 }
 
-// The author's little flourish: the CLI login page's pastel bubbles, gathered in the bottom-right
-// corner of the content area (header and footer stay plain). Mixed into --ipe-color-bg so the
-// dark theme gets dimmed bubbles.
-.ipe-modal-modal__window.ipe-preference .ipe-modal-modal__content {
-  --ipe-pref-bubble: 100%;
-  --ipe-pref-pink: color-mix(in srgb, #ffd6e4 var(--ipe-pref-bubble), var(--ipe-color-bg));
-  --ipe-pref-mint: color-mix(in srgb, #d4f4f7 var(--ipe-pref-bubble), var(--ipe-color-bg));
-  --ipe-pref-cream: color-mix(in srgb, #ffe9b8 var(--ipe-pref-bubble), var(--ipe-color-bg));
-  // Default background-attachment keeps the bubbles in the corner while the settings scroll
+// The author's little flourish: like the CLI login page, the settings card floats on pastel
+// bubbles. They are painted on the modal shell, behind the window, peeking out around its
+// top-left and bottom-right corners; the window itself stays plain. The window is centred, at
+// most 520px wide (`small`) and as tall as the viewport allows (its content has a min-height),
+// which places its edges at 50% ± --ipe-pref-half and near the top and bottom of the viewport.
+.ipe-modal-modal:has(> .ipe-modal-modal__window.ipe-preference) {
+  --ipe-pref-half: min(46vw, 260px);
+  --ipe-pref-pink: #ffd6e4;
+  --ipe-pref-mint: #d4f4f7;
+  --ipe-pref-cream: #ffe9b8;
+  --ipe-pref-left: calc(50% - var(--ipe-pref-half));
+  --ipe-pref-right: calc(50% + var(--ipe-pref-half));
   background:
     radial-gradient(
-      circle at calc(100% - 2rem) calc(100% - 1.5rem),
-      var(--ipe-pref-cream) 0 4.5rem,
-      transparent 4.6rem
+      circle at calc(var(--ipe-pref-left) - 10px) 60px,
+      var(--ipe-pref-pink) 0 90px,
+      transparent 91px
     ),
     radial-gradient(
-      circle at calc(100% - 8.25rem) calc(100% - 0.75rem),
-      var(--ipe-pref-pink) 0 2.25rem,
-      transparent 2.35rem
+      circle at calc(var(--ipe-pref-left) - 100px) 170px,
+      var(--ipe-pref-mint) 0 30px,
+      transparent 31px
     ),
     radial-gradient(
-      circle at calc(100% - 0.75rem) calc(100% - 8rem),
-      var(--ipe-pref-mint) 0 1.75rem,
-      transparent 1.85rem
+      circle at calc(var(--ipe-pref-right) + 10px) calc(100% - 70px),
+      var(--ipe-pref-cream) 0 110px,
+      transparent 111px
+    ),
+    radial-gradient(
+      circle at calc(var(--ipe-pref-right) + 125px) calc(100% - 200px),
+      var(--ipe-pref-pink) 0 28px,
+      transparent 29px
     );
 }
-[data-ipe-theme='dark'] .ipe-modal-modal__window.ipe-preference .ipe-modal-modal__content {
-  --ipe-pref-bubble: 16%;
+// Dark: deeper, more saturated hues, dimmed into the background (pastels turn grey there)
+[data-ipe-theme='dark'] .ipe-modal-modal:has(> .ipe-modal-modal__window.ipe-preference) {
+  --ipe-pref-pink: color-mix(in srgb, #ff5c93 30%, var(--ipe-color-bg));
+  --ipe-pref-mint: color-mix(in srgb, #2ec4cf 30%, var(--ipe-color-bg));
+  --ipe-pref-cream: color-mix(in srgb, #f5b335 26%, var(--ipe-color-bg));
 }

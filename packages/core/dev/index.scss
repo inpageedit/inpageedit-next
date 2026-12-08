@@ -29,7 +29,11 @@ body {
   min-height: 100vh;
   background: var(--dev-bg);
   color: var(--dev-text);
-  font-family: system-ui, -apple-system, 'PingFang SC', sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'PingFang SC',
+    sans-serif;
   font-size: 15px;
   line-height: 1.6;
 }
@@ -52,7 +56,8 @@ pre {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px 16px;
   padding: 12px 24px;
   background: color-mix(in srgb, var(--dev-card) 85%, transparent);
   backdrop-filter: blur(8px);
@@ -124,11 +129,16 @@ pre {
   margin: 0 auto;
   padding: 24px;
   @media (max-width: 900px) {
-    grid-template-columns: 1fr;
+    // minmax(0, …): a plain 1fr track grows to the loader's unwrapped code and widens the page
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
   }
 }
 .mw-body {
   padding: 28px 32px;
+  @media (max-width: 600px) {
+    padding: 20px;
+  }
   background: var(--dev-card);
   border: 1px solid var(--dev-line);
   border-radius: 14px;

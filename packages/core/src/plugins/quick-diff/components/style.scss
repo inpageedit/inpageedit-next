@@ -9,11 +9,12 @@
   background: transparent;
   color: var(--ipe-color-text);
 
+  // Fixed marker width: a percentage collapses below the marker glyph on phones
   col.diff-marker {
-    width: 2%;
+    width: 1.5em;
   }
   col.diff-content {
-    width: 48%;
+    width: auto;
   }
 
   td {
