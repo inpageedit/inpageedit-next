@@ -3,10 +3,11 @@
  * Keep its path (dist/index.js) and its side effects stable.
  */
 import { Endpoints } from './constants/endpoints'
-import { createBrowserInPageEdit, type InPageEdit } from './browser'
+import { createBrowserInPageEdit, InPageEdit } from './browser'
 import { readPageContext, apiEndpointOf } from './bootstrap/rlconf'
 import { installModuleQueue } from './bootstrap/modules'
 import { installHmrRuntime } from './bootstrap/hmr'
+import { compareVersions, parseVersion } from './plugins/plugin-store/peer-deps'
 
 export * from './browser'
 
@@ -16,8 +17,6 @@ declare global {
     RLQ?: { push(callback: () => void): void } | Array<() => void>
   }
 }
-
-const AUTOLOADED = Symbol.for('InPageEdit.autoloaded')
 
 /**
  * Releases ship the stylesheet as a sibling `style.css`, and a wiki loads only this script, so the
@@ -39,14 +38,24 @@ const IS_RELEASE_SCRIPT =
 const STYLE_URL =
   import.meta.env.PROD && IS_RELEASE_SCRIPT ? new URL('style.css', SCRIPT_URL).href : undefined
 
-async function autoload() {
-  const w = window as any
-  if (w[AUTOLOADED]) return
-  w[AUTOLOADED] = true
+/**
+ * One IPE per page, the newest wins. A page can load IPE twice (a site gadget and the user's own
+ * JS, possibly different versions, in either order): every version from 0.19.2 on applies the same
+ * rule, so the outcome does not depend on load order. A running instance whose version cannot be
+ * compared is left alone.
+ */
+function isNewerThanRunning(running: { version?: unknown }) {
+  const mine = parseVersion(InPageEdit.version)
+  const theirs = typeof running.version === 'string' ? parseVersion(running.version) : null
+  return !!mine && !!theirs && compareVersions(mine, theirs) > 0
+}
 
-  // A 0.19 instance (site gadget) may already run: take over from it. 0.19.2+ checks AUTOLOADED and
-  // stays out when it loads after us; older 0.19 would stop this instance instead.
-  if (typeof w.ipe?.stop === 'function') await w.ipe.stop()
+async function autoload() {
+  const running = window.ipe as { version?: unknown; stop?: () => unknown } | undefined
+  if (running) {
+    if (typeof running.stop !== 'function' || !isNewerThanRunning(running)) return
+    await running.stop()
+  }
 
   // Throws MissingPageContextError outside a MediaWiki page: the rejection is the console report
   // (production builds strip console.* calls) and stops the startup.
