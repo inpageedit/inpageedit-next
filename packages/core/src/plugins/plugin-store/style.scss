@@ -186,7 +186,11 @@
     flex-direction: column;
     gap: 6px;
     flex: 1;
-    min-width: 0;
+    min-width: 0; // Registry rows carry sentences (status, errors), not a list of short facts
+    .ipeps-item-meta {
+      display: block;
+      white-space: normal;
+    }
   }
   // Name, version and status on one line; the actions column sits level with it
   .ipeps-plugin-header {
@@ -331,14 +335,29 @@
     word-break: break-all;
   }
 
-  // ===== npm source settings =====
+  // ===== Plugin sources (advanced, folded) =====
+  .ipeps-advanced {
+    > summary {
+      cursor: pointer;
+      font-family: var(--ipe-font-display);
+      font-weight: 700;
+      color: var(--ipe-color-muted);
+      &:hover {
+        color: var(--ipe-color-text);
+      }
+    }
+    &[open] > summary {
+      margin-bottom: 12px;
+    }
+  }
+  .ipeps-advanced-note {
+    margin: 0 0 12px;
+    color: var(--ipe-color-warning);
+    font-size: 13px;
+  }
   .ipeps-npm-sources {
     margin-top: 12px;
     font-size: 13px;
-    summary {
-      cursor: pointer;
-      color: var(--ipe-color-muted);
-    }
   }
   .ipeps-npm-source {
     display: flex;
@@ -352,21 +371,6 @@
       flex: 1;
     }
   }
-}
-
-// npm install dialog (outside the tab)
-.ipeps-npm-meta {
-  th {
-    padding-inline-end: 1rem;
-    text-align: start;
-    white-space: nowrap;
-  }
-  td {
-    word-break: break-all;
-  }
-}
-.ipeps-npm-warning {
-  color: var(--ipe-color-danger);
 }
 
 @keyframes ipeps-spin {

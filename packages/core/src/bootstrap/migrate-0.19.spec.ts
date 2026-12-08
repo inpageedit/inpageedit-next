@@ -38,4 +38,24 @@ describe('0.19 偏好迁移', () => {
       { registry: 'https://zh.example.org/registry.v1.json', id: 'x' },
     ])
   })
+
+  it('ipe.wiki 和 jsDelivr 上的官方 v1 地址合并成一个官方市场，同一插件只留一份', () => {
+    const v1 = 'https://registry.ipe.wiki/registry.v1.json'
+    const jsd = 'https://cdn.jsdelivr.net/gh/inpageedit/plugin-registry@dist/registry.v1.json'
+    const v2 = 'https://registry.ipe.wiki/registry.v2.json'
+    const out = mapLegacyPreferences({
+      'pluginStore.registries': [v1, jsd],
+      'pluginStore.plugins': [
+        { registry: v1, id: 'a' },
+        { registry: jsd, id: 'a' },
+        { registry: jsd, id: 'b' },
+      ],
+    })
+    expect(out['pluginStore.registries']).toEqual([v2])
+    expect(out['pluginStore.legacyRegistries']).toBeUndefined()
+    expect(out['pluginStore.plugins']).toEqual([
+      { registry: v2, id: 'a' },
+      { registry: v2, id: 'b' },
+    ])
+  })
 })

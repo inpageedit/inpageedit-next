@@ -65,27 +65,18 @@
   },
   "downloads": "每月 {count} 次下载",
   "legacy": {
-    "notSupported": "此注册表使用旧格式（v1），尚未支持 InPageEdit 1.0。"
+    "notSupported": "此注册表使用旧格式（v1），尚未支持 InPageEdit 1.0。",
+    "expired": "该市场只支持 InPageEdit 0.19，需要维护者升级到 1.0。升级后会自动恢复。",
+    "learnMore": "这是什么意思？"
   },
-  "npm": {
-    "title": "从 npm 安装",
-    "placeholder": "包名，例如 ipe-plugin-foo 或 ipe-plugin-foo@^1",
-    "inspect": "预览",
-    "sources": "npm 源",
+  "homepageMismatch": "主页与此注册表不在同一站点，可能不属于该注册表的维护者。",
+  "advanced": {
+    "title": "插件源（高级）",
+    "note": "插件以你的账号权限运行，可以代你编辑。只添加你信任的来源。"
+  },
+  "sources": {
+    "registryMirror": "官方索引镜像",
     "npmRegistry": "npm registry",
-    "npmCdn": "文件 CDN（{name}、{version}、{path}）",
-    "previewTitle": "从 npm 安装",
-    "warning": "插件以你的账号权限运行，可以代你编辑。只安装你信任的作者发布的插件。",
-    "field": {
-      "package": "包",
-      "follows": "跟随版本",
-      "description": "描述",
-      "author": "作者",
-      "license": "许可证",
-      "repository": "仓库",
-      "entry": "文件",
-      "peers": "依赖"
-    }
-  },
-  "homepageMismatch": "主页与此注册表不在同一站点，可能不属于该注册表的维护者。"
+    "npmCdn": "文件 CDN（{name}、{version}、{path}）"
+  }
 }

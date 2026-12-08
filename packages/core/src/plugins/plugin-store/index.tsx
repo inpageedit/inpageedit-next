@@ -10,7 +10,15 @@ import { createSignal } from 'solid-js'
 import { Endpoints } from '../../constants/endpoints'
 import { withLocales } from '../../utils/locales'
 import { checkPeers, type PeerCandidate, type PeerProblem } from './peer-deps'
-import { followRange, npmFileUrl, parseNpmSpec, resolveNpmPlugin, type NpmPluginInfo } from './npm'
+import {
+  followRange,
+  npmFileUrl,
+  NpmPluginError,
+  parseNpmSpec,
+  readPluginPackage,
+  resolveNpmPlugin,
+  type NpmPluginInfo,
+} from './npm'
 import {
   PLUGIN_STORE_REGISTRY_MANIFEST_VERSION,
   PluginStoreRegistrySchema,
@@ -113,7 +121,8 @@ declare module '@inpageedit/engine' {
 
 // Plain concatenation: `new URL` would percent-encode the `{…}` placeholders of the CDN template
 const DEV_MOCK = (path: string) => `${globalThis.location?.origin}${path}`
-const DEFAULT_REGISTRY = import.meta.env.DEV
+/** Identity of the official index: installed plugins record it, whichever mirror serves it. */
+const OFFICIAL_REGISTRY = import.meta.env.DEV
   ? DEV_MOCK('/src/__mock__/plugin-registry/registry.v2.json')
   : Endpoints.PLUGIN_REGISTRY_URL
 const DEFAULT_NPM_REGISTRY = import.meta.env.DEV
@@ -124,7 +133,12 @@ const DEFAULT_NPM_CDN = import.meta.env.DEV
   : 'https://cdn.jsdelivr.net/npm/{name}@{version}/{path}'
 
 const Preferences = z.object({
-  registries: z.array(z.string()).default([DEFAULT_REGISTRY]),
+  registries: z.array(z.string()).default([OFFICIAL_REGISTRY]),
+  /**
+   * Where the official index (and its self-hosted plugin files) is fetched from. Sites that cannot
+   * reach ipe.wiki set a mirror with `ctx.preferences.setDefaults`.
+   */
+  registryMirror: z.string().default(OFFICIAL_REGISTRY),
   /** v1 registries carried over from 0.19; 1.0 does not read them */
   legacyRegistries: z.array(z.string()).default([]),
   plugins: z
@@ -180,8 +194,8 @@ export class PluginStoreService extends Service {
   static inject = ['preferences', 'i18n', 'storage', 'resourceLoader']
 
   readonly prefs
-  /** Registry offered by "Setup default registry" */
-  readonly defaultRegistry = DEFAULT_REGISTRY
+  /** Identity of the official index, as installed plugins record it */
+  readonly officialRegistry = OFFICIAL_REGISTRY
   private readonly cache: Database<PluginStoreRegistry>
   private readonly npmCache: Database<NpmPluginInfo>
   private readonly flags: Database<number>
@@ -247,6 +261,11 @@ export class PluginStoreService extends Service {
     return this.prefs.get('registries')
   }
 
+  /** The address a registry is fetched from: the official index goes through its mirror. */
+  fetchUrlOf(url: string) {
+    return url === OFFICIAL_REGISTRY ? this.prefs.get('registryMirror') : url
+  }
+
   /**
    * Registry manifest: from cache when younger than a day, else fetched. A failed fetch falls back
    * to any cached copy. `refresh` skips the cache and the HTTP cache.
@@ -296,7 +315,9 @@ export class PluginStoreService extends Service {
     const running = this.fetching.get(url)
     if (running && !noCache) return running
     const task = (async () => {
-      const response = await fetch(url, { cache: noCache ? 'no-store' : 'default' })
+      const response = await fetch(this.fetchUrlOf(url), {
+        cache: noCache ? 'no-store' : 'default',
+      })
       if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`)
       const data = await response.json()
       if (data?.manifest_version !== PLUGIN_STORE_REGISTRY_MANIFEST_VERSION) {
@@ -356,6 +377,41 @@ export class PluginStoreService extends Service {
     return this.prefs.get('legacyRegistries')
   }
 
+  /**
+   * Check the v1 registries kept from 0.19 again. One whose address, or the `registry.v2.json`
+   * next to it, now serves v2 moves back to the registries, with the plugins installed from it.
+   */
+  async recheckLegacyRegistries() {
+    for (const url of this.legacyRegistries) {
+      const v2 = await this.findV2Registry(url)
+      if (!v2) continue
+      this.logger.info(`Registry ${url} now serves v2 at ${v2}`)
+      await this.prefs.set(
+        'legacyRegistries',
+        this.legacyRegistries.filter((u) => u !== url)
+      )
+      if (!this.registries.includes(v2)) {
+        await this.prefs.set('registries', [...this.registries, v2])
+      }
+      await this.prefs.set(
+        'plugins',
+        this.installed.map((p) => (p.registry === url ? { ...p, registry: v2 } : p))
+      )
+    }
+  }
+
+  private async findV2Registry(url: string) {
+    const sibling = new URL('registry.v2.json', new URL(url, globalThis.location?.href)).href
+    for (const candidate of new Set([url, sibling])) {
+      try {
+        await this.getRegistry(candidate, { refresh: true })
+        return candidate
+      } catch (error) {
+        this.logger.debug(`${candidate} is not a v2 registry`, error)
+      }
+    }
+  }
+
   async forgetLegacyRegistry(url: string) {
     await this.prefs.set(
       'legacyRegistries',
@@ -407,6 +463,39 @@ export class PluginStoreService extends Service {
     await this.reconcile()
     this.ctx.emit('plugin-store/plugin-installed', { url: NPM_SOURCE, pkg })
     return this.states.get(keyOf(NPM_SOURCE, info.name))
+  }
+
+  /**
+   * Load the plugin that the package.json at `url` describes (its `$ipe`), for this page only:
+   * nothing is saved and the store does not list it. `entry` and `styles` resolve against `url`;
+   * peers are checked as for installs. Dispose the returned fork to unload the plugin.
+   */
+  async loadPackage(url: string): Promise<ForkScope<InPageEdit>> {
+    const href = new URL(url, globalThis.location?.href).href
+    const response = await fetch(href)
+    if (!response.ok) throw new NpmPluginError('http', `HTTP ${response.status} for ${href}`)
+    const json = await response.json()
+    if (typeof json?.name !== 'string' || typeof json?.version !== 'string') {
+      throw new NpmPluginError('not-a-plugin', `${href} has no name or version`)
+    }
+    const info = readPluginPackage(json, href)
+    const pkg = npmPackage(info)
+    this.assertSinglePackage(href, pkg.id, info.name)
+    const problems = this.checkPackage(href, pkg)
+    if (problems.length) throw new PluginPeerError(pkg, problems)
+
+    const file = (path: string) => new URL(path, href).href
+    const entryUrl = file(info.manifest.entry)
+    const mod = await import(/* @vite-ignore */ entryUrl)
+    if (!mod.default) throw new Error(`Export "default" not found in ${entryUrl}`)
+    return this.startPlugin(
+      pkg.id,
+      { 'data-plugin-package': href },
+      {
+        styles: (info.manifest.styles ?? []).map(file),
+        plugin: mod.default,
+      }
+    )
   }
 
   /** Move an npm plugin to the newer version outside its range that the store reported. */
@@ -686,7 +775,8 @@ export class PluginStoreService extends Service {
       styleUrls = (npm.manifest.styles ?? []).map(file)
     } else if (pkg.source.type === 'files' && registry !== NPM_SOURCE) {
       const { entry, styles, main_export } = pkg.source.loader
-      const resolve = (path: string) => resolveResourceUrl(path, registry.base_url, registryUrl)
+      const resolve = (path: string) =>
+        resolveResourceUrl(path, registry.base_url, this.fetchUrlOf(registryUrl))
       kind = pkg.source.loader.kind
       entryUrl = kind === 'styles' ? undefined : resolve(entry || 'index.js')
       styleUrls = (styles ?? []).map(resolve)
@@ -712,21 +802,34 @@ export class PluginStoreService extends Service {
     // Disposed or uninstalled while the entry was downloading
     if (!this.ctx.scope.isActive || !this.isInstalled(registryUrl, pkg.id)) return
 
+    return this.startPlugin(pkg.id, attrs, {
+      styles: styleUrls,
+      script: kind === 'autoload' ? entryUrl : undefined,
+      plugin,
+    })
+  }
+
+  /** Run a loaded plugin with its styles (and classic script) as one fork of this service. */
+  private startPlugin(
+    id: string,
+    attrs: Record<string, string>,
+    load: { styles: string[]; script?: string; plugin?: Plugin }
+  ): ForkScope<InPageEdit> {
     const logger = this.logger
     return this.ctx.plugin({
-      name: `plugin-store:${pkg.id}`,
+      name: `plugin-store:${id}`,
       apply(ctx: InPageEdit) {
-        for (const url of styleUrls) {
+        for (const url of load.styles) {
           ctx.resourceLoader
             .loadStyle(url, attrs)
             .catch((e) => logger.warn(`Style ${url} failed`, e))
         }
-        if (kind === 'autoload') {
+        if (load.script) {
           ctx.resourceLoader
-            .loadScript(entryUrl!, attrs)
-            .catch((e) => logger.warn(`Script ${entryUrl} failed`, e))
+            .loadScript(load.script, attrs)
+            .catch((e) => logger.warn(`Script ${load.script} failed`, e))
         }
-        if (plugin) ctx.plugin(plugin as any)
+        if (load.plugin) ctx.plugin(load.plugin as any)
       },
     })
   }
@@ -741,7 +844,7 @@ export class PluginStoreService extends Service {
     const year = now.getFullYear()
     const flag = `april-fool/${year}`
     if (await this.flags.get(flag)) return
-    const registry = Endpoints.PLUGIN_REGISTRY_URL
+    const registry = OFFICIAL_REGISTRY
     const id = `april-fool-${year}`
     try {
       const info = await this.getRegistry(registry, { refresh: true })

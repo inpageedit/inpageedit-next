@@ -37,26 +37,36 @@ export function mapLegacyPreferences(record: Record<string, unknown>): Record<st
   return out
 }
 
+const OFFICIAL_V1 = new Set<unknown>([
+  Endpoints.PLUGIN_REGISTRY_V1_URL,
+  Endpoints.PLUGIN_REGISTRY_V1_JSDELIVR_URL,
+])
+
 /**
- * 0.19 registries are all v1, which 1.0 does not read: the official one becomes its v2 address,
- * the others move to `pluginStore.legacyRegistries` so the store can say they do not support 1.0.
+ * 0.19 registries are all v1, which 1.0 does not read. The official one (on ipe.wiki or jsDelivr)
+ * becomes the official identity; the others move to `pluginStore.legacyRegistries`, where the
+ * store says they do not support 1.0 and checks them again for a v2 index.
  */
 function migrateRegistries(out: Record<string, unknown>) {
-  const toV2 = (url: unknown) =>
-    url === Endpoints.PLUGIN_REGISTRY_V1_URL ? Endpoints.PLUGIN_REGISTRY_URL : url
+  const toV2 = (url: unknown) => (OFFICIAL_V1.has(url) ? Endpoints.PLUGIN_REGISTRY_URL : url)
   const registries = out['pluginStore.registries']
   if (Array.isArray(registries)) {
-    const official = registries.filter((url) => toV2(url) !== url).map(toV2)
-    const legacy = registries.filter((url) => toV2(url) === url)
-    out['pluginStore.registries'] = official
+    const official = registries.some((url) => OFFICIAL_V1.has(url))
+    const legacy = registries.filter((url) => !OFFICIAL_V1.has(url))
+    out['pluginStore.registries'] = official ? [Endpoints.PLUGIN_REGISTRY_URL] : []
     if (legacy.length) out['pluginStore.legacyRegistries'] = legacy
   }
   const plugins = out['pluginStore.plugins']
   if (Array.isArray(plugins)) {
-    out['pluginStore.plugins'] = plugins.map((p: { registry?: unknown; id?: unknown }) => ({
-      registry: toV2(p.registry),
-      id: p.id,
-    }))
+    const seen = new Set<string>()
+    out['pluginStore.plugins'] = plugins
+      .map((p: { registry?: unknown; id?: unknown }) => ({ registry: toV2(p.registry), id: p.id }))
+      .filter((p) => {
+        const key = `${p.registry}\n${p.id}`
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
   }
 }
 

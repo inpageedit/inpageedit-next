@@ -68,27 +68,18 @@
   "downloads_one": "{count} download/month",
   "downloads": "{count} downloads/month",
   "legacy": {
-    "notSupported": "This registry uses the old format (v1) and does not support InPageEdit 1.0 yet."
+    "notSupported": "This registry uses the old format (v1) and does not support InPageEdit 1.0 yet.",
+    "expired": "This market only supports InPageEdit 0.19. It will come back on its own once its maintainer upgrades it to 1.0.",
+    "learnMore": "What does this mean?"
   },
-  "npm": {
-    "title": "Install from npm",
-    "placeholder": "Package name, e.g. ipe-plugin-foo or ipe-plugin-foo@^1",
-    "inspect": "Preview",
-    "sources": "npm sources",
+  "homepageMismatch": "The homepage is not on the same site as this registry; it may not belong to its maintainers.",
+  "advanced": {
+    "title": "Plugin sources (advanced)",
+    "note": "Plugins run with the permissions of your account and can edit on your behalf. Only add sources you trust."
+  },
+  "sources": {
+    "registryMirror": "Official index mirror",
     "npmRegistry": "npm registry",
-    "npmCdn": "File CDN ({name}, {version}, {path})",
-    "previewTitle": "Install from npm",
-    "warning": "Plugins run with the permissions of your account and can edit on your behalf. Only install plugins from authors you trust.",
-    "field": {
-      "package": "Package",
-      "follows": "Follows",
-      "description": "Description",
-      "author": "Author",
-      "license": "License",
-      "repository": "Repository",
-      "entry": "Files",
-      "peers": "Requires"
-    }
-  },
-  "homepageMismatch": "The homepage is not on the same site as this registry; it may not belong to its maintainers."
+    "npmCdn": "File CDN ({name}, {version}, {path})"
+  }
 }

@@ -65,27 +65,18 @@
   },
   "downloads": "月間 {count} ダウンロード",
   "legacy": {
-    "notSupported": "このレジストリは旧形式（v1）で、InPageEdit 1.0 にはまだ対応していません。"
+    "notSupported": "このレジストリは旧形式（v1）で、InPageEdit 1.0 にはまだ対応していません。",
+    "expired": "このマーケットは InPageEdit 0.19 のみに対応しています。メンテナーが 1.0 に対応させると自動的に復帰します。",
+    "learnMore": "どういう意味？"
   },
-  "npm": {
-    "title": "npm からインストール",
-    "placeholder": "パッケージ名（例：ipe-plugin-foo、ipe-plugin-foo@^1）",
-    "inspect": "プレビュー",
-    "sources": "npm ソース",
+  "homepageMismatch": "ホームページがこのレジストリと別のサイトにあります。レジストリの管理者のものではない可能性があります。",
+  "advanced": {
+    "title": "プラグインのソース（上級者向け）",
+    "note": "プラグインはあなたのアカウントの権限で動作し、あなたに代わって編集できます。信頼できるソースだけを追加してください。"
+  },
+  "sources": {
+    "registryMirror": "公式インデックスのミラー",
     "npmRegistry": "npm レジストリ",
-    "npmCdn": "ファイル CDN（{name}、{version}、{path}）",
-    "previewTitle": "npm からインストール",
-    "warning": "プラグインはあなたのアカウントの権限で動作し、あなたに代わって編集できます。信頼できる作者のプラグインだけをインストールしてください。",
-    "field": {
-      "package": "パッケージ",
-      "follows": "追従範囲",
-      "description": "説明",
-      "author": "作者",
-      "license": "ライセンス",
-      "repository": "リポジトリ",
-      "entry": "ファイル",
-      "peers": "依存"
-    }
-  },
-  "homepageMismatch": "ホームページがこのレジストリと別のサイトにあります。レジストリの管理者のものではない可能性があります。"
+    "npmCdn": "ファイル CDN（{name}、{version}、{path}）"
+  }
 }

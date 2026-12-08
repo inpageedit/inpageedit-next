@@ -114,14 +114,21 @@ export async function resolveNpmPlugin(options: {
 
   const pkgRes = await fetcher(npmFileUrl(cdn, name, version, 'package.json'))
   if (!pkgRes.ok) throw new NpmPluginError('http', `HTTP ${pkgRes.status} for ${name}@${version}`)
-  const pkg = await pkgRes.json()
+  return { ...readPluginPackage(await pkgRes.json(), `${name}@${version}`), name, version, upgrade }
+}
+
+/**
+ * The plugin a package.json describes, read from its `$ipe`. Runs none of the plugin's code.
+ * `label` names the file in errors.
+ */
+export function readPluginPackage(pkg: any, label: string): NpmPluginInfo {
   const manifest = pkg?.$ipe as IPEPackageManifest | undefined
   if (!manifest || typeof manifest.entry !== 'string') {
-    throw new NpmPluginError('not-a-plugin', `${name}@${version} has no package.json#$ipe`)
+    throw new NpmPluginError('not-a-plugin', `${label} has no package.json#$ipe`)
   }
   return {
-    name,
-    version,
+    name: pkg.name,
+    version: pkg.version,
     manifest: { entry: manifest.entry, styles: manifest.styles ?? [] },
     description: pkg.description,
     author: personName(pkg.author),
@@ -129,6 +136,5 @@ export async function resolveNpmPlugin(options: {
     homepage: pkg.homepage,
     repository: urlOf(pkg.repository),
     peerDependencies: pkg.peerDependencies,
-    upgrade,
   }
 }

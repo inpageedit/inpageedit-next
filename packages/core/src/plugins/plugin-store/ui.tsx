@@ -1,6 +1,7 @@
 import type { InPageEdit } from '@inpageedit/engine'
 import { createMemo, createSignal, For, onSettled, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
+import { Endpoints } from '../../constants/endpoints'
 import { NPM_SOURCE, type PluginStoreService } from './index'
 import type { PeerProblem } from './peer-deps'
 import type { PluginStorePackage, PluginStoreRegistry } from './schema'
@@ -47,20 +48,6 @@ const trustedHomepage = (registry: PluginStoreRegistry | undefined, url: string)
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-/** Render Solid content into a modal body; disposed with the modal. */
-function modalContent(
-  ctx: InPageEdit,
-  view: () => JSX.Element,
-  open: (content: HTMLElement) => { on: (...args: any[]) => unknown; Event: { Destroy: any } }
-) {
-  const content = document.createElement('div')
-  content.className = 'ipe-prose'
-  const dispose = render(view, content)
-  const modal = open(content)
-  modal.on(modal.Event.Destroy, () => void dispose())
-  return modal
-}
-
 /** Render the plugin store into a settings tab; returns the cleanup. */
 export function renderPluginStore(
   ctx: InPageEdit,
@@ -97,6 +84,7 @@ function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
 
   onSettled(() => {
     void load()
+    void store.recheckLegacyRegistries()
     const offs = [
       ctx.on('preferences/changed', ({ namespace, key }) => {
         if (namespace !== 'pluginStore') return
@@ -139,10 +127,6 @@ function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
         tick={tick()}
         onRefresh={refresh}
       />
-      <div class="ipeps-divider-wrapper">
-        <hr class="ipeps-divider" />
-      </div>
-      <NpmInstaller ctx={ctx} store={store} tick={tick()} />
       <div class="ipeps-divider-wrapper">
         <hr class="ipeps-divider" />
       </div>
@@ -531,6 +515,19 @@ function RegistryManager(props: {
     }
   }
 
+  const sourceInput = (key: 'registryMirror' | 'npmRegistry' | 'npmCdn') => (
+    <label class="ipeps-npm-source">
+      {/* The CDN label shows the template placeholders literally */}
+      <span>{$(`sources.${key}`, { name: '{name}', version: '{version}', path: '{path}' })}</span>
+      <input
+        class="ipeps-input"
+        type="text"
+        value={(props.tick, store.prefs.get(key))}
+        onChange={(e) => void store.prefs.set(key, e.currentTarget.value.trim())}
+      />
+    </label>
+  )
+
   const remove = (url: string) => {
     const installed = store.installed.filter((p) => p.registry === url)
     const r = (key: string, params?: Record<string, unknown>) => $(`removeRegistry.${key}`, params)
@@ -599,7 +596,9 @@ function RegistryManager(props: {
   }
 
   return (
-    <section id="ipe-registry-manager">
+    <details id="ipe-registry-manager" class="ipeps-advanced">
+      <summary>{$('advanced.title')}</summary>
+      <p class="ipeps-advanced-note">⚠️ {$('advanced.note')}</p>
       <div class="ipeps-header">
         <div class="ipeps-header-title">{$('registries')}</div>
         <div class="ipeps-input-wrapper">
@@ -639,7 +638,7 @@ function RegistryManager(props: {
                 type="button"
                 class="ipeps-button ipe-is-primary"
                 disabled={adding()}
-                onClick={() => add(store.defaultRegistry)}
+                onClick={() => add(store.officialRegistry)}
               >
                 {$('setupDefault')}
               </button>
@@ -694,7 +693,12 @@ function RegistryManager(props: {
                   <div class="ipeps-item-desc">
                     <div class="ipeps-url">{url}</div>
                   </div>
-                  <div class="ipeps-item-meta">{$('legacy.notSupported')}</div>
+                  <div class="ipeps-item-meta">
+                    {$('legacy.expired')}{' '}
+                    <a href={`${Endpoints.HOME_URL}guide/migration-1.0`} target="_blank">
+                      {$('legacy.learnMore')}
+                    </a>
+                  </div>
                 </div>
                 <div class="ipeps-actions">
                   <button
@@ -710,174 +714,11 @@ function RegistryManager(props: {
           </For>
         </div>
       </Show>
-    </section>
-  )
-}
-
-/** Install a package straight from npm: preview what it is, then install on confirmation. */
-function NpmInstaller(props: { ctx: InPageEdit; store: PluginStoreService; tick: number }) {
-  const ctx = props.ctx
-  const store = props.store
-  const $ = (key: string, params?: Record<string, unknown>) => (
-    props.tick,
-    ctx.$(`pluginStore.${key}`, params)
-  )
-  const std = (key: string) => (props.tick, ctx.$(`std.${key}`))
-
-  const [spec, setSpec] = createSignal('')
-  const [busy, setBusy] = createSignal(false)
-
-  const describeProblem = (p: PeerProblem) => {
-    if (p.type === 'version')
-      return $('problem.version', { name: p.name, range: p.range, found: p.found })
-    if (p.type === 'missing') return $('problem.missing', { name: p.name, range: p.range })
-    return $('problem.invalid', { name: p.name, range: p.range })
-  }
-
-  const inspect = async () => {
-    const input = spec().trim()
-    if (!input || busy()) return
-    setBusy(true)
-    try {
-      const { info, range, problems } = await store.inspectNpm(input)
-      const rows: [string, string | undefined][] = [
-        [$('npm.field.package'), `${info.name}@${info.version}`],
-        [$('npm.field.follows'), range],
-        [$('npm.field.description'), info.description],
-        [$('npm.field.author'), info.author],
-        [$('npm.field.license'), info.license],
-        [$('npm.field.repository'), info.repository ?? info.homepage],
-        [$('npm.field.entry'), [info.manifest.entry, ...(info.manifest.styles ?? [])].join(', ')],
-        [
-          $('npm.field.peers'),
-          Object.entries(info.peerDependencies ?? {})
-            .map(([n, r]) => `${n} ${r}`)
-            .join(', ') || undefined,
-        ],
-      ]
-      const modal = modalContent(
-        ctx,
-        () => (
-          <>
-            <table class="ipeps-npm-meta">
-              <tbody>
-                <For each={rows.filter(([, v]) => v)}>
-                  {([k, v]) => (
-                    <tr>
-                      <th>{k}</th>
-                      <td>{v}</td>
-                    </tr>
-                  )}
-                </For>
-              </tbody>
-            </table>
-            <Show
-              when={problems.length}
-              fallback={<p class="ipeps-npm-warning">⚠️ {$('npm.warning')}</p>}
-            >
-              <p>
-                <strong>{$('installBlocked', { name: info.name })}</strong>
-              </p>
-              <ul class="ipeps-plugin-reasons">
-                <For each={problems}>{(p) => <li>{describeProblem(p)}</li>}</For>
-              </ul>
-            </Show>
-          </>
-        ),
-        (content) =>
-          ctx.modal.dialog({
-            title: $('npm.previewTitle'),
-            content,
-            buttons: [
-              { label: std('cancel'), className: 'ipe-is-ghost', method: (_, m) => m.close() },
-              ...(problems.length
-                ? []
-                : [
-                    {
-                      label: std('install'),
-                      className: 'ipe-is-danger',
-                      method: (_: unknown, m: { close: () => void }) => {
-                        m.close()
-                        void installNow(input, info.name)
-                      },
-                    },
-                  ]),
-            ],
-          })
-      )
-      return modal
-    } catch (error) {
-      ctx.modal.notify('error', { content: errorText(error) })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const installNow = async (input: string, name: string) => {
-    setBusy(true)
-    try {
-      const state = await store.installNpm(input)
-      if (state?.status === 'error') {
-        ctx.modal.notify('error', { title: $('status.error'), content: state.error ?? '' })
-      } else {
-        setSpec('')
-        ctx.modal.notify('success', { content: $('installed', { name }) })
-      }
-    } catch (error) {
-      ctx.modal.notify('error', { content: errorText(error) })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const sourceInput = (key: 'npmRegistry' | 'npmCdn') => (
-    <label class="ipeps-npm-source">
-      {/* The CDN label shows the template placeholders literally */}
-      <span>{$(`npm.${key}`, { name: '{name}', version: '{version}', path: '{path}' })}</span>
-      <input
-        class="ipeps-input"
-        type="text"
-        value={(props.tick, store.prefs.get(key))}
-        onChange={(e) => void store.prefs.set(key, e.currentTarget.value.trim())}
-      />
-    </label>
-  )
-
-  return (
-    <section id="ipe-plugin-npm-installer">
-      <div class="ipeps-header">
-        <div class="ipeps-header-title">{$('npm.title')}</div>
-        <div class="ipeps-input-wrapper">
-          <input
-            class="ipeps-input ipeps-with-icon"
-            type="text"
-            value={spec()}
-            placeholder={$('npm.placeholder')}
-            disabled={busy()}
-            onInput={(e) => setSpec(e.currentTarget.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                void inspect()
-              }
-            }}
-          />
-          <div class="ipeps-input-icon">📥</div>
-        </div>
-        <button
-          type="button"
-          class="ipeps-button ipe-is-primary"
-          disabled={busy() || !spec().trim()}
-          onClick={() => inspect()}
-        >
-          {busy() ? std('loading') : $('npm.inspect')}
-        </button>
-      </div>
-      <details class="ipeps-npm-sources">
-        <summary>{$('npm.sources')}</summary>
+      <div class="ipeps-npm-sources">
+        {sourceInput('registryMirror')}
         {sourceInput('npmRegistry')}
         {sourceInput('npmCdn')}
-      </details>
-    </section>
+      </div>
+    </details>
   )
 }
