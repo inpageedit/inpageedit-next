@@ -2,6 +2,7 @@ import type { InPageEdit } from '@inpageedit/engine'
 import { createMemo, createSignal, For, onSettled, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import { Endpoints } from '../../constants/endpoints'
+import { httpUrl, trustedHomepage } from './guards'
 import { NPM_SOURCE, type PluginStoreService } from './index'
 import type { PeerProblem } from './peer-deps'
 import type { PluginStorePackage, PluginStoreRegistry } from './schema'
@@ -28,21 +29,6 @@ const hostname = (url: string) => {
     return new URL(url).hostname
   } catch {
     return url
-  }
-}
-
-/**
- * The registry's homepage when it is on the registry's own origin. A registry can claim any
- * homepage (a fork that kept the official one would pose as ipe.wiki), so others are not trusted.
- */
-const trustedHomepage = (registry: PluginStoreRegistry | undefined, url: string) => {
-  if (!registry?.homepage) return
-  try {
-    return new URL(registry.homepage).origin === new URL(url, location.href).origin
-      ? registry.homepage
-      : undefined
-  } catch {
-    return
   }
 }
 
@@ -236,19 +222,22 @@ function PluginList(props: {
       )
     )
 
+  /** Catch handler: explain a PluginPeerError under `title` and resolve null; rethrow others. */
+  const explainPeerError = (title: string) => (error: any) => {
+    if (error?.name !== 'PluginPeerError') throw error
+    ctx.modal.notify('warning', {
+      title,
+      content: (error.problems as PeerProblem[]).map(describeProblem).join('\n'),
+    })
+    return null
+  }
+
   const install = (row: Row) =>
     run(row.key, async () => {
       if (row.pkg?.insecure && !(await confirmInsecure(row.pkg.name))) return
-      const state = await store.install(row.registryUrl, row.id).catch((error) => {
-        if (error?.name === 'PluginPeerError') {
-          ctx.modal.notify('warning', {
-            title: $('installBlocked', { name: row.pkg?.name ?? row.id }),
-            content: (error.problems as PeerProblem[]).map(describeProblem).join('\n'),
-          })
-          return null
-        }
-        throw error
-      })
+      const state = await store
+        .install(row.registryUrl, row.id)
+        .catch(explainPeerError($('installBlocked', { name: row.pkg?.name ?? row.id })))
       if (state === null) return
       if (state?.status === 'error') {
         ctx.modal.notify('error', { title: $('status.error'), content: state.error ?? '' })
@@ -282,6 +271,8 @@ function PluginList(props: {
     /** The version actually loaded wins over what the registry lists */
     const shown = () => state()?.pkg ?? row.pkg
     const upgrade = () => (installed() ? state()?.npm?.upgrade : undefined)
+    /** Any registry can set `verified`; only the official index's word earns the badge */
+    const verified = () => row.registryUrl === store.officialRegistry && !!row.pkg?.verified
 
     return (
       <div
@@ -301,29 +292,31 @@ function PluginList(props: {
               <span class="ipeps-version">v{shown()!.version}</span>
             </Show>
             <Show when={status()}>
-              {(s) => <span class={['ipeps-badge', `ipe-is-${s()}`]}>{$(`status.${s()}`)}</span>}
+              {(s) => (
+                <span class={['ipe-tag', 'ipeps-badge', `ipe-is-${s()}`]}>
+                  {$(`status.${s()}`)}
+                </span>
+              )}
             </Show>
           </div>
           <Show when={row.pkg?.description}>
             <div class="ipeps-plugin-desc">{row.pkg!.description}</div>
           </Show>
-          <Show
-            when={
-              row.pkg?.category || row.pkg?.verified || row.pkg?.insecure || row.pkg?.deprecated
-            }
-          >
+          <Show when={row.pkg?.category || verified() || row.pkg?.insecure || row.pkg?.deprecated}>
             <div class="ipeps-tags">
-              <Show when={row.pkg?.category}>{(c) => <span class="ipeps-tag">{c()}</span>}</Show>
-              <Show when={row.pkg?.verified}>
-                <span class="ipeps-tag ipe-is-verified">{$('tag.verified')}</span>
+              <Show when={row.pkg?.category}>
+                {(c) => <span class="ipe-tag ipeps-tag">{c()}</span>}
+              </Show>
+              <Show when={verified()}>
+                <span class="ipe-tag ipeps-tag ipe-is-verified">{$('tag.verified')}</span>
               </Show>
               <Show when={row.pkg?.insecure}>
-                <span class="ipeps-tag ipe-is-insecure" title={$('insecure.hint')}>
+                <span class="ipe-tag ipeps-tag ipe-is-insecure" title={$('insecure.hint')}>
                   {$('tag.insecure')}
                 </span>
               </Show>
               <Show when={row.pkg?.deprecated}>
-                <span class="ipeps-tag ipe-is-deprecated">{$('tag.deprecated')}</span>
+                <span class="ipe-tag ipeps-tag ipe-is-deprecated">{$('tag.deprecated')}</span>
               </Show>
             </div>
           </Show>
@@ -338,9 +331,19 @@ function PluginList(props: {
                 <span>{$('upgrade.available', { version: v() })}</span>
                 <button
                   type="button"
-                  class="ipeps-button ipe-is-primary"
+                  class="ipe-modal-btn ipe-is-small ipeps-button ipe-is-primary"
                   disabled={isBusy()}
-                  onClick={() => run(row.key, () => store.upgrade(row.registryUrl, row.id))}
+                  onClick={() =>
+                    run(row.key, () =>
+                      store
+                        .upgrade(row.registryUrl, row.id)
+                        .catch(
+                          explainPeerError(
+                            $('upgrade.blocked', { name: row.pkg?.name ?? row.id, version: v() })
+                          )
+                        )
+                    )
+                  }
                 >
                   {$('upgrade.button', { version: v() })}
                 </button>
@@ -383,7 +386,7 @@ function PluginList(props: {
             fallback={
               <button
                 type="button"
-                class="ipeps-button ipe-is-primary"
+                class="ipe-modal-btn ipe-is-small ipeps-button ipe-is-primary"
                 disabled={isBusy() || !row.pkg || incompatible().length > 0}
                 onClick={() => install(row)}
               >
@@ -393,7 +396,7 @@ function PluginList(props: {
           >
             <button
               type="button"
-              class="ipeps-button ipe-is-ghost"
+              class="ipe-modal-btn ipe-is-small ipeps-button ipe-is-ghost"
               disabled={isBusy()}
               onClick={() =>
                 run(row.key, () => store.setEnabled(row.registryUrl, row.id, !enabled()))
@@ -403,7 +406,7 @@ function PluginList(props: {
             </button>
             <button
               type="button"
-              class="ipeps-button ipe-is-danger"
+              class="ipe-modal-btn ipe-is-small ipeps-button ipe-is-danger"
               disabled={isBusy()}
               onClick={() => run(row.key, () => store.uninstall(row.registryUrl, row.id))}
             >
@@ -441,6 +444,8 @@ function PluginList(props: {
         <button
           type="button"
           class={{
+            'ipe-modal-btn': true,
+            'ipe-is-small': true,
             'ipeps-button': true,
             'ipe-is-primary': true,
             'ipeps-refreshing': props.refreshing,
@@ -620,7 +625,7 @@ function RegistryManager(props: {
         </div>
         <button
           type="button"
-          class="ipeps-button ipe-is-primary"
+          class="ipe-modal-btn ipe-is-small ipeps-button ipe-is-primary"
           disabled={adding() || !input().trim()}
           onClick={() => add()}
         >
@@ -636,7 +641,7 @@ function RegistryManager(props: {
             <div class="ipeps-description">
               <button
                 type="button"
-                class="ipeps-button ipe-is-primary"
+                class="ipe-modal-btn ipe-is-small ipeps-button ipe-is-primary"
                 disabled={adding()}
                 onClick={() => add(store.officialRegistry)}
               >
@@ -653,7 +658,7 @@ function RegistryManager(props: {
                 <div class="ipeps-registry-info">
                   <div class="ipeps-item-name">{view.registry?.name || hostname(view.url)}</div>
                   <div class="ipeps-item-desc">
-                    <Show when={view.registry?.homepage}>
+                    <Show when={httpUrl(view.registry?.homepage)}>
                       {(homepage) => (
                         <div class="ipeps-homepage">
                           <a href={homepage()} target="_blank">
@@ -676,7 +681,7 @@ function RegistryManager(props: {
                 <div class="ipeps-actions">
                   <button
                     type="button"
-                    class="ipeps-button ipe-is-danger"
+                    class="ipe-modal-btn ipe-is-small ipeps-button ipe-is-danger"
                     onClick={() => remove(view.url)}
                   >
                     {std('remove')}
@@ -703,7 +708,7 @@ function RegistryManager(props: {
                 <div class="ipeps-actions">
                   <button
                     type="button"
-                    class="ipeps-button ipe-is-danger"
+                    class="ipe-modal-btn ipe-is-small ipeps-button ipe-is-danger"
                     onClick={() => store.forgetLegacyRegistry(url)}
                   >
                     {std('remove')}

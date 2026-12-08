@@ -303,13 +303,6 @@ export function AboutGame(props: { t: Translate }) {
               readonly={done()}
               placeholder={t('game.placeholder')}
               onInput={(e) => onInput(e.currentTarget.value)}
-              onKeyDown={(e) => {
-                // Enter does nothing here; keep it from reaching the modal
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  e.stopPropagation()
-                }
-              }}
             />
             <Show when={done()}>
               <span class="ipe-about-game__tick" aria-hidden="true">

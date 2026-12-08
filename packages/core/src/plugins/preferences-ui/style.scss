@@ -39,7 +39,8 @@
         background: var(--ipe-color-bg);
         box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12);
       }
-    }    @media (max-width: 480px) {
+    }
+    @media (max-width: 480px) {
       gap: 0;
       .ipe-preferences__tab {
         padding: 6px 8px;
@@ -91,7 +92,8 @@
     > .ipe-input-box__help,
     > .ipe-input-box__locked {
       flex-basis: 100%;
-      margin-left: calc(var(--size-checkbox, 1.2em) + var(--margin-checkbox-right, 0.375em));
+      // Level with the label text: the checkbox (16px) plus the .ipe-checkbox gap (8px)
+      margin-left: 24px;
     }
   }
 }

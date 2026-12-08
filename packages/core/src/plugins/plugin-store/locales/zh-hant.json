@@ -61,7 +61,8 @@
   },
   "upgrade": {
     "available": "有新的主要版本 v{version}，可能包含不相容的變更。",
-    "button": "升級到 v{version}"
+    "button": "升級到 v{version}",
+    "blocked": "無法將 {name} 升級到 v{version}"
   },
   "downloads": "每月 {count} 次下載",
   "legacy": {

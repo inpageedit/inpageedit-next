@@ -95,7 +95,7 @@ export class PreferencesUIService extends Service {
             height="24"
             viewBox="0 0 24 24"
             fill="currentColor"
-            class="ipe-icon icon-tabler icons-tabler-filled icon-tabler-settings"
+            class="ipe-icon ipe-icon--settings"
           >
             <path stroke="none" d="M0 0h24v24H0z" fill="none" />
             <path d="M14.647 4.081a.724 .724 0 0 0 1.08 .448c2.439 -1.485 5.23 1.305 3.745 3.744a.724 .724 0 0 0 .447 1.08c2.775 .673 2.775 4.62 0 5.294a.724 .724 0 0 0 -.448 1.08c1.485 2.439 -1.305 5.23 -3.744 3.745a.724 .724 0 0 0 -1.08 .447c-.673 2.775 -4.62 2.775 -5.294 0a.724 .724 0 0 0 -1.08 -.448c-2.439 1.485 -5.23 -1.305 -3.745 -3.744a.724 .724 0 0 0 -.447 -1.08c-2.775 -.673 -2.775 -4.62 0 -5.294a.724 .724 0 0 0 .448 -1.08c-1.485 -2.439 1.305 -5.23 3.744 -3.745a.722 .722 0 0 0 1.08 -.447c.673 -2.775 4.62 -2.775 5.294 0zm-2.647 4.919a3 3 0 1 0 0 6a3 3 0 0 0 0 -6z" />
@@ -158,7 +158,6 @@ export class PreferencesUIService extends Service {
         title: `${$('title')} (${this.ctx.version})`,
       })
       .init()
-    modal.get$window().classList.add('dialog')
     this.modal = modal
 
     const root = document.createElement('div')
@@ -197,15 +196,20 @@ export class PreferencesUIService extends Service {
     const prefs = ctx.preferences
     const [version, setVersion] = createSignal(0)
     const bump = () => setVersion((v) => v + 1)
+    /** Unsaved edits, "namespace.key" → value. `valueOf` prefers them over stored values. */
+    const [draft, setDraft] = createSignal<Record<string, unknown>>({})
+    const [errors, setErrors] = createSignal<Record<string, string>>({})
     const offs = [
-      ctx.on('preferences/changed', bump),
+      // A value stored from elsewhere (restore, sync) replaces the unsaved edit of that field;
+      // a kept edit would hide it and the next Save would write the edit back over it
+      ctx.on('preferences/changed', ({ namespace, key }) => {
+        setDraft(({ [`${namespace}.${key}`]: _, ...rest }) => rest)
+        bump()
+      }),
       ctx.on('preferences/definitions-changed', bump),
       ctx.on('i18n/changed', bump),
     ]
     onCleanup(() => offs.forEach((off) => off()))
-
-    const [draft, setDraft] = createSignal<Record<string, unknown>>({})
-    const [errors, setErrors] = createSignal<Record<string, string>>({})
 
     const definitions = createMemo(() => (version(), prefs.getDefinitions().filter((d) => d.form)))
     const tabs = createMemo(() => {
@@ -258,6 +262,7 @@ export class PreferencesUIService extends Service {
         if (prefs.getLock(storageKey.slice(0, dot), storageKey.slice(dot + 1))) continue
         await prefs.set(storageKey.slice(0, dot), storageKey.slice(dot + 1), value)
       }
+      setDraft({})
       ctx.emit('preferences-ui/saved', { changes })
       return true
     })

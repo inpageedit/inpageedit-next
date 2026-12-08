@@ -10,6 +10,7 @@ import { createSignal } from 'solid-js'
 import { Endpoints } from '../../constants/endpoints'
 import { withLocales } from '../../utils/locales'
 import { checkPeers, type PeerCandidate, type PeerProblem } from './peer-deps'
+import { findPackageOwner, packageNameOf } from './guards'
 import {
   followRange,
   npmFileUrl,
@@ -159,10 +160,32 @@ const Preferences = z.object({
 
 /** A registry younger than this is used without asking the network. */
 const REGISTRY_TTL = 1000 * 60 * 60 * 24
+/**
+ * Longest wait for one registry, npm or package.json request, and for one plugin's entry to load.
+ * Store actions run one reconcile at a time, so without a bound one stalled request blocks every
+ * later install, uninstall and toggle.
+ */
+const NETWORK_TIMEOUT = 30_000
 
 const keyOf = (registry: string, id: string) => `${registry}\n${id}`
-const packageNameOf = (pkg: PluginStorePackage) =>
-  pkg.package_name ?? (pkg.source.type === 'npm' ? pkg.source.package : undefined)
+
+const timedFetch: typeof fetch = (input, init) =>
+  fetch(input, { ...init, signal: AbortSignal.timeout(NETWORK_TIMEOUT) })
+
+/**
+ * Reject when `task` takes longer than {@link NETWORK_TIMEOUT}. The task itself keeps running
+ * (`import()` and script tags cannot be aborted); callers must not act on its late result.
+ */
+function withTimeout<T>(task: Promise<T>, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`${what} did not load within ${NETWORK_TIMEOUT / 1000}s`)),
+      NETWORK_TIMEOUT
+    )
+  })
+  return Promise.race([task, timeout]).finally(() => clearTimeout(timer))
+}
 
 /** A registry-shaped entry for a package installed straight from npm. */
 function npmPackage(info: NpmPluginInfo): PluginStorePackage {
@@ -315,7 +338,7 @@ export class PluginStoreService extends Service {
     const running = this.fetching.get(url)
     if (running && !noCache) return running
     const task = (async () => {
-      const response = await fetch(this.fetchUrlOf(url), {
+      const response = await timedFetch(this.fetchUrlOf(url), {
         cache: noCache ? 'no-store' : 'default',
       })
       if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`)
@@ -433,6 +456,7 @@ export class PluginStoreService extends Service {
       range,
       registry: this.prefs.get('npmRegistry'),
       cdn: this.prefs.get('npmCdn'),
+      fetch: timedFetch,
     })
     await this.npmCache.set(key, info)
     return info
@@ -472,7 +496,7 @@ export class PluginStoreService extends Service {
    */
   async loadPackage(url: string): Promise<ForkScope<InPageEdit>> {
     const href = new URL(url, globalThis.location?.href).href
-    const response = await fetch(href)
+    const response = await timedFetch(href)
     if (!response.ok) throw new NpmPluginError('http', `HTTP ${response.status} for ${href}`)
     const json = await response.json()
     if (typeof json?.name !== 'string' || typeof json?.version !== 'string') {
@@ -498,24 +522,28 @@ export class PluginStoreService extends Service {
     )
   }
 
-  /** Move an npm plugin to the newer version outside its range that the store reported. */
+  /**
+   * Move an npm plugin to the newer version outside its range that the store reported. Throws
+   * {@link PluginPeerError} and keeps the current version when the newer one's peerDependencies
+   * are not satisfied: once saved, the old version could not be installed back.
+   */
   async upgrade(registry: string, id: string) {
-    const target = this.states.get(keyOf(registry, id))?.npm?.upgrade
-    if (!target) return
+    const state = this.states.get(keyOf(registry, id))
     const entry = this.installed.find((p) => p.registry === registry && p.id === id)
-    if (!entry) return
-    await this.save({ ...entry, range: followRange(target) })
+    if (!state?.pkg || !state.npm?.upgrade || !entry) return
+    const range = followRange(state.npm.upgrade)
+    const next = await this.resolveNpm(state.npm.name, range)
+    const pkg = { ...state.pkg, version: next.version, peer_dependencies: next.peerDependencies }
+    const problems = this.checkPackage(registry, pkg)
+    if (problems.length) throw new PluginPeerError(pkg, problems)
+    await this.save({ ...entry, range })
     await this.reconcile()
   }
 
   /** One npm package loads once: refuse a second install of it from another source. */
   private assertSinglePackage(registry: string, id: string, packageName?: string | null) {
-    if (!packageName) return
-    const other = [...this.states.values()].find(
-      (s) =>
-        (s.registry !== registry || s.id !== id) && s.pkg && packageNameOf(s.pkg) === packageName
-    )
-    if (other) throw new Error(`${packageName} is already installed from ${other.registry}`)
+    const owner = findPackageOwner(this.states.values(), registry, id, packageName)
+    if (owner) throw new Error(`${packageName} is already installed from ${owner}`)
   }
 
   private async save(entry: InstalledPlugin) {
@@ -787,12 +815,12 @@ export class PluginStoreService extends Service {
 
     let plugin: Plugin | undefined
     if (kind === 'module') {
-      const mod = await import(/* @vite-ignore */ entryUrl!)
+      const mod = await withTimeout(import(/* @vite-ignore */ entryUrl!), entryUrl!)
       plugin = mainExport ? mod[mainExport] : mod.default
     } else if (kind === 'umd') {
       plugin = globalPath(mainExport)
       if (!plugin) {
-        await this.ctx.resourceLoader.loadScript(entryUrl!, attrs)
+        await withTimeout(this.ctx.resourceLoader.loadScript(entryUrl!, attrs), entryUrl!)
         plugin = globalPath(mainExport)
       }
     }

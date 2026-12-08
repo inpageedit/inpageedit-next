@@ -254,7 +254,10 @@ export class AnalyticsService extends Service {
     )
   }
 
-  /** Ask for consent once per browser, unless the user already decided or code locked the value. */
+  /**
+   * Ask for consent until the user answers, once per browser, unless code locked the value.
+   * Closing the toast with × is not an answer: it asks again on the next page load.
+   */
   private async askOnce() {
     const shownKey = 'confirm-shown'
     if (this.enabled || this.ctx.preferences.getLock('analytics', 'enabled')) return
@@ -282,9 +285,9 @@ export class AnalyticsService extends Service {
         okBtn: { label: this.ctx.$('std.enable') },
         cancelBtn: { label: this.ctx.$('std.disable') },
         closeAfter: 0,
-        onClose: () => void this.db.set(shownKey, 1),
       },
       (result) => {
+        void this.db.set(shownKey, 1)
         void this.prefs.set('enabled', result).then(() => {
           if (result) this.addEvent('analytics', 'enabled')
         })

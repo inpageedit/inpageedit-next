@@ -47,7 +47,7 @@ export function parseNpmSpec(spec: string): { name: string; range?: string } {
 /** The range an install follows: same major (same minor for 0.x), i.e. npm's caret. */
 export const followRange = (version: string) => `^${version}`
 
-/** Highest version satisfying `range`; deprecated versions are skipped. */
+/** Highest version satisfying `range`. Callers filter out deprecated versions first. */
 export function maxSatisfying(versions: string[], range: string): string | undefined {
   let best: string | undefined
   for (const version of versions) {

@@ -63,7 +63,8 @@
   },
   "upgrade": {
     "available": "A new major version v{version} is available; it may contain breaking changes.",
-    "button": "Upgrade to v{version}"
+    "button": "Upgrade to v{version}",
+    "blocked": "{name} cannot be upgraded to v{version}"
   },
   "downloads_one": "{count} download/month",
   "downloads": "{count} downloads/month",

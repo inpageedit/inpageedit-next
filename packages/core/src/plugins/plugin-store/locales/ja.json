@@ -61,7 +61,8 @@
   },
   "upgrade": {
     "available": "新しいメジャーバージョン v{version} があります。互換性のない変更を含む可能性があります。",
-    "button": "v{version} にアップグレード"
+    "button": "v{version} にアップグレード",
+    "blocked": "{name} を v{version} にアップグレードできません"
   },
   "downloads": "月間 {count} ダウンロード",
   "legacy": {

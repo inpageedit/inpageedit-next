@@ -5,7 +5,7 @@ import {
   type InPageEdit,
   type PreferenceField,
 } from '@inpageedit/engine'
-import { For, Match, Show, Switch, createMemo } from 'solid-js'
+import { For, Match, Show, Switch, createEffect, createMemo } from 'solid-js'
 import type { z } from '@inpageedit/engine'
 import { CheckBox, Field } from '../../ui/form'
 import { KeyCombo } from '../../ui/KeyCombo'
@@ -31,7 +31,26 @@ export function enumOptions(schema: z.ZodType | undefined): string[] {
   return []
 }
 
-/** Keyboard combination in the format `@inpageedit/modal` accepts, e.g. "ctrl-s". */
+/**
+ * Ref that shows `value()` in a number input. A `value={…}` binding rewrites the input whenever
+ * the number changes, which erases partial entries ("-", "1.") that read as no number or as the
+ * number already there; this writes only when the input does not already show the number.
+ */
+function numberValue(value: () => unknown) {
+  let el: HTMLInputElement | undefined
+  const write = (input: HTMLInputElement, v: unknown) => {
+    const shown = Number.isNaN(input.valueAsNumber) ? undefined : input.valueAsNumber
+    if (v !== shown) input.value = v == null ? '' : String(v)
+  }
+  createEffect(value, (v) => {
+    if (el) write(el, v)
+  })
+  return (next: HTMLInputElement) => {
+    el = next
+    write(next, value())
+  }
+}
+
 export interface FieldModel {
   ctx: InPageEdit
   namespace: string
@@ -100,7 +119,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
           {t(m.field.label)}
         </CheckBox>
         {resetButton()}
-        <Show when={lockNote()}>
+        <Show when={m.lock()}>
           <div class="ipe-input-box__locked">{lockNote()}</div>
         </Show>
         <Show when={m.field.help}>
@@ -200,7 +219,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
           <input
             id={id}
             type="number"
-            value={String(m.value() ?? '')}
+            ref={numberValue(m.value)}
             min={unwrapSchema(m.schema)?.minValue ?? undefined}
             max={unwrapSchema(m.schema)?.maxValue ?? undefined}
             disabled={locked()}
