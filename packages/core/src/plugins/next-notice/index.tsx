@@ -11,6 +11,8 @@ import './style.scss'
  */
 const NOTICE_URL = `${Endpoints.HOME_URL}guide/v1`
 const ADMIN_TOAST_KEY = 'next-notice/admin-toast-shown'
+/** Shared with 1.0, which reads it to know which version a user comes from. */
+const LAST_VERSION_KEY = 'InPageEdit:lastVersion'
 
 const MESSAGES = {
   en: {
@@ -20,6 +22,9 @@ const MESSAGES = {
     admin:
       'You can edit this wiki’s scripts. Before 1.0 becomes the default, check the gadgets and site scripts that load or customise InPageEdit.',
     link: 'What to do, and how to try 1.0 now',
+    downgradedTitle: 'Back on InPageEdit 0.19',
+    downgraded:
+      'This wiki last ran InPageEdit {previous} for you. Its settings were moved to 1.0 and are not used by this version: import your backup from the Sync tab to restore them.',
   },
   'zh-hans': {
     title: 'InPageEdit 1.0 即将到来',
@@ -28,6 +33,9 @@ const MESSAGES = {
     admin:
       '你可以编辑本站的脚本。在 1.0 成为默认版本之前，请检查站点中加载或定制 InPageEdit 的小工具和脚本。',
     link: '需要做什么，以及如何提前试用 1.0',
+    downgradedTitle: '已退回 InPageEdit 0.19',
+    downgraded:
+      '你上次在本站运行的是 InPageEdit {previous}。设置已迁移到 1.0，当前版本不再使用它们：可以在「同步」分页导入之前的备份来恢复。',
   },
   'zh-hant': {
     title: 'InPageEdit 1.0 即將到來',
@@ -36,6 +44,9 @@ const MESSAGES = {
     admin:
       '你可以編輯本站的腳本。在 1.0 成為預設版本之前，請檢查站點中載入或自訂 InPageEdit 的小工具和腳本。',
     link: '需要做什麼，以及如何搶先試用 1.0',
+    downgradedTitle: '已退回 InPageEdit 0.19',
+    downgraded:
+      '你上次在本站執行的是 InPageEdit {previous}。設定已遷移到 1.0，目前版本不再使用它們：可以在「同步」分頁匯入先前的備份來還原。',
   },
   ja: {
     title: 'InPageEdit 1.0 がまもなく登場',
@@ -44,6 +55,9 @@ const MESSAGES = {
     admin:
       'あなたはこのウィキのスクリプトを編集できます。1.0 が既定になる前に、InPageEdit を読み込む・カスタマイズするガジェットとサイトスクリプトを確認してください。',
     link: 'やるべきことと、1.0 を先行して試す方法',
+    downgradedTitle: 'InPageEdit 0.19 に戻りました',
+    downgraded:
+      '前回このウィキでは InPageEdit {previous} が動作していました。設定は 1.0 に移行済みで、このバージョンでは使われません。「同期」タブからバックアップをインポートすると復元できます。',
   },
 }
 
@@ -67,6 +81,24 @@ export class PluginNextNotice extends BasePlugin {
       modal.get$content().prepend(this.createBanner())
     })
     this.showAdminToastOnce()
+    this.recordVersion()
+  }
+
+  /** Remember this version for 1.0; warn when coming back from a newer one (its data was migrated). */
+  private recordVersion() {
+    let previous: string | null = null
+    try {
+      previous = localStorage.getItem(LAST_VERSION_KEY)
+      localStorage.setItem(LAST_VERSION_KEY, this.ctx.version)
+    } catch {
+      return
+    }
+    if (!previous || !/^[1-9]\d*\./.test(previous)) return
+    this.ctx.modal.notify('warning', {
+      title: this.messages.downgradedTitle,
+      content: <p>{this.messages.downgraded.replace('{previous}', previous)}</p>,
+      closeAfter: 0,
+    })
   }
 
   private get messages() {
