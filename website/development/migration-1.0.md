@@ -481,6 +481,10 @@ import("http://localhost:5173/src/index.ts").then((m) => (window.__IPE_MODULES__
 
 在装有 IPE 1.0 的任意 wiki 页面（包括线上 wiki，浏览器允许 https 页面加载 localhost）的控制台中粘贴它，或者临时写进 common.js。修改源码后只有这个插件被重新加载，插件代码不需要写任何 HMR 相关内容。
 
+::: tip 和 AI 一起写插件
+热更新只替换这一个插件：旧版本的事件、按钮、样式被回收，新版本装上，页面不刷新，正在编辑的内容和 IPE 的其他功能都不受影响。让 AI 助手在后台改代码时，每次保存都能直接在真实的 wiki 页面上看到结果，不用反复刷新页面、重新打开窗口。
+:::
+
 #### 3. 填写 `package.json`
 
 ```json [package.json]
