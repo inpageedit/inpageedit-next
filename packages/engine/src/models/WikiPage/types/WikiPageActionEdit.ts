@@ -26,6 +26,12 @@ export interface WikiPageActionEditResult {
   pageid: number
   title: string
   contentmodel: string
+  /** Absent when `nochange` is set */
+  oldrevid?: number
+  /** Absent when `nochange` is set */
+  newrevid?: number
+  /** Absent when `nochange` is set */
+  newtimestamp?: string
   nochange?: boolean
   watched?: boolean
 }
