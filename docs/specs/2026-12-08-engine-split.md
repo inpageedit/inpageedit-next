@@ -27,7 +27,7 @@
 
 ### 分层与包
 
-1. 分为三层。`@wiki-saikou/ops` 提供纯函数的领域操作：title、continue 查询、批量取页、带冲突重试的编辑、段落标题提取。`@inpageedit/engine` 负责任务编排：Cordis 上下文、各功能的流程服务、preferences、i18n、存储抽象、模板引擎。`@inpageedit/core` 是浏览器层：Solid UI、toolbox、modal、各功能的 UI 插件、主题、autoload、preset。
+1. 目标分层有三层。`@wiki-saikou/ops` 提供纯函数的领域操作：title、continue 查询、批量取页、带冲突重试的编辑、段落标题提取。`@inpageedit/engine` 负责任务编排：Cordis 上下文、各功能的流程服务、preferences、i18n、存储抽象、模板引擎。`@inpageedit/core` 是浏览器层：Solid UI、toolbox、modal、各功能的 UI 插件、主题、autoload、preset。
    Why：每个 bot 都要重写一遍的领域逻辑应该下沉到比 ipen 更低的层；ipen 的价值在于有状态的会话、插件生态和用户偏好。
 2. engine 禁止出现 `window`、`document`、`mw`、IndexedDB 和 JSX，只允许依赖 `fetch`、`URL`、`AbortController` 等 Web 标准 API。engine 的 `package.json` 里不包含任何 DOM 或 UI 依赖。
    Why：靠依赖关系强制隔离，不靠自觉。
@@ -74,7 +74,7 @@
 18. 浏览器层的 autoload 假定 `window.RLCONF` 存在，启动时读取它的浅拷贝作为 `pageContext`，读不到就直接中止启动并报错。除了 RLCONF 和第 16 条的 hook 之外，不接触 `mw`。当前页面、当前用户身份和地址（`wgServer`、`wgScriptPath`、`wgArticlePath`）以 RLCONF 为准；命名空间、fileRepos、权限等以 API 加缓存为准。API 端点由 RLCONF 推算。engine 只接收纯数据形式的 bootstrap，不知道数据来自哪里。
     Why：`link[rel=canonical]` 在中央用户页等场景下会指向别的 wiki，导致误判当前页面。RLCONF 是 `<head>` 里的内联全局变量，比 `mw` 更早出现，不会拖慢启动。
     Rejected：多级兜底（`mw.config.values`、等待 DOMContentLoaded、URL 解析）——太过拧巴；用户明确选择了"脆弱但简单"。
-19. 启动时用 RLCONF 中的 `wgUserId`、`wgUserName` 校验缓存的 userinfo，不一致就让所有与用户相关的缓存失效。userinfo 采用 stale-while-revalidate，发现身份变化时发出 `wiki/user-changed` 事件。engine 的 `wiki` 服务底层使用 ops 的 `getSiteContext`，加上持久化缓存；删除 `mwConfig` 访问器。
+19. 启动时用 RLCONF 中的 `wgUserId`、`wgUserName` 校验缓存的 userinfo，不一致就让所有与用户相关的缓存失效。userinfo 采用 stale-while-revalidate，发现身份变化时发出 `wiki/user-changed` 事件。engine 的 `wiki` 服务自己查询 siteinfo/userinfo 并持久化缓存；删除 `mwConfig` 访问器。
     Why：修复同一浏览器中切换账号后用户判定错误的 bug。
 
 ### 存储
@@ -94,7 +94,7 @@
 
 ### quick-edit 摘要
 
-26. 模板变量就是 session：`page.{title,isNew}`、`section.{heading,number,autocomment}`、`revision.{id,isOld,permalink}`，再加上全局参数。布尔字段的命名让特殊情况对应真值（用 `isOld`，不用 `isLatest`），这样不存在的字段在条件判断中自然为假。段落标题提取（`rvsection` 取得段落源码后，用正则读第一行）和 autocomment 的生成下沉到 ops。
+26. 模板变量就是 session：`page.{title,isNew}`、`section.{heading,number,autocomment}`、`revision.{id,isOld,permalink}`，再加上全局参数。布尔字段的命名让特殊情况对应真值（用 `isOld`，不用 `isLatest`），这样不存在的字段在条件判断中自然为假。段落标题提取（`rvsection` 取得段落源码后，用正则读第一行）和 autocomment 的生成写成 engine 内的纯函数。
 27. 摘要拆成两个配置项：`summary` 默认为 `{section.autocomment} [IPE-NEXT] Quick edit`，`summaryOldRevision` 默认为 `{section.autocomment} [IPE-NEXT] Quick edit (From {revision.permalink})`。不兼容 v2 的 `$section` 写法。
     Why：默认值里不出现条件语法，用户看着不头疼。
 
@@ -109,7 +109,8 @@
 29. dev server 仍然在 core 中运行 `pnpm dev`（端口 1005），loader 机制不变，engine 通过 workspace alias 直接引用源码。一个项目内的 Vite 插件会给每个插件入口注入 HMR 边界：模块更新时 dispose 旧的 fork，再用原来的配置重新 `ipe.plugin()`。插件代码里不需要写任何 HMR 相关的内容。
 30. 1.0 先以 `1.0.0-canary.x` 发布到 `canary` dist-tag；官方插件全部迁移完、第三方给出反馈后，才切换到 latest。发布 workflow 由 tag 触发时，根据版本号的预发布标识推导 dist-tag（没有预发布标识时用 latest），并把 GitHub Release 标记为 prerelease。engine 有自己的发布 workflow，tag 前缀为 `engine/`。
     Why：CDN 地址没有锁版本，现在的 workflow 由 tag 触发时会写死 latest，直接发布 1.0 会让所有用户立即升级，第三方插件同时坏掉。
-31. 迭代期间，`@wiki-saikou/ops` 以 link 方式安装，CI 中额外 checkout 一份 wiki-saikou 并固定 ref。ops 跟随 ipen 的 canary 发布 `next` 版本；定版时先发 ops，再发 ipen。
+31. 本轮重构 engine 不依赖 `@wiki-saikou/ops`：WikiTitle、WikiPage 模型（含乐观锁）以及段落标题、autocomment 等领域逻辑先以纯函数或模型形式留在 engine 内，接口与 ops 的方向保持一致。engine 稳定后再把它们抽到 ops，ops 发 `next` 版本，定版时先发 ops 再发 ipen。
+   Why: ops 尚未经过实战；link 安装在 worktree 与主仓库路径不同、CI 需要额外 checkout，徒增本地闭环的成本。
     Why：ops 的设计还没有经过实战检验，要从 ipen 的需求中不断迭代。
 32. plugin-registry 复用插件 `package.json` 中的 `peerDependencies` 声明对 `@inpageedit/core`、`@inpageedit/engine` 以及其他插件包的版本约束。plugin-store 在安装时和加载时检查，不满足的插件不加载并显示原因，不自动寻找兼容版本，也不自动安装被依赖的插件。这个检查先在 0.19.x 中以 minor 版本发布。
     Why：registry 中每个插件只保留一个版本，只能做到"检查后拒绝"；必须让 0.19 的用户在 1.0 转正之前就能拦下不兼容的插件。
