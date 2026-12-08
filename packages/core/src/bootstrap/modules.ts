@@ -1,7 +1,7 @@
 import type { InPageEdit, Plugin } from '@inpageedit/engine'
 
 /** What user code may put into `window.__IPE_MODULES__`: any Cordis plugin (function, object, class). */
-export type IPEModule = Plugin
+export type IPEModule = Plugin<InPageEdit>
 
 declare global {
   interface Window {

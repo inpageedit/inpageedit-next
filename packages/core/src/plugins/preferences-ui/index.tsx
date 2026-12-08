@@ -58,6 +58,12 @@ function CustomMount(props: { class: string; render: (el: HTMLElement) => void |
   return container
 }
 
+/**
+ * Changelog entries are keyed by the exact published version (`1.0.0-alpha.0`): drop only the
+ * `-dev.*` suffix of local builds, never the prerelease part.
+ */
+const changelogId = (version: string) => version.replace(/-dev\..*$/, '')
+
 /** Confetti colours: the seven dots in the InPageEdit logo */
 const ABOUT_DOTS = ['#e91e63', '#ff5722', '#ffc107', '#009688', '#2196f3', '#00bcd4', '#3f51b5']
 
@@ -120,7 +126,7 @@ export class PreferencesUIService extends Service {
     const $ = (key: string) =>
       this.ctx.$(`preferencesUI.version.${key}`, { version, previous: previousVersion })
     if (compareVersions(current, previous) > 0) {
-      const release = version.split('-')[0]
+      const release = changelogId(version)
       this.ctx.modal.notify('success', {
         title: $('updated.title'),
         content: Object.assign(document.createElement('a'), {
@@ -384,7 +390,7 @@ export class PreferencesUIService extends Service {
   private renderAbout(container: HTMLElement) {
     const $ = (key: string) => this.ctx.$(`preferencesUI.about.${key}`)
     const version = this.ctx.version
-    const release = version.split('-')[0]
+    const release = changelogId(version)
     const channel = /-(alpha|beta|rc|dev)/.exec(version)?.[1]
     const [copied, setCopied] = createSignal(false)
     const [logoFailed, setLogoFailed] = createSignal(false)
