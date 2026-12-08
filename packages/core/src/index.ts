@@ -44,6 +44,10 @@ async function autoload() {
   if (w[AUTOLOADED]) return
   w[AUTOLOADED] = true
 
+  // A 0.19 instance (site gadget) may already run: take over from it. 0.19.2+ checks AUTOLOADED and
+  // stays out when it loads after us; older 0.19 would stop this instance instead.
+  if (typeof w.ipe?.stop === 'function') await w.ipe.stop()
+
   // Throws MissingPageContextError outside a MediaWiki page: the rejection is the console report
   // (production builds strip console.* calls) and stops the startup.
   const page = readPageContext()
