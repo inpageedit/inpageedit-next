@@ -444,7 +444,7 @@ export default {
 
 ### 用 `@inpageedit/vite-plugin` 开发并发布到 npm {#vite-plugin}
 
-插件可以放在自己的仓库里开发，以 npm 包发布。被官方索引收录后，用户在插件商店中搜索安装；会写代码的用户也可以按包名安装或直接载入，见[在代码中安装或载入插件](#code-only-install)。
+插件可以放在自己的仓库里开发，以 npm 包发布，再列进你自己的插件市场（[registry v2](#registry-v2-fields) 可以直接列出 npm 包）：用户添加你的市场后，在插件商店中安装。会写代码的用户也可以按包名安装或直接载入，见[在代码中安装或载入插件](#code-only-install)。官方索引只收录官方插件，不收录第三方 npm 包。
 
 #### 1. 初始化项目
 
@@ -516,7 +516,7 @@ import("http://localhost:5173/src/index.ts").then((m) => (window.__IPE_MODULES__
 - **`$ipe.styles`**：随插件加载的样式表；插件没有 CSS 时省略这个字段。
 - **展示信息**：商店显示 `name`、`description`、`author`、`repository`、`homepage`，`$ipe` 中不需要重复。
 - **`peerDependencies`**：`@inpageedit/core` / `@inpageedit/engine` 与用户正在运行的 IPE 版本比较，其他包名与已安装插件的包名比较。规则见[声明兼容的版本](../plugins/thirdparty/contributing.md#声明兼容的版本)。注意 `^1.0.0` 不匹配 `1.0.0-alpha.0` 这样的预发布版本。
-- **被官方索引收录**：包名用 `ipe-plugin-*`（官方插件为 `@inpageedit/plugin-*`），`keywords` 中包含 `ipe-plugin`。索引只收录带 `$ipe` 字段、且有版本与 1.x 兼容的包。
+- **命名**：包名建议用 `ipe-plugin-*`，`keywords` 中包含 `ipe-plugin`，方便在 npm 上被找到。
 
 #### 4. 构建与发布
 
@@ -584,15 +584,9 @@ npm publish
    - **自托管文件**：沿用 v1 的 loader，从 monorepo 中构建出的文件加载。生成时从插件目录的 `package.json` 读取 `name` 和 `peerDependencies`。
    - **npm 包**：包名加版本范围，以及生成时快照的 `$ipe`、展示信息和 `peerDependencies`。
 
-   **你可以只维护 monorepo 中的自托管插件，不必把每个插件发成 npm 包。** 官方索引也是这样做的：由官方仓库构建出的自托管条目，与定时扫描 npm 收录的包合并生成；某个插件改发 npm 后，用 npm 条目替换它的自托管条目。
+   **你可以只维护 monorepo 中的自托管插件，不必把每个插件发成 npm 包。** 官方索引也是这样做的：它只由官方仓库构建出的自托管插件组成；某个官方插件改发 npm 后，用 npm 条目替换它的自托管条目。
 4. **把 v2 放在 v1 旁边**。1.0 迁移用户设置时，官方 v1 地址换成官方 v2 索引；第三方 v1 地址移到「过期」列表，并在用户每次打开商店时重查：原地址或同目录的 `registry.v2.json` 返回 v2 索引时自动恢复（[用户看到的说明](../guide/migration-1.0.md#expired-registries)）。原地址直接改成 v2 也能恢复，但仍在 0.19 上的用户会读不了你的市场，所以推荐同目录的 `registry.v2.json`。
-5. **精选与安全名单**。每个条目带 `verified`、`insecure`、`deprecated`、`category` 等标记，由维护者通过名单文件管理：
-   - **精选**：官方的 `@inpageedit/plugin-*` 自动标记为官方精选；社区插件由人工加入精选名单。
-   - **不安全**：被标记的包保留在索引中，商店显示红色警告。插件代码以当前用户账号的权限运行，这个标记用来提醒用户。
-   - **忽略**：直接从索引中剔除。
-   - **分类**：人工归类。
-
-   名单都通过 PR 维护。
+5. **标记**。每个条目可以带 `verified`、`insecure`、`deprecated`、`category`，由市场维护者写进索引（字段见[下表](#registry-v2-fields)）。`insecure` 的插件在商店中显示红色警告，安装前要求用户确认：插件代码以当前用户账号的权限运行。`verified` 的认证标记只在官方索引中显示。
 
 ### registry v2 字段参考 {#registry-v2-fields}
 

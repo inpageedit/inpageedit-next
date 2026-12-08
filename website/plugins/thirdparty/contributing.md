@@ -13,7 +13,7 @@ title: 贡献插件
 这是 InPageEdit 官方维护的插件注册表仓库。所有在[插件商店](/plugins/official/plugin-store)中默认可见的第三方插件，都来自这里。
 
 ::: tip 不想进 monorepo？
-插件也可以放在你自己的仓库里开发，以 npm 包发布：包名用 `ipe-plugin-*`、`keywords` 包含 `ipe-plugin`，官方索引会定时收录。见[用 `@inpageedit/vite-plugin` 开发并发布到 npm](/development/migration-1.0#vite-plugin)。
+插件也可以放在你自己的仓库里开发，以 npm 包发布，再列进你自己的插件市场；官方索引只收录官方插件。见[用 `@inpageedit/vite-plugin` 开发并发布到 npm](/development/migration-1.0#vite-plugin)。
 :::
 
 ## 上架流程
