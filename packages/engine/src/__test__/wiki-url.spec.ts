@@ -13,3 +13,12 @@ describe('ctx.getUrl', () => {
     expect(ipe.wikiTitle.newTitle('C#').getURL().toString()).toBe(`${base}C%23`)
   })
 })
+
+describe('ctx.wikiTitle.parseWikiLink', () => {
+  it('标题无效的链接返回 null，不抛异常', async () => {
+    const { ipe } = await bootEngine()
+    const base = ipe.wiki.articleBaseUrl.replace('$1', '')
+    expect(ipe.wikiTitle.parseWikiLink(`${base}Talk:`)).toBeNull()
+    expect(ipe.wikiTitle.parseWikiLink(`${base}Foo`)?.title?.getPrefixedText()).toBe('Foo')
+  })
+})
