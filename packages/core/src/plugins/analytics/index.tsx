@@ -137,7 +137,7 @@ export class AnalyticsService extends Service {
       )
     })
     ctx.on('plugin-store/plugin-installed', ({ registry, pkg }) => {
-      this.addEvent('plugin-store', 'plugin-installed', `${pkg.id}@${registry.name}`)
+      this.addEvent('plugin-store', 'plugin-installed', `${pkg.id}@${registry?.name ?? 'npm'}`)
     })
     ctx.on('plugin-store/plugin-uninstalled', ({ url, id, registry }) => {
       this.addEvent('plugin-store', 'plugin-uninstalled', `${id}@${registry?.name ?? url}`)

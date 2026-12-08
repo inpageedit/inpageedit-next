@@ -48,5 +48,44 @@
     "removeAndUninstall": "移除并卸载插件",
     "removed": "注册表已移除。",
     "removedWithPlugins": "注册表已移除，并卸载了 {count} 个插件。"
-  }
+  },
+  "tag": {
+    "verified": "✓ 已认证",
+    "insecure": "⚠️ 不安全",
+    "deprecated": "已弃用"
+  },
+  "insecure": {
+    "title": "安装 {name}？",
+    "hint": "注册表维护者将此插件标记为不安全。",
+    "confirm": "注册表维护者将此插件标记为不安全。插件以你的账号权限运行。仍要安装吗？"
+  },
+  "upgrade": {
+    "available": "有新的大版本 v{version}，可能包含不兼容的改动。",
+    "button": "升级到 v{version}"
+  },
+  "downloads": "每月 {count} 次下载",
+  "legacy": {
+    "notSupported": "此注册表使用旧格式（v1），尚未支持 InPageEdit 1.0。"
+  },
+  "npm": {
+    "title": "从 npm 安装",
+    "placeholder": "包名，例如 ipe-plugin-foo 或 ipe-plugin-foo@^1",
+    "inspect": "预览",
+    "sources": "npm 源",
+    "npmRegistry": "npm registry",
+    "npmCdn": "文件 CDN（{name}、{version}、{path}）",
+    "previewTitle": "从 npm 安装",
+    "warning": "插件以你的账号权限运行，可以代你编辑。只安装你信任的作者发布的插件。",
+    "field": {
+      "package": "包",
+      "follows": "跟随版本",
+      "description": "描述",
+      "author": "作者",
+      "license": "许可证",
+      "repository": "仓库",
+      "entry": "文件",
+      "peers": "依赖"
+    }
+  },
+  "homepageMismatch": "主页与此注册表不在同一站点，可能不属于该注册表的维护者。"
 }

@@ -10,7 +10,9 @@ import { createSignal } from 'solid-js'
 import { Endpoints } from '../../constants/endpoints'
 import { withLocales } from '../../utils/locales'
 import { checkPeers, type PeerCandidate, type PeerProblem } from './peer-deps'
+import { followRange, npmFileUrl, parseNpmSpec, resolveNpmPlugin, type NpmPluginInfo } from './npm'
 import {
+  PLUGIN_STORE_REGISTRY_MANIFEST_VERSION,
   PluginStoreRegistrySchema,
   resolveResourceUrl,
   type PluginStorePackage,
@@ -21,14 +23,20 @@ import en from './locales/en.json'
 
 export * from './schema'
 export { satisfies, checkPeers, type PeerCandidate, type PeerProblem } from './peer-deps'
+export * from './npm'
+
+/** `registry` of plugins installed straight from npm; their `id` is the package name. */
+export const NPM_SOURCE = 'npm:'
 
 /** One plugin the user installed, as persisted in preferences. */
 export interface InstalledPlugin {
-  /** Registry URL */
+  /** Registry URL, or {@link NPM_SOURCE} */
   registry: string
-  /** Package id inside the registry */
+  /** Package id inside the registry, or the npm package name */
   id: string
   enabled: boolean
+  /** npm packages: the versions followed (caret of the installed version) */
+  range?: string
 }
 
 export type PluginStatus =
@@ -48,7 +56,10 @@ export interface PluginState {
   registry: string
   id: string
   status: PluginStatus
+  /** Registry entry, or one built from npm for direct installs */
   pkg?: PluginStorePackage
+  /** npm packages: the version being loaded */
+  npm?: NpmPluginInfo
   problems?: PeerProblem[]
   missing?: 'registry' | 'package'
   error?: string
@@ -65,6 +76,19 @@ export class PluginPeerError extends Error {
   }
 }
 
+/** Thrown when a registry is not in the format this version reads (e.g. a v1 registry for 0.19). */
+export class RegistryVersionError extends Error {
+  readonly name = 'RegistryVersionError'
+  constructor(
+    readonly url: string,
+    readonly manifestVersion: unknown
+  ) {
+    super(
+      `Registry ${url} has manifest_version ${manifestVersion}; this version reads ${PLUGIN_STORE_REGISTRY_MANIFEST_VERSION}`
+    )
+  }
+}
+
 declare module '@inpageedit/engine' {
   interface InPageEdit {
     pluginStore: PluginStoreService
@@ -73,8 +97,10 @@ declare module '@inpageedit/engine' {
     'plugin-store/registry-fetched'(payload: { url: string; registry: PluginStoreRegistry }): void
     /** The user installed a plugin (not fired when installed plugins load at startup) */
     'plugin-store/plugin-installed'(payload: {
+      /** Registry URL, or NPM_SOURCE */
       url: string
-      registry: PluginStoreRegistry
+      /** Absent for packages installed straight from npm */
+      registry?: PluginStoreRegistry
       pkg: PluginStorePackage
     }): void
     'plugin-store/plugin-uninstalled'(payload: {
@@ -85,21 +111,61 @@ declare module '@inpageedit/engine' {
   }
 }
 
+// Plain concatenation: `new URL` would percent-encode the `{…}` placeholders of the CDN template
+const DEV_MOCK = (path: string) => `${globalThis.location?.origin}${path}`
 const DEFAULT_REGISTRY = import.meta.env.DEV
-  ? import.meta.resolve('/src/__mock__/plugin-registry/index.json')
+  ? DEV_MOCK('/src/__mock__/plugin-registry/registry.v2.json')
   : Endpoints.PLUGIN_REGISTRY_URL
+const DEFAULT_NPM_REGISTRY = import.meta.env.DEV
+  ? DEV_MOCK('/src/__mock__/npm/registry')
+  : 'https://registry.npmjs.org'
+const DEFAULT_NPM_CDN = import.meta.env.DEV
+  ? DEV_MOCK('/src/__mock__/npm/cdn/{name}@{version}/{path}')
+  : 'https://cdn.jsdelivr.net/npm/{name}@{version}/{path}'
 
 const Preferences = z.object({
   registries: z.array(z.string()).default([DEFAULT_REGISTRY]),
+  /** v1 registries carried over from 0.19; 1.0 does not read them */
+  legacyRegistries: z.array(z.string()).default([]),
   plugins: z
-    .array(z.object({ registry: z.string(), id: z.string(), enabled: z.boolean().default(true) }))
+    .array(
+      z.object({
+        registry: z.string(),
+        id: z.string(),
+        enabled: z.boolean().default(true),
+        range: z.string().optional(),
+      })
+    )
     .default([]),
+  /** npm registry for version lookups (a mirror such as https://registry.npmmirror.com works) */
+  npmRegistry: z.string().default(DEFAULT_NPM_REGISTRY),
+  /** Where npm package files are loaded from; `{name}`, `{version}` and `{path}` are filled in */
+  npmCdn: z.string().default(DEFAULT_NPM_CDN),
 })
 
 /** A registry younger than this is used without asking the network. */
 const REGISTRY_TTL = 1000 * 60 * 60 * 24
 
 const keyOf = (registry: string, id: string) => `${registry}\n${id}`
+const packageNameOf = (pkg: PluginStorePackage) =>
+  pkg.package_name ?? (pkg.source.type === 'npm' ? pkg.source.package : undefined)
+
+/** A registry-shaped entry for a package installed straight from npm. */
+function npmPackage(info: NpmPluginInfo): PluginStorePackage {
+  return {
+    id: info.name,
+    name: info.name,
+    version: info.version,
+    description: info.description,
+    author: info.author,
+    license: info.license,
+    homepage: info.homepage,
+    repository: info.repository,
+    package_name: info.name,
+    peer_dependencies: info.peerDependencies,
+    source: { type: 'npm', package: info.name, manifest: info.manifest },
+  }
+}
 
 function globalPath(path: string | null | undefined): Plugin | undefined {
   if (!path) return
@@ -117,11 +183,14 @@ export class PluginStoreService extends Service {
   /** Registry offered by "Setup default registry" */
   readonly defaultRegistry = DEFAULT_REGISTRY
   private readonly cache: Database<PluginStoreRegistry>
+  private readonly npmCache: Database<NpmPluginInfo>
   private readonly flags: Database<number>
   private readonly fetching = new Map<string, Promise<PluginStoreRegistry>>()
   /** Registries seen this session (fetched or from cache), for peer lookups */
   private readonly known = new Map<string, PluginStoreRegistry>()
   private readonly forks = new Map<string, ForkScope<InPageEdit>>()
+  /** What each fork was loaded from (`name@version` for npm), to reload when it changes */
+  private readonly loadedFrom = new Map<string, string>()
   private readonly states = new Map<string, PluginState>()
   /** Bumped whenever `states` or `known` change, so UI can track them */
   private readonly version = createSignal(0)
@@ -139,6 +208,7 @@ export class PluginStoreService extends Service {
     )
     this.prefs = ctx.preferences.define('pluginStore', { schema: Preferences })
     this.cache = ctx.storage.createDatabase('plugin-store-registry', { scope: 'global' })
+    this.npmCache = ctx.storage.createDatabase('plugin-store-npm', { scope: 'global' })
     this.flags = ctx.storage.createDatabase('plugin-store', { scope: 'global' })
     ctx.inject(['preferencesUI', 'modal'], (ctx) => {
       ctx.preferencesUI.defineCategory({
@@ -228,7 +298,11 @@ export class PluginStoreService extends Service {
     const task = (async () => {
       const response = await fetch(url, { cache: noCache ? 'no-store' : 'default' })
       if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`)
-      const registry = PluginStoreRegistrySchema.parse(await response.json())
+      const data = await response.json()
+      if (data?.manifest_version !== PLUGIN_STORE_REGISTRY_MANIFEST_VERSION) {
+        throw new RegistryVersionError(url, data?.manifest_version)
+      }
+      const registry = PluginStoreRegistrySchema.parse(data)
       await this.cache.set(url, registry)
       this.remember(url, registry)
       this.ctx.emit('plugin-store/registry-fetched', { url, registry })
@@ -250,6 +324,7 @@ export class PluginStoreService extends Service {
     results.forEach((r, i) => {
       out[urls[i]] = r.status === 'fulfilled' ? r.value : toError(r.reason)
     })
+    await this.npmCache.clear()
     void this.reconcile()
     return out
   }
@@ -274,6 +349,89 @@ export class PluginStoreService extends Service {
         await this.uninstall(p.registry, p.id)
       }
     }
+  }
+
+  /** v1 registries kept from 0.19, which 1.0 does not read */
+  get legacyRegistries(): string[] {
+    return this.prefs.get('legacyRegistries')
+  }
+
+  async forgetLegacyRegistry(url: string) {
+    await this.prefs.set(
+      'legacyRegistries',
+      this.legacyRegistries.filter((u) => u !== url)
+    )
+  }
+
+  // ====== npm ======
+
+  /** Resolve `name@range` (cached for a day). Runs none of the package's code. */
+  async resolveNpm(name: string, range?: string, options: { refresh?: boolean } = {}) {
+    const key = `${name}\n${range ?? ''}`
+    if (!options.refresh) {
+      const cached = await this.npmCache.get(key, REGISTRY_TTL)
+      if (cached) return cached
+    }
+    const info = await resolveNpmPlugin({
+      name,
+      range,
+      registry: this.prefs.get('npmRegistry'),
+      cdn: this.prefs.get('npmCdn'),
+    })
+    await this.npmCache.set(key, info)
+    return info
+  }
+
+  /**
+   * What installing `spec` (`name` or `name@range`) would bring, without installing or running it:
+   * the resolved version, its registry-shaped entry, and the peer problems it would have.
+   */
+  async inspectNpm(spec: string) {
+    const { name, range } = parseNpmSpec(spec)
+    const info = await this.resolveNpm(name, range, { refresh: true })
+    const pkg = npmPackage(info)
+    return {
+      info,
+      pkg,
+      range: range ?? followRange(info.version),
+      problems: this.checkPackage(NPM_SOURCE, pkg),
+    }
+  }
+
+  /** Install a package straight from npm, following `range` (default: caret of the latest). */
+  async installNpm(spec: string) {
+    const { info, pkg, range, problems } = await this.inspectNpm(spec)
+    if (problems.length) throw new PluginPeerError(pkg, problems)
+    this.assertSinglePackage(NPM_SOURCE, info.name, info.name)
+    await this.save({ registry: NPM_SOURCE, id: info.name, enabled: true, range })
+    await this.reconcile()
+    this.ctx.emit('plugin-store/plugin-installed', { url: NPM_SOURCE, pkg })
+    return this.states.get(keyOf(NPM_SOURCE, info.name))
+  }
+
+  /** Move an npm plugin to the newer version outside its range that the store reported. */
+  async upgrade(registry: string, id: string) {
+    const target = this.states.get(keyOf(registry, id))?.npm?.upgrade
+    if (!target) return
+    const entry = this.installed.find((p) => p.registry === registry && p.id === id)
+    if (!entry) return
+    await this.save({ ...entry, range: followRange(target) })
+    await this.reconcile()
+  }
+
+  /** One npm package loads once: refuse a second install of it from another source. */
+  private assertSinglePackage(registry: string, id: string, packageName?: string | null) {
+    if (!packageName) return
+    const other = [...this.states.values()].find(
+      (s) =>
+        (s.registry !== registry || s.id !== id) && s.pkg && packageNameOf(s.pkg) === packageName
+    )
+    if (other) throw new Error(`${packageName} is already installed from ${other.registry}`)
+  }
+
+  private async save(entry: InstalledPlugin) {
+    const rest = this.installed.filter((p) => p.registry !== entry.registry || p.id !== entry.id)
+    await this.prefs.set('plugins', [...rest, entry])
   }
 
   // ====== installed plugins ======
@@ -311,7 +469,14 @@ export class PluginStoreService extends Service {
   knownPackageNames(): Set<string> {
     const names = new Set<string>()
     for (const registry of this.known.values()) {
-      for (const pkg of registry.packages) if (pkg.package_name) names.add(pkg.package_name)
+      for (const pkg of registry.packages) {
+        const name = packageNameOf(pkg)
+        if (name) names.add(name)
+      }
+    }
+    for (const state of this.states.values()) {
+      const name = state.pkg && packageNameOf(state.pkg)
+      if (name) names.add(name)
     }
     return names
   }
@@ -319,7 +484,7 @@ export class PluginStoreService extends Service {
   /** Find a package by its npm name in the known registries (to show peers by display name). */
   findPackageByName(packageName: string): PluginStorePackage | undefined {
     for (const registry of this.known.values()) {
-      const pkg = registry.packages.find((p) => p.package_name === packageName)
+      const pkg = registry.packages.find((p) => packageNameOf(p) === packageName)
       if (pkg) return pkg
     }
   }
@@ -334,8 +499,9 @@ export class PluginStoreService extends Service {
     if (!pkg) throw new Error(`Plugin "${id}" not found in ${registry}`)
     const problems = this.checkPackage(registry, pkg)
     if (problems.length) throw new PluginPeerError(pkg, problems)
-    const rest = this.installed.filter((p) => p.registry !== registry || p.id !== id)
-    await this.prefs.set('plugins', [...rest, { registry, id, enabled: true }])
+    this.assertSinglePackage(registry, id, packageNameOf(pkg))
+    const range = pkg.source.type === 'npm' ? followRange(pkg.version) : undefined
+    await this.save({ registry, id, enabled: true, ...(range ? { range } : {}) })
     await this.reconcile()
     this.ctx.emit('plugin-store/plugin-installed', { url: registry, registry: info, pkg })
     return this.states.get(keyOf(registry, id))
@@ -352,7 +518,7 @@ export class PluginStoreService extends Service {
     this.ctx.emit('plugin-store/plugin-uninstalled', {
       url: registry,
       id,
-      registry: this.known.get(registry),
+      registry: registry === NPM_SOURCE ? undefined : this.known.get(registry),
     })
   }
 
@@ -392,6 +558,7 @@ export class PluginStoreService extends Service {
   private unload(key: string) {
     this.forks.get(key)?.dispose()
     this.forks.delete(key)
+    this.loadedFrom.delete(key)
   }
 
   private async doReconcile() {
@@ -402,27 +569,20 @@ export class PluginStoreService extends Service {
     for (const key of [...this.states.keys()]) if (!wanted.has(key)) this.states.delete(key)
     this.touch()
 
-    const resolved = await Promise.all(
-      entries.map(async (entry) => {
-        try {
-          const registry = await this.getRegistry(entry.registry)
-          return { entry, registry, pkg: registry.packages.find((p) => p.id === entry.id) }
-        } catch (error) {
-          this.logger.warn(`Registry ${entry.registry} unavailable`, error)
-          return { entry, registry: undefined, pkg: undefined }
-        }
-      })
-    )
+    const resolved = await Promise.all(entries.map((entry) => this.resolveEntry(entry)))
     if (!this.ctx.scope.isActive) return
 
     const loadable: typeof resolved = []
     for (const item of resolved) {
-      const { entry, registry, pkg } = item
-      const base = { registry: entry.registry, id: entry.id, pkg }
+      const { entry, registry, pkg, npm, error } = item
+      const base = { registry: entry.registry, id: entry.id, pkg, npm }
       const key = keyOf(entry.registry, entry.id)
       if (!entry.enabled) {
         this.unload(key)
         this.setState({ ...base, status: 'disabled' })
+      } else if (error) {
+        this.unload(key)
+        this.setState({ ...base, status: 'error', error })
       } else if (!registry || !pkg) {
         this.unload(key)
         this.setState({ ...base, status: 'missing', missing: registry ? 'package' : 'registry' })
@@ -437,23 +597,28 @@ export class PluginStoreService extends Service {
       this.knownPackageNames()
     )
     await Promise.all(
-      loadable.map(async ({ entry, registry, pkg }) => {
+      loadable.map(async ({ entry, registry, pkg, npm }) => {
         const key = keyOf(entry.registry, entry.id)
-        const base = { registry: entry.registry, id: entry.id, pkg }
+        const base = { registry: entry.registry, id: entry.id, pkg, npm }
         const problems = blocked.get(key)
         if (problems) {
           this.unload(key)
           this.setState({ ...base, status: 'blocked', problems })
           return
         }
+        const from = npm ? `${npm.name}@${npm.version}` : ''
+        if (this.forks.has(key) && this.loadedFrom.get(key) !== from) this.unload(key)
         if (this.forks.has(key)) {
           this.setState({ ...base, status: 'active' })
           return
         }
         this.setState({ ...base, status: 'loading' })
         try {
-          const fork = await this.load(entry.registry, registry!, pkg!)
-          if (fork) this.forks.set(key, fork)
+          const fork = await this.load(entry.registry, registry!, pkg!, npm)
+          if (fork) {
+            this.forks.set(key, fork)
+            this.loadedFrom.set(key, from)
+          }
           this.setState({ ...base, status: 'active' })
         } catch (error) {
           this.logger.error(`Failed to load plugin ${entry.id}`, error)
@@ -463,30 +628,86 @@ export class PluginStoreService extends Service {
     )
   }
 
+  /**
+   * Find what an installed entry loads. npm packages resolve to the newest version in the followed
+   * range, and the entry is rebuilt from that version (its peers decide whether it loads).
+   */
+  private async resolveEntry(entry: InstalledPlugin): Promise<{
+    entry: InstalledPlugin
+    registry?: PluginStoreRegistry | typeof NPM_SOURCE
+    pkg?: PluginStorePackage
+    npm?: NpmPluginInfo
+    error?: string
+  }> {
+    let registry: PluginStoreRegistry | undefined
+    let listed: PluginStorePackage | undefined
+    if (entry.registry !== NPM_SOURCE) {
+      try {
+        registry = await this.getRegistry(entry.registry)
+      } catch (error) {
+        this.logger.warn(`Registry ${entry.registry} unavailable`, error)
+        return { entry }
+      }
+      listed = registry.packages.find((p) => p.id === entry.id)
+      if (!listed || listed.source.type !== 'npm') return { entry, registry, pkg: listed }
+    }
+    const name = listed?.source.type === 'npm' ? listed.source.package : entry.id
+    const range = entry.range ?? (listed ? followRange(listed.version) : undefined)
+    try {
+      const npm = await this.resolveNpm(name, range)
+      const fromNpm = npmPackage(npm)
+      // Keep what the registry says about the package (name, verified…), take the code facts from npm
+      const pkg = listed
+        ? { ...listed, ...pick(fromNpm, ['version', 'peer_dependencies']), source: fromNpm.source }
+        : fromNpm
+      return { entry, registry: registry ?? NPM_SOURCE, pkg, npm }
+    } catch (error) {
+      this.logger.warn(`Cannot resolve ${name}@${range ?? 'latest'}`, error)
+      return { entry, registry: registry ?? NPM_SOURCE, pkg: listed, error: toError(error).message }
+    }
+  }
+
   private async load(
     registryUrl: string,
-    registry: PluginStoreRegistry,
-    pkg: PluginStorePackage
+    registry: PluginStoreRegistry | typeof NPM_SOURCE,
+    pkg: PluginStorePackage,
+    npm?: NpmPluginInfo
   ): Promise<ForkScope<InPageEdit> | undefined> {
-    const { kind, entry, styles, main_export } = pkg.loader
-    const resolve = (path: string) => resolveResourceUrl(path, registry.base_url, registryUrl)
-    const entryUrl = kind === 'styles' ? undefined : resolve(entry || 'index.js')
-    const styleUrls = (styles ?? []).map(resolve)
     const attrs = { 'data-plugin-registry': registryUrl, 'data-plugin-id': pkg.id }
+    let kind: 'autoload' | 'module' | 'umd' | 'styles'
+    let entryUrl: string | undefined
+    let styleUrls: string[]
+    let mainExport: string | null | undefined
+    if (npm) {
+      const file = (path: string) =>
+        npmFileUrl(this.prefs.get('npmCdn'), npm.name, npm.version, path)
+      kind = 'module'
+      entryUrl = file(npm.manifest.entry)
+      styleUrls = (npm.manifest.styles ?? []).map(file)
+    } else if (pkg.source.type === 'files' && registry !== NPM_SOURCE) {
+      const { entry, styles, main_export } = pkg.source.loader
+      const resolve = (path: string) => resolveResourceUrl(path, registry.base_url, registryUrl)
+      kind = pkg.source.loader.kind
+      entryUrl = kind === 'styles' ? undefined : resolve(entry || 'index.js')
+      styleUrls = (styles ?? []).map(resolve)
+      mainExport = main_export
+    } else {
+      throw new Error(`Cannot load ${pkg.id}: unresolved npm package`)
+    }
 
     let plugin: Plugin | undefined
     if (kind === 'module') {
       const mod = await import(/* @vite-ignore */ entryUrl!)
-      plugin = main_export ? mod[main_export] : mod.default
+      plugin = mainExport ? mod[mainExport] : mod.default
     } else if (kind === 'umd') {
-      plugin = globalPath(main_export)
+      plugin = globalPath(mainExport)
       if (!plugin) {
         await this.ctx.resourceLoader.loadScript(entryUrl!, attrs)
-        plugin = globalPath(main_export)
+        plugin = globalPath(mainExport)
       }
     }
     if ((kind === 'module' || kind === 'umd') && !plugin) {
-      throw new Error(`Export "${main_export || 'default'}" not found in ${entryUrl}`)
+      throw new Error(`Export "${mainExport || 'default'}" not found in ${entryUrl}`)
     }
     // Disposed or uninstalled while the entry was downloading
     if (!this.ctx.scope.isActive || !this.isInstalled(registryUrl, pkg.id)) return
@@ -536,10 +757,14 @@ export class PluginStoreService extends Service {
 function toCandidate(registry: string, pkg: PluginStorePackage): PeerCandidate {
   return {
     key: keyOf(registry, pkg.id),
-    packageName: pkg.package_name ?? undefined,
+    packageName: packageNameOf(pkg) ?? undefined,
     version: pkg.version,
     peerDependencies: pkg.peer_dependencies ?? undefined,
   }
+}
+
+function pick<T extends object, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {
+  return Object.fromEntries(keys.map((k) => [k, obj[k]])) as Pick<T, K>
 }
 
 function toError(error: unknown): Error {

@@ -1,0 +1,16 @@
+{
+  "name": "ipe-plugin-sus",
+  "version": "1.0.0",
+  "description": "Mock ipe-plugin-sus",
+  "author": {
+    "name": "mock"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@inpageedit/core": "^1.0.0-alpha.0"
+  },
+  "$ipe": {
+    "entry": "dist/index.js",
+    "styles": []
+  }
+}

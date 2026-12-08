@@ -24,11 +24,12 @@
 7. 索引任务的收录规则：用 npm 搜索 API 按关键词 `ipe-plugin` 搜索，并匹配包名 `ipe-plugin-*`、`@inpageedit/plugin-*`；读取候选包的 package.json，只收录带 `$ipe` 字段、且有版本与 1.x 兼容（看 `peerDependencies`）的包，已 deprecated 的版本跳过。任务每小时运行一次，包没有变化时不重新生成。
    Why：npm 搜索不能按自定义字段过滤；只看包名会误判，例如 `ipe-plugin-zhwiki` 是一个市场而不是插件。
 8. 精选与安全名单：`@inpageedit/plugin-*` 自动标记为官方精选；`verified.txt` 人工加入社区精选；`insecure.txt` 标记不安全的包（保留在索引中，商店显示红色警告）；`ignored.txt` 直接剔除；`categories/*.txt` 人工归类。名单都通过 PR 维护。
-9. 安装前只展示元信息（名称、版本、描述、作者、仓库、入口、依赖及兼容性检查结果）和安全警告（插件代码以当前账号的权限运行），不执行任何代码；用户确认后才安装。
+9. 安装前只展示元信息（名称、版本、描述、作者、仓库、入口、依赖及兼容性检查结果）和安全警告（插件代码以当前账号的权限运行），不执行任何代码；用户确认后才安装。同一个 npm 包只能装一份：已经从某个来源（索引或直接按包名）装过时，拒绝从另一个来源再装。
 10. 版本跟随同一大版本：安装时记录范围 `^<安装版本>`（npm 的插入号语义，0.x 时锁定次版本），每次启动解析到范围内最新的版本，通过依赖检查后加载；有跨大版本的更新时在商店里提示，由用户确认升级。解析结果缓存，带有效期。
 11. 版本解析使用 npm registry 的 packument（abbreviated metadata），文件经 CDN 读取。两者都可配置：`pluginStore.npmRegistry` 默认 `https://registry.npmjs.org`，`pluginStore.npmCdn` 默认 jsDelivr，可改成 npmmirror 等镜像。
    Why：两个端点都已确认支持跨域；中国大陆用户需要镜像。
-12. registry v2：官方索引和第三方市场共用的格式。条目分两种来源：npm 包（包名、版本范围，以及生成时快照的 `$ipe`、展示信息和 `peerDependencies`），或自托管文件（沿用 v1 的 loader，`package_name` 和 `peer_dependencies` 从插件目录的 package.json 生成）。每个条目还带 `verified`、`insecure`、`deprecated`、`category`，以及 npm 来源的月下载量。顶层带 `manifest_version: 2` 和生成时间。v2 使用新的地址。
+12. registry v2：官方索引和第三方市场共用的格式。条目分两种来源：npm 包（包名、生成索引时的最新版本，以及该版本的 `$ipe`、展示信息和 `peerDependencies` 快照；从索引安装时同样记录 `^<版本>` 并按决定 10 跟随），或自托管文件（沿用 v1 的 loader，`package_name` 和 `peer_dependencies` 从插件目录的 package.json 生成）。每个条目还带 `verified`、`insecure`、`deprecated`、`category`，以及 npm 来源的月下载量。顶层带 `manifest_version: 2` 和生成时间。v2 使用新的地址。顶层 `homepage` 必须和索引文件同 origin：不同 origin 时商店显示警告，也不把插件的市场标签链接到它。
+   Why: 市场可以声明任意主页，fork 了官方市场却忘记改 `homepage` 时会冒充 ipe.wiki。官方索引的主页因此也放在索引自己的域名下。
     Why：第三方市场（如中文维基社区的市场）可以用同一个生成脚本产出索引；v1 的 schema 禁止未知字段，直接扩展 v1 会让老版本 IPE 报错。
 13. 1.0 商店只读 v2。迁移设置时，官方 v1 地址换成官方 v2 地址；其他 v1 地址保留在偏好中但不再请求，商店里提示该市场尚未支持 1.0。官方 v1 registry 冻结：文件保持可访问，不再更新。
     Why：v1 上的插件按 0.19 API 编写，在 1.0 上基本无法运行；保留 v1 文件只是为了照顾因 CDN 缓存暂时停留在 0.19 的用户。

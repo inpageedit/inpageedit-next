@@ -1,7 +1,7 @@
 import type { InPageEdit } from '@inpageedit/engine'
 import { createMemo, createSignal, For, onSettled, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
-import type { PluginStoreService } from './index'
+import { NPM_SOURCE, type PluginStoreService } from './index'
 import type { PeerProblem } from './peer-deps'
 import type { PluginStorePackage, PluginStoreRegistry } from './schema'
 import './style.scss'
@@ -30,7 +30,36 @@ const hostname = (url: string) => {
   }
 }
 
+/**
+ * The registry's homepage when it is on the registry's own origin. A registry can claim any
+ * homepage (a fork that kept the official one would pose as ipe.wiki), so others are not trusted.
+ */
+const trustedHomepage = (registry: PluginStoreRegistry | undefined, url: string) => {
+  if (!registry?.homepage) return
+  try {
+    return new URL(registry.homepage).origin === new URL(url, location.href).origin
+      ? registry.homepage
+      : undefined
+  } catch {
+    return
+  }
+}
+
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+/** Render Solid content into a modal body; disposed with the modal. */
+function modalContent(
+  ctx: InPageEdit,
+  view: () => JSX.Element,
+  open: (content: HTMLElement) => { on: (...args: any[]) => unknown; Event: { Destroy: any } }
+) {
+  const content = document.createElement('div')
+  content.className = 'theme-ipe-prose'
+  const dispose = render(view, content)
+  const modal = open(content)
+  modal.on(modal.Event.Destroy, () => void dispose())
+  return modal
+}
 
 /** Render the plugin store into a settings tab; returns the cleanup. */
 export function renderPluginStore(
@@ -113,6 +142,10 @@ function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
       <div class="divider-wrapper">
         <hr class="divider" />
       </div>
+      <NpmInstaller ctx={ctx} store={store} tick={tick()} />
+      <div class="divider-wrapper">
+        <hr class="divider" />
+      </div>
       <RegistryManager
         ctx={ctx}
         store={store}
@@ -178,7 +211,7 @@ function PluginList(props: {
       if (f === 'available' && installed) return false
       if (!q) return true
       const p = row.pkg
-      return [row.id, p?.name, p?.description, p?.author, row.registryUrl, ...(p?.categories ?? [])]
+      return [row.id, p?.name, p?.description, p?.author, row.registryUrl, p?.category]
         .filter(Boolean)
         .some((s) => s!.toLowerCase().includes(q))
     })
@@ -206,8 +239,22 @@ function PluginList(props: {
     return $('problem.invalid', { name, range: p.range })
   }
 
+  const confirmInsecure = (name: string) =>
+    new Promise<boolean>((resolve) =>
+      ctx.modal.confirm(
+        {
+          title: $('insecure.title', { name }),
+          content: $('insecure.confirm'),
+          cancelBtn: { label: std('cancel'), className: 'is-ghost' },
+          okBtn: { label: std('install'), className: 'is-danger' },
+        },
+        (ok) => resolve(ok)
+      )
+    )
+
   const install = (row: Row) =>
     run(row.key, async () => {
+      if (row.pkg?.insecure && !(await confirmInsecure(row.pkg.name))) return
       const state = await store.install(row.registryUrl, row.id).catch((error) => {
         if (error?.name === 'PluginPeerError') {
           ctx.modal.notify('warning', {
@@ -246,7 +293,11 @@ function PluginList(props: {
       if (installed() && s?.status === 'blocked') return (s.problems ?? []).map(describeProblem)
       return incompatible().map(describeProblem)
     }
-    const registryLabel = () => row.registry?.name || hostname(row.registryUrl)
+    const registryLabel = () =>
+      row.registryUrl === NPM_SOURCE ? 'npm' : row.registry?.name || hostname(row.registryUrl)
+    /** The version actually loaded wins over what the registry lists */
+    const shown = () => state()?.pkg ?? row.pkg
+    const upgrade = () => (installed() ? state()?.npm?.upgrade : undefined)
 
     return (
       <div
@@ -267,7 +318,7 @@ function PluginList(props: {
           </div>
           <div class="ipeps-tags">
             <Show
-              when={row.registry?.homepage}
+              when={trustedHomepage(row.registry, row.registryUrl)}
               fallback={
                 <span
                   class={{ 'ipeps-tag': true, 'registry-tag': true, broken: !row.registry }}
@@ -289,7 +340,18 @@ function PluginList(props: {
               )}
             </Show>
             <span class="plugin-id ipeps-tag">{row.id}</span>
-            <For each={row.pkg?.categories ?? []}>{(c) => <span class="ipeps-tag">{c}</span>}</For>
+            <Show when={row.pkg?.category}>{(c) => <span class="ipeps-tag">{c()}</span>}</Show>
+            <Show when={row.pkg?.verified}>
+              <span class="ipeps-tag is-verified">{$('tag.verified')}</span>
+            </Show>
+            <Show when={row.pkg?.insecure}>
+              <span class="ipeps-tag is-insecure" title={$('insecure.hint')}>
+                {$('tag.insecure')}
+              </span>
+            </Show>
+            <Show when={row.pkg?.deprecated}>
+              <span class="ipeps-tag is-deprecated">{$('tag.deprecated')}</span>
+            </Show>
           </div>
           <Show when={row.pkg?.description}>
             <div class="plugin-desc">{row.pkg!.description}</div>
@@ -299,9 +361,27 @@ function PluginList(props: {
               <For each={reasons()}>{(r) => <li>{r}</li>}</For>
             </ul>
           </Show>
+          <Show when={upgrade()}>
+            {(v) => (
+              <div class="plugin-upgrade">
+                <span>{$('upgrade.available', { version: v() })}</span>
+                <button
+                  type="button"
+                  class="ipeps-button is-primary"
+                  disabled={isBusy()}
+                  onClick={() => run(row.key, () => store.upgrade(row.registryUrl, row.id))}
+                >
+                  {$('upgrade.button', { version: v() })}
+                </button>
+              </div>
+            )}
+          </Show>
           <div class="plugin-meta">
-            <Show when={row.pkg?.version}>
-              <span class="version">v{row.pkg!.version}</span>
+            <Show when={shown()?.version}>
+              <span class="version">v{shown()!.version}</span>
+            </Show>
+            <Show when={row.pkg?.downloads}>
+              <span class="downloads">⬇ {$('downloads', { count: row.pkg!.downloads })}</span>
             </Show>
             <Show when={row.pkg?.author}>
               <span class="author">👤 {row.pkg!.author}</span>
@@ -438,7 +518,8 @@ function RegistryManager(props: {
       setInput('')
       ctx.modal.notify('success', { content: $('registryAdded') })
     } catch (error) {
-      ctx.modal.notify('error', { content: errorText(error) })
+      const legacy = (error as Error)?.name === 'RegistryVersionError'
+      ctx.modal.notify('error', { content: legacy ? $('legacy.notSupported') : errorText(error) })
     } finally {
       setAdding(false)
     }
@@ -573,6 +654,9 @@ function RegistryManager(props: {
                           <a href={homepage()} target="_blank">
                             {homepage()}
                           </a>
+                          <Show when={!trustedHomepage(view.registry, view.url)}>
+                            <div class="homepage-warning">⚠️ {$('homepageMismatch')}</div>
+                          </Show>
                         </div>
                       )}
                     </Show>
@@ -596,8 +680,198 @@ function RegistryManager(props: {
               </div>
             )}
           </For>
+          <For each={(props.tick, store.legacyRegistries)}>
+            {(url) => (
+              <div class="ipeps-item broken">
+                <div class="registry-info">
+                  <div class="item-name">{hostname(url)}</div>
+                  <div class="item-desc">
+                    <div class="url">{url}</div>
+                  </div>
+                  <div class="item-meta">{$('legacy.notSupported')}</div>
+                </div>
+                <div class="ipeps-actions">
+                  <button
+                    type="button"
+                    class="ipeps-button is-danger"
+                    onClick={() => store.forgetLegacyRegistry(url)}
+                  >
+                    {std('remove')}
+                  </button>
+                </div>
+              </div>
+            )}
+          </For>
         </div>
       </Show>
+    </section>
+  )
+}
+
+/** Install a package straight from npm: preview what it is, then install on confirmation. */
+function NpmInstaller(props: { ctx: InPageEdit; store: PluginStoreService; tick: number }) {
+  const ctx = props.ctx
+  const store = props.store
+  const $ = (key: string, params?: Record<string, unknown>) => (
+    props.tick,
+    ctx.$(`pluginStore.${key}`, params)
+  )
+  const std = (key: string) => (props.tick, ctx.$(`std.${key}`))
+
+  const [spec, setSpec] = createSignal('')
+  const [busy, setBusy] = createSignal(false)
+
+  const describeProblem = (p: PeerProblem) => {
+    if (p.type === 'version')
+      return $('problem.version', { name: p.name, range: p.range, found: p.found })
+    if (p.type === 'missing') return $('problem.missing', { name: p.name, range: p.range })
+    return $('problem.invalid', { name: p.name, range: p.range })
+  }
+
+  const inspect = async () => {
+    const input = spec().trim()
+    if (!input || busy()) return
+    setBusy(true)
+    try {
+      const { info, range, problems } = await store.inspectNpm(input)
+      const rows: [string, string | undefined][] = [
+        [$('npm.field.package'), `${info.name}@${info.version}`],
+        [$('npm.field.follows'), range],
+        [$('npm.field.description'), info.description],
+        [$('npm.field.author'), info.author],
+        [$('npm.field.license'), info.license],
+        [$('npm.field.repository'), info.repository ?? info.homepage],
+        [$('npm.field.entry'), [info.manifest.entry, ...(info.manifest.styles ?? [])].join(', ')],
+        [
+          $('npm.field.peers'),
+          Object.entries(info.peerDependencies ?? {})
+            .map(([n, r]) => `${n} ${r}`)
+            .join(', ') || undefined,
+        ],
+      ]
+      const modal = modalContent(
+        ctx,
+        () => (
+          <>
+            <table class="ipeps-npm-meta">
+              <tbody>
+                <For each={rows.filter(([, v]) => v)}>
+                  {([k, v]) => (
+                    <tr>
+                      <th>{k}</th>
+                      <td>{v}</td>
+                    </tr>
+                  )}
+                </For>
+              </tbody>
+            </table>
+            <Show
+              when={problems.length}
+              fallback={<p class="ipeps-npm-warning">⚠️ {$('npm.warning')}</p>}
+            >
+              <p>
+                <strong>{$('installBlocked', { name: info.name })}</strong>
+              </p>
+              <ul class="plugin-reasons">
+                <For each={problems}>{(p) => <li>{describeProblem(p)}</li>}</For>
+              </ul>
+            </Show>
+          </>
+        ),
+        (content) =>
+          ctx.modal.dialog({
+            title: $('npm.previewTitle'),
+            content,
+            buttons: [
+              { label: std('cancel'), className: 'is-ghost', method: (_, m) => m.close() },
+              ...(problems.length
+                ? []
+                : [
+                    {
+                      label: std('install'),
+                      className: 'is-danger',
+                      method: (_: unknown, m: { close: () => void }) => {
+                        m.close()
+                        void installNow(input, info.name)
+                      },
+                    },
+                  ]),
+            ],
+          })
+      )
+      return modal
+    } catch (error) {
+      ctx.modal.notify('error', { content: errorText(error) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const installNow = async (input: string, name: string) => {
+    setBusy(true)
+    try {
+      const state = await store.installNpm(input)
+      if (state?.status === 'error') {
+        ctx.modal.notify('error', { title: $('status.error'), content: state.error ?? '' })
+      } else {
+        setSpec('')
+        ctx.modal.notify('success', { content: $('installed', { name }) })
+      }
+    } catch (error) {
+      ctx.modal.notify('error', { content: errorText(error) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const sourceInput = (key: 'npmRegistry' | 'npmCdn') => (
+    <label class="ipeps-npm-source">
+      {/* The CDN label shows the template placeholders literally */}
+      <span>{$(`npm.${key}`, { name: '{name}', version: '{version}', path: '{path}' })}</span>
+      <input
+        class="ipeps-input"
+        type="text"
+        value={(props.tick, store.prefs.get(key))}
+        onChange={(e) => void store.prefs.set(key, e.currentTarget.value.trim())}
+      />
+    </label>
+  )
+
+  return (
+    <section id="ipe-plugin-npm-installer">
+      <div class="ipeps-header">
+        <div class="ipeps-header-title">{$('npm.title')}</div>
+        <div class="ipeps-input-wrapper">
+          <input
+            class="ipeps-input with-icon"
+            type="text"
+            value={spec()}
+            placeholder={$('npm.placeholder')}
+            disabled={busy()}
+            onInput={(e) => setSpec(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void inspect()
+              }
+            }}
+          />
+          <div class="ipeps-input-icon">📥</div>
+        </div>
+        <button
+          type="button"
+          class="ipeps-button is-primary"
+          disabled={busy() || !spec().trim()}
+          onClick={() => inspect()}
+        >
+          {busy() ? std('loading') : $('npm.inspect')}
+        </button>
+      </div>
+      <details class="ipeps-npm-sources">
+        <summary>{$('npm.sources')}</summary>
+        {sourceInput('npmRegistry')}
+        {sourceInput('npmCdn')}
+      </details>
     </section>
   )
 }

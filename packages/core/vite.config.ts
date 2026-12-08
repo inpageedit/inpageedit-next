@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
-import { defineConfig, type UserConfig } from 'vite'
+import { defineConfig, type Plugin, type UserConfig } from 'vite'
 import solid from '@solidjs/vite-plugin'
+import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import pkg from './package.json' with { type: 'json' }
 // Source import: `pnpm dev` works without building the workspace vite-plugin first
@@ -16,7 +17,9 @@ export default defineConfig(({ command }) => {
     plugins: [
       solid(),
       // Every plugin entry in core and engine hot-reloads on its own
-      isServe && ipeHmr({ include: /\/packages\/(core|engine)\/src\/plugins\/[^/]+\/index\.tsx?$/ }),
+      isServe &&
+        ipeHmr({ include: /\/packages\/(core|engine)\/src\/plugins\/[^/]+\/index\.tsx?$/ }),
+      isServe && mockNpmRegistry(),
     ],
     resolve: {
       alias: {
@@ -83,3 +86,27 @@ export default defineConfig(({ command }) => {
   if (!DEV) config.mode = 'production'
   return config
 })
+
+/**
+ * Dev-only npm registry for the plugin store: `/src/__mock__/npm/registry/<name>` serves
+ * `<name>.json`. Packument URLs have no extension, which Vite would otherwise transform as a JS
+ * module or answer with index.html.
+ */
+function mockNpmRegistry(): Plugin {
+  return {
+    name: 'ipe:mock-npm-registry',
+    configureServer(server) {
+      server.middlewares.use('/src/__mock__/npm/registry/', async (req, res) => {
+        const name = decodeURIComponent((req.url ?? '').slice(1).split('?')[0])
+        try {
+          const body = await readFile(r(`src/__mock__/npm/registry/${name}.json`))
+          res.setHeader('content-type', 'application/json')
+          res.end(body)
+        } catch {
+          res.statusCode = 404
+          res.end('{"error":"Not found"}')
+        }
+      })
+    },
+  }
+}

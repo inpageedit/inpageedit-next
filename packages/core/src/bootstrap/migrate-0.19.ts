@@ -1,5 +1,6 @@
 import type { InPageEdit } from '@inpageedit/engine'
 import { IDBPlus } from 'idb-plus'
+import { Endpoints } from '../constants/endpoints'
 
 /** 0.19 keys whose namespace or name changed in 1.0. Other keys keep their "ns.key" form. */
 export const LEGACY_KEY_MAP: Record<string, string> = {
@@ -32,7 +33,31 @@ export function mapLegacyPreferences(record: Record<string, unknown>): Record<st
     if (!mapped.includes('.')) continue
     out[mapped] = value
   }
+  migrateRegistries(out)
   return out
+}
+
+/**
+ * 0.19 registries are all v1, which 1.0 does not read: the official one becomes its v2 address,
+ * the others move to `pluginStore.legacyRegistries` so the store can say they do not support 1.0.
+ */
+function migrateRegistries(out: Record<string, unknown>) {
+  const toV2 = (url: unknown) =>
+    url === Endpoints.PLUGIN_REGISTRY_V1_URL ? Endpoints.PLUGIN_REGISTRY_URL : url
+  const registries = out['pluginStore.registries']
+  if (Array.isArray(registries)) {
+    const official = registries.filter((url) => toV2(url) !== url).map(toV2)
+    const legacy = registries.filter((url) => toV2(url) === url)
+    out['pluginStore.registries'] = official
+    if (legacy.length) out['pluginStore.legacyRegistries'] = legacy
+  }
+  const plugins = out['pluginStore.plugins']
+  if (Array.isArray(plugins)) {
+    out['pluginStore.plugins'] = plugins.map((p: { registry?: unknown; id?: unknown }) => ({
+      registry: toV2(p.registry),
+      id: p.id,
+    }))
+  }
 }
 
 async function storeExists(dbName: string, storeName: string): Promise<boolean> {

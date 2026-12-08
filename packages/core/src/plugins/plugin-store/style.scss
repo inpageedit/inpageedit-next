@@ -468,3 +468,65 @@
     color: color-mix(in srgb, var(--ipe-modal-warning) 80%, var(--ipe-modal-text));
   }
 }
+
+#ipe-plugin-store-app {
+  .ipeps-tag {
+    &.is-verified {
+      color: var(--ipe-modal-success);
+    }
+    &.is-insecure {
+      color: var(--ipe-modal-danger);
+    }
+    &.is-deprecated {
+      opacity: 0.7;
+      text-decoration: line-through;
+    }
+  }
+  .homepage-warning {
+    color: var(--ipe-modal-warning);
+  }
+  .plugin-upgrade {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0.25rem 0 0.5rem;
+    font-size: 0.875em;
+  }
+  .plugin-meta > * {
+    white-space: nowrap;
+  }
+  .ipeps-npm-sources {
+    margin-top: 0.5rem;
+    font-size: 0.875em;
+    summary {
+      cursor: pointer;
+    }
+  }
+  .ipeps-npm-source {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 0.5rem;
+    span {
+      flex: 0 0 12rem;
+    }
+    input {
+      flex: 1;
+    }
+  }
+}
+
+.ipeps-npm-meta {
+  th {
+    text-align: start;
+    white-space: nowrap;
+    padding-inline-end: 1rem;
+  }
+  td {
+    word-break: break-all;
+  }
+}
+.ipeps-npm-warning {
+  color: var(--ipe-modal-danger);
+}

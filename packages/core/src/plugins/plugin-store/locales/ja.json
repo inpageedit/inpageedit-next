@@ -48,5 +48,44 @@
     "removeAndUninstall": "削除してプラグインをアンインストール",
     "removed": "レジストリを削除しました。",
     "removedWithPlugins": "レジストリを削除し、{count}個のプラグインをアンインストールしました。"
-  }
+  },
+  "tag": {
+    "verified": "✓ 認証済み",
+    "insecure": "⚠️ 安全でない",
+    "deprecated": "非推奨"
+  },
+  "insecure": {
+    "title": "{name} をインストールしますか？",
+    "hint": "レジストリの管理者がこのプラグインを安全でないと判断しました。",
+    "confirm": "レジストリの管理者がこのプラグインを安全でないと判断しました。プラグインはあなたのアカウントの権限で動作します。それでもインストールしますか？"
+  },
+  "upgrade": {
+    "available": "新しいメジャーバージョン v{version} があります。互換性のない変更を含む可能性があります。",
+    "button": "v{version} にアップグレード"
+  },
+  "downloads": "月間 {count} ダウンロード",
+  "legacy": {
+    "notSupported": "このレジストリは旧形式（v1）で、InPageEdit 1.0 にはまだ対応していません。"
+  },
+  "npm": {
+    "title": "npm からインストール",
+    "placeholder": "パッケージ名（例：ipe-plugin-foo、ipe-plugin-foo@^1）",
+    "inspect": "プレビュー",
+    "sources": "npm ソース",
+    "npmRegistry": "npm レジストリ",
+    "npmCdn": "ファイル CDN（{name}、{version}、{path}）",
+    "previewTitle": "npm からインストール",
+    "warning": "プラグインはあなたのアカウントの権限で動作し、あなたに代わって編集できます。信頼できる作者のプラグインだけをインストールしてください。",
+    "field": {
+      "package": "パッケージ",
+      "follows": "追従範囲",
+      "description": "説明",
+      "author": "作者",
+      "license": "ライセンス",
+      "repository": "リポジトリ",
+      "entry": "ファイル",
+      "peers": "依存"
+    }
+  },
+  "homepageMismatch": "ホームページがこのレジストリと別のサイトにあります。レジストリの管理者のものではない可能性があります。"
 }

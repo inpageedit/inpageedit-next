@@ -1,0 +1,12 @@
+{
+  "name": "not-a-plugin",
+  "version": "1.0.0",
+  "description": "Mock not-a-plugin",
+  "author": {
+    "name": "mock"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@inpageedit/core": "^1.0.0-alpha.0"
+  }
+}

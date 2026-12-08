@@ -48,5 +48,44 @@
     "removeAndUninstall": "移除並解除安裝外掛",
     "removed": "註冊表已移除。",
     "removedWithPlugins": "註冊表已移除，並解除安裝了 {count} 個外掛。"
-  }
+  },
+  "tag": {
+    "verified": "✓ 已認證",
+    "insecure": "⚠️ 不安全",
+    "deprecated": "已棄用"
+  },
+  "insecure": {
+    "title": "安裝 {name}？",
+    "hint": "註冊表維護者將此外掛標記為不安全。",
+    "confirm": "註冊表維護者將此外掛標記為不安全。外掛以你的帳號權限執行。仍要安裝嗎？"
+  },
+  "upgrade": {
+    "available": "有新的主要版本 v{version}，可能包含不相容的變更。",
+    "button": "升級到 v{version}"
+  },
+  "downloads": "每月 {count} 次下載",
+  "legacy": {
+    "notSupported": "此註冊表使用舊格式（v1），尚未支援 InPageEdit 1.0。"
+  },
+  "npm": {
+    "title": "從 npm 安裝",
+    "placeholder": "套件名稱，例如 ipe-plugin-foo 或 ipe-plugin-foo@^1",
+    "inspect": "預覽",
+    "sources": "npm 來源",
+    "npmRegistry": "npm registry",
+    "npmCdn": "檔案 CDN（{name}、{version}、{path}）",
+    "previewTitle": "從 npm 安裝",
+    "warning": "外掛以你的帳號權限執行，可以代你編輯。只安裝你信任的作者發布的外掛。",
+    "field": {
+      "package": "套件",
+      "follows": "跟隨版本",
+      "description": "描述",
+      "author": "作者",
+      "license": "授權條款",
+      "repository": "儲存庫",
+      "entry": "檔案",
+      "peers": "相依"
+    }
+  },
+  "homepageMismatch": "首頁與此註冊表不在同一站點，可能不屬於該註冊表的維護者。"
 }
