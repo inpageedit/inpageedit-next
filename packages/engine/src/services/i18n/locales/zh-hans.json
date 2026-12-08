@@ -29,6 +29,12 @@
     "watch": "添加到监视列表",
     "unwatch": "从监视列表移除"
   },
+  "watchlistActionShort": {
+    "preferences": "遵循 MW",
+    "nochange": "保持",
+    "watch": "监视",
+    "unwatch": "取消监视"
+  },
   "confirm": "确认",
   "retry": "重试",
   "loading": "加载中……",

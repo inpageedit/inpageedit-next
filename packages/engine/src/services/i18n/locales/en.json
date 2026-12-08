@@ -32,6 +32,12 @@
     "watch": "Add to watchlist",
     "unwatch": "Remove from watchlist"
   },
+  "watchlistActionShort": {
+    "preferences": "Default",
+    "nochange": "Keep",
+    "watch": "Watch",
+    "unwatch": "Unwatch"
+  },
   "language": {
     "title": "Language preferences",
     "label": "Language",

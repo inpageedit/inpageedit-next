@@ -29,6 +29,12 @@
     "watch": "加入監視清單",
     "unwatch": "從監視清單移除"
   },
+  "watchlistActionShort": {
+    "preferences": "遵循 MW",
+    "nochange": "保持",
+    "watch": "監視",
+    "unwatch": "取消監視"
+  },
   "confirm": "確認",
   "retry": "重試",
   "loading": "載入中……",

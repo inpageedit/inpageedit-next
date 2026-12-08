@@ -8,12 +8,14 @@ import {
   type QuickEditLoadOptions,
   type QuickEditSession,
 } from '@inpageedit/engine'
-import { createSignal, flush, For, Show } from 'solid-js'
+import { createSignal, flush, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import { Alert } from '../../ui/Alert'
 import { ProgressBar } from '../../ui/ProgressBar'
-import { CheckBox, Field, RadioBox } from '../../ui/form'
+import { CheckBox, Field } from '../../ui/form'
+import { Segmented } from '../../ui/Segmented'
+import './style.scss'
 import { IconEdit, IconQuickEdit } from '../../ui/icons'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
@@ -173,7 +175,13 @@ export class QuickEditUIService extends Service {
         outSideClose: this.prefs.get('outSideClose'),
       })
       .init()
-    modal.setTitle(this.titleNode(() => [$('loading'), ': ', <u>{options.title ?? ''}</u>]))
+    modal.setTitle(
+      this.titleNode(() => [
+        $('loading'),
+        ': ',
+        <span class="ipe-title-page">{options.title ?? ''}</span>,
+      ])
+    )
     modal.setContent(
       this.node(() => (
         <section
@@ -278,10 +286,7 @@ export class QuickEditUIService extends Service {
             </Show>
             {slots.notices}
           </div>
-          <div
-            class="ipe-quick-edit__content"
-            style={{ display: 'flex', 'flex-direction': 'column', gap: '1rem' }}
-          >
+          <div class="ipe-quick-edit__content">
             <Show when={isNewSection}>
               <Field label={$('sectionTitle')} for="ipe-quick-edit-summary">
                 <input
@@ -305,15 +310,7 @@ export class QuickEditUIService extends Service {
             />
             {slots.afterEditor}
           </div>
-          <div
-            class="ipe-quick-edit__options"
-            style={{
-              display: 'flex',
-              'flex-direction': 'column',
-              gap: '1rem',
-              'margin-top': '1rem',
-            }}
-          >
+          <div class="ipe-quick-edit__options">
             <Show when={!isNewSection}>
               <Field label={this.ctx.$('std.summary')} for="ipe-quick-edit-summary">
                 <input
@@ -325,41 +322,39 @@ export class QuickEditUIService extends Service {
                 />
               </Field>
             </Show>
-            <Field label={this.ctx.$('std.watchlist')}>
-              <div style={{ display: 'flex', gap: '0.5rem 1rem', 'flex-wrap': 'wrap' }}>
-                <For
-                  each={[
+            <div class="ipe-quick-edit__toggles">
+              <div class="ipe-quick-edit__checks">
+                <CheckBox name="minor" checked={minor()} onChange={setMinor}>
+                  {this.ctx.$('std.minorEdit')}
+                </CheckBox>
+                <CheckBox
+                  name="reloadAfterSave"
+                  checked={reloadAfterSave()}
+                  onChange={setReloadAfterSave}
+                >
+                  {$('reloadAfterSave')}
+                </CheckBox>
+                {slots.options}
+              </div>
+              <div class="ipe-quick-edit__watchlist">
+                <span>{this.ctx.$('std.watchlist')}</span>
+                <Segmented
+                  name="watchlist"
+                  label={this.ctx.$('std.watchlist')}
+                  value={watchlist()}
+                  onChange={setWatchlist}
+                  options={[
                     WatchlistAction.preferences,
                     WatchlistAction.nochange,
                     WatchlistAction.watch,
                     WatchlistAction.unwatch,
-                  ]}
-                >
-                  {(action) => (
-                    <RadioBox
-                      name="watchlist"
-                      value={action}
-                      checked={watchlist() === action}
-                      onChange={() => setWatchlist(action)}
-                    >
-                      {this.ctx.$(`std.watchlistAction.${action}`)}
-                    </RadioBox>
-                  )}
-                </For>
+                  ].map((action) => ({
+                    value: action,
+                    label: this.ctx.$(`std.watchlistActionShort.${action}`),
+                    title: this.ctx.$(`std.watchlistAction.${action}`),
+                  }))}
+                />
               </div>
-            </Field>
-            <div style={{ display: 'flex', gap: '1rem', 'flex-wrap': 'wrap' }}>
-              <CheckBox name="minor" checked={minor()} onChange={setMinor}>
-                {this.ctx.$('std.minorEdit')}
-              </CheckBox>
-              <CheckBox
-                name="reloadAfterSave"
-                checked={reloadAfterSave()}
-                onChange={setReloadAfterSave}
-              >
-                {$('reloadAfterSave')}
-              </CheckBox>
-              {slots.options}
             </div>
           </div>
           {slots.footer}
@@ -397,7 +392,7 @@ export class QuickEditUIService extends Service {
         return [
           heading,
           ': ',
-          <u>{session.page.title}</u>,
+          <span class="ipe-title-page">{session.page.title}</span>,
           session.revision?.isOld ? ` (${$('revision', { id: session.revision.id })})` : '',
         ]
       })

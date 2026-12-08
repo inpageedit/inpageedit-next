@@ -26,15 +26,15 @@
 
   // ===== Text inputs =====
   input:is(
-      [type='text'],
-      [type='search'],
-      [type='url'],
-      [type='number'],
-      [type='email'],
-      [type='password'],
-      [type='tel'],
-      :not([type])
-    ),
+    [type='text'],
+    [type='search'],
+    [type='url'],
+    [type='number'],
+    [type='email'],
+    [type='password'],
+    [type='tel'],
+    :not([type])
+  ),
   textarea,
   select {
     appearance: none;
@@ -166,6 +166,11 @@
     color: var(--ipe-color-danger);
   }
 
+  // ===== Page name inside a window title =====
+  .ipe-title-page {
+    color: var(--ipe-color-link);
+  }
+
   // ===== Alert: soft background, 1px border, icon and title in the type's colour =====
   .ipe-alert {
     --ipe-alert-color: var(--ipe-color-primary);
@@ -210,6 +215,12 @@
   .ipe-alert__content {
     max-height: 14em;
     overflow: auto;
+    > p {
+      margin: 0;
+    }
+    > p + p {
+      margin-top: 4px;
+    }
     pre {
       margin: 0;
       white-space: pre-wrap;
