@@ -21,6 +21,8 @@ export interface InPageEditConfig {
   /** Facts the host knows up front (current user etc.). See {@link WikiBootstrap}. */
   bootstrap?: WikiBootstrap
   logLevel?: LoggerLevel
+  /** The IPE version that last ran for this user and wiki, if the host records it */
+  previousVersion?: string
 }
 
 /** Services usable without `inject`: they exist for the whole lifetime of an instance. */
@@ -49,6 +51,11 @@ export const BUILTIN_SERVICES = [
 export class InPageEdit extends Context {
   static readonly version: string = import.meta.env.__VERSION__ || '0.0.0'
   readonly version = InPageEdit.version
+  /**
+   * The version that last ran for this user and wiki; `undefined` on first run or when the host
+   * does not record it. Plugins compare it with `version` to migrate their own data.
+   */
+  readonly previousVersion?: string
   readonly logger: Logger
   readonly config: InPageEditConfig
   /** Resolves when every builtin service is ready; rejects with the first service failure */
@@ -57,6 +64,7 @@ export class InPageEdit extends Context {
   constructor(config: InPageEditConfig) {
     super({ name: 'InPageEdit' })
     this.config = config
+    this.previousVersion = config.previousVersion
     this.logger = createLogger({
       name: 'IPE',
       color: '#33aaff',

@@ -50,6 +50,23 @@ function isNewerThanRunning(running: { version?: unknown }) {
   return !!mine && !!theirs && compareVersions(mine, theirs) > 0
 }
 
+/** Shared with 0.19.2+, which writes the same key: 1.0 knows which version a user comes from. */
+const LAST_VERSION_KEY = 'InPageEdit:lastVersion'
+
+// localStorage throws when storage is blocked; the version record is a nicety, never fatal.
+function readLastVersion() {
+  try {
+    return localStorage.getItem(LAST_VERSION_KEY) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+function writeLastVersion(version: string) {
+  try {
+    localStorage.setItem(LAST_VERSION_KEY, version)
+  } catch {}
+}
+
 async function autoload() {
   const running = window.ipe as { version?: unknown; stop?: () => unknown } | undefined
   if (running) {
@@ -61,7 +78,7 @@ async function autoload() {
   // (production builds strip console.* calls) and stops the startup.
   const page = readPageContext()
 
-  const ipe = createBrowserInPageEdit({ page })
+  const ipe = createBrowserInPageEdit({ page, previousVersion: readLastVersion() })
   window.ipe = ipe
   if (STYLE_URL)
     ipe.inject(['resourceLoader'], (ctx) => void ctx.resourceLoader.loadStyle(STYLE_URL))
@@ -72,6 +89,7 @@ async function autoload() {
   await ipe.start()
   await ipe.ready
   await modulesInstalled
+  writeLastVersion(ipe.version)
 
   // Kept for existing gadgets. Fired through RLQ because mw may not be loaded yet.
   ;(window.RLQ ||= []).push(() => (window as any).mw?.hook?.('InPageEdit.ready').fire(ipe))

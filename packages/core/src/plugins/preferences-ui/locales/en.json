@@ -56,5 +56,15 @@
     "idle": "Click to record a shortcut",
     "hint": "Esc to cancel · Backspace to clear",
     "clear": "Clear shortcut"
+  },
+  "version": {
+    "updated": {
+      "title": "InPageEdit updated to v{version}",
+      "changelog": "See what’s new"
+    },
+    "downgraded": {
+      "title": "InPageEdit is back on v{version}",
+      "content": "This wiki last ran v{previous} for you. Settings saved by the newer version may not apply here."
+    }
   }
 }

@@ -50,6 +50,8 @@ export const BROWSER_BUILTIN_SERVICES = ['dom', 'resourceLoader', 'modal', 'them
 export interface BrowserInPageEditOptions {
   page: PageContext
   logLevel?: LoggerLevel
+  /** See {@link InPageEdit.previousVersion} */
+  previousVersion?: string
 }
 
 export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPageEdit {
@@ -62,6 +64,7 @@ export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPa
     storage: { driver: createBrowserStorageDriver(), namespace: 'InPageEdit' },
     bootstrap: bootstrapOf(page),
     logLevel: options.logLevel ?? (import.meta.env.DEV ? LoggerLevel.debug : LoggerLevel.info),
+    previousVersion: options.previousVersion,
   })
   ipe.plugin(DomService)
   ipe.plugin(ResourceLoaderService)

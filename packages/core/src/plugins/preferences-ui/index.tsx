@@ -4,6 +4,7 @@ import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import { Endpoints } from '../../constants/endpoints'
 import { withLocales } from '../../utils/locales'
+import { compareVersions, parseVersion } from '../plugin-store/peer-deps'
 import { PreferenceFieldView, templateProblems, type FieldModel } from './fields'
 import en from './locales/en.json'
 import './style.scss'
@@ -77,6 +78,7 @@ export class PreferencesUIService extends Service {
         import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
       )
     )
+    this.announceVersionChange()
     this.defineCategory({
       name: 'about',
       label: 'preferencesUI.category.about',
@@ -108,6 +110,35 @@ export class PreferencesUIService extends Service {
   }
 
   /** Add a settings tab. Removed with the caller. */
+  /** Upgrade: a toast with the changelog. Downgrade: a warning only; the older version still runs. */
+  private announceVersionChange() {
+    const { version, previousVersion } = this.ctx
+    if (!previousVersion || previousVersion === version) return
+    const current = parseVersion(version)
+    const previous = parseVersion(previousVersion)
+    if (!current || !previous) return
+    const $ = (key: string) =>
+      this.ctx.$(`preferencesUI.version.${key}`, { version, previous: previousVersion })
+    if (compareVersions(current, previous) > 0) {
+      const release = version.split('-')[0]
+      this.ctx.modal.notify('success', {
+        title: $('updated.title'),
+        content: Object.assign(document.createElement('a'), {
+          href: `${Endpoints.UPDATE_LOGS_URL}#${release}`,
+          target: '_blank',
+          textContent: $('updated.changelog'),
+        }),
+        closeAfter: 10 * 1000,
+      })
+    } else {
+      this.ctx.modal.notify('warning', {
+        title: $('downgraded.title'),
+        content: $('downgraded.content'),
+        closeAfter: 15 * 1000,
+      })
+    }
+  }
+
   defineCategory(category: PreferencesCategory) {
     const [, set] = this.categories
     return this.ctx.effect(() => {

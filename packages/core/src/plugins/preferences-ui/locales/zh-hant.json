@@ -56,5 +56,15 @@
     "idle": "點擊錄入快捷鍵",
     "hint": "Esc 取消 · Backspace 清除",
     "clear": "清除快捷鍵"
+  },
+  "version": {
+    "updated": {
+      "title": "InPageEdit 已更新至 v{version}",
+      "changelog": "查看更新日誌"
+    },
+    "downgraded": {
+      "title": "InPageEdit 已退回 v{version}",
+      "content": "你上次在本站執行的是 v{previous}。較新版本儲存的設定在這個版本中可能不會生效。"
+    }
   }
 }

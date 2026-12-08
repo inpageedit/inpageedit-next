@@ -56,5 +56,15 @@
     "idle": "クリックしてショートカットを記録",
     "hint": "Esc でキャンセル · Backspace で消去",
     "clear": "ショートカットを消去"
+  },
+  "version": {
+    "updated": {
+      "title": "InPageEdit を v{version} に更新しました",
+      "changelog": "更新履歴を見る"
+    },
+    "downgraded": {
+      "title": "InPageEdit が v{version} に戻りました",
+      "content": "前回このウィキでは v{previous} が動作していました。新しいバージョンで保存された設定は、このバージョンでは反映されない場合があります。"
+    }
   }
 }
