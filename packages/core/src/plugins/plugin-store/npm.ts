@@ -87,7 +87,7 @@ export async function resolveNpmPlugin(options: {
 }): Promise<NpmPluginInfo> {
   const { name, registry, cdn } = options
   const fetcher = options.fetch ?? ((i, init) => globalThis.fetch(i, init))
-  const packumentUrl = `${registry.replace(/\/$/, '')}/${name.replace('/', '%2f')}`
+  const packumentUrl = `${registry.replace(/\/$/, '')}/${name.replaceAll('/', '%2f')}`
   const res = await fetcher(packumentUrl, {
     headers: { accept: 'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8' },
   })
