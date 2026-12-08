@@ -63,6 +63,7 @@ export class PreferencesUIService extends Service {
   private readonly categories = createSignal<PreferencesCategory[]>([...BUILTIN_CATEGORIES])
   private readonly panels = createSignal<{ namespace: string; render: CustomPanelRenderer }[]>([])
   private modal?: CustomIPEModal
+  private saveForm?: () => Promise<boolean>
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'preferencesUI', true)
@@ -130,6 +131,14 @@ export class PreferencesUIService extends Service {
     })
   }
 
+  /**
+   * Save the edits pending in the open panel, so actions that read stored preferences
+   * (export, backup) include them. Resolves false when validation rejects the form.
+   */
+  async saveOpenForm(): Promise<boolean> {
+    return this.saveForm ? this.saveForm() : true
+  }
+
   open(category?: string) {
     if (this.modal && !(this.modal as any).isDestroyed) {
       this.modal.bringToFront()
@@ -156,6 +165,7 @@ export class PreferencesUIService extends Service {
       () => <this.App initial={category} bindSave={(fn) => (save = fn)} />,
       root
     )
+    this.saveForm = () => save()
     modal.setContent(root)
     modal.setButtons([
       { label: this.ctx.$('std.close'), className: 'is-ghost', method: () => modal.close() },
@@ -172,6 +182,7 @@ export class PreferencesUIService extends Service {
     modal.on(modal.Event.Destroy, () => {
       dispose()
       this.modal = undefined
+      this.saveForm = undefined
     })
     modal.show()
     this.ctx.emit('preferences-ui/opened', { modal, root })

@@ -272,7 +272,11 @@ export class PrefSyncService extends Service {
                 <Button
                   primary
                   onClick={() =>
-                    this.guard(setBusy, () => this.exportToUserPage()).then((saved) => {
+                    this.guard(setBusy, async () =>
+                      (await this.ctx.preferencesUI.saveOpenForm())
+                        ? this.exportToUserPage()
+                        : undefined
+                    ).then((saved) => {
                       if (!saved) return
                       this.ctx.modal.notify('success', {
                         title: this.$('exportedTitle'),
@@ -318,7 +322,13 @@ export class PrefSyncService extends Service {
             >
               {$('importFromUrl')}
             </Button>
-            <Button onClick={() => this.showExport()}>{$('saveAsFile')}</Button>
+            <Button
+              onClick={async () => {
+                if (await this.ctx.preferencesUI.saveOpenForm()) this.showExport()
+              }}
+            >
+              {$('saveAsFile')}
+            </Button>
           </div>
         </section>
       </div>
