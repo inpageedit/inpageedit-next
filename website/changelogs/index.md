@@ -32,6 +32,13 @@ import ChangeLog from '@/.vitepress/components/ChangeLog.vue'
 
 <!-- LATEST_CHANGELOG_HERE -->
 
+<ChangeLog version='1.0.0-alpha.1'>
+
+- docs: npm READMEs for `@inpageedit/engine` and `@inpageedit/vite-plugin`
+  - 两个包在 npm 上有了说明页；功能与 1.0.0-alpha.0 相同，`@inpageedit/vite-plugin` 同步发布 `1.0.0-alpha.1`
+
+</ChangeLog>
+
 <ChangeLog version='1.0.0-alpha.0'>
 
 <template #title>1.0.0-alpha.0 <Badge type='rainbow'>重量级</Badge></template>

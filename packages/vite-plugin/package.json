@@ -1,6 +1,6 @@
 {
   "name": "@inpageedit/vite-plugin",
-  "version": "1.0.0-alpha.0",
+  "version": "1.0.0-alpha.1",
   "description": "Develop and build InPageEdit plugins with Vite: per-plugin HMR on a live wiki and store-ready output",
   "author": "dragon-fish",
   "license": "MIT",
