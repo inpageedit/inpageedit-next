@@ -66,10 +66,14 @@ export class ModalService extends Service {
     super(ctx, 'modal', true)
   }
 
-  /** Tie a modal's lifetime to the caller. */
+  /**
+   * Tie a modal's lifetime to the caller: disposing the caller destroys the modal at once.
+   * Release on Destroy, not Close: Close fires before the leave animation, and releasing there
+   * runs the cleanup, which destroys the modal mid-animation.
+   */
   private own<M extends IPEModal>(modal: M): M {
     const dispose = this.ctx.effect(() => () => void modal.destroy())
-    modal.on(modal.Event.Close, () => void dispose())
+    modal.on(modal.Event.Destroy, () => void dispose())
     return modal
   }
 
