@@ -1,0 +1,14 @@
+{
+  "preview": "预览",
+  "title": {
+    "loading": "预览 - 加载中……",
+    "loaded": "预览 - {title}",
+    "failed": "预览 - 失败"
+  },
+  "failed": "预览失败",
+  "categories": "分类",
+  "prefs": {
+    "title": "快速预览选项",
+    "keyshortcut": "在快速编辑弹窗中打开快速预览的快捷键（留空禁用）"
+  }
+}

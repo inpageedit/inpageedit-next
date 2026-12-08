@@ -1,0 +1,100 @@
+import { Service, type InPageEdit } from '@inpageedit/engine'
+import { IPEModal, IPEModalEvent, type IPEModalOptions } from '@inpageedit/modal'
+import { render } from '@solidjs/web'
+import '@inpageedit/modal/style.css'
+import { ProgressBar } from '../ui/ProgressBar'
+
+export * from '@inpageedit/modal'
+
+declare module '@inpageedit/engine' {
+  interface InPageEdit {
+    modal: ModalService
+  }
+}
+
+export class CustomIPEModal extends IPEModal {
+  constructor(options: Partial<IPEModalOptions> = {}) {
+    options.modalAnimation ||= { show: 'ipe-modal-fade-in', hide: 'ipe-modal-fade-out' }
+    super(options)
+  }
+
+  private loading?: {
+    inputs: (HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement)[]
+    dispose: () => void
+    el: HTMLElement
+  }
+
+  /** Cover the content with a progress bar and disable its controls. */
+  setLoadingState(state: boolean) {
+    this.get$window().classList.toggle('ipe-is-loading', state)
+    if (state && !this.loading) {
+      const inputs = [
+        ...this.get$window().querySelectorAll<
+          HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement
+        >('input:not([disabled]),button:not([disabled]),textarea:not([disabled])'),
+      ]
+      inputs.forEach((el) => (el.disabled = true))
+      const el = document.createElement('div')
+      el.className = 'ipe-modal-loading-cover'
+      const dispose = render(
+        () => <ProgressBar style={{ width: '80%', 'max-width': '800px' }} />,
+        el
+      )
+      this.get$content().append(el)
+      this.loading = { inputs, dispose, el }
+    } else if (!state && this.loading) {
+      this.loading.inputs.forEach((el) => (el.disabled = false))
+      this.loading.dispose()
+      this.loading.el.remove()
+      this.loading = undefined
+    }
+    return this
+  }
+}
+
+type Statics = typeof CustomIPEModal
+
+/**
+ * Modals opened through this service close when the calling plugin is disposed.
+ */
+export class ModalService extends Service {
+  readonly IPEModal = CustomIPEModal
+  readonly IPEModalEvent = IPEModalEvent
+
+  constructor(public ctx: InPageEdit) {
+    super(ctx, 'modal', true)
+  }
+
+  /**
+   * Tie a modal's lifetime to the caller: disposing the caller destroys the modal at once.
+   * Release on Destroy, not Close: Close fires before the leave animation, and releasing there
+   * runs the cleanup, which destroys the modal mid-animation.
+   */
+  private own<M extends IPEModal>(modal: M): M {
+    const dispose = this.ctx.effect(() => () => void modal.destroy())
+    modal.on(modal.Event.Destroy, () => void dispose())
+    return modal
+  }
+
+  createObject(...args: Parameters<Statics['createObject']>): CustomIPEModal {
+    return this.own(CustomIPEModal.createObject(...args) as CustomIPEModal)
+  }
+  show(...args: Parameters<Statics['show']>): CustomIPEModal {
+    return this.own(CustomIPEModal.show(...args) as CustomIPEModal)
+  }
+  dialog(...args: Parameters<Statics['dialog']>): CustomIPEModal {
+    return this.own(CustomIPEModal.dialog(...args) as CustomIPEModal)
+  }
+  confirm(...args: Parameters<Statics['confirm']>): CustomIPEModal {
+    return this.own(CustomIPEModal.confirm(...args) as CustomIPEModal)
+  }
+  notify(...args: Parameters<Statics['notify']>): CustomIPEModal {
+    return CustomIPEModal.notify(...args) as CustomIPEModal
+  }
+  close(...args: Parameters<Statics['close']>) {
+    return CustomIPEModal.close(...args)
+  }
+  closeAll(...args: Parameters<Statics['closeAll']>) {
+    return CustomIPEModal.closeAll(...args)
+  }
+}

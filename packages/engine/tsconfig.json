@@ -1,0 +1,18 @@
+{
+  "include": ["src/**/*"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "customConditions": ["source"],
+    "strict": true,
+    "resolveJsonModule": true,
+    // No DOM lib on purpose: the engine must not touch window/document.
+    // Web-standard globals (fetch, URL, AbortController) come from @types/node.
+    "lib": ["ESNext"],
+    "types": ["node", "vite/client"],
+    "skipLibCheck": true,
+    "noEmit": true,
+    "declaration": true
+  }
+}

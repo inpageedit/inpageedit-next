@@ -4,62 +4,29 @@ title: 快速预览 Quick Preview
 
 # 快速预览 Quick Preview
 
-**快速预览** (quick-preview) 用于在弹窗中实时预览 wiki 标记文本的渲染效果，也支持预览图片、视频、音频、PDF 等媒体文件。
+**快速预览**把 wikitext 解析成页面效果显示在窗口中，不保存任何内容；也可以预览图片、音视频和 PDF 文件。
 
-## 使用方式
+## 打开方式
 
-### 在快速编辑中使用
+- **快速编辑窗口**：点击底栏的「预览」按钮，或按 `Ctrl+I`。预览按被编辑页面的标题解析（`{{PAGENAME}}` 等魔术字会正确展开），新建段落时会带上章节标题。再次预览会复用同一个预览窗口。
+- **使用情况**：[使用情况](./quick-usage.md)的「使用的图片」列表中，每个文件旁的「预览」链接会在窗口中显示该文件。
 
-在快速编辑弹窗中，点击「预览」按钮可预览当前编辑内容的渲染效果。快捷键默认为 `Ctrl+I`。
+从快速编辑打开的预览窗口没有遮罩、可以拖动，编辑窗口关闭时一起关闭。预览结果底部列出页面所属的分类（隐藏分类除外）。
 
-预览弹窗支持拖拽，可以与编辑器并排查看。
+## 设置
 
-### 媒体文件预览
+在设置面板「编辑器」分页的「快速预览选项」中（命名空间 `quickPreviewUI`）。
 
-在快速上传等场景中，可以预览上传的文件。支持的媒体类型：
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `keyshortcut` | `ctrl-i` | 在快速编辑窗口中打开预览的快捷键，留空则禁用 |
 
-- **图片**：jpg, png, gif, webp, bmp, ico 等
-- **视频**：mp4, webm, ogg, avi, mov 等
-- **音频**：mp3, wav, ogg, flac, aac 等
-- **PDF**：嵌入式 PDF 查看器
-
-## 配置项
-
-| 配置项 | 类型 | 默认值 | 说明 |
-|--------|------|--------|------|
-| `quickPreview.keyshortcut` | `string` | `ctrl-i` | 在快速编辑弹窗中打开预览的快捷键 |
-
-## For Developers
-
-### Public API
-
-```ts
-// 通过 ctx.quickPreview 直接调用
-ctx.quickPreview(text: string, params?: MwApiParams, wikiPage?: IWikiPage): IPEModal
-
-// 预览 wiki 标记
-ctx.quickPreview.previewWikitext(
-  text: string,
-  params?: MwApiParams,
-  wikiPage?: IWikiPage,
-  modal?: IPEModal,
-  modalOptions?: Partial<IPEModalOptions>
-): IPEModal
-
-// 预览媒体文件
-ctx.quickPreview.previewFile(fileOrUrl: File | string, alt?: string): Promise<IPEModal | undefined>
-
-// 检测文件类型
-ctx.quickPreview.getPreviewType(fileOrUrl: File | string): Promise<string>
-// Returns: 'image' | 'video' | 'audio' | 'pdf' | 'html' | 'markdown' | 'text' | 'unknown'
-
-// 获取预览 DOM 元素
-ctx.quickPreview.getPreviewElement(fileOrUrl: File | string, alt?: string): Promise<HTMLElement | null>
+```js twoslash
+;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+  ctx.preferences.setDefaults('quickPreviewUI', { keyshortcut: 'ctrl-shift-p' })
+})
 ```
 
-### Events
+## 开发者参考
 
-| Event | Description |
-|-------|-------------|
-| `quick-preview/show-modal` | Preview modal shown, before content loads. Payload: `{ ctx, modal, wikiPage, text }` |
-| `quick-preview/loaded` | Preview content loaded and rendered. Payload: `{ ctx, modal, wikiPage, text, parseData }` |
+本功能的服务接口、slots 与事件见 [API 参考：快速预览 Quick Preview](/development/api-references/features/quick-preview)。

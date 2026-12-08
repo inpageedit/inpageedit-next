@@ -1,0 +1,44 @@
+// Quick edit body: notices, editor, summary, then one row of options (checkboxes left,
+// watchlist segmented right), all on one 14px rhythm.
+.ipe-quick-edit__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ipe-quick-edit__slot:empty,
+.ipe-quick-edit__notices:not(:has(.ipe-alert, .ipe-quick-edit__slot:not(:empty))) {
+  display: none;
+}
+.ipe-quick-edit__notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  .ipe-alert {
+    margin: 0;
+  }
+}
+.ipe-quick-edit__content,
+.ipe-quick-edit__options {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ipe-quick-edit__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.ipe-quick-edit__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.ipe-quick-edit__watchlist {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ipe-color-muted);
+  font-size: 13px;
+}

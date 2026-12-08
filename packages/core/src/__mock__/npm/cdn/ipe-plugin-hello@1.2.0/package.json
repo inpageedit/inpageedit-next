@@ -1,0 +1,18 @@
+{
+  "name": "ipe-plugin-hello",
+  "version": "1.2.0",
+  "description": "Mock ipe-plugin-hello",
+  "author": {
+    "name": "mock"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@inpageedit/core": "^1.0.0-alpha.0"
+  },
+  "$ipe": {
+    "entry": "dist/index.js",
+    "styles": [
+      "dist/style.css"
+    ]
+  }
+}

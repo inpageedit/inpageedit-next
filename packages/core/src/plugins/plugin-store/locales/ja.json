@@ -1,0 +1,83 @@
+{
+  "title": "プラグインストア",
+  "plugins": "プラグイン",
+  "searchPlaceholder": "プラグインを検索...",
+  "filter": {
+    "all": "すべて",
+    "installed": "インストール済み",
+    "available": "未インストール"
+  },
+  "refreshing": "更新中...",
+  "refreshed": "{count}個のレジストリを更新しました。",
+  "refreshFailed": "一部のレジストリの更新に失敗しました",
+  "noMatch": "一致するプラグインが見つかりません",
+  "status": {
+    "active": "✓ 有効",
+    "loading": "読み込み中",
+    "disabled": "無効",
+    "blocked": "⚠️ 未読み込み",
+    "missing": "⚠️ 破損",
+    "error": "⚠️ 読み込み失敗",
+    "incompatible": "非互換"
+  },
+  "missing": {
+    "registry": "[アンインストール推奨] レジストリが利用できません。更新またはレジストリの再追加を試してこの問題を修正してください。",
+    "package": "[アンインストール推奨] このプラグインはレジストリから削除されました。レジストリを更新して確認してください。"
+  },
+  "problem": {
+    "version": "{name} {range} が必要です（現在：{found}）",
+    "missing": "プラグイン {name} {range} が必要ですが、インストールされていないか読み込めません",
+    "invalid": "{name} のバージョン範囲が無効です：{range}"
+  },
+  "installed": "{name} をインストールしました。",
+  "installBlocked": "{name} をインストールできません",
+  "registries": "レジストリ",
+  "addRegistryPlaceholder": "レジストリURLを追加",
+  "adding": "追加中...",
+  "registryExists": "レジストリは既に存在します。",
+  "registryAdded": "レジストリを追加しました。",
+  "registryUnavailable": "利用不可：{error}",
+  "packages": "{count}個のパッケージ",
+  "noRegistries": "レジストリが設定されていません",
+  "setupDefault": "デフォルトレジストリを設定",
+  "removeRegistry": {
+    "title": "レジストリを削除",
+    "tip": "レジストリを削除:",
+    "confirm": "このレジストリからインストールされた{count}個のプラグインがあります:",
+    "removeOnly": "削除のみ",
+    "removeAndUninstall": "削除してプラグインをアンインストール",
+    "removed": "レジストリを削除しました。",
+    "removedWithPlugins": "レジストリを削除し、{count}個のプラグインをアンインストールしました。"
+  },
+  "tag": {
+    "verified": "✓ 認証済み",
+    "insecure": "⚠️ 安全でない",
+    "deprecated": "非推奨"
+  },
+  "insecure": {
+    "title": "{name} をインストールしますか？",
+    "hint": "レジストリの管理者がこのプラグインを安全でないと判断しました。",
+    "confirm": "レジストリの管理者がこのプラグインを安全でないと判断しました。プラグインはあなたのアカウントの権限で動作します。それでもインストールしますか？"
+  },
+  "upgrade": {
+    "available": "新しいメジャーバージョン v{version} があります。互換性のない変更を含む可能性があります。",
+    "button": "v{version} にアップグレード",
+    "blocked": "{name} を v{version} にアップグレードできません"
+  },
+  "downloads": "月間 {count} ダウンロード",
+  "legacy": {
+    "notSupported": "このレジストリは旧形式（v1）で、InPageEdit 1.0 にはまだ対応していません。",
+    "expired": "このマーケットは InPageEdit 0.19 のみに対応しています。メンテナーが 1.0 に対応させると自動的に復帰します。",
+    "learnMore": "どういう意味？"
+  },
+  "homepageMismatch": "ホームページがこのレジストリと別のサイトにあります。レジストリの管理者のものではない可能性があります。",
+  "advanced": {
+    "title": "プラグインのソース（上級者向け）",
+    "note": "プラグインはあなたのアカウントの権限で動作し、あなたに代わって編集できます。信頼できるソースだけを追加してください。"
+  },
+  "sources": {
+    "registryMirror": "公式インデックスのミラー",
+    "npmRegistry": "npm レジストリ",
+    "npmCdn": "ファイル CDN（{name}、{version}、{path}）"
+  }
+}

@@ -4,48 +4,34 @@ title: 快速重定向 Quick Redirect
 
 # 快速重定向 Quick Redirect
 
-**快速重定向** (quick-redirect) 用于在弹窗中快速创建 wiki 重定向页面。
+**快速重定向**在弹窗中创建重定向页面。
 
-## 使用方式
+## 打开方式
 
-### 通过工具盒使用
+点击[工具盒](./toolbox.md)中的重定向按钮。在可以编辑的页面上，「重定向至」会自动填入当前页面，你只需要填写「重定向自」，也就是要新建的重定向页面。
 
-点击工具盒中的重定向图标按钮，弹出重定向对话框。当前页面名会自动填入「重定向至」字段。
+## 重定向表单
 
-### 重定向选项
+- **重定向自 / 重定向至**：两栏之间的按钮可以交换来源和目标。页面不能重定向到自身。
+- **理由**：自动填入默认理由，作为编辑摘要。
+- **即使来源页面已存在也强制创建重定向**：默认不勾选，此时来源页面已存在会保存失败；勾选后会用重定向覆盖已有页面。
 
-- **重定向来源 / 重定向至**：可交换的双输入框
-- **重定向原因**：可自定义原因
-- **强制覆盖**：如果来源页面已存在，勾选后将覆盖其内容为重定向
+重定向页面的内容是 `#REDIRECT [[:目标]]`。目标前的冒号保证指向分类或文件的重定向仍然是链接，而不会把重定向页面加入分类或嵌入文件。
 
-## 配置项
+## 设置
 
-| 配置项 | 类型 | 默认值 | 说明 |
-|--------|------|--------|------|
-| `quickRedirect.reason` | `string` | `[IPE-NEXT] Quick redirect` | 默认重定向原因 |
+在设置面板「编辑器」分页的「快速重定向选项」中（命名空间 `quickRedirect`）。
 
-## For Developers
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `reason` | `[IPE-NEXT] Quick redirect` | 默认理由 |
 
-### Public API
-
-```ts
-ctx.quickRedirect.showModal(options?: Partial<QuickRedirectOptions>): Promise<IPEModal>
-ctx.quickRedirect.redirectPage(options: RedirectPageOptions): Promise<void>
+```js twoslash
+;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+  ctx.preferences.setDefaults('quickRedirect', { reason: '创建重定向' })
+})
 ```
 
-```ts
-interface RedirectPageOptions {
-  from: string       // Source page title
-  to: string         // Target page title
-  reason?: string
-  overwrite?: boolean // Force overwrite if source exists
-}
-```
+## 开发者参考
 
-### Events
-
-| Event | Description |
-|-------|-------------|
-| `quick-redirect/init-options` | Options initialized. Payload: `{ ctx, options }` |
-| `quick-redirect/show-modal` | Modal shown. Payload: `{ ctx, modal }` |
-| `quick-redirect/submit` | User submitted redirect. Payload: `{ ctx, payload: RedirectPageOptions }` |
+本功能的服务接口、slots 与事件见 [API 参考：快速重定向 Quick Redirect](/development/api-references/features/quick-redirect)。

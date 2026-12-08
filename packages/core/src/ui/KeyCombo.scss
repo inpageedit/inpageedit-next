@@ -1,0 +1,143 @@
+// Shortcut recorder: looks like an input holding keycaps. Recording gets the primary ring, a
+// pulsing red dot and the live modifiers; a fresh combo flashes green.
+.ipe-ui .ipe-key-combo {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  max-width: 100%;
+
+  .ipe-key-combo__capture {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 12em;
+    min-height: 34px;
+    padding: 4px 10px;
+    border: 1px dashed var(--ipe-color-border);
+    border-radius: var(--ipe-radius);
+    background: var(--ipe-color-bg);
+    color: var(--ipe-color-text);
+    text-align: start;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s,
+      background-color 0.15s;
+    &:hover:not(:disabled) {
+      border-color: var(--ipe-color-primary);
+    }
+    &:focus-visible {
+      outline: none;
+    }
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+  }
+  &.ipe-is-recording .ipe-key-combo__capture {
+    border-style: solid;
+    border-color: var(--ipe-color-primary);
+    background: color-mix(in srgb, var(--ipe-color-primary-soft) 45%, var(--ipe-color-bg));
+    box-shadow: 0 0 0 3px var(--ipe-color-primary-soft);
+  }
+  &.ipe-is-saved .ipe-key-combo__capture {
+    border-style: solid;
+    border-color: var(--ipe-color-success);
+    box-shadow: 0 0 0 3px var(--ipe-color-success-soft);
+  }
+
+  .ipe-key-combo__key {
+    display: inline-block;
+    min-width: 1.6em;
+    padding: 1px 7px;
+    border: 1px solid var(--ipe-color-border);
+    border-radius: 6px;
+    background: var(--ipe-color-surface);
+    box-shadow: 0 2px 0 var(--ipe-color-border);
+    color: var(--ipe-color-text);
+    font-family: var(--ipe-font-body);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+  }
+  &.ipe-is-recording .ipe-key-combo__key {
+    animation: ipe-key-combo-press 0.15s ease-out;
+  }
+  &.ipe-is-saved .ipe-key-combo__key {
+    border-color: var(--ipe-color-success);
+    background: var(--ipe-color-success-soft);
+    box-shadow: 0 2px 0 var(--ipe-color-success);
+    color: var(--ipe-color-success);
+    animation: ipe-key-combo-pop 0.3s ease-out;
+  }
+  .ipe-key-combo__plus,
+  .ipe-key-combo__placeholder {
+    color: var(--ipe-color-muted);
+    font-size: 12px;
+  }
+  .ipe-key-combo__more {
+    color: var(--ipe-color-primary);
+    font-weight: 700;
+    animation: ipe-key-combo-blink 1s steps(2) infinite;
+  }
+  .ipe-key-combo__dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-right: 2px;
+    border-radius: 50%;
+    background: var(--ipe-color-danger);
+    animation: ipe-key-combo-pulse 1.2s ease-in-out infinite;
+  }
+  .ipe-key-combo__clear {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    color: var(--ipe-color-muted);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    &:hover {
+      background: var(--ipe-color-surface);
+      color: var(--ipe-color-danger);
+    }
+  }
+  .ipe-key-combo__hint {
+    color: var(--ipe-color-muted);
+    font-size: 12px;
+  }
+}
+
+@keyframes ipe-key-combo-pulse {
+  50% {
+    opacity: 0.3;
+    transform: scale(0.7);
+  }
+}
+@keyframes ipe-key-combo-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes ipe-key-combo-press {
+  from {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+}
+@keyframes ipe-key-combo-pop {
+  40% {
+    transform: scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ipe-ui .ipe-key-combo * {
+    animation: none !important;
+  }
+}

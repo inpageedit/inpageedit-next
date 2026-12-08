@@ -35,7 +35,7 @@ IPEModal.show({
   title: 'Title',
   content: 'This is the content',
   buttons: [
-    { label: 'OK', className: 'is-primary', keyPress: 'enter', method: (_, m) => m.close() },
+    { label: 'OK', className: 'ipe-is-primary', keyPress: 'enter', method: (_, m) => m.close() },
   ],
 })
 ```
@@ -67,9 +67,9 @@ IPEModal.confirm(
     okBtn: { label: 'Yes' },
     cancelBtn: { label: 'No' },
   },
-  (e, m) => {
-    // Chose “Yes”
-    console.log('confirmed')
+  (ok, m) => {
+    // true from “Yes”; false from “No”, Esc, ×, backdrop click or destroy. Called exactly once.
+    console.log(ok ? 'confirmed' : 'declined')
   }
 )
 ```
@@ -87,7 +87,7 @@ IPEModal.notify('success', {
   // Position: 'top right' | 'top left' | 'bottom right' | 'bottom left'
   position: 'top right',
   // Optional action button
-  okBtn: { label: 'Undo', className: 'is-primary is-ghost' },
+  okBtn: { label: 'Undo', className: 'ipe-is-primary ipe-is-ghost' },
 })
 ```
 
@@ -98,7 +98,7 @@ IPEModal.notify('success', {
 - `new IPEModal(options).init().show()` — create and display
 - `IPEModal.show(options)` — one-shot create + display
 - `IPEModal.dialog(options, onOk)`
-- `IPEModal.confirm(options, onOk)`
+- `IPEModal.confirm(options, callback)` — `callback(result)` runs once; `false` on any dismissal
 - `IPEModal.notify(type, options, callback?)` — show toast notification
 - `IPEModal.close(modalId?)` — close the specified or topmost modal/toast
 - `IPEModal.closeAll(group?, except?)` — batch close by group (includes toasts)
@@ -147,7 +147,7 @@ m.get$modal().addEventListener('modal.show', (ev) => {
   - `buttons`: IPEModalButtonOptions[]
 
 - Behavior
-  - `backdrop`: true | false | 'shared' | 'byKindShared'
+  - `backdrop`: true | false
   - `outSideClose`: close on backdrop click (default true)
   - `bodyScroll`: allow page scroll while open (default false; unlocked if no backdrop)
   - `draggable`: draggable when no backdrop
@@ -155,7 +155,7 @@ m.get$modal().addEventListener('modal.show', (ev) => {
 - Animations & Timing
   - `modalAnimation` / `backdropAnimation` / `animation`
   - `animationSpeed`: ms fallback for CSS timing
-  - `closeAfter`: number | { time; displayTime?; resetOnHover? }
+  - `closeAfter`: number | { time; resetOnHover? }
 
 - Callbacks
   - `beforeShow` / `onShow` / `beforeClose` / `onClose`
@@ -177,7 +177,7 @@ m.get$modal().addEventListener('modal.show', (ev) => {
 
 ### Animation
 
-The library writes the animation name into the CSS variable `--ipe-modal-anim`. You can define matching keyframes in your CSS or rely on built-in transitions. Set `animation: false` to disable.
+The library sets the animation name as the window's inline `animation-name`; define matching `@keyframes` in your CSS or use the built-in `ipe-modal-fade-in` / `ipe-modal-fade-out`. Set `animation: false` to disable.
 
 ```ts
 new IPEModal({
@@ -198,14 +198,15 @@ When `backdrop === false` and `draggable === true`, users can drag the window by
 
 ## Styling & Theming
 
-Everything is exposed via CSS variables. Common ones include:
+Theme through the InPageEdit design tokens, set on `body` or under `[data-ipe-theme="<name>"]` (`dark` is built in):
 
-- `--ipe-modal-backdrop-bg`, `--ipe-modal-bg`, `--ipe-modal-text`, `--ipe-modal-accent`
-- `--ipe-modal-success / info / warning / danger`
-- `--ipe-modal-radius`, `--ipe-modal-button-radius`, `--ipe-modal-shadow`
-- `--ipe-modal-window-max-w`, `--ipe-modal-viewport-gap-y`
+- `--ipe-color-primary`, `--ipe-color-primary-strong`, `--ipe-color-primary-soft`, `--ipe-color-on-primary`, `--ipe-color-link`
+- `--ipe-color-bg`, `--ipe-color-surface`, `--ipe-color-border`, `--ipe-color-text`, `--ipe-color-muted`, `--ipe-color-backdrop`
+- `--ipe-color-success / warning / danger` and their `-soft` variants
+- `--ipe-radius`, `--ipe-radius-lg`, `--ipe-shadow`, `--ipe-shadow-stamp`
+- `--ipe-font-body`, `--ipe-font-display`, `--ipe-font-code`
 
-Toast containers appear in one of four corners with class `ipe-modal-toast-container`. Individual toasts have `plugin--toast` and a `type-*` class (e.g. `type-success`).
+Toast containers sit in one of four corners with classes `ipe-modal-toast-container ipe-modal-toast-container--<top|bottom> ipe-modal-toast-container--<left|right>`. Individual toasts have `ipe-modal-plugin--toast` and an `ipe-modal-type--*` class (e.g. `ipe-modal-type--success`).
 
 ## Accessibility
 

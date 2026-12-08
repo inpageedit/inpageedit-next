@@ -1,0 +1,16 @@
+{
+  "name": "ipe-plugin-needs-core2",
+  "version": "1.0.0",
+  "description": "Mock ipe-plugin-needs-core2",
+  "author": {
+    "name": "mock"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@inpageedit/core": "^2.0.0"
+  },
+  "$ipe": {
+    "entry": "dist/index.js",
+    "styles": []
+  }
+}

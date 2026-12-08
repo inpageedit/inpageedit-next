@@ -10,6 +10,8 @@ export default defineConfig({
         items: [
           { text: '用户指南', link: '/guide/' },
           { text: '安装方法', link: '/guide/installation' },
+          { text: '1.0 预告', link: '/guide/v1' },
+          { text: '1.0 迁移指南（用户）', link: '/guide/migration-1.0' },
         ],
       },
       {
@@ -25,6 +27,7 @@ export default defineConfig({
           { text: '插件开发手把手', link: '/development/plugins-101/1.first-plugin' },
           { text: '参与核心开发', link: '/development/contribute-to-core/1.start' },
           { text: 'API参考', link: '/development/api-references/' },
+          { text: '1.0 迁移指南（开发者）', link: '/development/migration-1.0' },
         ],
       },
       {
@@ -51,6 +54,7 @@ export default defineConfig({
         // 用户指南
         'guide',
         'installation.md',
+        'v1.md',
         // 插件列表
         'plugins',
         // 开发指南

@@ -1,0 +1,53 @@
+// A pill track on the surface colour; the checked option is a raised chip on the background colour.
+.ipe-ui .ipe-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ipe-color-border);
+  border-radius: 9px;
+  background: var(--ipe-color-surface);
+
+  .ipe-segmented__option {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+    input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: inherit;
+    }
+    span {
+      display: inline-flex;
+      align-items: center;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      color: var(--ipe-color-muted);
+      font-size: 12px;
+      white-space: nowrap;
+      transition:
+        background-color 0.15s,
+        color 0.15s;
+    }
+    &:hover span {
+      color: var(--ipe-color-text);
+    }
+    input:checked + span {
+      background: var(--ipe-color-bg);
+      color: var(--ipe-color-text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+    }
+    input:focus-visible + span {
+      outline: 2px solid var(--ipe-color-primary);
+      outline-offset: 1px;
+    }
+    input:disabled + span {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+}

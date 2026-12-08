@@ -1,0 +1,220 @@
+// About tab easter egg: a typing game. The prompt sits on a card with a countdown bar; typed
+// characters turn green, the first wrong one red. Late tiers shake the input; fast typing sets it
+// on fire.
+.ipe-about-game {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ipe-about-game__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 13px;
+  strong {
+    font-family: var(--ipe-font-display);
+    font-weight: 800;
+  }
+}
+.ipe-about-game__stats {
+  margin-left: auto;
+  color: var(--ipe-color-muted);
+}
+.ipe-about-game__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 150px;
+  padding: 14px;
+  border: 1px solid var(--ipe-color-border);
+  border-radius: var(--ipe-radius-lg);
+  background: var(--ipe-color-bg);
+}
+.ipe-about-game__timer {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ipe-color-surface);
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ipe-color-primary);
+    transition: width 0.1s linear;
+  }
+  &.ipe-is-waiting span {
+    opacity: 0.4;
+  }
+}
+.ipe-about-game__prompt {
+  min-height: 2.6em;
+  padding: 10px 12px;
+  border-radius: var(--ipe-radius);
+  background: var(--ipe-color-surface);
+  color: var(--ipe-color-muted);
+  font-family: var(--ipe-font-code);
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+  .ipe-is-ok {
+    color: var(--ipe-color-success);
+  }
+  .ipe-is-bad {
+    border-radius: 3px;
+    background: var(--ipe-color-danger-soft);
+    color: var(--ipe-color-danger);
+  }
+  // The absurd tier gets a little unsteady
+  &.ipe-is-tier-3 {
+    animation: ipe-about-game-wobble 2.4s ease-in-out infinite;
+  }
+}
+// Input, its tick flash and the flame layer share one positioned box
+.ipe-about-game__field {
+  position: relative;
+}
+// Must outrank the shared `.ipe-ui input:is([type='text'], …):focus` rule (0,3,1)
+.ipe-ui input.ipe-about-game__input {
+  --jolt: 0px;
+  width: 100%;
+  font-family: var(--ipe-font-code);
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+  &.ipe-is-tier-2 {
+    --jolt: 1.5px;
+  }
+  &.ipe-is-tier-3 {
+    --jolt: 3px;
+  }
+  &.ipe-is-jolt-a {
+    animation: ipe-about-game-jolt-a 0.12s;
+  }
+  &.ipe-is-jolt-b {
+    animation: ipe-about-game-jolt-b 0.12s;
+  }
+  &.ipe-is-on-fire,
+  &.ipe-is-on-fire:focus {
+    border-color: #ff7a1a;
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, #ff7a1a 30%, transparent),
+      0 0 18px color-mix(in srgb, #ffb31a 55%, transparent);
+  }
+  &.ipe-is-done,
+  &.ipe-is-done:focus {
+    border-color: var(--ipe-color-success);
+    background: var(--ipe-color-success-soft);
+    color: transparent;
+  }
+}
+.ipe-about-game__tick {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: var(--ipe-color-success);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+  animation: ipe-about-game-tick 0.38s ease-out forwards;
+}
+.ipe-about-game__fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ipe-about-game__flame {
+  position: absolute;
+  line-height: 1;
+  pointer-events: none;
+  animation: ipe-about-game-flame 0.9s ease-out forwards;
+}
+.ipe-about-game__blocked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+  text-align: center;
+  strong {
+    margin-bottom: 4px;
+    color: var(--ipe-color-danger);
+    font-family: var(--ipe-font-display);
+    font-size: 18px;
+    font-weight: 800;
+  }
+  span {
+    color: var(--ipe-color-muted);
+    font-size: 13px;
+  }
+  button {
+    margin-top: 8px;
+  }
+}
+.ipe-about-game__final {
+  font-weight: 600;
+}
+.ipe-about-game__hint {
+  margin: 0;
+  color: var(--ipe-color-muted);
+  font-size: 12px;
+  text-align: center;
+}
+@keyframes ipe-about-game-jolt-a {
+  33% {
+    translate: calc(var(--jolt) * -1) var(--jolt);
+  }
+  66% {
+    translate: var(--jolt) calc(var(--jolt) * -1);
+  }
+}
+@keyframes ipe-about-game-jolt-b {
+  33% {
+    translate: var(--jolt) var(--jolt);
+  }
+  66% {
+    translate: calc(var(--jolt) * -1) 0;
+  }
+}
+@keyframes ipe-about-game-tick {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+  100% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes ipe-about-game-flame {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift)), calc(-50% - 56px)) scale(1.1);
+  }
+}
+@keyframes ipe-about-game-wobble {
+  25% {
+    rotate: -0.6deg;
+  }
+  75% {
+    rotate: 0.6deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ipe-about-game__prompt.ipe-is-tier-3,
+  .ipe-about-game__input,
+  .ipe-about-game__flame {
+    animation: none !important;
+  }
+}

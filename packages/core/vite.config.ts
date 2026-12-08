@@ -1,128 +1,110 @@
-import { defineConfig, UserConfig } from 'vite'
-import { version } from './package.json'
+/// <reference types="vitest/config" />
+import { defineConfig, type Plugin, type UserConfig } from 'vite'
+import solid from '@solidjs/vite-plugin'
+import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import Vue from '@vitejs/plugin-vue'
-import AutoImport from 'unplugin-auto-import/vite'
+import pkg from './package.json' with { type: 'json' }
+// Source import: `pnpm dev` works without building the workspace vite-plugin first
+import { ipeHmr } from '../vite-plugin/src/hmr.js'
 
-const DEV = process.env.NODE_ENV === 'development'
 const BUILD_FORMAT = process.env.VITE_BUILD_FORMAT || 'import'
+const r = (p: string) => resolve(import.meta.dirname, p)
 
-export default defineConfig(() => {
+export default defineConfig(({ command }) => {
+  const isServe = command === 'serve'
   const config: UserConfig = {
     plugins: [
-      Vue({
-        // 定义 custom elements
-        template: {
-          compilerOptions: {
-            isCustomElement: (tag) => tag.includes('-'),
-          },
-        },
-      }),
-      AutoImport({
-        dirs: [
-          './src/components/**',
-          './src/constants',
-          './src/utils',
-          './src/polyfills',
-          './src/decorators',
-        ],
-        imports: [
-          {
-            from: '@/plugins/BasePlugin',
-            imports: [['default', 'BasePlugin']],
-          },
-        ],
-        dts: './src/auto-imports.d.ts',
-        dtsMode: 'overwrite',
-      }),
+      solid(),
+      // Every plugin entry in core and engine hot-reloads on its own
+      isServe &&
+        ipeHmr({ include: /\/packages\/(core|engine)\/src\/plugins\/[^/]+\/index\.tsx?$/ }),
+      isServe && mockNpmRegistry(),
     ],
     resolve: {
       alias: {
-        '@': resolve(import.meta.dirname, 'src'),
+        '@': r('src'),
+        // Workspace sources: edits in engine/logger hot-reload without a build step.
+        // The modal package is consumed from its build (it is compiled with jsx-dom, not Solid).
+        '@inpageedit/engine': r('../engine/src/index.ts'),
+        '@inpageedit/logger': r('../logger/src/index.ts'),
+        'idb-plus': r('../idb-plus/src/index.ts'),
       },
     },
     define: {
       'import.meta.env.__VERSION__': JSON.stringify(
-        DEV
-          ? `${version}-dev.${new Date().toISOString().split('T')[0].replaceAll('-', '')}`
-          : version
+        isServe
+          ? `${pkg.version}-dev.${new Date().toISOString().split('T')[0].replaceAll('-', '')}`
+          : pkg.version
       ),
-      'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV),
     },
-    optimizeDeps: {},
-    esbuild: {
-      drop: DEV ? undefined : ['console'],
-    },
-    mode: process.env.NODE_ENV,
-    server: {
-      host: true,
-      port: 1005,
-      cors: true,
-    },
-    preview: {
-      host: true,
-      port: 1005,
-      cors: true,
+    server: { host: true, port: 1005, cors: true },
+    preview: { host: true, port: 1005, cors: true },
+    test: {
+      environment: 'happy-dom',
+      include: ['src/**/*.{test,spec}.{ts,tsx}'],
     },
   }
 
-  switch (BUILD_FORMAT) {
-    case 'import': {
-      config.build = {
-        target: 'es2022',
-        lib: {
-          entry: {
-            index: 'src/index.ts',
-            core: 'src/core.ts',
-            InPageEdit: 'src/InPageEdit.ts',
-            'components/index': 'src/components/index.ts',
-            'models/index': 'src/models/index.ts',
-            'plugins/index': 'src/plugins/index.ts',
-            'services/index': 'src/services/index.ts',
-          },
-          name: 'InPageEditBundle',
-          formats: ['es'],
-          fileName: (_, entryName) => {
-            return `${entryName}.js`
-          },
-          cssFileName: 'style',
-        },
-        emptyOutDir: true,
-        sourcemap: true,
-        rollupOptions: {
-          output: {
-            /**
-             * 我们需要在 library 模式下保留 dynamic import 分片，
-             * 以优化首屏加载速度。
-             */
-            inlineDynamicImports: false,
-          },
-        },
-      }
-      break
+  if (BUILD_FORMAT === 'import') {
+    config.build = {
+      target: 'es2022',
+      lib: {
+        entry: { index: r('src/index.ts'), browser: r('src/browser.ts') },
+        formats: ['es'],
+        fileName: (_, entryName) => `${entryName}.js`,
+        cssFileName: 'style',
+      },
+      emptyOutDir: true,
+      sourcemap: true,
+      // Keep dynamic-import chunks: lazy plugins and locales are fetched on demand.
     }
-    case 'bundle': {
-      config.build = {
-        target: 'es2020',
-        outDir: 'lib',
-        emptyOutDir: true,
-        sourcemap: true,
-        lib: {
-          entry: 'src/index.ts',
-          name: 'InPageEditBundle',
-          formats: ['umd'],
-          fileName(format) {
-            return `index.${format}.js`
-          },
-          cssFileName: 'style',
-        },
-      }
-      break
+  } else if (BUILD_FORMAT === 'bundle') {
+    config.build = {
+      target: 'es2020',
+      outDir: 'lib',
+      emptyOutDir: true,
+      sourcemap: true,
+      lib: {
+        entry: r('src/index.ts'),
+        name: 'InPageEditBundle',
+        formats: ['umd'],
+        fileName: (format) => `index.${format}.js`,
+        cssFileName: 'style',
+      },
     }
-    default: {
-      throw new Error(`Invalid build mode: ${BUILD_FORMAT}`)
-    }
+  } else {
+    throw new Error(`Invalid build format: ${BUILD_FORMAT}`)
   }
 
+  // Lib mode does not minify ES output by default. console.* calls are dropped; the logger
+  // reads console methods by property access, so its output survives.
+  config.build.minify = true
+  config.build.rolldownOptions = {
+    output: { minify: { compress: { dropConsole: true } } },
+  }
   return config
 })
+
+/**
+ * Dev-only npm registry for the plugin store: `/src/__mock__/npm/registry/<name>` serves
+ * `<name>.json`. Packument URLs have no extension, which Vite would otherwise transform as a JS
+ * module or answer with index.html.
+ */
+function mockNpmRegistry(): Plugin {
+  return {
+    name: 'ipe:mock-npm-registry',
+    configureServer(server) {
+      server.middlewares.use('/src/__mock__/npm/registry/', async (req, res) => {
+        const name = decodeURIComponent((req.url ?? '').slice(1).split('?')[0])
+        try {
+          const body = await readFile(r(`src/__mock__/npm/registry/${name}.json`))
+          res.setHeader('content-type', 'application/json')
+          res.end(body)
+        } catch {
+          res.statusCode = 404
+          res.end('{"error":"Not found"}')
+        }
+      })
+    },
+  }
+}

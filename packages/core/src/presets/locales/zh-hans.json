@@ -1,0 +1,10 @@
+{
+  "standard": {
+    "title": "标准",
+    "description": "全部官方功能"
+  },
+  "minimal": {
+    "title": "精简",
+    "description": "仅快速编辑与设置"
+  }
+}

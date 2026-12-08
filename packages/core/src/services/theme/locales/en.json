@@ -1,0 +1,8 @@
+{
+  "title": "Appearance",
+  "label": "Theme",
+  "auto": "Follow system",
+  "light": "Light",
+  "dark": "Dark",
+  "site": "Follow site skin"
+}

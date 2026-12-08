@@ -1,0 +1,23 @@
+{
+  "title": "同步",
+  "userPage": {
+    "title": "通过用户页面备份您的首选项",
+    "backup": "备份",
+    "restore": "恢复"
+  },
+  "importExport": "导入和导出首选项",
+  "importFromFile": "从文件导入",
+  "importFromUrl": "从 URL 导入",
+  "urlLabel": "输入首选项 JSON 文件的 URL：",
+  "saveAsFile": "保存为文件",
+  "yourPreferences": "您的 InPageEdit 首选项：",
+  "copy": "复制",
+  "copied": "已复制到剪贴板",
+  "download": "下载",
+  "exportedTitle": "首选项已导出",
+  "exported": "您的首选项已保存到 {title}。",
+  "importedTitle": "首选项已导入",
+  "imported": "已导入 {count} 项设置：",
+  "skipped": "已跳过 {count} 项无效或被锁定的设置：",
+  "failed": "操作失败"
+}

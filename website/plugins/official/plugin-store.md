@@ -4,78 +4,60 @@ title: 插件商店 Plugin Store
 
 # 插件商店 Plugin Store
 
-**插件商店** (plugin-store) 是 InPageEdit 的插件市场，用于发现、安装和管理社区提供的第三方插件。
+**插件商店**用来浏览、安装和管理第三方插件。安装的插件在每次加载 IPE 时自动加载，并且总是在当前[功能组合](./presets.md)的基础上额外加载。
+
+## 打开方式
+
+插件商店是[设置面板](./preferences.md)中的「插件商店」分页。
 
 ## 使用方式
 
-### 通过偏好设置访问
+### 插件列表
 
-插件商店作为偏好设置的一个标签页存在。打开偏好设置弹窗后，切换到「插件商店」标签即可浏览和管理插件。
+- 可以搜索，并按「全部」「已安装」「未安装」筛选；刷新按钮重新获取所有插件市场。
+- 每个插件显示名称、版本、作者、所属市场，以及每月下载量（npm 插件）。标签「已认证」表示由官方或市场维护者认证，「不安全」表示被维护者标记，「已弃用」表示不再维护。
+- 与当前 IPE 版本或已安装插件不兼容的插件会注明原因（例如「需要 @inpageedit/core ^1.0.0（当前：…）」），不能安装。被标记为不安全的插件，安装前要你确认。
+- 已安装的插件可以「禁用」（保留安装但不加载）或「移除」。从 npm 加载的插件会跟随兼容的新版本自动更新；有不兼容的大版本时会提示，可以手动升级。
+- 插件状态：已启用、加载中、已禁用、未加载（依赖的插件或版本不满足）、已损坏（市场或插件已不存在，建议卸载）、加载失败。
 
-### 功能特性
+### 插件源（高级）
 
-- **注册表管理**：支持添加多个插件注册表源
-- **插件浏览**：从注册表中浏览可用插件
-- **一键安装/卸载**：安装的插件自动持久化到偏好设置，下次加载时自动恢复
-- **缓存机制**：注册表信息缓存在 IndexedDB 中（TTL 24 小时），支持手动刷新
+页面底部默认折叠的「插件源（高级）」中可以管理插件从哪里来。插件代码以你的账号权限运行，可以代你编辑，只添加你信任的来源。
 
-### 插件加载方式
+- **注册表（插件市场）**：默认只有官方索引 `https://registry.ipe.wiki/registry.v2.json`。可以通过 URL 添加第三方市场，或移除市场（可以选择同时卸载从它安装的插件）。市场的主页与市场不在同一站点时会提示，它可能不属于该市场的维护者。
+- **官方索引镜像**：从哪里获取官方索引，供访问不到 ipe.wiki 的站点使用。
+- **npm registry**、**文件 CDN**：npm 插件的版本查询地址和文件加载地址，可以换成镜像。
 
-插件商店支持多种加载模式：
+插件市场会缓存一天；获取失败时使用缓存的副本。
 
-| 模式 | 说明 |
-|------|------|
-| `autoload` | 通过 `<script>` 标签加载（传统方式） |
-| `module` | 通过 ES Module `import()` 动态加载 |
-| `umd` | 加载 UMD 脚本后从 `globalThis` 获取导出 |
-| `styles` | 仅加载样式文件，无脚本 |
+### 「过期」的插件市场
 
-## 配置项
+1.0 只读取 v2 格式的插件市场。从 0.19 迁移过来的第三方 v1 市场显示为过期条目，从它们安装的插件保留在设置中但不加载。维护者把市场升级到 v2（在原地址提供 v2 索引，或在同一目录下发布 `registry.v2.json`）后，下次打开插件商店时 IPE 会自动发现它，把它和从它安装的插件一起恢复。详见[1.0 迁移指南（用户）](/guide/migration-1.0#expired-registries)。
 
-| 配置项 | 类型 | 默认值 | 说明 |
-|--------|------|--------|------|
-| `pluginStore.registries` | `string[]` | *(内置注册表 URL)* | 注册表 URL 列表（隐藏项） |
-| `pluginStore.cdnForNpm` | `string` | `jsdelivr` | npm 包的 CDN 模板（隐藏项） |
-| `pluginStore.plugins` | `array` | `[]` | 已安装的插件列表（隐藏项，自动管理） |
+## 设置
 
-## For Developers
+命名空间 `pluginStore`。这些项不在表单中显示，由插件商店的界面管理。
 
-### Public API
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `registries` | `['https://registry.ipe.wiki/registry.v2.json']` | 插件市场列表 |
+| `registryMirror` | `https://registry.ipe.wiki/registry.v2.json` | 获取官方索引（及其自托管的插件文件）的地址 |
+| `legacyRegistries` | `[]` | 从 0.19 迁移来的 v1 市场，1.0 不读取 |
+| `plugins` | `[]` | 已安装的插件：`{ registry, id, enabled, range? }`，`range` 是 npm 插件跟随的版本范围 |
+| `npmRegistry` | `https://registry.npmjs.org` | npm 版本查询地址，可以换成 `https://registry.npmmirror.com` 等镜像 |
+| `npmCdn` | `https://cdn.jsdelivr.net/npm/{name}@{version}/{path}` | npm 插件文件的加载地址，`{name}`、`{version}`、`{path}` 会被替换 |
 
-```ts
-// Install a plugin from a registry
-ctx.store.install(registry: string, id: string, source?: 'online_manifest' | 'npm', by?: 'new-added' | 'user-preference'): Promise<ForkScope | null>
+访问不到 ipe.wiki 的站点可以为所有人设置镜像：
 
-// Uninstall a plugin
-ctx.store.uninstall(registry: string, id: string): Promise<boolean>
-
-// Install + persist to preferences
-ctx.store.installAndSetPreference(registry: string, id: string): Promise<ForkScope | null>
-
-// Uninstall + remove from preferences
-ctx.store.uninstallAndRemovePreference(registry: string, id: string): Promise<boolean>
-
-// Preference management
-ctx.store.addToPreferences(registry: string, id: string): Promise<boolean>
-ctx.store.removeFromPreferences(registry: string, id: string): Promise<boolean>
-
-// Registry operations
-ctx.store.getRegistryInfo(registry: string, source?: string, noCache?: boolean): Promise<PluginStoreRegistry>
-ctx.store.validateRegistry(data: any): PluginStoreRegistry
-ctx.store.refreshRegistryCache(registry: string): Promise<PluginStoreRegistry>
-ctx.store.refreshAllRegistryCaches(): Promise<Record<string, PluginStoreRegistry | null>>
-ctx.store.clearAllRegistryCaches(): Promise<void>
-
-// Show store UI
-ctx.store.showModal(): Promise<IPEModal>
+```js twoslash
+;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+  ctx.preferences.setDefaults('pluginStore', {
+    registryMirror: 'https://example.org/ipe-registry/registry.v2.json',
+    npmCdn: 'https://cdn.example.org/npm/{name}@{version}/{path}',
+  })
+})
 ```
 
-### Events
+## 开发者参考
 
-| Event | Description |
-|-------|-------------|
-| `plugin-store/registry-fetched` | Registry data fetched and validated. Payload: `{ ctx, registry }` |
-| `plugin-store/registry-not-found` | Registry fetch failed and no cache available. Payload: `{ ctx, registryUrl }` |
-| `plugin-store/registry-removed` | Registry cache deleted. Payload: `{ ctx, registryUrl }` |
-| `plugin-store/plugin-installed` | Plugin installed. Payload: `{ ctx, registry, id, by }` |
-| `plugin-store/plugin-uninstalled` | Plugin uninstalled. Payload: `{ ctx, registry, id }` |
+本功能的服务接口、slots 与事件见 [API 参考：插件商店 Plugin Store](/development/api-references/features/plugin-store)。

@@ -1,0 +1,322 @@
+// Plugin store tab. Buttons and tags are the shared .ipe-modal-btn and .ipe-tag; the
+// #ipe-plugin-store-app id and the ipeps-* classes are hooks kept from 0.19 for user styles, not
+// a place for private button or tag styles. Plugins and registries are cards: rounded, bordered,
+// on the stamp shadow.
+#ipe-plugin-store-app {
+  color: var(--ipe-color-text);
+
+  .ipeps-divider-wrapper {
+    margin: 24px 0;
+  }
+  .ipeps-divider {
+    height: 0;
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--ipe-color-border);
+  }
+
+  // ===== Section header: title, search, filter, action =====
+  .ipeps-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .ipeps-header-title {
+    font-family: var(--ipe-font-display);
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .ipeps-input-wrapper {
+    position: relative;
+    flex: 1;
+    min-width: 12rem;
+  }
+  .ipeps-input-icon {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    transform: translateY(-50%);
+    font-size: 13px;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .ipeps-input {
+    width: 100%;
+    &.ipeps-with-icon {
+      padding-left: 34px;
+    }
+  }
+  .ipeps-select {
+    width: auto;
+    flex: none;
+  }
+
+  // ===== Buttons: .ipe-modal-btn, one size smaller =====
+  // Danger stays outlined: a column of solid red Remove buttons would shout over the list.
+  .ipeps-button {
+    &.ipe-is-danger {
+      --ipe-btn-stamp: color-mix(in srgb, var(--ipe-color-danger) 45%, var(--ipe-color-border));
+      border-color: color-mix(in srgb, var(--ipe-color-danger) 35%, var(--ipe-color-border));
+      background: var(--ipe-color-bg);
+      color: var(--ipe-color-danger);
+      &:hover:not(:disabled) {
+        background: var(--ipe-color-danger-soft);
+      }
+    }
+    &.ipeps-refreshing {
+      animation: ipeps-pulse 1.5s ease-in-out infinite;
+    }
+  }
+
+  // ===== Loading and empty states =====
+  .ipeps-loading,
+  .ipeps-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 4rem 1rem;
+    text-align: center;
+    color: var(--ipe-color-muted);
+  }
+  .ipeps-loading-spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--ipe-color-primary-soft);
+    border-top-color: var(--ipe-color-primary);
+    border-radius: 50%;
+    animation: ipeps-spin 0.8s linear infinite;
+  }
+  .ipeps-plugin-empty-icon,
+  .ipeps-icon {
+    font-size: 40px;
+    opacity: 0.35;
+  }
+  .ipeps-plugin-empty-text,
+  .ipeps-text {
+    font-weight: 600;
+  }
+  .ipeps-description {
+    font-size: 13px;
+  }
+
+  // ===== Cards =====
+  .ipeps-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .ipeps-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--ipe-color-border);
+    border-radius: 14px;
+    background: var(--ipe-color-bg);
+    box-shadow: var(--ipe-shadow-stamp);
+    &.ipeps-broken {
+      border-style: dashed;
+      border-color: color-mix(in srgb, var(--ipe-color-warning) 45%, var(--ipe-color-border));
+    }
+    &.ipe-is-incompatible {
+      opacity: 0.75;
+    }
+    @media (max-width: 560px) {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+  .ipeps-plugin-info,
+  .ipeps-registry-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 0; // Registry rows carry sentences (status, errors), not a list of short facts
+    .ipeps-item-meta {
+      display: block;
+      white-space: normal;
+    }
+  }
+  // Name, version and status on one line; the actions column sits level with it
+  .ipeps-plugin-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    min-height: 30px;
+    align-content: center;
+  }
+  .ipeps-version {
+    color: var(--ipe-color-muted);
+    font-size: 12px;
+  }
+  .ipeps-item-name {
+    font-family: var(--ipe-font-display);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .ipeps-plugin-desc,
+  .ipeps-item-desc {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  // "v1.1.0 · author · MIT": one muted line, dot-separated
+  // "id · author · MIT · registry": one muted line; only the registry name shrinks (ellipsis)
+  .ipeps-plugin-meta,
+  .ipeps-item-meta {
+    display: flex;
+    margin-top: 2px;
+    color: var(--ipe-color-muted);
+    font-size: 12px;
+    white-space: nowrap;
+    > * {
+      flex: none;
+    }
+    > * + *::before {
+      content: '·';
+      margin: 0 6px;
+    }
+  }
+  .ipeps-plugin-reasons {
+    margin: 0;
+    padding-left: 1.25em;
+    list-style: disc;
+    font-size: 13px;
+    color: var(--ipe-color-warning);
+  }
+  .ipeps-plugin-upgrade {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: var(--ipe-radius);
+    background: var(--ipe-color-warning-soft);
+    color: var(--ipe-color-warning);
+    font-size: 13px;
+  }
+  .ipeps-actions {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    align-items: center;
+  }
+
+  // ===== Pills: status badge and tags (.ipe-tag, coloured by what they mean) =====
+  .ipeps-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ipeps-badge {
+    &.ipe-is-active {
+      background: var(--ipe-color-success-soft);
+      color: var(--ipe-color-success);
+    }
+    &.ipe-is-blocked,
+    &.ipe-is-missing,
+    &.ipe-is-error,
+    &.ipe-is-incompatible {
+      background: var(--ipe-color-warning-soft);
+      color: var(--ipe-color-warning);
+    }
+  }
+  .ipeps-plugin-meta > .ipeps-registry {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    &:is(a) {
+      color: var(--ipe-color-link);
+    }
+    &.ipeps-broken {
+      text-decoration: line-through;
+    }
+  }
+  .ipeps-plugin-id {
+    font-family: var(--ipe-font-code);
+  }
+  .ipeps-tag {
+    font-weight: 400;
+    &.ipe-is-verified {
+      background: var(--ipe-color-success-soft);
+      color: var(--ipe-color-success);
+    }
+    &.ipe-is-insecure {
+      background: var(--ipe-color-danger-soft);
+      color: var(--ipe-color-danger);
+    }
+    &.ipe-is-deprecated {
+      background: var(--ipe-color-warning-soft);
+      color: var(--ipe-color-warning);
+    }
+  }
+
+  // ===== Registry cards =====
+  .ipeps-homepage a {
+    font-size: 13px;
+  }
+  .ipeps-homepage-warning {
+    color: var(--ipe-color-warning);
+    font-size: 13px;
+  }
+  .ipeps-url {
+    font-family: var(--ipe-font-code);
+    font-size: 12px;
+    color: var(--ipe-color-muted);
+    word-break: break-all;
+  }
+
+  // ===== Plugin sources (advanced, folded) =====
+  .ipeps-advanced {
+    > summary {
+      cursor: pointer;
+      font-family: var(--ipe-font-display);
+      font-weight: 700;
+      color: var(--ipe-color-muted);
+      &:hover {
+        color: var(--ipe-color-text);
+      }
+    }
+    &[open] > summary {
+      margin-bottom: 12px;
+    }
+  }
+  .ipeps-advanced-note {
+    margin: 0 0 12px;
+    color: var(--ipe-color-warning);
+    font-size: 13px;
+  }
+  .ipeps-npm-sources {
+    margin-top: 12px;
+    font-size: 13px;
+  }
+  .ipeps-npm-source {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    span {
+      flex: 0 0 12rem;
+    }
+    input {
+      flex: 1;
+    }
+  }
+}
+
+@keyframes ipeps-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ipeps-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "title": "Plugin Store",
+  "plugins": "Plugins",
+  "searchPlaceholder": "Search plugins...",
+  "filter": {
+    "all": "All",
+    "installed": "Installed",
+    "available": "Not installed"
+  },
+  "refreshing": "Refreshing...",
+  "refreshed_one": "{count} registry refreshed.",
+  "refreshed": "{count} registries refreshed.",
+  "refreshFailed": "Some registries failed to refresh",
+  "noMatch": "No matching plugins found",
+  "status": {
+    "active": "✓ Enabled",
+    "loading": "Loading",
+    "disabled": "Disabled",
+    "blocked": "⚠️ Not loaded",
+    "missing": "⚠️ Broken",
+    "error": "⚠️ Failed to load",
+    "incompatible": "Incompatible"
+  },
+  "missing": {
+    "registry": "[Uninstall recommended] The registry is unavailable. Try refreshing or re-adding the registry to fix this.",
+    "package": "[Uninstall recommended] This plugin has been removed from the registry. Try refreshing the registry to confirm."
+  },
+  "problem": {
+    "version": "Requires {name} {range} (current: {found})",
+    "missing": "Requires the plugin {name} {range}, which is not installed or cannot be loaded",
+    "invalid": "Invalid version range for {name}: {range}"
+  },
+  "installed": "{name} installed.",
+  "installBlocked": "{name} cannot be installed",
+  "registries": "Registries",
+  "addRegistryPlaceholder": "Add registry URL",
+  "adding": "Adding...",
+  "registryExists": "Registry already exists.",
+  "registryAdded": "Registry added.",
+  "registryUnavailable": "Unavailable: {error}",
+  "packages_one": "{count} package",
+  "packages": "{count} packages",
+  "noRegistries": "No registries configured",
+  "setupDefault": "Setup default registry",
+  "removeRegistry": {
+    "title": "Remove registry",
+    "tip": "Remove registry:",
+    "confirm": "This registry has {count} installed plugins:",
+    "removeOnly": "Remove only",
+    "removeAndUninstall": "Remove and uninstall plugins",
+    "removed": "Registry removed.",
+    "removedWithPlugins": "Registry removed and {count} plugins uninstalled."
+  },
+  "tag": {
+    "verified": "✓ Verified",
+    "insecure": "⚠️ Insecure",
+    "deprecated": "Deprecated"
+  },
+  "insecure": {
+    "title": "Install {name}?",
+    "hint": "The registry maintainers flagged this plugin as insecure.",
+    "confirm": "The registry maintainers flagged this plugin as insecure. Plugins run with the permissions of your account. Install it anyway?"
+  },
+  "upgrade": {
+    "available": "A new major version v{version} is available; it may contain breaking changes.",
+    "button": "Upgrade to v{version}",
+    "blocked": "{name} cannot be upgraded to v{version}"
+  },
+  "downloads_one": "{count} download/month",
+  "downloads": "{count} downloads/month",
+  "legacy": {
+    "notSupported": "This registry uses the old format (v1) and does not support InPageEdit 1.0 yet.",
+    "expired": "This market only supports InPageEdit 0.19. It will come back on its own once its maintainer upgrades it to 1.0.",
+    "learnMore": "What does this mean?"
+  },
+  "homepageMismatch": "The homepage is not on the same site as this registry; it may not belong to its maintainers.",
+  "advanced": {
+    "title": "Plugin sources (advanced)",
+    "note": "Plugins run with the permissions of your account and can edit on your behalf. Only add sources you trust."
+  },
+  "sources": {
+    "registryMirror": "Official index mirror",
+    "npmRegistry": "npm registry",
+    "npmCdn": "File CDN ({name}, {version}, {path})"
+  }
+}

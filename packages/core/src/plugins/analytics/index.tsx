@@ -1,14 +1,8 @@
-import { Endpoints } from '@/constants/endpoints.js'
-import { Inject, InPageEdit, Schema } from '@/InPageEdit'
-
-declare module '@/InPageEdit' {
-  interface InPageEdit {
-    analytics: PluginAnalytics
-  }
-  interface Events {
-    'analytics/event'(payload: { feature: string; subtype?: string; page?: string }): void
-  }
-}
+import { Service, z, type Database, type InPageEdit } from '@inpageedit/engine'
+import { render } from '@solidjs/web'
+import { Endpoints } from '../../constants/endpoints'
+import { withLocales } from '../../utils/locales'
+import en from './locales/en.json'
 
 export interface IPEBeaconPayload {
   siteApi: string
@@ -26,284 +20,281 @@ export interface IPEBeaconUsage {
   page?: string
 }
 
-@Inject(['wiki', 'preferences', '$'])
-export class PluginAnalytics extends BasePlugin {
-  private _usages: IPEBeaconUsage[] = []
-  private _timer: ReturnType<typeof setInterval> | null = null
-  private readonly MAX_QUEUE_SIZE = 50
-  private readonly INTERVAL_MS = 60 * 1000 // 1分钟
+declare module '@inpageedit/engine' {
+  interface InPageEdit {
+    analytics: AnalyticsService
+  }
+  interface Events {
+    /** Report a usage from any plugin; dropped unless the user opted in */
+    'analytics/event'(payload: { feature: string; subtype?: string; page?: string }): void
+  }
+}
+
+const Preferences = z.object({ enabled: z.boolean().default(false) })
+
+const MAX_QUEUE_SIZE = 50
+const INTERVAL_MS = 60 * 1000
+
+const DASH_URL = import.meta.env.PROD ? Endpoints.ANALYTICS_DASH_URL : 'http://localhost:20105'
+const API_BASE = import.meta.env.PROD
+  ? Endpoints.ANALYTICS_API_BASE
+  : 'http://localhost:20105/api/v6'
+
+/**
+ * Opt-in usage reporting to InPageEdit Analytics. Nothing is queued or sent until the user
+ * enables `analytics.enabled`; the first start asks once.
+ */
+export class AnalyticsService extends Service {
+  static inject = ['preferences', 'i18n', 'wiki', 'storage', 'modal']
+
+  readonly prefs
+  private readonly db: Database<number>
+  private queue: IPEBeaconUsage[] = []
 
   constructor(public ctx: InPageEdit) {
-    super(ctx, {}, 'analytics')
-    this._setupTimer()
-    this._registerUnloadHandler()
-    this._showConfirmNotify()
-    this._initPluginListeners()
-    ctx.set('analytics', this)
-  }
-
-  protected start(): Promise<void> | void {
-    const ctx = this.ctx
-    const $ = ctx.$
-    ctx.preferences.registerCustomConfig(
+    super(ctx, 'analytics', true)
+    ctx.i18n.define(
       'analytics',
-      Schema.object({
-        'analytics._intro': Schema.const(
-          <section>
-            <h3>{$`InPageEdit Analytics`}</h3>
-            <p>
-              {$`InPageEdit Analytics is the companion analytics platform for the InPageEdit NEXT project. By collecting and displaying usage data from around the world, it helps developers and the community better understand how the tool is used, optimize feature design, and enhance user experience.`}
-            </p>
-            <h4>{$`What data will be collected?`}</h4>
-            <ol style={{ listStyle: 'number', paddingLeft: '1em' }}>
-              <li>
-                <strong>{$`Usage data`}</strong>:{' '}
-                {$`When and which features you use, what pages you edit, etc.`}
-              </li>
-              <li>
-                <strong>{$`User information`}</strong>: {$`Your user name and user ID.`}
-              </li>
-              <li>
-                <strong>{$`Site information`}</strong>: {$`This wiki's url and site name.`}
-              </li>
-            </ol>
-            <p>
-              <strong>{$`NO sensitive data will be collected.`}</strong>
-            </p>
-            <div style={{ display: 'grid', gap: '0.5rem' }}>
-              <a href={this.analyticsDashUrl} target="_blank" rel="noopener noreferrer">
-                <button className="btn" style={{ width: '100%' }}>
-                  {$`Analytics Platform`}
-                </button>
-              </a>
-              <a
-                href={`${this.analyticsDashUrl}/_redirect/user?${new URLSearchParams({
-                  siteApi: this.ctx.wiki.getSciprtUrl('api'),
-                  mwUserId: this.ctx.wiki.userInfo.id.toString(),
-                }).toString()}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <button className="btn" style={{ width: '100%' }}>
-                  {$`View My Data`}
-                </button>
-              </a>
-            </div>
-          </section>
-        ).role('raw-html'),
-        'analytics.enabled': Schema.boolean()
-          .description($`prefs.analytics.enabled`)
-          .default(false),
-      }).description($`prefs.analytics.$`),
-      'general'
+      withLocales(
+        en,
+        import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
+      )
     )
-  }
-
-  private get analyticsDashUrl() {
-    return import.meta.env.PROD ? Endpoints.ANALYTICS_DASH_URL : 'http://localhost:20105'
-  }
-  private get analyticsApiBase() {
-    return import.meta.env.PROD ? Endpoints.ANALYTICS_API_BASE : 'http://localhost:20105/api/v6'
-  }
-
-  private _setupTimer() {
-    this._timer = setInterval(() => {
-      if (this._usages.length > 0) {
-        this.sendBeacon()
-      }
-    }, this.INTERVAL_MS)
-  }
-
-  private _registerUnloadHandler() {
-    const handleUnload = () => {
-      if (this._usages.length > 0) {
-        this.sendBeacon()
-      }
-    }
-
-    window.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') {
-        handleUnload()
-      }
+    this.prefs = ctx.preferences.define('analytics', {
+      schema: Preferences,
+      form: {
+        category: 'general',
+        index: 90,
+        title: '.prefs.title',
+        fields: [{ key: 'enabled', type: 'boolean', label: '.prefs.enabled' }],
+      },
     })
-
-    window.addEventListener('pagehide', handleUnload)
-    window.addEventListener('beforeunload', handleUnload)
-  }
-
-  private async _showConfirmNotify() {
-    const { $ } = this.ctx
-    this.ctx.inject(['modal', 'storage'], async (ctx) => {
-      const key = 'analytics/confirm-shown'
-      const shown = await ctx.storage.simpleKV.get(key)
-      const enabled = await ctx.preferences.get('analytics.enabled')
-      if (shown || enabled) {
-        return
-      }
-      ctx.modal.notify(
-        'confirm',
-        {
-          title: $`Enable Analytics`,
-          content: (
-            <div>
-              <p>{$`Help us improve InPageEdit by sharing your usage data with us.`}</p>
-              <p>{$`What data will be collected?`}</p>
-              <ul style={{ listStyle: 'auto', paddingLeft: '1.5em' }}>
-                <li>
-                  {$`Usage data`}: {$`When and which features you use, what pages you edit, etc.`}
-                </li>
-                <li>
-                  {$`User information`}: {$`Your user name and user ID.`}
-                </li>
-                <li>
-                  {$`Site information`}: {$`This wiki's url and site name.`}
-                </li>
-              </ul>
-              <p>
-                <strong>{$`NO sensitive data will be collected.`}</strong>
-              </p>
-            </div>
-          ),
-          okBtn: {
-            label: $`Enable`,
-          },
-          cancelBtn: {
-            label: $`Disable`,
-          },
-          closeAfter: 0,
-          onClose: () => {
-            this.ctx.storage.simpleKV.set(key, 1)
-          },
-        },
-        (result) => {
-          ctx.preferences.set('analytics.enabled', result)
-          if (result) {
-            this.addEvent('analytics', 'enabled')
-          }
-        }
+    this.db = ctx.storage.createDatabase('analytics', { scope: 'global' })
+    ctx.inject(['preferencesUI'], (ctx) => {
+      ctx.preferencesUI.customPanel('analytics', (container) =>
+        render(() => this.Intro(), container)
       )
     })
+    this.prefs.watch('enabled', (enabled) => {
+      if (!enabled) this.queue = []
+    })
+    this.listen()
+    this.setupFlush()
   }
 
-  private _initPluginListeners() {
-    const ctx = this.ctx
-    ctx.on('analytics/event', (payload) => {
-      if (!payload) return
-      this.addEvent(payload.feature, payload.subtype, payload.page)
-    })
-    ctx.on('in-article-links/anchor-clicked', (payload) => {
-      this.addEvent('in-article-links', paramCase(payload.action))
-    })
-    ctx.on('quick-diff/loaded', (payload) => {
-      this.addEvent('quick-diff', 'loaded', payload.compare.fromtitle)
-    })
-    ctx.on('quick-redirect/submit', (payload) => {
-      this.addEvent('quick-redirect', 'submit', payload.payload.to || undefined)
-    })
-    ctx.on('quick-preview/loaded', (payload) => {
-      this.addEvent('quick-preview', 'loaded', payload.wikiPage.title)
-    })
-    ctx.on('quick-edit/wiki-page', (payload) => {
-      this.addEvent('quick-edit', undefined, payload.wikiPage.title)
-    })
-    ctx.on('quick-edit/submit', (payload) => {
-      this.addEvent('quick-edit', 'submit', payload.wikiPage.title)
-    })
-    ctx.on('quick-move/submit', () => {
-      this.addEvent('quick-move', 'submit')
-    })
-    ctx.on('toolbox/button-clicked', ({ payload }) => {
-      this.addEvent('toolbox', `button-clicked#${payload.id || 'unknown'}`)
-    })
-    ctx.on('plugin-store/plugin-installed', ({ registry, id, by }) => {
-      if (by === 'new-added') {
-        this.addEvent('plugin-store', 'plugin-installed', `${id}@${registry.name}`)
-      }
-    })
-    ctx.on('plugin-store/plugin-uninstalled', ({ registry, id }) => {
-      this.addEvent('plugin-store', 'plugin-uninstalled', `${id}@${registry.name}`)
-    })
+  private get logger() {
+    return this.ctx.logger('ANALYTICS')
   }
 
-  public addEvent(feature: string, subtype?: string, page?: string) {
-    if (!feature) return
-    const usage: IPEBeaconUsage = {
-      ts: Date.now(),
-      feature,
-      subtype,
-      page,
-    }
-    this._usages.push(usage)
+  protected start() {
+    void this.askOnce()
+  }
 
-    // 如果usages数组超过50个，立即发送
-    if (this._usages.length >= this.MAX_QUEUE_SIZE) {
-      this.sendBeacon()
-    }
+  get enabled() {
+    return this.prefs.get('enabled')
+  }
 
+  /** Queue one usage; sent within a minute, or at once when the queue is full. */
+  addEvent(feature: string, subtype?: string, page?: string) {
+    if (!feature || !this.enabled) return this
+    this.queue.push({ ts: Date.now(), feature, subtype, page })
+    if (this.queue.length >= MAX_QUEUE_SIZE) void this.flush()
     return this
   }
 
-  private async sendBeacon() {
-    if (this._usages.length === 0) {
+  private listen() {
+    const ctx = this.ctx
+    ctx.on('analytics/event', (payload) => {
+      if (payload) this.addEvent(payload.feature, payload.subtype, payload.page)
+    })
+    ctx.on('quick-edit/loaded', (session) => {
+      this.addEvent('quick-edit', undefined, session.page.title)
+    })
+    ctx.on('quick-edit/submitted', (session) => {
+      this.addEvent('quick-edit', 'submit', session.page.title)
+    })
+    // Every listener below is inert unless that feature's plugin is installed
+    ctx.on('toolbox/button-clicked', ({ id }) => {
+      this.addEvent('toolbox', `button-clicked#${id || 'unknown'}`)
+    })
+    ctx.on('quick-preview-ui/loaded', ({ title }) => {
+      this.addEvent('quick-preview', 'loaded', title)
+    })
+    ctx.on('quick-diff-ui/loaded', ({ compare }) => {
+      this.addEvent('quick-diff', 'loaded', compare.fromtitle)
+    })
+    ctx.on('quick-move/moved', () => this.addEvent('quick-move', 'submit'))
+    ctx.on('quick-redirect/created', (options) => {
+      this.addEvent('quick-redirect', 'submit', options.to || undefined)
+    })
+    ctx.on('quick-upload/before-upload', ({ request }) => {
+      this.addEvent('quick-upload', undefined, request.filename || undefined)
+    })
+    ctx.on('in-article-links/anchor-clicked', ({ action }) => {
+      this.addEvent(
+        'in-article-links',
+        action.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+      )
+    })
+    ctx.on('plugin-store/plugin-installed', ({ registry, pkg }) => {
+      this.addEvent('plugin-store', 'plugin-installed', `${pkg.id}@${registry?.name ?? 'npm'}`)
+    })
+    ctx.on('plugin-store/plugin-uninstalled', ({ url, id, registry }) => {
+      this.addEvent('plugin-store', 'plugin-uninstalled', `${id}@${registry?.name ?? url}`)
+    })
+  }
+
+  private setupFlush() {
+    this.ctx.effect(() => {
+      const timer = setInterval(() => void this.flush(), INTERVAL_MS)
+      const onHidden = () => {
+        if (document.visibilityState === 'hidden') void this.flush()
+      }
+      const onLeave = () => void this.flush()
+      document.addEventListener('visibilitychange', onHidden)
+      window.addEventListener('pagehide', onLeave)
+      return () => {
+        clearInterval(timer)
+        document.removeEventListener('visibilitychange', onHidden)
+        window.removeEventListener('pagehide', onLeave)
+        void this.flush()
+      }
+    })
+  }
+
+  /** Send queued usages. Uses `sendBeacon` so it survives page unload. */
+  async flush(): Promise<boolean> {
+    if (!this.queue.length) return true
+    if (!this.enabled) {
+      this.queue = []
       return true
     }
-
-    const enabled = await this.ctx.preferences.get<boolean>('analytics.enabled', false)
-    if (!enabled) {
-      this.logger.debug('Analytics disabled, skipping')
-      return true
-    }
-
-    const usages = this._usages.splice(0, this._usages.length)
+    const usages = this.queue.splice(0, this.queue.length)
+    const wiki = this.ctx.wiki
     const payload: IPEBeaconPayload = {
-      siteApi: this.ctx.wiki.getSciprtUrl('api'),
-      siteName: this.ctx.wiki.siteInfo.general.sitename,
-      userId: this.ctx.wiki.userInfo.id,
-      userName: this.ctx.wiki.userInfo.name,
+      siteApi: wiki.getScriptUrl('api'),
+      siteName: wiki.general.sitename,
+      userId: wiki.userInfo.id,
+      userName: wiki.userInfo.name,
       version: this.ctx.version.split('-')[0],
       usages,
     }
     const body = JSON.stringify(payload)
-
-    const endpoint = `${this.analyticsApiBase}/submit`
-
-    const beaconOK = navigator?.sendBeacon?.(endpoint, body)
-    if (beaconOK) {
-      this.logger.debug('Beacon sent successfully', payload)
+    const endpoint = `${API_BASE}/submit`
+    if (navigator.sendBeacon?.(endpoint, body)) {
+      this.logger.debug('Beacon sent', payload)
       return true
-    } else {
-      this.logger.debug('Beacon failed, sending via XMLHttpRequest')
-      const { promise, resolve, reject } = promiseWithResolvers<boolean>()
-      try {
-        const xhr = new XMLHttpRequest()
-        xhr.open('POST', endpoint, true)
-        xhr.setRequestHeader('Content-Type', 'application/json')
-        xhr.send(body)
-        xhr.onload = () => {
-          this.logger.debug('Beacon sent successfully via XMLHttpRequest', payload)
-          resolve(xhr.status >= 200 && xhr.status < 300)
-        }
-        xhr.onerror = () => {
-          reject(new Error('Failed to send beacon'))
-        }
-      } catch (error) {
-        reject(error)
-      }
-      return promise
     }
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        keepalive: true,
+      })
+      return res.ok
+    } catch (error) {
+      this.logger.debug('Failed to send usages', error)
+      return false
+    }
+  }
+
+  private $(key: string) {
+    return this.ctx.$(`analytics.${key}`)
+  }
+
+  private DataList = () => (
+    <ul style={{ 'list-style': 'auto', 'padding-left': '1.5em' }}>
+      <li>
+        <strong>{this.$('data.usage')}</strong>: {this.$('data.usageDetail')}
+      </li>
+      <li>
+        <strong>{this.$('data.user')}</strong>: {this.$('data.userDetail')}
+      </li>
+      <li>
+        <strong>{this.$('data.site')}</strong>: {this.$('data.siteDetail')}
+      </li>
+    </ul>
+  )
+
+  private Intro = () => {
+    const myData = `${DASH_URL}/_redirect/user?${new URLSearchParams({
+      siteApi: this.ctx.wiki.getScriptUrl('api'),
+      mwUserId: String(this.ctx.wiki.userInfo.id),
+    })}`
+    return (
+      <section class="ipe-prose ipe-analytics-intro">
+        <p>{this.$('intro')}</p>
+        <h4>{this.$('data.title')}</h4>
+        <this.DataList />
+        <p>
+          <strong>{this.$('noSensitive')}</strong>
+        </p>
+        <div style={{ display: 'grid', gap: '0.5rem' }}>
+          <a
+            href={DASH_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ipe-modal-btn ipe-is-default"
+            style={{ 'text-align': 'center' }}
+          >
+            {this.$('platform')}
+          </a>
+          <a
+            href={myData}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ipe-modal-btn ipe-is-default"
+            style={{ 'text-align': 'center' }}
+          >
+            {this.$('myData')}
+          </a>
+        </div>
+      </section>
+    )
   }
 
   /**
-   * 清理资源
+   * Ask for consent until the user answers, once per browser, unless code locked the value.
+   * Closing the toast with × is not an answer: it asks again on the next page load.
    */
-  protected stop() {
-    if (this._timer !== null) {
-      clearInterval(this._timer)
-      this._timer = null
-    }
-    // 在销毁前发送剩余的数据
-    if (this._usages.length > 0) {
-      this.sendBeacon()
-    }
+  private async askOnce() {
+    const shownKey = 'confirm-shown'
+    if (this.enabled || this.ctx.preferences.getLock('analytics', 'enabled')) return
+    if (await this.db.get(shownKey)) return
+    if (!this.ctx.scope.isActive) return
+    const content = document.createElement('div')
+    const dispose = render(
+      () => (
+        <div>
+          <p>{this.$('ask.content')}</p>
+          <p>{this.$('data.title')}</p>
+          <this.DataList />
+          <p>
+            <strong>{this.$('noSensitive')}</strong>
+          </p>
+        </div>
+      ),
+      content
+    )
+    const modal = this.ctx.modal.notify(
+      'confirm',
+      {
+        title: this.$('ask.title'),
+        content,
+        okBtn: { label: this.ctx.$('std.enable') },
+        cancelBtn: { label: this.ctx.$('std.disable') },
+        closeAfter: 0,
+      },
+      (result) => {
+        void this.db.set(shownKey, 1)
+        void this.prefs.set('enabled', result).then(() => {
+          if (result) this.addEvent('analytics', 'enabled')
+        })
+      }
+    )
+    modal.on(modal.Event.Destroy, () => void dispose())
   }
 }
+
+export default AnalyticsService

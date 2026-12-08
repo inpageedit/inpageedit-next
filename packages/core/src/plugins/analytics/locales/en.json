@@ -1,0 +1,23 @@
+{
+  "prefs": {
+    "title": "InPageEdit Analytics",
+    "enabled": "Share my usage data with the community."
+  },
+  "intro": "InPageEdit Analytics is the companion analytics platform for the InPageEdit NEXT project. By collecting and displaying usage data from around the world, it helps developers and the community better understand how the tool is used, optimize feature design, and enhance user experience.",
+  "data": {
+    "title": "What data will be collected?",
+    "usage": "Usage data",
+    "usageDetail": "When and which features you use, what pages you edit, etc.",
+    "user": "User information",
+    "userDetail": "Your user name and user ID.",
+    "site": "Site information",
+    "siteDetail": "This wiki's url and site name."
+  },
+  "noSensitive": "NO sensitive data will be collected.",
+  "platform": "Analytics Platform",
+  "myData": "View My Data",
+  "ask": {
+    "title": "Enable Analytics",
+    "content": "Help us improve InPageEdit by sharing your usage data with us."
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "prefs": {
+    "title": "InPageEdit Analytics",
+    "enabled": "コミュニティと利用データを共有する"
+  },
+  "intro": "InPageEdit Analytics は InPageEdit NEXT プロジェクトに付随する分析プラットフォームです。世界中から利用データを収集・表示することで、開発者とコミュニティがツールの使用方法をよりよく理解し、機能設計を最適化し、ユーザー体験を向上させるのに役立ちます。",
+  "data": {
+    "title": "どのようなデータが収集されますか？",
+    "usage": "利用データ",
+    "usageDetail": "いつどの機能を使用したか、どのページを編集したかなど",
+    "user": "ユーザー情報",
+    "userDetail": "あなたのユーザー名とユーザーID",
+    "site": "サイト情報",
+    "siteDetail": "このウィキのURLとサイト名"
+  },
+  "noSensitive": "機密データは収集されません。",
+  "platform": "分析プラットフォーム",
+  "myData": "自分のデータを表示",
+  "ask": {
+    "title": "分析を有効にする",
+    "content": "利用データを共有して InPageEdit の改善にご協力ください。"
+  }
+}

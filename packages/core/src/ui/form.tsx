@@ -1,0 +1,86 @@
+import { Show } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+
+/** Labelled field wrapper (`.ipe-input-box`). */
+export function Field(props: {
+  label?: JSX.Element
+  for?: string
+  required?: boolean
+  help?: JSX.Element
+  error?: JSX.Element
+  locked?: JSX.Element
+  class?: string
+  children: JSX.Element
+}) {
+  return (
+    <div class={['ipe-input-box', props.class]}>
+      <Show when={props.label}>
+        <label for={props.for} style={{ display: 'block' }}>
+          {props.label}
+          <Show when={props.required}>
+            {' '}
+            <span class="ipe-required">*</span>
+          </Show>
+        </label>
+      </Show>
+      {props.children}
+      <Show when={props.locked}>
+        <div class="ipe-input-box__locked">{props.locked}</div>
+      </Show>
+      <Show when={props.help}>
+        <div class="ipe-input-box__help">{props.help}</div>
+      </Show>
+      <Show when={props.error}>
+        <div class="ipe-input-box__error">{props.error}</div>
+      </Show>
+    </div>
+  )
+}
+
+export function CheckBox(props: {
+  name?: string
+  id?: string
+  checked: boolean
+  disabled?: boolean
+  onChange?: (checked: boolean) => void
+  children?: JSX.Element
+}) {
+  return (
+    <label class={['ipe-checkbox', { 'ipe-is-disabled': !!props.disabled }]}>
+      <input
+        type="checkbox"
+        id={props.id}
+        name={props.name}
+        checked={props.checked}
+        disabled={props.disabled}
+        onChange={(e) => props.onChange?.(e.currentTarget.checked)}
+      />
+      <span>{props.children}</span>
+    </label>
+  )
+}
+
+export function RadioBox(props: {
+  name: string
+  value: string
+  checked: boolean
+  disabled?: boolean
+  onChange?: (value: string) => void
+  children?: JSX.Element
+}) {
+  return (
+    <label class={['ipe-radio-box', { 'ipe-is-disabled': !!props.disabled }]}>
+      <input
+        type="radio"
+        name={props.name}
+        value={props.value}
+        checked={props.checked}
+        disabled={props.disabled}
+        onChange={(e) => {
+          if (e.currentTarget.checked) props.onChange?.(props.value)
+        }}
+      />
+      <span>{props.children}</span>
+    </label>
+  )
+}

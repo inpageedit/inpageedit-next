@@ -1,279 +1,266 @@
-@use './theme-dark.scss' as *;
+// Controls inside every `.ipe-ui` root. The root, its reset and the design tokens come from
+// @inpageedit/modal (loaded first).
+.ipe-ui {
+  // schemastery-form reads its own variables
+  --schema-surface: var(--ipe-color-bg);
+  --schema-input-bg: var(--ipe-color-bg);
+  --schema-color-bg: var(--ipe-color-bg);
+  --schema-color-muted: var(--ipe-color-border);
+  --schema-color-fg: var(--ipe-color-text);
+  --schema-btn-bg: var(--ipe-color-surface);
 
-// TODO: 这里的样式很乱，需要逐步拆分到组件里
-.theme-ipe {
-  // ===== 颜色变量 =====
-  // 主色调
-  --color-primary: #36c;
-  --color-primary-hover: #447ff5;
-  --color-primary-active: #2a4b8d;
-  --color-primary--rgb: 51, 102, 204;
+  // ===== Links =====
+  // `:where()` keeps the generic link rule at one class of specificity, so a component's own link
+  // class (`.ipe-about__link`…) wins without !important. Do not move the `:not()`s out of it: their
+  // classes count and the rule then beats every component. `:visited` sits outside to outrank
+  // MediaWiki's `a:visited`.
+  :where(a:not(.ipe-modal-btn):not(.new)) {
+    color: var(--ipe-color-link);
+    text-decoration: none;
+    &:visited {
+      color: var(--ipe-color-link);
+    }
+  }
+  :where(a:not(.ipe-modal-btn):not(.new):hover) {
+    text-decoration: underline;
+  }
+  a.new {
+    color: var(--ipe-color-danger);
+  }
 
-  // 基础颜色
-  --color-white: #fff;
-  --color-text-dark: #222;
-  --color-text-medium: #252525;
-  --color-text-hover: #454545;
-
-  // 背景色
-  --color-bg-light: #f8f9fa;
-  --color-bg-lighter: #fafafa;
-  --color-bg-lightest: #f8f8f8;
-  --color-bg-gray: #f4f4f4;
-
-  // 边框颜色
-  --color-border-gray: #c8ccd1;
-  --color-border-light: #efefef;
-  --color-border-input: #ccc;
-  --color-border-dark: #72777d;
-  --color-border-disabled: #d6d6d6;
-
-  // 危险色
-  --color-danger: #d33;
-  --color-danger-hover: #ff4242;
-  --color-danger-active: #d00;
-  --color-danger--rgb: 211, 51, 51;
-
-  // 禁用状态
-  --color-disabled-bg: #c8ccd1;
-  --color-disabled-dark: #a0a0a0;
-
-  // ===== 尺寸变量 =====
-  // 字体大小
-  --font-size-button: 14px;
-  --font-size-label: 1rem;
-  --font-weight-label: 700;
-
-  // 边框宽度
-  --border-width: 1px;
-  --border-width-radio-checked: 6px;
-
-  // 圆角
-  --border-radius-button: 6px;
-  --border-radius-input: 4px;
-
-  // 内边距
-  --padding-button-y: 0.5em;
-  --padding-button-x: 1em;
-  --padding-button-dialog: 1em;
-  --padding-input-y: 0.25em;
-  --padding-input-x: 0.35em;
-
-  // 尺寸
-  --size-checkbox: 1.2em;
-  --size-radio: 1.4em;
-  --margin-checkbox-top: 0.15em;
-  --margin-checkbox-right: 0.375em;
-
-  // textarea
-  --textarea-height: 50vh;
-  --textarea-min-height: 20em;
-  --textarea-background: var(--color-bg-lighter);
-
-  // 行高
-  --line-height-input: 1.5em;
-  --line-height-checkbox: 1.2em;
-
-  // ===== 过渡时间 =====
-  --transition-fast: 0.1s;
-  --transition-medium: 0.12s;
-  --transition-slow: 0.2s;
-
-  // for modal
-  --ipe-modal-accent: var(--color-primary);
-  --ipe-modal-danger: var(--color-danger);
-  --ipe-modal-button-radius: var(--border-radius-button);
-
-  font-size: 14px;
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    'Open Sans',
-    'Helvetica Neue',
-    sans-serif;
-
-  // textarea
-  textarea {
-    width: 100%;
-    background: var(--textarea-background);
-    resize: vertical;
-    border: var(--border-width) solid var(--color-border-input);
-    border-radius: var(--border-radius-input);
-    transition: border var(--transition-slow);
-    line-height: var(--line-height-input);
-    padding: var(--padding-input-y) var(--padding-input-x);
+  // ===== Text inputs =====
+  input:is(
+    [type='text'],
+    [type='search'],
+    [type='url'],
+    [type='number'],
+    [type='email'],
+    [type='password'],
+    [type='tel'],
+    :not([type])
+  ),
+  textarea,
+  select {
+    appearance: none;
+    width: auto;
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid var(--ipe-color-border);
+    border-radius: var(--ipe-radius);
+    background: var(--ipe-color-bg);
+    color: var(--ipe-color-text);
+    line-height: 1.4;
+    box-shadow: none;
     outline: none;
-    color: var(--color-text-dark);
-    &[name='text'] {
-      height: var(--textarea-height);
-      min-height: var(--textarea-min-height);
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+    &:hover {
+      border-color: color-mix(in srgb, var(--ipe-color-border) 60%, var(--ipe-color-muted));
     }
     &:focus {
-      border-color: var(--color-primary);
-      box-shadow: inset 0 0 0 var(--border-width) var(--color-primary);
+      border-color: var(--ipe-color-primary);
+      box-shadow: 0 0 0 3px var(--ipe-color-primary-soft);
     }
-    &:disabled {
-      background-color: var(--color-disabled-bg);
-      color: var(--color-white);
+    &:disabled,
+    &[readonly] {
+      background: var(--ipe-color-surface);
+      color: var(--ipe-color-muted);
       cursor: not-allowed;
     }
+    &::placeholder {
+      color: var(--ipe-color-muted);
+      opacity: 0.8;
+    }
+  }
+  textarea {
+    width: 100%;
+    resize: vertical;
+    background: var(--ipe-color-surface);
+    line-height: 1.6;
+    &[name='text'] {
+      height: 50vh;
+      min-height: 20em;
+    }
+    &:focus {
+      background: var(--ipe-color-bg);
+    }
+  }
+  select {
+    padding-inline-end: 30px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    cursor: pointer;
   }
 
-  .ipe-quickEdit__textarea--monospace {
-    font-family: monospace;
+  input[type='file']::file-selector-button {
+    margin-inline-end: 8px;
+    padding: 4px 12px;
+    border: 1px solid var(--ipe-color-border);
+    border-radius: 999px;
+    background: var(--ipe-color-surface);
+    color: var(--ipe-color-text);
+    font: 700 13px var(--ipe-font-display);
+    cursor: pointer;
   }
 
-  .ipe-quickEdit__textarea--sans-serif {
-    font-family: sans-serif;
+  // Edit font: the classes are MediaWiki's own (skins style them too); the pref picks one
+  .mw-editfont-monospace,
+  .diff-editfont-monospace {
+    font-family: var(--ipe-font-code);
+  }
+  .mw-editfont-sans-serif,
+  .diff-editfont-sans-serif {
+    font-family: var(--ipe-font-body);
+  }
+  .mw-editfont-serif,
+  .diff-editfont-serif {
+    font-family: Georgia, 'Noto Serif', 'Songti SC', serif;
   }
 
-  .ipe-quickEdit__textarea--serif {
-    font-family: serif;
+  // ===== Checkbox / radio: native controls in the theme colour =====
+  input:is([type='checkbox'], [type='radio']) {
+    appearance: auto;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    flex: none;
+    accent-color: var(--ipe-color-primary);
+    cursor: pointer;
+    vertical-align: middle;
+  }
+  .ipe-checkbox,
+  .ipe-radio-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    &.ipe-is-disabled {
+      cursor: not-allowed;
+      color: var(--ipe-color-muted);
+    }
   }
 
+  // ===== Fields =====
   .ipe-input-box {
-    label {
-      display: block;
-      font-size: 0.875rem;
-      margin-bottom: 0.5em;
-      font-weight: 500;
-      .required {
-        color: var(--color-danger);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    > label {
+      font-weight: 700;
+      font-size: 13px;
+      .ipe-required {
+        color: var(--ipe-color-danger);
       }
     }
-    input[type='text'],
-    input[type='number'],
-    input[type='email'],
-    input[type='password'],
-    input[type='url'],
-    input[type='tel'],
-    input[type='search'] {
+    input:not([type='checkbox']):not([type='radio']),
+    select {
       width: 100%;
     }
   }
-
-  // text input
-  input {
-    padding: var(--padding-input-y) var(--padding-input-x);
-    border: var(--border-width) solid var(--color-border-input);
-    border-radius: var(--border-radius-input);
-    transition: border var(--transition-slow);
-    line-height: var(--line-height-input);
-    outline: none;
-    background-color: var(--color-bg-lighter);
-    color: var(--color-text-dark);
+  .ipe-input-box__help,
+  .ipe-input-box__locked {
+    font-size: 12px;
+    color: var(--ipe-color-muted);
+  }
+  .ipe-input-box__error {
+    font-size: 12px;
+    color: var(--ipe-color-danger);
   }
 
-  input:focus {
-    border-color: var(--color-primary);
-    box-shadow: inset 0 0 0 var(--border-width) var(--color-primary);
+  // ===== Page name inside a window title =====
+  .ipe-title-page {
+    color: var(--ipe-color-link);
   }
 
-  // checkbox + radio
-  label input[type='checkbox'] + span,
-  label input[type='radio'] + span {
-    user-select: none;
-    line-height: var(--line-height-checkbox);
+  // ===== Alert: soft background, 1px border, icon and title in the type's colour =====
+  .ipe-alert {
+    --ipe-alert-color: var(--ipe-color-primary);
+    --ipe-alert-bg: var(--ipe-color-primary-soft);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--ipe-alert-color) 35%, var(--ipe-alert-bg));
+    border-radius: var(--ipe-radius);
+    background: var(--ipe-alert-bg);
+    color: var(--ipe-color-text);
   }
-
-  label input[type='checkbox'] + span::before,
-  label input[type='radio'] + span::before {
-    /* 不换行空格可以保持选择框的高度 */
-    content: '\a0';
-    display: inline-block;
-    width: var(--size-checkbox);
-    height: var(--size-checkbox);
-    margin-top: var(--margin-checkbox-top);
-    margin-right: var(--margin-checkbox-right);
-    border-radius: var(--border-radius-input);
-    background-color: var(--color-bg-lightest);
-    border: var(--border-width) solid var(--color-border-dark);
-    cursor: pointer;
-    transition: all var(--transition-medium);
+  .ipe-alert--success {
+    --ipe-alert-color: var(--ipe-color-success);
+    --ipe-alert-bg: var(--ipe-color-success-soft);
   }
-
-  label input[type='radio'] + span::before {
+  .ipe-alert--warning {
+    --ipe-alert-color: var(--ipe-color-warning);
+    --ipe-alert-bg: var(--ipe-color-warning-soft);
+  }
+  .ipe-alert--error {
+    --ipe-alert-color: var(--ipe-color-danger);
+    --ipe-alert-bg: var(--ipe-color-danger-soft);
+  }
+  svg.ipe-alert__icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    color: var(--ipe-alert-color);
+  }
+  .ipe-alert__body {
+    flex: 1;
+    min-width: 0;
+  }
+  .ipe-alert__title {
+    font-weight: 600;
+    color: var(--ipe-alert-color);
+  }
+  .ipe-alert__content {
+    max-height: 14em;
+    overflow: auto;
+    > p {
+      margin: 0;
+    }
+    > p + p {
+      margin-top: 4px;
+    }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      font-family: var(--ipe-font-code);
+      font-size: 12px;
+    }
+  }
+  .ipe-alert__close {
+    flex: none;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
-    box-sizing: border-box;
-    vertical-align: text-bottom;
-    width: var(--size-radio);
-    height: var(--size-radio);
-  }
-
-  label input[type='checkbox']:checked + span::before {
-    content: '\a0';
-    background-color: var(--color-primary);
-    background-image: url(data:image/svg+xml;base64,PHN2ZyBzdHlsZT0iZmlsbC1ydWxlOmV2ZW5vZGQ7Y2xpcC1ydWxlOmV2ZW5vZGQ7c3Ryb2tlLWxpbmVjYXA6cm91bmQ7c3Ryb2tlLWxpbmVqb2luOnJvdW5kOyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmVyc2lvbj0iMS4xIiB2aWV3Qm94PSIwIDAgMTYgMTYiPjxnIGlkPSJjaGVja21hcmsiPjxwYXRoIGQ9Ik0xMy43NDkyKzMuNDkwOTVMNS44NjMxMisxMS42MzM3TDIuMjUwNzcrNy45NjA4MkwxLjQ4NzYrOC43NTc3OEw1Ljg2MzEyKzEzLjE5M0wxNC41MTI0KzQuMjg3OUwxMy43NDkyKzMuNDkwOTVaIiBvcGFjaXR5PSIxIiBmaWxsPSIjZmZmZmZmIi8+PC9nPjwvc3ZnPg==);
-    background-repeat: no-repeat;
-  }
-
-  label input[type='radio']:checked + span::before {
-    border-color: var(--color-primary);
-    border-width: var(--border-width-radio-checked);
-  }
-
-  label input[type='checkbox']:checked + span:hover::before {
-    background-color: var(--color-primary-hover);
-  }
-
-  label input[type='radio']:checked + span:hover::before {
-    border-color: var(--color-primary-hover);
-  }
-
-  label input[type='checkbox']:active + span::before,
-  label input[type='checkbox']:focus + span::before {
-    box-shadow: 0 0px 0px 2px rgba(var(--color-primary--rgb), 0.5);
-    border-color: var(--color-primary);
-  }
-
-  label input[type='checkbox'],
-  label input[type='radio'] {
-    position: absolute;
-    clip: rect(0, 0, 0, 0);
-  }
-
-  .cm-panel label input[type='checkbox'],
-  .cm-panel label input[type='radio'] {
-    position: initial;
-    clip: initial;
-  }
-
-  label input[type='checkbox']:disabled + span::before {
-    border-color: var(--color-border-disabled);
-  }
-
-  label input[type='radio']:disabled + span::before {
-    background-color: var(--color-disabled-bg);
-    border-color: var(--color-disabled-bg);
-  }
-
-  label input[type='checkbox']:disabled:checked + span::before {
-    background-color: var(--color-disabled-dark);
-  }
-
-  label input[type='radio']:disabled:checked + span::before {
-    background-color: var(--color-white);
-  }
-
-  .ipe-radio-box,
-  .ipe-checkbox {
-    span {
-      vertical-align: middle;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--ipe-color-muted);
+    &:hover {
+      background: color-mix(in srgb, var(--ipe-alert-color) 15%, transparent);
     }
   }
 
-  // shamefully fix
-  .ipe-action-button {
-    color: var(--text-color);
+  // ===== Tag =====
+  .ipe-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--ipe-color-surface);
+    color: var(--ipe-color-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
   }
 
-  // fix for narrow screens
+  // Narrow screens: the footer scrolls instead of wrapping its buttons
   .ipe-modal-modal__footer {
     white-space: nowrap;
     overflow-x: auto;
@@ -281,390 +268,174 @@
   }
 }
 
-.theme-ipe-prose {
-  color: var(--color-text-dark);
-  line-height: 1.6;
+svg.ipe-icon {
+  height: max(1em, 1lh);
+  width: auto;
+  vertical-align: middle;
+}
 
-  // ===== 标题样式 =====
+// Links IPE puts into page content (`createLink()`, in-article links). Skins style `#content a`
+// and `.mw-body a`; `:not(#ipe-_)` lifts the rule to id specificity so it wins without !important.
+// The colour stays the skin's: the link belongs to the page, whose theme may differ from IPE's.
+a.ipe-page-link:not(#ipe-_) {
+  display: inline;
+  margin: 0 0 0 0.2em;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  font-weight: inherit;
+  text-decoration: none;
+  text-shadow: none;
+  text-transform: none;
+  letter-spacing: normal;
+  user-select: none;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// ===== Prose: rendered help text, intros, about pages =====
+.ipe-prose {
+  line-height: 1.65;
+
   h1,
   h2,
   h3,
   h4,
   h5,
   h6 {
-    color: var(--color-text-dark);
-    line-height: 1.25;
-    margin-top: 1em;
-    margin-bottom: 0.75em;
-    scroll-margin-top: 2rem;
-    position: relative;
+    font-family: var(--ipe-font-display);
+    font-weight: 800;
+    line-height: 1.3;
+    margin: 1.2em 0 0.6em;
     padding: 0;
-    padding-left: 1rem;
-    &::before {
-      content: '';
-      display: block;
-      position: absolute;
-      top: 50%;
-      left: 0;
-      transform: translateY(-50%);
-      border-radius: 1em;
-    }
-    &.plain {
-      padding-left: 0;
-      &::before {
-        display: none;
-      }
+    border: 0;
+    color: var(--ipe-color-text);
+    &:first-child {
+      margin-top: 0;
     }
   }
-
   h1 {
-    font-size: 2rem;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    margin-top: 0;
-  }
-
-  h2 {
     font-size: 1.6rem;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    &::before {
-      width: 0.3rem;
-      height: 80%;
-      background-color: var(--color-primary);
-    }
   }
-
-  h3 {
+  h2 {
     font-size: 1.3rem;
-    font-weight: 600;
-    &::before {
-      width: 0.25rem;
-      height: 70%;
-      margin-left: 0.05rem;
-      background-color: rgba(var(--color-primary--rgb), 0.85);
-    }
   }
-
-  h4 {
-    font-size: 1.2rem;
-    font-weight: 600;
-    &::before {
-      width: 0.2rem;
-      height: 60%;
-      margin-left: 0.1rem;
-      background-color: rgba(var(--color-primary--rgb), 0.7);
-    }
+  h3 {
+    font-size: 1.12rem;
   }
-
-  h5 {
-    font-size: 1.125rem;
-    font-weight: 500;
-    &::before {
-      width: 0.15rem;
-      height: 50%;
-      margin-left: 0.1rem;
-      background-color: rgba(var(--color-primary--rgb), 0.55);
-    }
-  }
-
+  h4,
+  h5,
   h6 {
     font-size: 1rem;
-    font-weight: 500;
-    color: var(--color-text-hover);
-    &::before {
-      width: 0.15rem;
-      height: 40%;
-      margin-left: 0.1rem;
-      background-color: rgba(var(--color-primary--rgb), 0.4);
-    }
   }
 
-  // ===== 段落和文本 =====
   p {
-    margin-top: 0;
-    margin-bottom: 1.25em;
+    margin: 0 0 1em;
   }
-
   strong {
     font-weight: 700;
-    color: var(--color-text-dark);
   }
-
-  em {
-    font-style: italic;
-  }
-
-  // ===== 链接 =====
-  a:not(.ipe-modal-btn) {
-    color: var(--color-primary);
-    text-decoration: none;
-    font-weight: 500;
-    border-bottom: 1px solid transparent;
-    transition: all var(--transition-fast);
-
-    &:hover {
-      color: var(--color-primary-hover);
-      border-bottom-color: var(--color-primary-hover);
-    }
-
-    &:active {
-      color: var(--color-primary-active);
-    }
-
-    code {
-      color: inherit;
-    }
-  }
-
-  // ===== 列表 =====
   ul,
   ol {
-    margin-top: 1em;
-    margin-bottom: 1em;
-    padding-left: 1.625em;
+    margin: 0.5em 0 1em;
+    padding-inline-start: 1.5em;
   }
-
   ul {
-    list-style-type: disc;
+    list-style: disc;
   }
-
   ol {
-    list-style-type: decimal;
+    list-style: decimal;
   }
-
   li {
-    margin-top: 0.5em;
-    margin-bottom: 0.5em;
-
+    margin: 0.3em 0;
     &::marker {
-      color: var(--color-text-hover);
+      color: var(--ipe-color-muted);
     }
   }
-
-  ul ul,
-  ul ol,
-  ol ul,
-  ol ol {
-    margin-top: 0.5em;
-    margin-bottom: 0.5em;
-  }
-
-  // ===== 引用块 =====
   blockquote {
-    margin: 1.5em 0;
-    padding: 1em 1.5em;
-    border-left: 4px solid var(--color-primary);
-    background-color: var(--color-bg-lighter);
-    border-radius: 0 var(--border-radius-input) var(--border-radius-input) 0;
-    font-style: italic;
-    color: var(--color-text-medium);
-
+    margin: 1em 0;
+    padding: 0.75em 1em;
+    border-radius: var(--ipe-radius);
+    background: var(--ipe-color-surface);
+    color: var(--ipe-color-muted);
     p:last-child {
       margin-bottom: 0;
     }
-
-    cite {
-      display: block;
-      margin-top: 1em;
-      font-size: 0.875em;
-      font-style: normal;
-      color: var(--color-text-hover);
-
-      &::before {
-        content: '— ';
-      }
-    }
   }
-
-  // ===== 代码 =====
   code {
-    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-family: var(--ipe-font-code);
     font-size: 0.875em;
-    background-color: var(--color-bg-lighter);
-    padding: 0.2em 0.4em;
-    border-radius: 4px;
-    border: 1px solid var(--color-border-light);
-    color: var(--color-text-dark);
-    font-weight: 400;
+    padding: 0.15em 0.4em;
+    border-radius: 6px;
+    background: var(--ipe-color-surface);
+    color: var(--ipe-color-text);
   }
-
   pre {
-    margin: 1.5em 0;
-    padding: 1.25em 1.5em;
-    background-color: var(--color-bg-lightest);
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--border-radius-input);
+    margin: 1em 0;
+    padding: 1em 1.25em;
+    border-radius: var(--ipe-radius);
+    background: var(--ipe-color-surface);
     overflow-x: auto;
-    line-height: 1.7;
-
     code {
-      background-color: transparent;
       padding: 0;
-      border: none;
-      border-radius: 0;
-      font-size: 0.875rem;
+      background: transparent;
     }
   }
-
-  // ===== 水平线 =====
   hr {
-    margin: 1em 0;
+    margin: 1.25em 0;
     border: 0;
-    border-top: 2px solid var(--color-border-light);
+    border-top: 1px solid var(--ipe-color-border);
   }
-
-  // ===== 表格 =====
   table {
     width: 100%;
-    margin: 1.5em 0;
+    margin: 1em 0;
     border-collapse: collapse;
-    font-size: 0.875em;
-    line-height: 1.5;
+    font-size: 0.925em;
   }
-
-  thead {
-    border-bottom: 2px solid var(--color-border-gray);
-  }
-
-  th {
-    padding: 0.75em 1em;
-    text-align: left;
-    font-weight: 600;
-    color: var(--color-text-dark);
-    background-color: var(--color-bg-light);
-  }
-
+  th,
   td {
-    padding: 0.75em 1em;
-    border-bottom: 1px solid var(--color-border-light);
+    padding: 0.6em 0.8em;
+    border-bottom: 1px solid var(--ipe-color-border);
+    text-align: start;
   }
-
-  tbody tr:hover {
-    background-color: var(--color-bg-lighter);
+  th {
+    font-weight: 700;
+    background: var(--ipe-color-surface);
   }
-
-  // ===== 图片和媒体 =====
   img {
     max-width: 100%;
     height: auto;
-    border-radius: var(--border-radius-input);
-    margin: 1.5em 0;
+    border-radius: var(--ipe-radius);
   }
-
-  figure {
-    margin: 1.5em 0;
-
-    img {
-      margin: 0;
-    }
-
-    figcaption {
-      margin-top: 0.75em;
-      text-align: center;
-      font-size: 0.875em;
-      color: var(--color-text-hover);
-      font-style: italic;
-    }
-  }
-
-  // ===== 键盘按键 =====
   kbd {
-    font-family: inherit;
-    font-size: 0.875em;
-    padding: 0.2em 0.5em;
-    border: 1px solid var(--color-border-gray);
-    border-radius: 4px;
-    background-color: var(--color-bg-light);
-    box-shadow:
-      0 1px 0 var(--color-border-gray),
-      0 2px 0 var(--color-border-light);
-    display: inline-block;
-    line-height: 1;
+    font-family: var(--ipe-font-code);
+    font-size: 0.85em;
+    padding: 0.15em 0.45em;
+    border: 1px solid var(--ipe-color-border);
+    border-radius: 6px;
+    background: var(--ipe-color-surface);
+    box-shadow: 0 2px 0 var(--ipe-color-border);
     white-space: nowrap;
   }
-
-  // ===== 标记文本 =====
-  mark {
-    background-color: #fff3cd;
-    padding: 0.1em 0.3em;
-    border-radius: 2px;
-    color: inherit;
-  }
-
-  // ===== 删除线和下划线 =====
-  del {
-    text-decoration: line-through;
-    color: var(--color-text-hover);
-  }
-
-  ins {
-    text-decoration: none;
-    border-bottom: 1px solid var(--color-primary);
-    background-color: rgba(var(--color-primary--rgb), 0.1);
-  }
-
-  // ===== 缩写 =====
-  abbr {
-    text-decoration: underline dotted;
-    cursor: help;
-  }
-
-  // ===== 细节/摘要 =====
   details {
     margin: 1em 0;
-    padding: 1em;
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--border-radius-input);
-    background-color: var(--color-bg-lighter);
-
+    padding: 0.75em 1em;
+    border: 1px solid var(--ipe-color-border);
+    border-radius: var(--ipe-radius);
     summary {
       cursor: pointer;
-      font-weight: 600;
-      color: var(--color-primary);
-      user-select: none;
-      margin: -1em;
-      padding: 1em;
-      transition: background-color var(--transition-fast);
-
-      &:hover {
-        background-color: var(--color-bg-light);
-      }
+      font-weight: 700;
     }
-
     &[open] summary {
-      margin-bottom: 0.75em;
-      border-bottom: 1px solid var(--color-border-light);
-    }
-  }
-
-  // ===== 响应式调整 =====
-  @media (max-width: 640px) {
-    font-size: 0.875rem;
-
-    h1 {
-      font-size: 1.875rem;
-    }
-
-    h2 {
-      font-size: 1.5rem;
-    }
-
-    h3 {
-      font-size: 1.25rem;
+      margin-bottom: 0.5em;
     }
   }
 }
 
-.theme-ipe svg.icon,
-svg.ipe-icon {
-  height: 1em; // for
-  height: max(1em, 1lh);
-  width: auto;
-  vertical-align: middle;
-}
-
-// Shamefully fix for MoeSkin
+// Skins whose own floating elements sit where the toolbox goes
 .skin-moeskin {
   @media (min-width: 768px) {
     #ipe-edit-toolbox {
@@ -672,8 +443,6 @@ svg.ipe-icon {
     }
   }
 }
-
-// Shameful fix for Fandom
 body.skin-fandomdesktop #ipe-edit-toolbox {
   bottom: 3em;
 }

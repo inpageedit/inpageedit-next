@@ -1,0 +1,28 @@
+{
+  "quickDiff": "快速差異比較",
+  "diff": "差異",
+  "noChanges": "無變更",
+  "loading": "載入差異中...",
+  "differences": "差異之處",
+  "failed": "載入差異失敗",
+  "originalComparePage": "原始比較頁面",
+  "originalContent": "原始內容",
+  "yourContent": "您的內容",
+  "revision": "版本#{id}",
+  "quickEdit": "快速編輯",
+  "previous": "← 上一筆",
+  "next": "下一筆 →",
+  "oldest": "最舊版本",
+  "newest": "最新版本",
+  "bytes_other": "{count} 位元組",
+  "userLinks": {
+    "talk": "對話",
+    "contribs": "貢獻",
+    "block": "封鎖"
+  },
+  "historyMissing": "請選擇兩個要比較的版本。",
+  "prefs": {
+    "title": "快速差異比較選項",
+    "keyshortcut": "在快速編輯模態框中開啟快速差異比較的快速鍵（留空停用）"
+  }
+}

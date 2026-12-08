@@ -1,0 +1,81 @@
+{
+  "quickUpload": "Quick Upload",
+  "files": "Files",
+  "selectedCount": "({count} selected)",
+  "noFiles": "No files selected.",
+  "dropHint": "You can drag & drop files to this modal",
+  "noPreview": "No preview available",
+  "unknownType": "Unknown type",
+  "openFileUrl": "Open file URL",
+  "openFilePage": "Open file page",
+  "targetFilename": "Target filename",
+  "description": "File description",
+  "descriptionPlaceholder": "This file is for...\n[[Category:XXX]]",
+  "licensing": "Licensing",
+  "noLicense": "None selected",
+  "summary": "Summary (applies to all files)",
+  "ignoreWarnings": "Ignore warnings and upload anyway",
+  "status": {
+    "queued": "Queued",
+    "uploading": "Uploading",
+    "success": "Uploaded",
+    "warning": "Warning",
+    "error": "Failed",
+    "paused": "Paused"
+  },
+  "button": {
+    "upload": "Upload",
+    "reset": "Reset",
+    "pause": "Pause after current",
+    "pausing": "Pausing...",
+    "resume": "Resume",
+    "retry": "Retry failed/warnings"
+  },
+  "pausedByUser": "Paused by user",
+  "loadFailed": "Failed to prepare the upload",
+  "rejected": {
+    "title": "File type not allowed",
+    "content_one": "1 file skipped! Only {accept} are allowed by this wiki.",
+    "content_other": "{count} files skipped! Only {accept} are allowed by this wiki."
+  },
+  "inProgress": {
+    "title": "Upload in progress",
+    "content": "Please pause or wait for it to finish."
+  },
+  "nothingSelected": {
+    "title": "No files selected",
+    "content": "Please select one or more files."
+  },
+  "nothingToRetry": {
+    "title": "Nothing to retry",
+    "content": "There are no retryable failed/warning items."
+  },
+  "nothingToResume": {
+    "title": "Nothing to resume",
+    "content": "There are no queued paused items to continue."
+  },
+  "confirmBulk": {
+    "title": "Confirm bulk upload",
+    "content": "You are about to upload {count} files at once. Are you sure?"
+  },
+  "warning": {
+    "duplicate": "Duplicate of: {files}",
+    "exists": "A file with the same name already exists.",
+    "other": "{code}: {value}"
+  },
+  "error": {
+    "tooLarge": "File too large",
+    "network": "Network issue",
+    "unknown": "Upload failed with unknown error."
+  },
+  "report": {
+    "completed": "Upload completed",
+    "completedWithIssues": "Upload completed with issues",
+    "paused": "Upload paused",
+    "allSucceeded": "All files uploaded successfully.",
+    "uploaded": "Uploaded: {count}",
+    "warnings": "Warnings: {count}",
+    "errors": "Errors: {count}",
+    "pausedCount": "Paused: {count}"
+  }
+}

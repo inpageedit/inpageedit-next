@@ -1,0 +1,83 @@
+{
+  "title": "外掛商店",
+  "plugins": "外掛",
+  "searchPlaceholder": "搜尋外掛...",
+  "filter": {
+    "all": "全部",
+    "installed": "已安裝",
+    "available": "未安裝"
+  },
+  "refreshing": "重新整理中...",
+  "refreshed": "已重新整理 {count} 個註冊表。",
+  "refreshFailed": "部分註冊表重新整理失敗",
+  "noMatch": "找不到符合的外掛",
+  "status": {
+    "active": "✓ 已啟用",
+    "loading": "載入中",
+    "disabled": "已停用",
+    "blocked": "⚠️ 未載入",
+    "missing": "⚠️ 損壞",
+    "error": "⚠️ 載入失敗",
+    "incompatible": "不相容"
+  },
+  "missing": {
+    "registry": "[建議解除安裝] 註冊表無法使用。請嘗試重新整理或重新新增註冊表以修復此問題。",
+    "package": "[建議解除安裝] 此外掛已從註冊表中移除。請嘗試重新整理註冊表以確認。"
+  },
+  "problem": {
+    "version": "需要 {name} {range}（目前：{found}）",
+    "missing": "需要外掛 {name} {range}，但它未安裝或無法載入",
+    "invalid": "{name} 的版本範圍無效：{range}"
+  },
+  "installed": "已安裝 {name}。",
+  "installBlocked": "無法安裝 {name}",
+  "registries": "註冊表",
+  "addRegistryPlaceholder": "新增註冊表網址",
+  "adding": "新增中...",
+  "registryExists": "註冊表已存在。",
+  "registryAdded": "註冊表已新增。",
+  "registryUnavailable": "無法使用：{error}",
+  "packages": "{count} 個外掛",
+  "noRegistries": "未設定註冊表",
+  "setupDefault": "設定預設註冊表",
+  "removeRegistry": {
+    "title": "移除註冊表",
+    "tip": "移除註冊表：",
+    "confirm": "此註冊表安裝了 {count} 個外掛：",
+    "removeOnly": "僅移除",
+    "removeAndUninstall": "移除並解除安裝外掛",
+    "removed": "註冊表已移除。",
+    "removedWithPlugins": "註冊表已移除，並解除安裝了 {count} 個外掛。"
+  },
+  "tag": {
+    "verified": "✓ 已認證",
+    "insecure": "⚠️ 不安全",
+    "deprecated": "已棄用"
+  },
+  "insecure": {
+    "title": "安裝 {name}？",
+    "hint": "註冊表維護者將此外掛標記為不安全。",
+    "confirm": "註冊表維護者將此外掛標記為不安全。外掛以你的帳號權限執行。仍要安裝嗎？"
+  },
+  "upgrade": {
+    "available": "有新的主要版本 v{version}，可能包含不相容的變更。",
+    "button": "升級到 v{version}",
+    "blocked": "無法將 {name} 升級到 v{version}"
+  },
+  "downloads": "每月 {count} 次下載",
+  "legacy": {
+    "notSupported": "此註冊表使用舊格式（v1），尚未支援 InPageEdit 1.0。",
+    "expired": "此市場只支援 InPageEdit 0.19，需要維護者升級到 1.0。升級後會自動恢復。",
+    "learnMore": "這是什麼意思？"
+  },
+  "homepageMismatch": "首頁與此註冊表不在同一站點，可能不屬於該註冊表的維護者。",
+  "advanced": {
+    "title": "外掛來源（進階）",
+    "note": "外掛以你的帳號權限執行，可以代你編輯。只新增你信任的來源。"
+  },
+  "sources": {
+    "registryMirror": "官方索引鏡像",
+    "npmRegistry": "npm registry",
+    "npmCdn": "檔案 CDN（{name}、{version}、{path}）"
+  }
+}

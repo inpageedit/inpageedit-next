@@ -1,0 +1,30 @@
+---
+title: 快速差异 Quick Diff
+---
+
+# 快速差异 Quick Diff
+
+用法与设置见[用户文档](/plugins/official/quick-diff)。
+
+与 0.19 的对照见[新旧 API 对照表](/development/migration-1.0#api-mapping)。
+
+## `quickDiff`（engine，逻辑）
+
+- `compare(options)`：调用 `action=compare`（[参数](https://www.mediawiki.org/wiki/API:Compare)），默认请求表格形式的差异和两侧的版本号、作者、摘要、大小、时间，返回 `CompareResult`（`body` 是差异表格的行）。
+- `compareRevisions(fromrev, to)`：对比两个版本；`to` 可以是版本号，或 `'prev'`、`'next'`、`'cur'`。
+- `compareText(fromtext, totext, title)`：把两段文本当作 `title` 的内容对比。
+- `compareWithCurrent(title, text)`：对比 `title` 的最新版本与 `text`。
+
+## `quickDiffUI`（core，界面）
+
+- `open(compare, { modal?, modalOptions? })`：对比并在窗口中显示，立即返回窗口，结果加载后填入。`compare` 是任意 `action=compare` 参数，例如 `{ fromrev: 123, torelative: 'prev' }`。传入 `modal` 时复用该窗口。
+- `createLink(compare, { label?, icon? })`：生成一个点击后打开差异的链接，用于放进页面内容。
+- `prefs`：`quickDiffUI` 命名空间的偏好句柄。
+
+## 事件
+
+| 事件 | 参数 | 说明 |
+| --- | --- | --- |
+| `quick-diff/before-compare` | `{ options }` | 可拦截。调用 API 之前，可原地修改 `options`；返回值表示中止原因 |
+| `quick-diff/compared` | `{ options, compare }` | 对比完成 |
+| `quick-diff-ui/loaded` | `{ modal, options, compare }` | 差异窗口显示了对比结果 |

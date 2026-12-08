@@ -1,0 +1,10 @@
+{
+  "quickRedirect": "Quick Redirect",
+  "from": "Redirect from",
+  "to": "Redirect to",
+  "swap": "Swap source and target",
+  "overwrite": "Force create redirect even if the from page already exists",
+  "submit": "Create Redirect",
+  "error": "Failed to redirect",
+  "success": "The redirect has been created."
+}

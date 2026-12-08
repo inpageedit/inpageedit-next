@@ -1,6 +1,6 @@
 {
   "name": "@inpageedit/logger",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Flexible, Extensible Console Logger with Colored Labels and Hierarchical Loggers",
   "author": "dragon-fish",
   "license": "MIT",
@@ -14,8 +14,8 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "types": "./dist/index.d.ts",
       "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./lib/index.cjs"
     }
@@ -32,7 +32,15 @@
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
-    "access": "public"
+    "access": "public",
+    "exports": {
+      "./package.json": "./package.json",
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js",
+        "require": "./lib/index.cjs"
+      }
+    }
   },
   "devDependencies": {
     "@microsoft/api-extractor": "^7.55.2",

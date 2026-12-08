@@ -1,0 +1,70 @@
+{
+  "title": "InPageEdit 偏好設定",
+  "category": {
+    "general": "一般設定",
+    "editor": "編輯器",
+    "about": "關於"
+  },
+  "saved": {
+    "title": "偏好設定已儲存",
+    "content": "部分設定可能需要重新載入頁面後才會生效。"
+  },
+  "about": {
+    "intro": "適用於 MediaWiki 的模組化、可擴充的超級外掛。",
+    "website": "官方網站",
+    "changelog": "更新日誌",
+    "qqGroup": "QQ 群組",
+    "copyright": "InPageEdit-NEXT 版權所有 © 2025-2026 dragon-fish",
+    "clickToCopy": "點擊複製",
+    "copied": "已複製！",
+    "egg": "被你發現啦！(≧▽≦)",
+    "game": {
+      "title": "wiki 打字機",
+      "hint": "照著題目原樣打（包括它的錯字），打完自動進入下一題。按下第一個鍵才開始計時，逾時你就會被封鎖。",
+      "placeholder": "在這裡打字……",
+      "round": "第 {n} 題",
+      "score": "{n} 分",
+      "blocked": "你已被封鎖",
+      "reason": "原因：{reason}",
+      "expiry": "期限：{expiry}",
+      "final": "封鎖前得分：{n}",
+      "appeal": "提出申訴（再來一局）",
+      "reasons": {
+        "0": "在花括號裡迷路",
+        "1": "疑似打字機器人",
+        "2": "編輯戰（對手是鍵盤）",
+        "3": "濫用 subst",
+        "4": "讓剖析器哭了",
+        "5": "使用者名稱不當：你的手速"
+      },
+      "expiries": {
+        "0": "3 天",
+        "1": "無限期",
+        "2": "直到 MediaWiki 2.0",
+        "3": "114514 秒",
+        "4": "直到你數清那串花括號"
+      }
+    }
+  },
+  "lockedBy": "已由程式碼設定（{source}），請在那裡修改。",
+  "resetToDefault": "恢復預設值",
+  "preview": "預覽：",
+  "custom": "自訂……",
+  "pressKeys": "按下組合鍵",
+  "unknownVariables": "未知變數：{names}",
+  "keyCombo": {
+    "idle": "點擊錄入快捷鍵",
+    "hint": "Esc 取消 · Backspace 清除",
+    "clear": "清除快捷鍵"
+  },
+  "version": {
+    "updated": {
+      "title": "InPageEdit 已更新至 v{version}",
+      "changelog": "查看更新日誌"
+    },
+    "downgraded": {
+      "title": "InPageEdit 已退回 v{version}",
+      "content": "你上次在本站執行的是 v{previous}。較新版本儲存的設定在這個版本中可能不會生效。"
+    }
+  }
+}

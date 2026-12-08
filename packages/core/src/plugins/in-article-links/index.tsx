@@ -1,321 +1,210 @@
-import { Inject, InPageEdit, Schema } from '@/InPageEdit'
-import { CompareApiRequestOptions } from '../quick-diff/index.js'
-import { QuickEditOptions } from '../quick-edit/index.js'
-import { WikiLinkMetadata } from '@/services/WikiTitleService.js'
+import { onWikipageContent } from '../../bootstrap/mw-hook'
+import { Service, z, type InPageEdit, type WikiLinkMetadata } from '@inpageedit/engine'
+import { withLocales } from '../../utils/locales'
+import en from './locales/en.json'
+import { compareFromLink, quickEditTargetFromLink } from './targets'
 
-declare module '@/InPageEdit' {
-  interface InPageEdit {
-    inArticleLinks: PluginInArticleLinks
-  }
-  interface Events {
-    'in-article-links/anchor-parsed'(payload: {
-      ctx: InPageEdit
-      anchor: HTMLAnchorElement
-      info: InArticleWikiAnchorMetadata
-    }): void
-    'in-article-links/anchor-clicked'(payload: {
-      ctx: InPageEdit
-      anchor: HTMLAnchorElement
-      info: InArticleWikiAnchorMetadata
-      event: MouseEvent
-      action: 'quickEdit' | 'quickDiff'
-    }): void
-  }
-  interface PreferencesMap {
-    'inArticleLinks.quickEdit.enable': boolean
-    'inArticleLinks.quickDiff.enable': boolean
-    'inArticleLinks.quickEdit.redlinks': boolean
-  }
-}
+export { compareFromLink, quickEditTargetFromLink } from './targets'
 
-export interface InArticleWikiAnchorMetadata extends WikiLinkMetadata {
-  $el: HTMLAnchorElement
+export interface InArticleLink extends WikiLinkMetadata {
+  anchor: HTMLAnchorElement
+  /** `mw:File` when the anchor wraps a media file */
   kind: 'normal' | 'mw:File'
   external: boolean
   redlink: boolean
 }
 
-@Inject(['wiki', 'wikiTitle', 'preferences', '$'])
-@RegisterPreferences(
-  Schema.object({
-    'inArticleLinks.enable': Schema.boolean()
-      .description('Whether to enable in-article links')
-      .default(true),
-    'inArticleLinks.quickDiff.enable': Schema.boolean()
-      .description('Whether to enable in-article links for quick diff')
-      .default(true),
-    'inArticleLinks.quickEdit.enable': Schema.boolean()
-      .description('Whether to enable in-article links for quick edit')
-      .default(true),
-    'inArticleLinks.quickEdit.redlinks': Schema.boolean()
-      .description('Whether to show quick edit button for redlinks')
-      .default(true),
-  })
-    .description('In-article links preferences')
-    .extra('category', 'in-article-links')
-)
-export class PluginInArticleLinks extends BasePlugin<{
-  linkClassName: string
-}> {
-  constructor(ctx: InPageEdit) {
-    super(
-      ctx,
-      {
-        linkClassName: 'ipe__in-article-link',
-      },
-      'InArticleLinks'
+export type InArticleLinkAction = 'quickEdit' | 'quickDiff'
+
+declare module '@inpageedit/engine' {
+  interface InPageEdit {
+    inArticleLinks: InArticleLinksService
+  }
+  interface Events {
+    /** A wiki link in the content was parsed for the first time */
+    'in-article-links/anchor-parsed'(payload: {
+      anchor: HTMLAnchorElement
+      info: InArticleLink
+    }): void
+    /** A quick-edit or quick-diff link added next to `anchor` was clicked */
+    'in-article-links/anchor-clicked'(payload: {
+      anchor: HTMLAnchorElement
+      info: InArticleLink
+      event: MouseEvent
+      action: InArticleLinkAction
+    }): void
+  }
+}
+
+const Preferences = z.object({
+  enable: z.boolean().default(true),
+  quickEdit: z.boolean().default(true),
+  quickDiff: z.boolean().default(true),
+  redlinks: z.boolean().default(true),
+})
+
+/** Class of the links this plugin inserts */
+export const IN_ARTICLE_LINK_CLASS = 'ipe-in-article-link'
+const CONTENT_SELECTOR = '#mw-content-text'
+
+/**
+ * Adds quick-edit links after edit links and quick-diff links after diff links in the page
+ * content. Each kind appears only while its UI plugin (`quickEditUI` / `quickDiffUI`) is loaded.
+ */
+export class InArticleLinksService extends Service {
+  static inject = ['wikiTitle', 'currentPage', 'dom', 'preferences', 'i18n']
+
+  readonly prefs
+  private cache = new WeakMap<HTMLAnchorElement, InArticleLink | null>()
+
+  constructor(public ctx: InPageEdit) {
+    super(ctx, 'inArticleLinks', true)
+    ctx.i18n.define(
+      'inArticleLinks',
+      withLocales(
+        en,
+        import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
+      )
     )
-    this.ctx.set('inArticleLinks', this)
-    const { $ } = this.ctx
-
-    this.ctx.preferences.defineCategory({
-      name: 'in-article-links',
-      label: $`prefs.inArticleLinks.label`,
-      description: $`prefs.inArticleLinks.$`,
-      index: 9,
+    this.prefs = ctx.preferences.define('inArticleLinks', {
+      schema: Preferences,
+      form: {
+        category: 'in-article-links',
+        title: '.prefs.title',
+        fields: [
+          { key: 'enable', type: 'boolean', label: '.prefs.enable' },
+          { key: 'quickEdit', type: 'boolean', label: '.prefs.quickEdit', when: { enable: true } },
+          {
+            key: 'redlinks',
+            type: 'boolean',
+            label: '.prefs.redlinks',
+            when: { enable: true, quickEdit: true },
+          },
+          { key: 'quickDiff', type: 'boolean', label: '.prefs.quickDiff', when: { enable: true } },
+        ],
+      },
     })
+    ctx.inject(['preferencesUI'], (ctx) => {
+      ctx.preferencesUI.defineCategory({
+        name: 'in-article-links',
+        label: 'inArticleLinks.prefs.category',
+        index: 20,
+      })
+    })
+    ctx.inject(['quickEditUI'], (ctx) =>
+      this.decorate(ctx, 'quickEdit', ['quickEdit', 'redlinks'], (info) => {
+        const target = quickEditTargetFromLink(info, { redlinks: this.prefs.get('redlinks') })
+        return target && ctx.quickEditUI.createLink(target, { label: '' })
+      })
+    )
+    ctx.inject(['quickDiffUI'], (ctx) =>
+      this.decorate(ctx, 'quickDiff', ['quickDiff'], (info) => {
+        const compare = compareFromLink(info)
+        return compare && ctx.quickDiffUI.createLink(compare, { label: '' })
+      })
+    )
   }
 
-  protected async start() {
-    // TODO: 这些都不应该硬编码，暂时先这样
-    if (await this.ctx.preferences.get('inArticleLinks.quickEdit.enable')) {
-      this.handleQuickEdit()
-    }
-    if (await this.ctx.preferences.get('inArticleLinks.quickDiff.enable')) {
-      this.handleQuickDiff()
-    }
-  }
-
-  protected async stop() {
-    Array.from(
-      document.getElementsByClassName(this.config.linkClassName) as HTMLCollectionOf<HTMLElement>
-    ).forEach((el) => {
-      el.remove()
-    })
-    document.querySelectorAll<HTMLElement>('[data-ipe-edit-mounted]').forEach((el) => {
-      el.dataset.ipeEditMounted = undefined
-    })
-  }
-
-  private _cachedAnchorInfo = new WeakMap<HTMLAnchorElement, InArticleWikiAnchorMetadata>()
-  parseAnchor(anchor: HTMLAnchorElement): InArticleWikiAnchorMetadata | null {
-    // 不是链接元素
-    if (!(anchor instanceof HTMLAnchorElement)) {
-      return null
-    }
-
-    const cached = this._cachedAnchorInfo.get(anchor)
-    if (cached) {
-      return cached
-    }
-
+  /** Wiki link metadata of an anchor, or null for non-wiki links. Cached per element. */
+  parseAnchor(anchor: HTMLAnchorElement): InArticleLink | null {
+    if (this.cache.has(anchor)) return this.cache.get(anchor)!
+    let info: InArticleLink | null = null
     const attrHref = anchor.getAttribute('href') || ''
-    if (!this.ctx.wikiTitle.validateHrefAttr(attrHref)) {
-      return null
+    const link = this.ctx.wikiTitle.validateHrefAttr(attrHref)
+      ? this.ctx.wikiTitle.parseWikiLink(anchor.href)
+      : null
+    if (link) {
+      info = {
+        ...link,
+        anchor,
+        kind: anchor.closest('[typeof^="mw:File"]') ? 'mw:File' : 'normal',
+        external: anchor.classList.contains('external') || attrHref.startsWith('http'),
+        redlink: anchor.classList.contains('new') || link.params.has('redlink'),
+      }
     }
-    const href = anchor.href || ''
-    const linkInfo = this.ctx.wikiTitle.parseWikiLink(href)
-    if (!linkInfo) {
-      return null
-    }
-
-    const info: InArticleWikiAnchorMetadata = {
-      $el: anchor,
-      kind: anchor.closest('[typeof^="mw:File"]') ? 'mw:File' : 'normal',
-      external: anchor.classList.contains('external') || !!attrHref.startsWith('http'),
-      redlink: anchor.classList.contains('new') || linkInfo.params.has('redlink'),
-      ...linkInfo,
-    }
-    this._cachedAnchorInfo.set(anchor, info)
-    this.ctx.emit('in-article-links/anchor-parsed', {
-      ctx: this.ctx,
-      anchor,
-      info,
-    })
+    this.cache.set(anchor, info)
+    if (info) this.ctx.emit('in-article-links/anchor-parsed', { anchor, info })
     return info
   }
 
+  /** Parsed wiki links below `parent` (default: the page content), optionally filtered. */
   scanAnchors(
-    parent: HTMLElement,
-    filter?: (info: InArticleWikiAnchorMetadata) => boolean
-  ): InArticleWikiAnchorMetadata[] {
-    const anchors = parent.querySelectorAll<HTMLAnchorElement>('a[href]')
-    return Array.from(anchors)
-      .map((anchor) => {
-        try {
-          return this.parseAnchor(anchor)
-        } catch (e) {
-          this.ctx.logger.error('scanAnchors', anchor, e)
-          return null
-        }
-      })
-      .filter(
-        (anchor) => anchor !== null && (!filter || filter(anchor))
-      ) as InArticleWikiAnchorMetadata[]
+    parent: ParentNode | null = document.querySelector(CONTENT_SELECTOR),
+    filter?: (info: InArticleLink) => boolean
+  ): InArticleLink[] {
+    if (!parent) return []
+    const result: InArticleLink[] = []
+    for (const anchor of parent.querySelectorAll<HTMLAnchorElement>('a[href]')) {
+      // Never parse our own links
+      if (anchor.classList.contains(IN_ARTICLE_LINK_CLASS)) continue
+      let info: InArticleLink | null = null
+      try {
+        info = this.parseAnchor(anchor)
+      } catch (e) {
+        this.ctx.logger('IN_ARTICLE_LINKS').error('scanAnchors', anchor, e)
+      }
+      if (info && (!filter || filter(info))) result.push(info)
+    }
+    return result
   }
 
-  private onContentReady(callback: ($content: JQuery<HTMLElement>) => void) {
-    const register = () => {
-      if (!window.mw) return
-      window.mw.hook('wikipage.content').add(callback)
-      const $content = (window as any).$?.('#mw-content-text')
-      if ($content?.length) callback($content)
+  /**
+   * Insert a link built by `create` after every matching anchor of the content, on start and
+   * after SPA navigation; rebuilt when one of `keys` (or `enable`) changes. All links belong
+   * to `ctx`, so they disappear with the UI plugin that `ctx` was injected for.
+   */
+  private decorate(
+    ctx: InPageEdit,
+    action: InArticleLinkAction,
+    keys: (keyof z.output<typeof Preferences>)[],
+    create: (info: InArticleLink) => HTMLElement | null
+  ) {
+    let removers: (() => void)[] = []
+    const clear = () => {
+      removers.forEach((remove) => remove())
+      removers = []
+    }
+    const refresh = () => {
+      clear()
+      if (!this.prefs.get('enable') || !this.prefs.get(action)) return
+      for (const info of this.scanAnchors()) {
+        const link = create(info)
+        if (!link) continue
+        link.classList.add(IN_ARTICLE_LINK_CLASS)
+        link.addEventListener('click', (event) =>
+          this.ctx.emit('in-article-links/anchor-clicked', {
+            anchor: info.anchor,
+            info,
+            event,
+            action,
+          })
+        )
+        removers.push(ctx.mount(info.anchor, link, 'after'))
+      }
     }
 
-    if (window.mw && typeof window.mw.hook === 'function') {
-      register()
-    } else {
-      window.RLQ = window.RLQ || ([] as any)
-      window.RLQ.push(['mediawiki.base', register])
+    for (const key of ['enable', ...keys]) ctx.preferences.watch('inArticleLinks', key, refresh)
+    // The router may swap the content right after pushState: scan on the next frame
+    let frame = 0
+    ctx.effect(() => () => cancelAnimationFrame(frame))
+    const scheduleRefresh = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(refresh)
     }
-  }
-
-  async handleQuickEdit() {
-    let enable = false
-    const showButtonOnRedlinks = await this.ctx.preferences.get('inArticleLinks.quickEdit.redlinks')
-
-    this.ctx.inject(['quickEdit'], (ctx) => {
-      enable = true
-      ctx.on('dispose', () => {
-        enable = false
-      })
-
-      this.onContentReady(($content) => {
-        if (!enable || !$content?.length) {
-          return
-        }
-        const anchors = this.scanAnchors($content.get(0)!, ({ action, title, redlink }) => {
-          const enabled = showButtonOnRedlinks || !redlink
-          if (!enabled) {
-            return false
-          }
-          const isActionEdit = ['edit', 'create'].includes(action)
-          if (isActionEdit) {
-            return true
-          }
-          const isSpecialEdit = title?.isSpecial('edit') || title?.isSpecial('newsection')
-          if (isSpecialEdit) {
-            return title!.getMainText().split('/').length >= 2
-          }
-          return false
-        })
-        anchors.forEach((info) => {
-          const { $el, title, pageId, params } = info
-          if ($el.dataset.ipeEditMounted) {
-            return
-          }
-          $el.dataset.ipeEditMounted = '1'
-
-          const notCompatible = params.has('preload') || params.has('redo')
-          if (notCompatible) {
-            return this.ctx.logger.debug($el, `Not compatible with quick edit`)
-          }
-
-          const titleText = title?.getPrefixedDBKey() || ''
-          const sectionRaw = params.get('section')?.replace(/^T-/, '') || undefined
-          const revisionRaw = params.get('oldid')
-          const createOnly = params.has('redlink')
-
-          let section: 'new' | number | undefined = undefined
-          if (sectionRaw === 'new' || title?.isSpecial('newsection')) {
-            section = 'new'
-          } else if (sectionRaw && /^\d+$/.test(sectionRaw)) {
-            section = parseInt(sectionRaw, 10)
-          }
-
-          const revision = revisionRaw ? parseInt(revisionRaw, 10) : undefined
-
-          const payload: Partial<QuickEditOptions> = {
-            title: titleText,
-            pageId: pageId || undefined,
-            section,
-            revision,
-            createOnly,
-          }
-
-          const link = ctx.quickEdit.createQuickEditButton(payload, { label: '' })
-          link.classList.add(this.config.linkClassName)
-          link.addEventListener('click', (e) => {
-            this.ctx.emit('in-article-links/anchor-clicked', {
-              ctx: this.ctx,
-              anchor: $el,
-              info,
-              event: e,
-              action: 'quickEdit',
-            })
-          })
-
-          $el.insertAdjacentElement('afterend', link)
-        })
-      })
+    ctx.on('current-page/changed', scheduleRefresh)
+    // Content MediaWiki replaces itself (live preview, ajax): rescan the page content
+    onWikipageContent(ctx, (element) => {
+      if (element.closest('#mw-content-text') || element.querySelector('#mw-content-text')) {
+        scheduleRefresh()
+      }
     })
-  }
-
-  handleQuickDiff() {
-    let enable = false
-    const isRelative = (str: string): str is 'prev' | 'next' | 'cur' =>
-      ['prev', 'next', 'cur'].includes(str)
-
-    this.ctx.inject(['quickDiff'], (ctx) => {
-      enable = true
-      ctx.on('dispose', () => {
-        enable = false
+    if (document.readyState !== 'loading') refresh()
+    else
+      ctx.effect(() => {
+        document.addEventListener('DOMContentLoaded', refresh, { once: true })
+        return () => document.removeEventListener('DOMContentLoaded', refresh)
       })
-
-      this.onContentReady(($content) => {
-        if (!enable || !$content?.length) {
-          return
-        }
-        const anchors = this.scanAnchors($content.get(0)!, ({ params, title }) => {
-          return !!(params.has('diff') || title?.isSpecial('diff'))
-        })
-        anchors.forEach((info) => {
-          const { $el, title, params } = info
-          if ($el.dataset.ipeDiffMounted) {
-            return
-          }
-          $el.dataset.ipeDiffMounted = '1'
-
-          let diff: string | null
-          let oldid: string | null
-          if (title?.getNamespaceId() === -1) {
-            // prettier-ignore
-            ;[/** special page name */, oldid, diff] = title.getMainDBKey().split('/')
-            if (!diff) {
-              diff = 'prev'
-            }
-          } else {
-            diff = params.get('diff')
-            oldid = params.get('oldid')
-          }
-          if (!diff || !oldid) {
-            return
-          }
-
-          const compare: Partial<CompareApiRequestOptions> = {}
-          if (isRelative(diff)) {
-            compare.fromrev = parseInt(oldid)
-            compare.torelative = diff
-          } else {
-            compare.fromrev = parseInt(oldid)
-            compare.torev = parseInt(diff)
-          }
-
-          const link = this.ctx.quickDiff.createQuickDiffButton(compare, { label: '' })
-          link.classList.add(this.config.linkClassName)
-          link.addEventListener('click', (e) => {
-            this.ctx.emit('in-article-links/anchor-clicked', {
-              ctx: this.ctx,
-              anchor: $el,
-              info,
-              event: e,
-              action: 'quickDiff',
-            })
-          })
-
-          $el.insertAdjacentElement('afterend', link)
-        })
-      })
-    })
   }
 }
+
+export default InArticleLinksService

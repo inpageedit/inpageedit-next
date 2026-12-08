@@ -1,1 +1,0 @@
-export * from './WikiMetadata.js'

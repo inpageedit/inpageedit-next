@@ -1,0 +1,50 @@
+{
+  "quickEdit": "快速编辑",
+  "notEditable": "不可编辑",
+  "title": {
+    "edit": "快速编辑",
+    "create": "快速创建",
+    "newSection": "新建章节"
+  },
+  "notice": {
+    "notExist": "此页面不存在。",
+    "oldRevision": "您正在编辑一个<em>历史版本</em>；内容不是最新的！",
+    "noRight": "你可能没有编辑此页面的权限（页面可能受到保护），保存很可能会失败。"
+  },
+  "sectionTitlePlaceholder": "新章节的主题，这将作为二级标题",
+  "reloadAfterSave": "保存后刷新页面",
+  "confirmClose": {
+    "title": "未保存的更改",
+    "content": "所有编辑内容在关闭后将丢失。您确定要关闭吗？",
+    "giveUp": "放弃",
+    "continue": "继续编辑"
+  },
+  "saved": {
+    "title": "提交成功",
+    "content": "您的更改已保存。"
+  },
+  "error": {
+    "title": "提交失败"
+  },
+  "prefs": {
+    "outSideClose": "点击外部关闭编辑器弹窗",
+    "editFont": "快速编辑框使用的字体",
+    "editFontOptions": {
+      "preferences": "遵循 MW 首选项",
+      "monospace": "等宽",
+      "sans-serif": "无衬线",
+      "serif": "衬线"
+    },
+    "title": "快速编辑窗口",
+    "editFontHelp": "选择预设字体，或填写任意 CSS font-family。",
+    "keyshortcutSave": "保存按钮快捷键（留空则禁用）"
+  },
+  "loading": "加载中",
+  "revision": "修订版本 {id}",
+  "sectionTitle": "章节标题",
+  "leaveWarning": "你有未保存的更改，确定要离开吗？",
+  "conflict": {
+    "title": "编辑冲突",
+    "content": "已载入页面的最新版本。请检查差异；再次提交会用你的文本覆盖最新版本。"
+  }
+}

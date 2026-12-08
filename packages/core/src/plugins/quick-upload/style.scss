@@ -1,4 +1,4 @@
-.ipe-quickUpload {
+.ipe-quick-upload {
   &__container {
     display: grid;
     gap: 12px;
@@ -10,10 +10,10 @@
       border-color 0.15s,
       box-shadow 0.15s;
 
-    &.is-dragover {
-      border-color: var(--color-primary-hover);
-      background-color: color-mix(in srgb, var(--color-primary) 6%, transparent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent) inset;
+    &.ipe-is-dragover {
+      border-color: var(--ipe-color-primary);
+      background-color: color-mix(in srgb, var(--ipe-color-primary) 6%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--ipe-color-primary) 12%, transparent) inset;
       cursor: copy;
     }
   }
@@ -52,7 +52,7 @@
 
   &__progress-fill {
     height: 100%;
-    background: var(--color-primary);
+    background: var(--ipe-color-primary);
     transition: width 0.2s;
   }
 
@@ -78,14 +78,14 @@
   }
 
   &__item {
-    border: 1px solid var(--color-border-gray);
+    border: 1px solid var(--ipe-color-border);
     border-radius: 8px;
     padding: 8px;
     cursor: pointer;
     min-width: 0;
 
-    &.is-active {
-      background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    &.ipe-is-active {
+      background: color-mix(in srgb, var(--ipe-color-primary) 8%, transparent);
     }
   }
 
@@ -133,7 +133,7 @@
   &__preview {
     text-align: center;
     margin-bottom: 1rem;
-    border: 1px solid var(--color-border-gray);
+    border: 1px solid var(--ipe-color-border);
     border-radius: 8px;
     padding: 10px;
     min-width: 0;
@@ -141,7 +141,7 @@
     .ipe-input-box {
       margin-top: 8px;
 
-      &.is-locked {
+      &.ipe-is-locked {
         opacity: 0.55;
         filter: grayscale(1);
         pointer-events: none;
@@ -191,7 +191,7 @@
       width: 320px;
       max-width: 100%;
       aspect-ratio: 4 / 3;
-      background-color: color-mix(in srgb, var(--color-border-dark) 10%, transparent);
+      background-color: color-mix(in srgb, var(--ipe-color-muted) 10%, transparent);
       border-radius: 0.5rem;
       cursor: pointer;
 
@@ -200,12 +200,16 @@
         font-weight: 500;
         opacity: 0.25;
 
-        .icon {
+        .ipe-icon {
           width: 3rem;
           height: auto;
           margin-bottom: 0.5rem;
         }
       }
+    }
+
+    &-placeholder.ipe-is-na {
+      cursor: default;
     }
 
     &-content {
@@ -231,10 +235,14 @@
   }
 
   &__footer {
-    border-top: 1px solid var(--color-border-gray);
+    border-top: 1px solid var(--ipe-color-border);
     padding-top: 10px;
     display: grid;
     gap: 10px;
+  }
+
+  &__slot:empty {
+    display: none;
   }
 
   input[type='file'] {

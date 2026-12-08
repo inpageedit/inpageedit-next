@@ -7,6 +7,7 @@ Features:
 - Level control (debug < log < info < warn < error < silent)
 - Custom dynamic levels
 - Hierarchical grouping: `logger('sub')`
+- Per-group level overrides
 - Deterministic color assignment for names & groups
 - Styled name badge & group labels
 
@@ -36,6 +37,24 @@ declare module '@inpageedit/logger' {
 }
 logger.defineLevel('success', { level: LoggerLevel.info, label: '✅', method: 'info' })
 logger.success('User created successfully')
+```
+
+## Group levels
+
+Every logger in a tree shares one root level. Setting `level` on a group overrides it for that
+group and its sub-groups only; `resetLevel()` drops the override so the group follows its
+ancestors again.
+
+```ts
+const logger = createLogger({ name: 'MyApp', level: LoggerLevel.warn })
+
+logger('quickEdit').level = LoggerLevel.debug
+logger('quickEdit').debug('shown') // override applies to the group…
+logger('quickEdit')('diff').debug('shown') // …and to its sub-groups
+logger('API').debug('hidden') // other groups follow the root level
+
+logger('quickEdit').resetLevel() // back to the root level
+logger.level = LoggerLevel.info // on the root logger, `level` sets the root level
 ```
 
 ---

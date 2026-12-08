@@ -1,0 +1,10 @@
+{
+  "prefs": {
+    "category": "In-article Links",
+    "title": "In-article links preferences",
+    "enable": "Enable in-article links",
+    "quickEdit": "Enable in-article links for quick edit",
+    "redlinks": "Show quick edit button for redlinks",
+    "quickDiff": "Enable in-article links for quick diff"
+  }
+}

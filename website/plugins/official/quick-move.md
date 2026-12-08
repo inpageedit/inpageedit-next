@@ -4,56 +4,35 @@ title: 快速移动 Quick Move
 
 # 快速移动 Quick Move
 
-**快速移动** (quick-move) 用于在弹窗中快速重命名或移动 wiki 页面，无需跳转到原生的移动页面。
+**快速移动**在弹窗中移动（重命名）页面，不用打开 `Special:MovePage`。
 
-## 使用方式
+## 打开方式
 
-### 通过工具盒使用
+点击[工具盒](./toolbox.md)中的移动按钮。在可以编辑的页面上，「移动自」会自动填入当前页面。
 
-点击工具盒中的移动图标按钮，弹出移动对话框。当前页面名会自动填入「移动自」字段。
+## 移动表单
 
-### 移动选项
+- **移动自 / 移动至**：两栏之间的按钮可以交换来源和目标。
+- **移动讨论页**、**移动子页面**（MediaWiki 一次最多移动 100 个子页面）：默认不勾选。
+- **移动而不留重定向**：只有拥有 `suppressredirect` 权限的用户能看到。
+- **理由**：自动填入默认理由。
 
-- **移动讨论页**：同时移动关联的讨论页
-- **移动子页面**：同时移动最多 100 个子页面
-- **不留重定向**：移动后不在原位置留下重定向（需要 `suppressredirect` 权限）
-- **移动原因**：可自定义移动原因
+移动的是当前正在查看的页面时，移动成功后会跳转到新标题；否则显示成功提示。
 
-## 配置项
+## 设置
 
-| 配置项 | 类型 | 默认值 | 说明 |
-|--------|------|--------|------|
-| `quickMove.reason` | `string` | `[IPE-NEXT] Quick move` | 默认移动原因 |
+在设置面板「编辑器」分页的「快速移动选项」中（命名空间 `quickMove`）。
 
-## For Developers
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `reason` | `[IPE-NEXT] Quick move` | 默认移动理由 |
 
-### Public API
-
-```ts
-ctx.quickMove.showModal(options?: Partial<QuickMoveOptions>): Promise<IPEModal>
-ctx.quickMove.movePage(options: MovePageOptions): Promise<void>
+```js twoslash
+;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+  ctx.preferences.setDefaults('quickMove', { reason: '整理页面标题' })
+})
 ```
 
-```ts
-interface MovePageOptions {
-  from: string
-  to: string
-  reason?: string
-  movetalk?: boolean
-  movesubpages?: boolean
-  noredirect?: boolean
-}
+## 开发者参考
 
-interface QuickMoveOptions extends Partial<MovePageOptions> {
-  lockFromField?: boolean  // Lock the "from" input
-  lockToField?: boolean    // Lock the "to" input
-}
-```
-
-### Events
-
-| Event | Description |
-|-------|-------------|
-| `quick-move/init-options` | Options initialized. Payload: `{ ctx, options }` |
-| `quick-move/show-modal` | Modal shown. Payload: `{ ctx, modal }` |
-| `quick-move/submit` | User submitted move. Payload: `{ ctx, modal, payload: MovePageOptions }` |
+本功能的服务接口、slots 与事件见 [API 参考：快速移动 Quick Move](/development/api-references/features/quick-move)。

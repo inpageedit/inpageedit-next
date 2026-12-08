@@ -1,0 +1,53 @@
+{
+  "ok": "确定",
+  "yes": "是",
+  "no": "否",
+  "submit": "提交",
+  "save": "保存",
+  "enable": "启用",
+  "disable": "禁用",
+  "cancel": "取消",
+  "close": "关闭",
+  "refresh": "刷新",
+  "add": "添加",
+  "remove": "移除",
+  "install": "安装",
+  "summary": "摘要",
+  "reason": "理由",
+  "watchlist": "监视列表",
+  "minorEdit": "小编辑",
+  "success": "成功",
+  "warning": "警告",
+  "attention": "注意",
+  "important": "重要",
+  "failed": "失败",
+  "error": "错误",
+  "info": "信息",
+  "watchlistAction": {
+    "preferences": "遵循 MW 首选项",
+    "nochange": "保持当前状态",
+    "watch": "添加到监视列表",
+    "unwatch": "从监视列表移除"
+  },
+  "watchlistActionShort": {
+    "preferences": "遵循 MW",
+    "nochange": "保持",
+    "watch": "监视",
+    "unwatch": "取消监视"
+  },
+  "confirm": "确认",
+  "retry": "重试",
+  "loading": "加载中……",
+  "language": {
+    "title": "语言偏好",
+    "label": "语言",
+    "help": "选择一种语言，或选择“自定义”后填写语言代码。",
+    "user": "跟随我的 wiki 界面语言",
+    "site": "跟随 wiki 内容语言"
+  },
+  "preset": {
+    "title": "功能组合",
+    "label": "预设",
+    "help": "选择加载哪一组官方功能。从插件商店安装的插件会在此基础上额外加载。"
+  }
+}
