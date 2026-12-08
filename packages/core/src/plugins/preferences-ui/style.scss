@@ -50,16 +50,28 @@
   }
 
   &__section {
-    margin-bottom: 1.5em;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75em;
+    margin-bottom: 28px;
     h3 {
-      margin: 0;
-      font-size: 1.05em;
-      border-bottom: 1px solid var(--ipe-color-border);
-      padding-bottom: 0.25em;
+      margin: 0 0 4px;
+      font-family: var(--ipe-font-display);
+      font-size: 15px;
+      font-weight: 700;
     }
+    // Fields are rows split by hairlines; the modal is already the card, so no boxes around groups
+    > .ipe-pref-field {
+      padding: 12px 0;
+      & + .ipe-pref-field {
+        border-top: 1px solid var(--ipe-color-border);
+      }
+    }
+  }
+
+  // Marks a tab or section that a plugin-store plugin added
+  &__from {
+    margin-inline-start: 4px;
+    font-size: 0.9em;
+    vertical-align: -0.1em;
+    opacity: 0.55;
   }
 
   &__description {
@@ -84,17 +96,80 @@
   .ipe-input-box__locked {
     color: var(--ipe-color-primary);
   }
-  &--boolean {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25em 0.5em;
-    > .ipe-input-box__help,
-    > .ipe-input-box__locked {
-      flex-basis: 100%;
-      // Level with the label text: the checkbox (16px) plus the .ipe-checkbox gap (8px)
-      margin-left: 24px;
+}
+
+// Hierarchy comes from weight and spacing: bold group titles, regular field labels, muted help
+// placed between the label and its control
+.ipe-ui .ipe-pref-field.ipe-input-box {
+  > * {
+    order: 2;
+  }
+  > label {
+    order: 0;
+    font-weight: 400;
+    font-size: 14px;
+  }
+  > .ipe-input-box__help {
+    order: 1;
+    margin-top: 0;
+  }
+  // Selects are light: the value and a chevron, sized to the content
+  select {
+    width: auto;
+    max-width: calc(100% + 10px);
+    // Pull the text back level with the label; the hover tint reaches into the margin
+    margin-inline-start: -10px;
+    border-color: transparent;
+    background-color: transparent;
+    font-weight: 600;
+    &:hover {
+      border-color: transparent;
+      background-color: var(--ipe-color-surface);
     }
+    &:focus {
+      border-color: var(--ipe-color-primary);
+    }
+  }
+  > :is(select, .ipe-segmented, .ipe-pref-suggestions) {
+    align-self: flex-start;
+  }
+}
+
+.ipe-pref-syntax {
+  font-size: 12px;
+  > summary {
+    width: fit-content;
+    color: var(--ipe-color-primary);
+    cursor: pointer;
+    user-select: none;
+  }
+  > .ipe-input-box__help {
+    margin-top: 4px;
+  }
+}
+
+.ipe-pref-help-code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--ipe-color-surface);
+  color: var(--ipe-color-text);
+  font: 0.95em var(--ipe-font-code);
+  white-space: nowrap;
+}
+
+// The switch sits before its label; help and notes line up under the label text
+.ipe-pref-field--boolean {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  > label {
+    cursor: pointer;
+  }
+  > .ipe-input-box__help,
+  > .ipe-input-box__locked {
+    grid-column: 2;
   }
 }
 
@@ -313,5 +388,24 @@
   }
   .ipe-about__party i {
     animation: none;
+  }
+}
+.ipe-about__troubleshoot {
+  margin: 0;
+  color: var(--ipe-color-muted);
+  font-size: 12px;
+  text-align: center;
+}
+.ipe-about__danger-link {
+  margin: 0 0 0 0.5em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ipe-color-danger);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover {
+    text-decoration: underline;
   }
 }

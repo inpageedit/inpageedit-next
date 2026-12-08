@@ -1,7 +1,7 @@
 // Plugin store tab. Buttons and tags are the shared .ipe-modal-btn and .ipe-tag; the
 // #ipe-plugin-store-app id and the ipeps-* classes are hooks kept from 0.19 for user styles, not
-// a place for private button or tag styles. Plugins and registries are cards: rounded, bordered,
-// on the stamp shadow.
+// a place for private button or tag styles. Plugins and registries are rows split by hairlines:
+// the modal is already the card, so no boxes inside it.
 #ipe-plugin-store-app {
   color: var(--ipe-color-text);
 
@@ -21,7 +21,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
+  }
+  .ipeps-filter {
+    margin-bottom: 8px;
   }
   .ipeps-header-title {
     font-family: var(--ipe-font-display);
@@ -56,7 +59,7 @@
   // ===== Buttons: .ipe-modal-btn, one size smaller =====
   // Danger stays outlined: a column of solid red Remove buttons would shout over the list.
   .ipeps-button {
-    &.ipe-is-danger {
+    &.ipe-is-danger:not(.ipe-is-ghost) {
       --ipe-btn-stamp: color-mix(in srgb, var(--ipe-color-danger) 45%, var(--ipe-color-border));
       border-color: color-mix(in srgb, var(--ipe-color-danger) 35%, var(--ipe-color-border));
       background: var(--ipe-color-bg);
@@ -67,6 +70,15 @@
     }
     &.ipeps-refreshing {
       animation: ipeps-pulse 1.5s ease-in-out infinite;
+    }
+  }
+  // Icon-only: a square of the small button's height
+  .ipeps-icon-button {
+    width: 30px;
+    padding: 0;
+    flex: none;
+    .ipe-icon {
+      height: 16px;
     }
   }
 
@@ -102,24 +114,24 @@
     font-size: 13px;
   }
 
-  // ===== Cards =====
+  // ===== Rows =====
   .ipeps-list {
     display: flex;
     flex-direction: column;
-    gap: 14px;
   }
   .ipeps-item {
     display: flex;
     align-items: flex-start;
     gap: 16px;
-    padding: 16px;
-    border: 1px solid var(--ipe-color-border);
-    border-radius: 14px;
-    background: var(--ipe-color-bg);
-    box-shadow: var(--ipe-shadow-stamp);
+    padding: 14px 0;
+    & + .ipeps-item {
+      border-top: 1px solid var(--ipe-color-border);
+    }
+    // A broken plugin keeps its row; a warning bar on the left marks it
     &.ipeps-broken {
-      border-style: dashed;
-      border-color: color-mix(in srgb, var(--ipe-color-warning) 45%, var(--ipe-color-border));
+      margin-inline-start: -12px;
+      padding-inline-start: 9px;
+      border-inline-start: 3px solid var(--ipe-color-warning);
     }
     &.ipe-is-incompatible {
       opacity: 0.75;

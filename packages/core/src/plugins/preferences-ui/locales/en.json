@@ -51,7 +51,12 @@
         "4": "until you count those braces"
       }
     },
-    "clearCache": "Clear caches & reload"
+    "clearCache": {
+      "title": "Clear caches",
+      "hint": "Wrong user or site? IPE currently sees {user} @ {site}.",
+      "button": "Clear caches & reload",
+      "confirm": "IPE will forget the cached site and user information and reload this page. Unsaved edits on this page will be lost."
+    }
   },
   "keyCombo": {
     "idle": "Click to record a shortcut",
@@ -67,5 +72,8 @@
       "title": "InPageEdit is back on v{version}",
       "content": "This wiki last ran v{previous} for you. Settings saved by the newer version may not apply here."
     }
-  }
+  },
+  "syntax": "Syntax",
+  "pluginSettings": "{name} settings",
+  "fromPlugin": "From the plugin {name}"
 }

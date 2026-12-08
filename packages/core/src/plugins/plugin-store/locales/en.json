@@ -82,5 +82,6 @@
     "registryMirror": "Official index mirror",
     "npmRegistry": "npm registry",
     "npmCdn": "File CDN ({name}, {version}, {path})"
-  }
+  },
+  "settings": "Settings"
 }
