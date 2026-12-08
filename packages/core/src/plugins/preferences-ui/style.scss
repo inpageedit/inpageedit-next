@@ -120,24 +120,32 @@
   gap: 0.5em 1em;
 }
 
-// The author's little flourish: the settings window wears the CLI login page's pastel bubbles.
-// Mixed into --ipe-color-bg so the dark theme gets dimmed bubbles.
-.ipe-modal-modal__window.ipe-preference {
+// The author's little flourish: the CLI login page's pastel bubbles, gathered in the bottom-right
+// corner of the content area (header and footer stay plain). Mixed into --ipe-color-bg so the
+// dark theme gets dimmed bubbles.
+.ipe-modal-modal__window.ipe-preference .ipe-modal-modal__content {
+  --ipe-pref-bubble: 100%;
   --ipe-pref-pink: color-mix(in srgb, #ffd6e4 var(--ipe-pref-bubble), var(--ipe-color-bg));
   --ipe-pref-mint: color-mix(in srgb, #d4f4f7 var(--ipe-pref-bubble), var(--ipe-color-bg));
   --ipe-pref-cream: color-mix(in srgb, #ffe9b8 var(--ipe-pref-bubble), var(--ipe-color-bg));
-  --ipe-pref-bubble: 100%;
+  // Default background-attachment keeps the bubbles in the corner while the settings scroll
   background:
-    radial-gradient(circle at 6% 10%, var(--ipe-pref-pink) 0 5rem, transparent 5.1rem),
-    radial-gradient(circle at 96% 6%, var(--ipe-pref-mint) 0 6rem, transparent 6.1rem),
-    radial-gradient(circle at 94% 94%, var(--ipe-pref-cream) 0 4.5rem, transparent 4.6rem),
-    radial-gradient(circle at 4% 78%, var(--ipe-pref-mint) 0 2.5rem, transparent 2.6rem),
-    var(--ipe-color-bg);
-  .ipe-modal-modal__header,
-  .ipe-modal-modal__footer {
-    border-color: transparent;
-  }
+    radial-gradient(
+      circle at calc(100% - 2rem) calc(100% - 1.5rem),
+      var(--ipe-pref-cream) 0 4.5rem,
+      transparent 4.6rem
+    ),
+    radial-gradient(
+      circle at calc(100% - 8.25rem) calc(100% - 0.75rem),
+      var(--ipe-pref-pink) 0 2.25rem,
+      transparent 2.35rem
+    ),
+    radial-gradient(
+      circle at calc(100% - 0.75rem) calc(100% - 8rem),
+      var(--ipe-pref-mint) 0 1.75rem,
+      transparent 1.85rem
+    );
 }
-[data-ipe-theme='dark'] .ipe-modal-modal__window.ipe-preference {
+[data-ipe-theme='dark'] .ipe-modal-modal__window.ipe-preference .ipe-modal-modal__content {
   --ipe-pref-bubble: 16%;
 }
