@@ -1,0 +1,104 @@
+.ipe-file-detail {
+  display: grid;
+  gap: 14px;
+}
+
+.ipe-ui .ipe-file-detail__back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  margin: -4px 0 -4px -6px;
+  padding: 4px 8px 4px 6px;
+  border: 0;
+  border-radius: var(--ipe-radius);
+  background: none;
+  color: var(--ipe-color-muted);
+  font: inherit;
+  font-size: 0.9em;
+  cursor: pointer;
+  &:hover {
+    background: var(--ipe-color-surface);
+    color: var(--ipe-color-text);
+  }
+  svg.ipe-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.ipe-ui .ipe-file-detail__stage {
+  display: grid;
+  place-items: center;
+  height: 180px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--ipe-radius-lg);
+  background: var(--ipe-color-surface);
+  overflow: hidden;
+  cursor: zoom-in;
+  &:disabled {
+    cursor: default;
+  }
+
+  // Pixels, not 100%: the row is sized by its content, so a percentage would not bind
+  img {
+    max-width: 100%;
+    max-height: 164px;
+    object-fit: contain;
+  }
+}
+
+.ipe-file-detail__name {
+  font-size: 1.05em;
+  overflow-wrap: anywhere;
+}
+
+.ipe-file-detail__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 0.875em;
+
+  dt {
+    color: var(--ipe-color-muted);
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.ipe-file-detail__more {
+  display: grid;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ipe-color-border);
+
+  a,
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: var(--ipe-radius);
+    background: none;
+    color: var(--ipe-color-text);
+    font: inherit;
+    font-size: 0.9em;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ipe-color-surface);
+      color: var(--ipe-color-primary);
+    }
+    svg.ipe-icon {
+      width: 16px;
+      height: 16px;
+    }
+  }
+}

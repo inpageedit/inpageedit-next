@@ -16,11 +16,11 @@
   "insert": "插入到光标处",
   "copyLabel": "复制为",
   "filename": "文件名",
-  "inserted": "已插入编辑框",
   "info": {
     "size": "大小",
     "dimensions": "尺寸",
     "type": "类型"
   },
-  "enlarge": "查看大图"
+  "enlarge": "查看大图",
+  "back": "返回"
 }

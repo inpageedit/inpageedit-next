@@ -102,5 +102,15 @@
       "content": "このアップロードを開いた編集ウィンドウは既に閉じられています。"
     }
   },
-  "presetHint": "{filename} としてアップロードするファイルを選択"
+  "presetHint": "{filename} としてアップロードするファイルを選択",
+  "sidebar": {
+    "title": "自分のアップロード"
+  },
+  "info": {
+    "size": "サイズ",
+    "uploaded": "アップロード日時",
+    "type": "種類"
+  },
+  "enlarge": "原寸で表示",
+  "back": "戻る"
 }

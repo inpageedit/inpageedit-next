@@ -17,7 +17,7 @@ import { ProgressBar } from '../../ui/ProgressBar'
 import { CheckBox, Field } from '../../ui/form'
 import { Segmented } from '../../ui/Segmented'
 import './style.scss'
-import { IconEditFilled, IconQuickEdit } from '../../ui/icons'
+import { IconEditFilled, IconLayoutSidebarRight, IconQuickEdit, IconX } from '../../ui/icons'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 import { onKeyCombo } from '../../utils/key-combo'
@@ -63,6 +63,23 @@ export interface QuickEditTab {
   onActivate?(): void
 }
 
+/**
+ * A panel of the sidebar next to the editor, added with `view.addSidebarPanel`. The sidebar
+ * keeps the editor in view: panels that insert into the text belong here rather than in a tab.
+ */
+export interface QuickEditSidebarPanel {
+  /** Unique within the window */
+  name: string
+  /** Text, or a function read again when the language changes */
+  label: string | (() => string)
+  /** Position among the panels. Default 50. */
+  index?: number
+  /** Fill the panel when it is first shown; may return a cleanup function */
+  render(container: HTMLElement): void | (() => void)
+  /** Called every time the panel is shown, the first time included */
+  onActivate?(): void
+}
+
 /** One open quick-edit window. */
 export interface QuickEditView {
   session: QuickEditSession
@@ -78,8 +95,9 @@ export interface QuickEditView {
   getText(): string
   setText(text: string): void
   /**
-   * Replace the selection with `text` and put the caret after it. Editors that replace the
-   * textarea override this method on the view.
+   * Replace the selection with `text` and put the caret after it. Called from inside the window
+   * (the sidebar), it also focuses the editor, closing the sidebar first where it covers the
+   * editor. Editors that replace the textarea override this method on the view.
    */
   insertText(text: string): void
   /** Summary, or the heading when creating a new section */
@@ -94,6 +112,19 @@ export interface QuickEditView {
   activateTab(name: string): void
   /** Name of the tab shown */
   activeTab(): string
+  /**
+   * Add a sidebar panel; returns a function that removes it. Call it inside `ctx.effect` from a
+   * `quick-edit-ui/opened` listener, like `addTab`.
+   */
+  addSidebarPanel(panel: QuickEditSidebarPanel): () => void
+  /**
+   * Show the sidebar with a panel: `name`, or else the panel last shown on this page, or the
+   * first one. Does nothing without panels.
+   */
+  openSidebar(name?: string): void
+  closeSidebar(): void
+  /** Name of the panel shown, or `undefined` while the sidebar is closed */
+  sidebarPanel(): string | undefined
 }
 
 declare module '@inpageedit/engine' {
@@ -120,6 +151,12 @@ const Preferences = Schema.object({
   keyshortcutSave: Schema.string().default('mod-s'),
   keyshortcutSaveMinor: Schema.string().default(''),
 })
+
+/** Narrow screens: the window is full screen and the sidebar covers the editor */
+const isNarrow = () => window.matchMedia('(max-width: 600px)').matches
+const SIDEBAR_MIN_WIDTH = 240
+/** Room the editor keeps when the sidebar is widened */
+const EDITOR_MIN_WIDTH = 360
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -161,6 +198,8 @@ export class QuickEditUIService extends Service {
   private readonly views = new Set<QuickEditView>()
   /** Windows still loading, by `loadingKey` */
   private readonly loading = new Map<string, CustomIPEModal>()
+  /** Sidebar of the last window, for the next one; kept until the page reloads */
+  private readonly sidebar = { open: false, panel: '', width: 320 }
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickEditUI', true)
@@ -423,7 +462,7 @@ export class QuickEditUIService extends Service {
     const panels = new Map<string, { el: HTMLElement; cleanup?: () => void }>()
     let editRegion!: HTMLDivElement
     let panelHost!: HTMLDivElement
-    const labelOf = (tab: QuickEditTab) =>
+    const labelOf = (tab: { label: QuickEditTab['label'] }) =>
       typeof tab.label === 'function' ? tab.label() : tab.label
 
     const activateTab = (name: string) => {
@@ -474,6 +513,88 @@ export class QuickEditUIService extends Service {
       }
     }
 
+    // ----- Sidebar -----
+    const [sidePanels, setSidePanels] = createSignal<QuickEditSidebarPanel[]>([])
+    const [sidebarPanel, setSidebarPanel] = createSignal<string>()
+    const [sidebarWidth, setSidebarWidth] = createSignal(this.sidebar.width)
+    /** Containers of the panels shown at least once, with their cleanup */
+    const sidePanelEls = new Map<string, { el: HTMLElement; cleanup?: () => void }>()
+    let sidebarHost!: HTMLDivElement
+    let body!: HTMLDivElement
+    /** Panels removed while the window is destroyed must not reset what the next window opens */
+    let destroyed = false
+
+    const openSidebar = (name?: string) => {
+      const list = sidePanels()
+      const panel = name
+        ? list.find((p) => p.name === name)
+        : (list.find((p) => p.name === this.sidebar.panel) ?? list[0])
+      if (!panel) return
+      setSidebarPanel(panel.name)
+      flush()
+      Object.assign(this.sidebar, { open: true, panel: panel.name })
+      let entry = sidePanelEls.get(panel.name)
+      if (!entry) {
+        const el = document.createElement('div')
+        el.className = `ipe-quick-edit__side-panel ipe-quick-edit__side-panel--${panel.name}`
+        sidebarHost.append(el)
+        entry = { el }
+        sidePanelEls.set(panel.name, entry)
+        const cleanup = panel.render(el)
+        if (cleanup) entry.cleanup = cleanup
+      }
+      for (const [n, p] of sidePanelEls) p.el.hidden = n !== panel.name
+      panel.onActivate?.()
+    }
+    const closeSidebar = () => {
+      setSidebarPanel(undefined)
+      flush()
+      if (!destroyed) this.sidebar.open = false
+    }
+
+    const addSidebarPanel = (panel: QuickEditSidebarPanel) => {
+      if (sidePanels().some((p) => p.name === panel.name)) {
+        throw new Error(`[InPageEdit] Quick edit already has a sidebar panel "${panel.name}"`)
+      }
+      setSidePanels((list) => [...list, panel].sort((a, b) => (a.index ?? 50) - (b.index ?? 50)))
+      flush()
+      return () => {
+        if (!sidePanels().includes(panel)) return
+        const entry = sidePanelEls.get(panel.name)
+        entry?.cleanup?.()
+        entry?.el.remove()
+        sidePanelEls.delete(panel.name)
+        setSidePanels((list) => list.filter((p) => p !== panel))
+        flush()
+        if (destroyed || sidebarPanel() !== panel.name) return
+        const next = sidePanels()[0]
+        if (next) openSidebar(next.name)
+        else closeSidebar()
+      }
+    }
+
+    /** Drag the sidebar's left edge; the width carries over to the next window */
+    const startResize = (e: PointerEvent) => {
+      e.preventDefault()
+      const startX = e.clientX
+      const startWidth = sidebarWidth()
+      const max = Math.max(SIDEBAR_MIN_WIDTH, body.clientWidth - EDITOR_MIN_WIDTH)
+      // Kept here: the signal reads back its old value until Solid flushes
+      let width = startWidth
+      const move = (ev: PointerEvent) => {
+        width = Math.round(
+          Math.min(max, Math.max(SIDEBAR_MIN_WIDTH, startWidth + startX - ev.clientX))
+        )
+        setSidebarWidth(width)
+      }
+      const up = () => {
+        document.removeEventListener('pointermove', move)
+        this.sidebar.width = width
+      }
+      document.addEventListener('pointermove', move)
+      document.addEventListener('pointerup', up, { once: true })
+    }
+
     const slots: QuickEditSlots = createSlots('ipe-quick-edit', [
       'notices',
       'tabActions',
@@ -510,53 +631,122 @@ export class QuickEditUIService extends Service {
             </Show>
             {slots.notices}
           </div>
-          {/* Hidden by CSS while it has one tab and no actions */}
-          <div class="ipe-quick-edit__tabbar">
-            <div class="ipe-quick-edit__tabs" role="tablist">
-              <For each={tabs()}>
-                {(tab) => (
+          <div
+            class="ipe-quick-edit__body"
+            ref={(el) => (body = el)}
+            style={{ '--ipe-quick-edit-sidebar-width': `${sidebarWidth()}px` }}
+          >
+            <div class="ipe-quick-edit__main">
+              {/* Hidden by CSS while it has one tab and no actions */}
+              <div class="ipe-quick-edit__tabbar">
+                <div class="ipe-quick-edit__tabs" role="tablist">
+                  <For each={tabs()}>
+                    {(tab) => (
+                      <button
+                        type="button"
+                        role="tab"
+                        class={{
+                          'ipe-quick-edit__tab': true,
+                          'ipe-is-active': activeTab() === tab.name,
+                        }}
+                        aria-selected={activeTab() === tab.name ? 'true' : 'false'}
+                        data-tab={tab.name}
+                        onClick={() => activateTab(tab.name)}
+                      >
+                        {labelOf(tab)}
+                      </button>
+                    )}
+                  </For>
+                </div>
+                {slots.tabActions}
+                <Show when={sidePanels().length}>
                   <button
                     type="button"
-                    role="tab"
                     class={{
-                      'ipe-quick-edit__tab': true,
-                      'ipe-is-active': activeTab() === tab.name,
+                      'ipe-quick-edit__tab-action': true,
+                      'ipe-quick-edit__sidebar-toggle': true,
+                      'ipe-is-active': !!sidebarPanel(),
                     }}
-                    aria-selected={activeTab() === tab.name ? 'true' : 'false'}
-                    data-tab={tab.name}
-                    onClick={() => activateTab(tab.name)}
+                    title={$('sidebar.toggle')}
+                    aria-label={$('sidebar.toggle')}
+                    aria-pressed={sidebarPanel() ? 'true' : 'false'}
+                    onClick={() => (sidebarPanel() ? closeSidebar() : openSidebar())}
                   >
-                    {labelOf(tab)}
+                    <IconLayoutSidebarRight />
                   </button>
-                )}
-              </For>
-            </div>
-            {slots.tabActions}
-          </div>
-          <div class="ipe-quick-edit__panels" ref={(el) => (panelHost = el)} hidden />
-          <div class="ipe-quick-edit__content" ref={(el) => (editRegion = el)}>
-            <Show when={isNewSection}>
-              <Field label={$('sectionTitle')} for={summaryId}>
-                <input
-                  id={summaryId}
-                  name="summary"
-                  value={summary()}
-                  placeholder={$('sectionTitlePlaceholder')}
-                  style={{ width: '100%' }}
-                  onInput={(e) => setSummary(e.currentTarget.value)}
+                </Show>
+              </div>
+              <div class="ipe-quick-edit__panels" ref={(el) => (panelHost = el)} hidden />
+              <div class="ipe-quick-edit__content" ref={(el) => (editRegion = el)}>
+                <Show when={isNewSection}>
+                  <Field label={$('sectionTitle')} for={summaryId}>
+                    <input
+                      id={summaryId}
+                      name="summary"
+                      value={summary()}
+                      placeholder={$('sectionTitlePlaceholder')}
+                      style={{ width: '100%' }}
+                      onInput={(e) => setSummary(e.currentTarget.value)}
+                    />
+                  </Field>
+                </Show>
+                {slots.toolbar}
+                <textarea
+                  // The text is set once, never as a `value` prop: Solid writes a `value` back
+                  // whenever another attribute of this template changes, wiping the user's edits
+                  ref={(el) => {
+                    textarea = el
+                    el.value = session.originalText
+                  }}
+                  class={['ipe-quick-edit__textarea', font.class]}
+                  style={{ 'font-family': font.fontFamily }}
+                  name="text"
+                  id={textareaId}
                 />
-              </Field>
-            </Show>
-            {slots.toolbar}
-            <textarea
-              ref={(el) => (textarea = el)}
-              class={['ipe-quick-edit__textarea', font.class]}
-              style={{ 'font-family': font.fontFamily }}
-              name="text"
-              id={textareaId}
-              value={session.originalText}
-            />
-            {slots.afterEditor}
+                {slots.afterEditor}
+              </div>
+            </div>
+            <aside
+              class="ipe-quick-edit__sidebar"
+              hidden={!sidebarPanel()}
+              aria-label={$('sidebar.label')}
+            >
+              <div
+                class="ipe-quick-edit__sidebar-resizer"
+                title={$('sidebar.resize')}
+                onPointerDown={startResize}
+              />
+              <div class="ipe-quick-edit__sidebar-inner">
+                <header class="ipe-quick-edit__sidebar-head">
+                  <Show
+                    when={sidePanels().length > 1}
+                    fallback={
+                      <strong class="ipe-quick-edit__sidebar-title">
+                        {sidePanels()[0] && labelOf(sidePanels()[0]!)}
+                      </strong>
+                    }
+                  >
+                    <Segmented
+                      name={`ipe-quick-edit-sidebar-${summaryId}`}
+                      label={$('sidebar.label')}
+                      value={sidebarPanel() ?? ''}
+                      options={sidePanels().map((p) => ({ value: p.name, label: labelOf(p) }))}
+                      onChange={(name) => openSidebar(name)}
+                    />
+                  </Show>
+                  <button
+                    type="button"
+                    class="ipe-quick-edit__tab-action"
+                    title={this.ctx.$('std.close')}
+                    aria-label={this.ctx.$('std.close')}
+                    onClick={closeSidebar}
+                  >
+                    <IconX />
+                  </button>
+                </header>
+                <div class="ipe-quick-edit__sidebar-panels" ref={(el) => (sidebarHost = el)} />
+              </div>
+            </aside>
           </div>
           <div class="ipe-quick-edit__options">
             <Show when={!isNewSection}>
@@ -625,6 +815,10 @@ export class QuickEditUIService extends Service {
       insertText: (text) => {
         textarea.setRangeText(text, textarea.selectionStart, textarea.selectionEnd, 'end')
         textarea.dispatchEvent(new Event('input', { bubbles: true }))
+        // From another window (the uploader), the focus stays there
+        if (!modal.get$window().contains(document.activeElement)) return
+        if (isNarrow()) closeSidebar()
+        textarea.focus()
       },
       getSummary: () => summary(),
       setSummary: (text) => {
@@ -634,6 +828,10 @@ export class QuickEditUIService extends Service {
       addTab,
       activateTab,
       activeTab,
+      addSidebarPanel,
+      openSidebar,
+      closeSidebar,
+      sidebarPanel,
     }
     this.views.add(view)
 
@@ -779,14 +977,18 @@ export class QuickEditUIService extends Service {
     window.addEventListener('beforeunload', beforeUnload)
     // Destroy, not Close: disposing the plugin destroys the window without closing it
     modal.on(modal.Event.Destroy, () => {
+      destroyed = true
       offSaveKeys.forEach((off) => off())
       this.views.delete(view)
       for (const panel of panels.values()) panel.cleanup?.()
+      for (const panel of sidePanelEls.values()) panel.cleanup?.()
       window.removeEventListener('beforeunload', beforeUnload)
       this.ctx.emit('quick-edit-ui/closed', view)
     })
 
     this.ctx.emit('quick-edit-ui/opened', view)
+    // Panels are added by the listeners above
+    if (this.sidebar.open) openSidebar()
     return view
   }
 

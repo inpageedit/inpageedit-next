@@ -10,8 +10,9 @@ import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import type { QuickEditView } from '../quick-edit'
 import { Alert } from '../../ui/Alert'
-import { FileCard, FileCardAction, FileGrid, FileThumb, formatFileSize } from '../../ui/FileCard'
-import { showLightbox } from '../../ui/Lightbox'
+import { FileCard, FileCardAction, FileGrid, formatFileSize } from '../../ui/FileCard'
+import { FileDetail } from '../../ui/FileDetail'
+import { openFile } from '../../ui/Lightbox'
 import { FileLinks } from '../../ui/FileLinks'
 import { IconCopy, IconExternalLink, IconUpload } from '../../ui/icons'
 import { ProgressBar } from '../../ui/ProgressBar'
@@ -45,24 +46,34 @@ export class QuickUsageUIService extends Service {
     })
   }
 
-  /** "Templates" and "Images" tabs of a quick-edit window */
+  /** "Templates" tab and "Images used" sidebar panel of a quick-edit window */
   private attachToQuickEdit(ctx: InPageEdit, view: QuickEditView) {
     if (view.session.page.isNew) return
+    // Both list the saved page, so they load once: editing the text does not change them
+    const target = { title: view.session.page.title }
     const dispose = ctx.effect(() => {
-      const title = view.session.page.title
-      const removers = (['templates', 'images'] as const).map((kind, i) =>
-        view.addTab({
-          name: kind,
-          label: () => this.$(`tab.${kind}`),
-          index: 30 + i * 10,
-          // Lists the saved page, so it loads once: editing the text does not change it
-          render: (container) => {
-            this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: `${kind}-used` })
-            return render(() => this.List({ kind, target: { title }, editor: view }), container)
-          },
-        })
-      )
-      return () => removers.forEach((remove) => remove())
+      const removeTab = view.addTab({
+        name: 'templates',
+        label: () => this.$('tab.templates'),
+        index: 30,
+        render: (container) => {
+          this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: 'templates-used' })
+          return render(() => this.List({ kind: 'templates', target }), container)
+        },
+      })
+      const removePanel = view.addSidebarPanel({
+        name: 'images',
+        label: () => this.$('images'),
+        index: 10,
+        render: (container) => {
+          this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: 'images-used' })
+          return render(() => <this.ImagePanel target={target} editor={view} />, container)
+        },
+      })
+      return () => {
+        removeTab()
+        removePanel()
+      }
     })
     view.modal.on(view.modal.Event.Destroy, () => void dispose())
   }
@@ -99,14 +110,9 @@ export class QuickUsageUIService extends Service {
   }
 
   /** The list of templates or files, loaded when it is created */
-  private List = (props: {
-    kind: QuickUsageKind
-    target: QuickUsageTarget
-    /** The quick-edit window the list is in: uploads from it can insert into it */
-    editor?: QuickEditView
-  }) => {
+  private List = (props: { kind: QuickUsageKind; target: QuickUsageTarget }) => {
     const { kind, target } = props
-    if (kind === 'images') return this.ImageGrid({ target, editor: props.editor })
+    if (kind === 'images') return <this.ImageGrid target={target} />
     type State =
       | { status: 'loading' }
       | { status: 'done'; entries: QuickUsageEntry[] }
@@ -156,8 +162,14 @@ export class QuickUsageUIService extends Service {
     )
   }
 
-  /** Thumbnails of the files a page uses: preview, file page, copy, upload or replace */
-  private ImageGrid = (props: { target: QuickUsageTarget; editor?: QuickEditView }) => {
+  /**
+   * Thumbnails of the files a page uses, with hover actions (file page, copy, upload or replace).
+   * A click opens the file: by default a small viewer window per file.
+   */
+  private ImageGrid = (props: {
+    target: QuickUsageTarget
+    onOpen?: (file: QuickUsageFile) => void
+  }) => {
     type State =
       | { status: 'loading' }
       | { status: 'done'; files: QuickUsageFile[] }
@@ -167,21 +179,17 @@ export class QuickUsageUIService extends Service {
       (files) => setState({ status: 'done', files }),
       (error) => setState({ status: 'failed', error })
     )
-    const pageUrl = (file: QuickUsageFile) =>
-      this.ctx.wikiTitle.newTitle(file.title).getURL().toString()
-    const openPage = (file: QuickUsageFile) => window.open(pageUrl(file), '_blank', 'noopener')
     /**
-     * A small window per file, without backdrop: drag it aside, put the caret in the editor, then
-     * insert. Showing a file again raises its window; new windows cascade from the last one.
+     * A small window per file, without backdrop. Showing a file again raises its window; new
+     * windows cascade from the last one.
      */
     const viewers = new Map<string, CustomIPEModal>()
-    const show = (file: QuickUsageFile) => {
+    const showViewer = (file: QuickUsageFile) => {
       const open = viewers.get(file.title)
       if (open) return void open.bringToFront()
       const last = [...viewers.values()].at(-1)?.get$modal().getBoundingClientRect()
       const content = document.createElement('section')
-      content.className = 'ipe-quick-usage__viewer'
-      const dispose = render(() => <Viewer file={file} />, content)
+      const dispose = render(() => <this.Detail file={file} />, content)
       const modal = this.ctx.modal.show({
         title: file.title,
         className: 'ipe-quick-usage-viewer',
@@ -197,118 +205,19 @@ export class QuickUsageUIService extends Service {
         el.style.top = `${last.top + window.scrollY + 28}px`
       }
       viewers.set(file.title, modal)
-      // A child of the quick-edit window: clicking the editor (which raises that window) must not
-      // bury it. Listeners run in order, so this raise comes after the editor's own.
-      const keepAbove = new AbortController()
-      props.editor?.modal
-        .get$window()
-        .addEventListener('pointerdown', () => modal.bringToFront(), { signal: keepAbove.signal })
       modal.on(modal.Event.Destroy, () => {
-        keepAbove.abort()
         viewers.delete(file.title)
         dispose()
       })
     }
-    // The list goes with its quick-edit window or tab: so do its viewers
+    // The viewers go with the list
     onCleanup(() => [...viewers.values()].forEach((modal) => modal.close()))
-
-    /** Pictures open full size in a lightbox; other files in quick preview or a new tab */
-    const enlarge = (file: QuickUsageFile) => {
-      if (!file.fileUrl) return
-      if (file.mime?.startsWith('image/'))
-        return void showLightbox(this.ctx, file.fileUrl, file.title)
-      const quickPreviewUI = this.ctx.get('quickPreviewUI')
-      if (quickPreviewUI) void quickPreviewUI.previewFile(file.fileUrl, file.title)
-      else window.open(file.fileUrl, '_blank', 'noopener')
+    const open = (file: QuickUsageFile) => {
+      if (file.missing)
+        return this.ctx.get('quickUploadUI') ? this.upload(file) : this.openPage(file)
+      ;(props.onOpen ?? showViewer)(file)
     }
 
-    const Viewer = (p: { file: QuickUsageFile }) => (
-      <>
-        <button
-          type="button"
-          class="ipe-quick-usage__stage"
-          title={this.$('enlarge')}
-          aria-label={this.$('enlarge')}
-          onClick={() => enlarge(p.file)}
-        >
-          <FileThumb name={p.file.filename} src={p.file.thumbUrl} alt={p.file.title} />
-        </button>
-        <FileDetails file={p.file} />
-      </>
-    )
-
-    const insert = (text: string) => {
-      const editor = props.editor!
-      if (editor.modal.isDestroyed) return
-      editor.insertText(text)
-      this.ctx.modal.notify('success', {
-        title: this.$('inserted'),
-        content: text,
-        closeAfter: 3000,
-      })
-    }
-    /** Side panel of the preview: name, facts, insert and copy, then the lesser actions */
-    const FileDetails = (p: { file: QuickUsageFile }) => (
-      <>
-        <strong class="ipe-quick-usage__name">{p.file.filename}</strong>
-        <dl class="ipe-quick-usage__facts">
-          <Show when={p.file.size !== undefined}>
-            <dt>{this.$('info.size')}</dt>
-            <dd>{formatFileSize(p.file.size)}</dd>
-          </Show>
-          <Show when={p.file.width && p.file.height}>
-            <dt>{this.$('info.dimensions')}</dt>
-            <dd>
-              {p.file.width} × {p.file.height}
-            </dd>
-          </Show>
-          <Show when={p.file.mime}>
-            <dt>{this.$('info.type')}</dt>
-            <dd>{p.file.mime}</dd>
-          </Show>
-        </dl>
-        <FileLinks
-          filename={p.file.filename}
-          labels={{
-            insert: this.$('insert'),
-            copy: this.$('copyLabel'),
-            filename: this.$('filename'),
-          }}
-          onCopy={(text) => void copy(text)}
-          onInsert={props.editor ? insert : undefined}
-        />
-        <div class="ipe-quick-usage__more">
-          <a href={pageUrl(p.file)} target="_blank" rel="noopener noreferrer">
-            <IconExternalLink />
-            {this.$('openFilePage')}
-          </a>
-          <Show when={this.ctx.get('quickUploadUI')}>
-            <button type="button" onClick={() => upload(p.file)}>
-              <IconUpload />
-              {this.$('overwrite')}
-            </button>
-          </Show>
-        </div>
-      </>
-    )
-    const upload = (file: QuickUsageFile) =>
-      void this.ctx.get('quickUploadUI')?.open({
-        filename: file.filename,
-        overwrite: !file.missing,
-        editor: props.editor,
-      })
-    const copy = async (text: string) => {
-      try {
-        await navigator.clipboard.writeText(text)
-        this.ctx.modal.notify('success', {
-          title: this.$('copied'),
-          content: text,
-          closeAfter: 3000,
-        })
-      } catch (error) {
-        this.ctx.modal.notify('error', { title: this.$('copyFailed'), content: String(error) })
-      }
-    }
     return (
       <section class="ipe-quick-usage__images">
         <Show when={state().status === 'loading'}>
@@ -327,31 +236,25 @@ export class QuickUsageUIService extends Service {
                       badge={
                         file.missing ? { label: this.$('missing'), tone: 'danger' } : undefined
                       }
-                      onClick={() =>
-                        file.missing
-                          ? this.ctx.get('quickUploadUI')
-                            ? upload(file)
-                            : openPage(file)
-                          : show(file)
-                      }
+                      onClick={() => open(file)}
                       actions={
                         <>
                           <FileCardAction
                             label={this.$('openFilePage')}
-                            onClick={() => openPage(file)}
+                            onClick={() => this.openPage(file)}
                           >
                             <IconExternalLink />
                           </FileCardAction>
                           <FileCardAction
                             label={this.$('copyLink')}
-                            onClick={() => void copy(`[[${file.title}]]`)}
+                            onClick={() => void this.copy(`[[${file.title}]]`)}
                           >
                             <IconCopy />
                           </FileCardAction>
                           <Show when={this.ctx.get('quickUploadUI')}>
                             <FileCardAction
                               label={file.missing ? this.$('upload') : this.$('overwrite')}
-                              onClick={() => upload(file)}
+                              onClick={() => this.upload(file)}
                             >
                               <IconUpload />
                             </FileCardAction>
@@ -376,6 +279,110 @@ export class QuickUsageUIService extends Service {
         </Show>
       </section>
     )
+  }
+
+  /** Sidebar panel of a quick-edit window: the grid, and in its place the file clicked */
+  private ImagePanel = (props: { target: QuickUsageTarget; editor: QuickEditView }) => {
+    const [selected, setSelected] = createSignal<QuickUsageFile>()
+    return (
+      <>
+        <div hidden={!!selected()}>
+          <this.ImageGrid target={props.target} onOpen={setSelected} />
+        </div>
+        <Show when={selected()} keyed>
+          {(file: QuickUsageFile) => (
+            <this.Detail
+              file={file}
+              editor={props.editor}
+              back={{ label: this.$('back'), onClick: () => setSelected(undefined) }}
+            />
+          )}
+        </Show>
+      </>
+    )
+  }
+
+  /** One file: picture, facts, insert (with an editor) and copy, file page, replace */
+  private Detail = (props: {
+    file: QuickUsageFile
+    editor?: QuickEditView
+    back?: { label: string; onClick: () => void }
+  }) => {
+    const file = props.file
+    const facts = [
+      file.size !== undefined && { label: this.$('info.size'), value: formatFileSize(file.size) },
+      file.width &&
+        file.height && {
+          label: this.$('info.dimensions'),
+          value: `${file.width} × ${file.height}`,
+        },
+      file.mime && { label: this.$('info.type'), value: file.mime },
+    ].filter((fact) => !!fact)
+    return (
+      <FileDetail
+        name={file.filename}
+        thumb={file.thumbUrl}
+        alt={file.title}
+        facts={facts}
+        enlargeLabel={this.$('enlarge')}
+        onEnlarge={
+          file.fileUrl
+            ? () => openFile(this.ctx, { url: file.fileUrl!, mime: file.mime, title: file.title })
+            : undefined
+        }
+        back={props.back}
+        more={
+          <>
+            <a href={this.pageUrl(file)} target="_blank" rel="noopener noreferrer">
+              <IconExternalLink />
+              {this.$('openFilePage')}
+            </a>
+            <Show when={this.ctx.get('quickUploadUI')}>
+              <button type="button" onClick={() => this.upload(file, props.editor)}>
+                <IconUpload />
+                {this.$('overwrite')}
+              </button>
+            </Show>
+          </>
+        }
+      >
+        <FileLinks
+          filename={file.filename}
+          labels={{
+            insert: this.$('insert'),
+            copy: this.$('copyLabel'),
+            filename: this.$('filename'),
+          }}
+          onCopy={(text) => void this.copy(text)}
+          onInsert={props.editor ? (text) => props.editor!.insertText(text) : undefined}
+        />
+      </FileDetail>
+    )
+  }
+
+  private pageUrl(file: QuickUsageFile) {
+    return this.ctx.wikiTitle.newTitle(file.title).getURL().toString()
+  }
+
+  private openPage(file: QuickUsageFile) {
+    window.open(this.pageUrl(file), '_blank', 'noopener')
+  }
+
+  private upload(file: QuickUsageFile, editor?: QuickEditView) {
+    void this.ctx.get('quickUploadUI')?.open({
+      filename: file.filename,
+      overwrite: !file.missing,
+      editor,
+    })
+  }
+
+  private async copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      this.ctx.modal.notify('success', { title: this.$('copied'), content: text, closeAfter: 3000 })
+    } catch (error) {
+      this.ctx.modal.notify('error', { title: this.$('copyFailed'), content: String(error) })
+    }
   }
 }
 

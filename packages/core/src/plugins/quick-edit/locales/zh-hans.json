@@ -55,5 +55,10 @@
   },
   "tab": {
     "edit": "编辑"
+  },
+  "sidebar": {
+    "toggle": "侧边栏",
+    "label": "侧边栏",
+    "resize": "拖动调整宽度"
   }
 }

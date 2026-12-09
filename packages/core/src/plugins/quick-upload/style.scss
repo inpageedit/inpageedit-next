@@ -213,3 +213,44 @@
 .ipe-quick-upload:has(.ipe-quick-upload__container[data-mode='recent']) .ipe-quick-upload__action {
   display: none;
 }
+
+// "My uploads" panel of the quick-edit sidebar
+.ipe-quick-upload-panel__list {
+  display: grid;
+  gap: 12px;
+  // Room for the selection ring and the stamped edge of the cards
+  padding: 2px;
+  &[hidden] {
+    display: none;
+  }
+}
+.ipe-ui .ipe-quick-upload-panel__drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border: 2px dashed var(--ipe-color-border);
+  border-radius: var(--ipe-radius-lg);
+  background: none;
+  color: var(--ipe-color-muted);
+  font: inherit;
+  font-size: 0.875em;
+  cursor: pointer;
+  &:hover,
+  &.ipe-is-dragover {
+    border-color: var(--ipe-color-primary);
+    color: var(--ipe-color-primary);
+  }
+  svg.ipe-icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+.ipe-quick-upload-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: -4px;
+  font-size: 0.9em;
+}

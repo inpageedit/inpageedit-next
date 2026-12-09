@@ -16,3 +16,12 @@ export function showLightbox(ctx: InPageEdit, src: string, alt = ''): CustomIPEM
   modal.get$window().addEventListener('click', () => modal.close())
   return modal
 }
+
+/** Pictures open in the lightbox; other files in quick preview, or a new tab without it. */
+export function openFile(ctx: InPageEdit, file: { url: string; mime?: string; title: string }) {
+  if (file.mime?.startsWith('image/') && !file.mime.includes('pdf'))
+    return void showLightbox(ctx, file.url, file.title)
+  const quickPreviewUI = ctx.get('quickPreviewUI')
+  if (quickPreviewUI) void quickPreviewUI.previewFile(file.url, file.title)
+  else window.open(file.url, '_blank', 'noopener')
+}

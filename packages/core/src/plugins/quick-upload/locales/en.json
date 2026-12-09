@@ -105,5 +105,15 @@
       "content": "The edit window this upload was opened from has been closed."
     }
   },
-  "presetHint": "Choose the file to upload as {filename}"
+  "presetHint": "Choose the file to upload as {filename}",
+  "sidebar": {
+    "title": "My uploads"
+  },
+  "info": {
+    "size": "Size",
+    "uploaded": "Uploaded",
+    "type": "Type"
+  },
+  "enlarge": "View full size",
+  "back": "Back"
 }

@@ -23,19 +23,25 @@
   align-items: flex-end;
   margin-bottom: -6px;
   border-bottom: 1px solid var(--ipe-color-border);
-  &:not(:has(.ipe-quick-edit__tab + .ipe-quick-edit__tab, .ipe-quick-edit__slot--tabActions > *)) {
+  &:not(
+      :has(
+          .ipe-quick-edit__tab + .ipe-quick-edit__tab,
+          .ipe-quick-edit__slot--tabActions > *,
+          .ipe-quick-edit__sidebar-toggle
+        )
+    ) {
     display: none;
   }
 }
 .ipe-quick-edit__tabs {
   display: flex;
   gap: 4px;
+  margin-right: auto;
 }
 .ipe-quick-edit__slot--tabActions {
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-left: auto;
   padding: 0 0 4px 8px;
 }
 .ipe-ui .ipe-quick-edit__tab-action {
@@ -53,6 +59,9 @@
   &:hover {
     background: var(--ipe-color-border);
     color: var(--ipe-color-text);
+  }
+  &.ipe-is-active {
+    color: var(--ipe-color-primary);
   }
   .ipe-icon,
   svg {
@@ -84,6 +93,81 @@
 .ipe-quick-edit__content[hidden] {
   display: none;
 }
+// Editor column and sidebar side by side; the sidebar takes the column's height and scrolls
+.ipe-quick-edit__body {
+  display: flex;
+  gap: 14px;
+}
+.ipe-quick-edit__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.ipe-quick-edit__sidebar {
+  position: relative;
+  flex: none;
+  width: var(--ipe-quick-edit-sidebar-width, 320px);
+  &[hidden] {
+    display: none;
+  }
+}
+// Out of the flow, so the panels never make the editor column taller
+.ipe-quick-edit__sidebar-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ipe-color-border);
+  border-radius: var(--ipe-radius-lg);
+  background: var(--ipe-color-bg);
+  overflow: hidden;
+}
+.ipe-quick-edit__sidebar-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -12px;
+  width: 10px;
+  cursor: col-resize;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 4px;
+    width: 2px;
+    height: 32px;
+    border-radius: 1px;
+    background: var(--ipe-color-border);
+    transform: translateY(-50%);
+  }
+  &:hover::after {
+    background: var(--ipe-color-primary);
+  }
+}
+.ipe-quick-edit__sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  border-bottom: 1px solid var(--ipe-color-border);
+  .ipe-segmented {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.ipe-quick-edit__sidebar-panels {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+}
+.ipe-quick-edit__side-panel[hidden] {
+  display: none;
+}
+
 .ipe-quick-edit__content,
 .ipe-quick-edit__options {
   display: flex;
@@ -118,7 +202,9 @@
       display: flex;
       flex-direction: column;
     }
-    .ipe-quick-edit__form {
+    .ipe-quick-edit__form,
+    .ipe-quick-edit__body,
+    .ipe-quick-edit__main {
       flex: 1;
       min-height: 0;
     }
@@ -132,5 +218,21 @@
       min-height: 12em;
       resize: none;
     }
+  }
+}
+
+// Narrow screens: no room beside the editor, so the sidebar covers it
+@media (max-width: 600px) {
+  .ipe-quick-edit__body {
+    position: relative;
+  }
+  .ipe-quick-edit__sidebar {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: auto;
+  }
+  .ipe-quick-edit__sidebar-resizer {
+    display: none;
   }
 }

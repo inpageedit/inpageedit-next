@@ -102,5 +102,15 @@
       "content": "開啟這次上傳的編輯視窗已經關閉了。"
     }
   },
-  "presetHint": "選擇要上傳為 {filename} 的檔案"
+  "presetHint": "選擇要上傳為 {filename} 的檔案",
+  "sidebar": {
+    "title": "我的上傳"
+  },
+  "info": {
+    "size": "大小",
+    "uploaded": "上傳於",
+    "type": "類型"
+  },
+  "enlarge": "檢視原圖",
+  "back": "返回"
 }

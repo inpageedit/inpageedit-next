@@ -102,5 +102,15 @@
       "content": "打开这次上传的编辑窗口已经关闭了。"
     }
   },
-  "presetHint": "选择要上传为 {filename} 的文件"
+  "presetHint": "选择要上传为 {filename} 的文件",
+  "sidebar": {
+    "title": "我的上传"
+  },
+  "info": {
+    "size": "大小",
+    "uploaded": "上传于",
+    "type": "类型"
+  },
+  "enlarge": "查看原图",
+  "back": "返回"
 }

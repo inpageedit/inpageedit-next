@@ -16,11 +16,11 @@
   "insert": "插入到游標處",
   "copyLabel": "複製為",
   "filename": "檔名",
-  "inserted": "已插入編輯框",
   "info": {
     "size": "大小",
     "dimensions": "尺寸",
     "type": "類型"
   },
-  "enlarge": "檢視大圖"
+  "enlarge": "檢視大圖",
+  "back": "返回"
 }

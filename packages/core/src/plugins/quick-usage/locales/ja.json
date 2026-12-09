@@ -16,11 +16,11 @@
   "insert": "カーソル位置に挿入",
   "copyLabel": "コピー",
   "filename": "ファイル名",
-  "inserted": "編集欄に挿入しました",
   "info": {
     "size": "サイズ",
     "dimensions": "寸法",
     "type": "形式"
   },
-  "enlarge": "拡大表示"
+  "enlarge": "拡大表示",
+  "back": "戻る"
 }

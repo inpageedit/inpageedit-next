@@ -46,6 +46,12 @@ export const IconUpload = tabler('upload', [
   'M7 9l5 -5l5 5',
   'M12 4l0 12',
 ])
+export const IconLayoutSidebarRight = tabler('layout-sidebar-right', [
+  'M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z',
+  'M15 4l0 16',
+])
+export const IconArrowLeft = tabler('arrow-left', ['M5 12l14 0', 'M5 12l6 6', 'M5 12l6 -6'])
+export const IconX = tabler('x', ['M18 6l-12 12', 'M6 6l12 12'])
 export const IconSwap = tabler('transfer', ['M20 10h-16l5.5 -6', 'M4 14h16l-5.5 6'])
 export const IconPlus = tabler('plus', ['M12 5l0 14', 'M5 12l14 0'])
 export const IconPuzzle = tabler('puzzle', [

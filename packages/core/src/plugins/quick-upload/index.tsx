@@ -12,6 +12,7 @@ import {
   type QuickUploadTarget,
 } from '@inpageedit/engine'
 import { createMemo, createSignal, createUniqueId, flush, For, Show, type Accessor } from 'solid-js'
+import { render } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import type { QuickEditView } from '../quick-edit'
 import { Alert } from '../../ui/Alert'
@@ -27,9 +28,11 @@ import {
   formatFileSize,
   type FileCardTone,
 } from '../../ui/FileCard'
+import { FileDetail } from '../../ui/FileDetail'
 import { FileLinks } from '../../ui/FileLinks'
+import { openFile } from '../../ui/Lightbox'
 import { Segmented } from '../../ui/Segmented'
-import { IconUpload, IconUploadFilled } from '../../ui/icons'
+import { IconExternalLink, IconRefresh, IconUpload, IconUploadFilled } from '../../ui/icons'
 import { createSlots, modalNode } from '../../ui/modal-content'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
@@ -143,6 +146,11 @@ function formatTime(iso: string) {
     : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 }
 
+interface RecentPages {
+  files: QuickUploadRecentFile[]
+  next?: Record<string, string>
+}
+
 export class QuickUploadUIService extends Service {
   static inject = ['quickUpload', 'modal', 'i18n']
 
@@ -151,7 +159,8 @@ export class QuickUploadUIService extends Service {
     // Optimistic update of "My recent uploads". Pending files stay out: allimages lists only
     // published files, so a refresh would drop them again.
     ctx.on('quick-upload/uploaded', (request, result) => {
-      if (!this.recentCache || result.result !== 'Success') return
+      const cache = this.recentCache()
+      if (!cache || result.result !== 'Success') return
       const mime = result.imageinfo?.mime || request.file?.type || ''
       const file: QuickUploadRecentFile = {
         filename: result.filename,
@@ -163,10 +172,10 @@ export class QuickUploadUIService extends Service {
         mime,
       }
       const key = fileTitleKey(file.filename)
-      const rest = this.recentCache.files.filter((f) => fileTitleKey(f.filename) !== key)
-      this.recentCache = { ...this.recentCache, files: [file, ...rest] }
+      const rest = cache.files.filter((f) => fileTitleKey(f.filename) !== key)
+      this.setRecentCache({ ...cache, files: [file, ...rest] })
     })
-    ctx.on('clear-cache', () => void (this.recentCache = undefined))
+    ctx.on('clear-cache', () => void this.setRecentCache(undefined))
     ctx.i18n.define(
       'quickUploadUI',
       withLocales(
@@ -215,7 +224,14 @@ export class QuickUploadUIService extends Service {
           view.root.addEventListener('dragover', onDragOver)
           view.root.addEventListener('drop', onDrop)
           view.root.addEventListener('paste', onPaste)
+          const removePanel = view.addSidebarPanel({
+            name: 'uploads',
+            label: () => this.$('sidebar.title'),
+            index: 20,
+            render: (container) => render(() => <this.UploadsPanel editor={view} />, container),
+          })
           return () => {
+            removePanel()
             view.root.removeEventListener('dragover', onDragOver)
             view.root.removeEventListener('drop', onDrop)
             view.root.removeEventListener('paste', onPaste)
@@ -229,8 +245,60 @@ export class QuickUploadUIService extends Service {
     })
   }
 
-  /** Loaded pages of "My recent uploads", shared by every window until the page reloads */
-  private recentCache?: { files: QuickUploadRecentFile[]; next?: Record<string, string> }
+  /**
+   * Loaded pages of "My recent uploads", shared by every list until the page reloads. Updated
+   * in place after each upload, so every list shows it at once.
+   */
+  private readonly recentCacheSignal = createSignal<RecentPages>()
+  private get recentCache() {
+    return this.recentCacheSignal[0]
+  }
+  private get setRecentCache() {
+    return this.recentCacheSignal[1]
+  }
+
+  /** One list of "My recent uploads": its loading state, over the shared cache */
+  private recentList() {
+    const [status, setStatus] = createSignal<{ loading: boolean; error?: string }>({
+      loading: false,
+    })
+    let request = 0
+    /** First page (a refresh keeps the old list on screen until it lands), or the next one */
+    const load = async (more = false) => {
+      const id = ++request
+      const before = this.recentCache()
+      setStatus({ loading: true })
+      try {
+        const page = await this.ctx.quickUpload.getRecentUploads({
+          continue: more ? before?.next : undefined,
+        })
+        if (id !== request) return
+        const files = more ? [...(before?.files ?? []), ...page.files] : page.files
+        this.setRecentCache({ files, next: page.continue })
+        setStatus({ loading: false })
+      } catch (error) {
+        if (id !== request) return
+        setStatus({ loading: false, error: error instanceof Error ? error.message : String(error) })
+      }
+    }
+    return {
+      files: () => this.recentCache()?.files ?? [],
+      next: () => this.recentCache()?.next,
+      status,
+      load,
+      /** Load the first page unless the cache has it */
+      ensure: () => void (this.recentCache() || status().loading || load()),
+    }
+  }
+
+  private async copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      this.notify('success', this.$('links.copied'), text)
+    } catch (error) {
+      this.notify('error', this.$('links.copyFailed'), String(error))
+    }
+  }
 
   private $(key: string, params?: Record<string, unknown>) {
     return this.ctx.$(`quickUploadUI.${key}`, params)
@@ -238,6 +306,132 @@ export class QuickUploadUIService extends Service {
 
   private notify(type: 'success' | 'warning' | 'error', title: string, content: string | Node) {
     this.ctx.modal.notify(type, { title, content, closeAfter: type === 'success' ? 3000 : 8000 })
+  }
+
+  /**
+   * Sidebar panel of a quick-edit window: a drop zone over "My recent uploads"; a file clicked
+   * shows in the list's place, to insert or copy.
+   */
+  private UploadsPanel = (props: { editor: QuickEditView }) => {
+    const $ = this.$.bind(this)
+    const recent = this.recentList()
+    // Not while the panel is being created: Solid refuses signal writes there
+    queueMicrotask(recent.ensure)
+    const [selected, setSelected] = createSignal<string>()
+    const [dragover, setDragover] = createSignal(false)
+    let input!: HTMLInputElement
+    return (
+      <div class="ipe-quick-upload-panel">
+        <div class="ipe-quick-upload-panel__list" hidden={!!selected()}>
+          {/* Drops bubble to the quick-edit form, which opens the uploader */}
+          <button
+            type="button"
+            class={['ipe-quick-upload-panel__drop', { 'ipe-is-dragover': dragover() }]}
+            onClick={() => input.click()}
+            onDragEnter={() => setDragover(true)}
+            onDragLeave={(e) => {
+              if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null))
+                setDragover(false)
+            }}
+            onDrop={() => setDragover(false)}
+          >
+            <IconUpload />
+            <span>{$('dropHint')}</span>
+          </button>
+          <input
+            ref={(el) => (input = el)}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              const files = Array.from(e.currentTarget.files ?? [])
+              e.currentTarget.value = ''
+              if (files.length) void this.open({ files, editor: props.editor })
+            }}
+          />
+          <div class="ipe-quick-upload-panel__head">
+            <strong>{$('view.recent')}</strong>
+            <button
+              type="button"
+              class="ipe-quick-edit__tab-action"
+              title={$('recent.refresh')}
+              aria-label={$('recent.refresh')}
+              disabled={recent.status().loading}
+              onClick={() => void recent.load()}
+            >
+              <IconRefresh />
+            </button>
+          </div>
+          <Show when={recent.status().error}>
+            <Alert type="error" title={$('recent.failed')}>
+              {recent.status().error}
+            </Alert>
+          </Show>
+          <Show when={!recent.status().loading && !recent.status().error && !recent.files().length}>
+            <p class="ipe-quick-upload__hint">{$('recent.empty')}</p>
+          </Show>
+          <FileGrid>
+            <For each={recent.files()}>
+              {(file) => (
+                <FileCard
+                  name={file.filename}
+                  thumb={file.thumbUrl}
+                  meta={formatTime(file.timestamp)}
+                  onClick={() => setSelected(file.filename)}
+                />
+              )}
+            </For>
+          </FileGrid>
+          <Show when={recent.status().loading}>
+            <ProgressBar />
+          </Show>
+          <Show when={!recent.status().loading && recent.next()}>
+            <button
+              type="button"
+              class="ipe-modal-btn ipe-quick-upload__more"
+              onClick={() => void recent.load(true)}
+            >
+              {$('recent.loadMore')}
+            </button>
+          </Show>
+        </div>
+        <Show when={recent.files().find((f) => f.filename === selected())} keyed>
+          {(file: QuickUploadRecentFile) => (
+            <FileDetail
+              name={file.filename}
+              thumb={file.thumbUrl}
+              facts={[
+                { label: $('info.size'), value: formatFileSize(file.size) },
+                { label: $('info.uploaded'), value: formatTime(file.timestamp) },
+                ...(file.mime ? [{ label: $('info.type'), value: file.mime }] : []),
+              ]}
+              enlargeLabel={$('enlarge')}
+              onEnlarge={() =>
+                openFile(this.ctx, { url: file.fileUrl, mime: file.mime, title: file.filename })
+              }
+              back={{ label: $('back'), onClick: () => setSelected(undefined) }}
+              more={
+                <a href={file.pageUrl} target="_blank" rel="noopener noreferrer">
+                  <IconExternalLink />
+                  {$('openFilePage')}
+                </a>
+              }
+            >
+              <FileLinks
+                filename={file.filename}
+                labels={{
+                  insert: $('links.insert'),
+                  copy: $('links.copy'),
+                  filename: $('links.filename'),
+                }}
+                onCopy={(text) => void this.copy(text)}
+                onInsert={(text) => props.editor.insertText(text)}
+              />
+            </FileDetail>
+          )}
+        </Show>
+      </div>
+    )
   }
 
   /** Open the upload window. Resolves once the target repository is known. */
@@ -701,14 +895,7 @@ export class QuickUploadUIService extends Service {
     }
 
     // ----- Copying and inserting file links -----
-    const copy = async (text: string) => {
-      try {
-        await navigator.clipboard.writeText(text)
-        this.notify('success', $('links.copied'), text)
-      } catch (error) {
-        this.notify('error', $('links.copyFailed'), String(error))
-      }
-    }
+    const copy = (text: string) => this.copy(text)
     const insert = (text: string) => {
       const editor = options.editor!
       if (editor.modal.isDestroyed) {
@@ -902,39 +1089,11 @@ export class QuickUploadUIService extends Service {
 
     // ----- My recent uploads -----
     const [mode, setMode] = createSignal<'upload' | 'recent'>('upload')
-    const [recent, setRecent] = createSignal<{
-      files: QuickUploadRecentFile[]
-      next?: Record<string, string>
-      loading: boolean
-      error?: string
-    }>({ files: [], loading: false })
+    const recent = this.recentList()
     const [recentSelected, setRecentSelected] = createSignal<string>()
-    let recentRequest = 0
-    /** First page (a refresh keeps the old list on screen until it lands), or the next one */
-    const loadRecent = async (more = false) => {
-      const id = ++recentRequest
-      const before = recent()
-      setRecent({ ...before, loading: true, error: undefined })
-      try {
-        const page = await this.ctx.quickUpload.getRecentUploads({
-          continue: more ? before.next : undefined,
-        })
-        if (id !== recentRequest) return
-        const files = more ? [...before.files, ...page.files] : page.files
-        this.recentCache = { files, next: page.continue }
-        setRecent({ ...this.recentCache, loading: false })
-      } catch (error) {
-        if (id !== recentRequest) return
-        const message = error instanceof Error ? error.message : String(error)
-        setRecent({ ...before, loading: false, error: message })
-      }
-    }
     const showMode = (next: 'upload' | 'recent') => {
       setMode(next)
-      if (next !== 'recent') return
-      // The cache already has this page's uploads (optimistic update): no request
-      if (this.recentCache) setRecent({ ...this.recentCache, loading: false })
-      else void loadRecent()
+      if (next === 'recent') recent.ensure()
     }
 
     const RecentCard = (props: { file: QuickUploadRecentFile }) => (
@@ -949,7 +1108,7 @@ export class QuickUploadUIService extends Service {
 
     const RecentDetail = () => (
       <Show
-        when={recent().files.find((f) => f.filename === recentSelected())}
+        when={recent.files().find((f) => f.filename === recentSelected())}
         keyed
         fallback={<p class="ipe-quick-upload__hint">{$('recent.hint')}</p>}
       >
@@ -1086,31 +1245,35 @@ export class QuickUploadUIService extends Service {
                   <button
                     type="button"
                     class="ipe-modal-btn ipe-is-text"
-                    disabled={recent().loading}
-                    onClick={() => void loadRecent()}
+                    disabled={recent.status().loading}
+                    onClick={() => void recent.load()}
                   >
                     {$('recent.refresh')}
                   </button>
                 </div>
-                <Show when={recent().error}>
+                <Show when={recent.status().error}>
                   <Alert type="error" title={$('recent.failed')}>
-                    {recent().error}
+                    {recent.status().error}
                   </Alert>
                 </Show>
-                <Show when={!recent().loading && !recent().error && !recent().files.length}>
+                <Show
+                  when={
+                    !recent.status().loading && !recent.status().error && !recent.files().length
+                  }
+                >
                   <p class="ipe-quick-upload__hint">{$('recent.empty')}</p>
                 </Show>
                 <FileGrid>
-                  <For each={recent().files}>{(file) => <RecentCard file={file} />}</For>
+                  <For each={recent.files()}>{(file) => <RecentCard file={file} />}</For>
                 </FileGrid>
-                <Show when={recent().loading}>
+                <Show when={recent.status().loading}>
                   <ProgressBar />
                 </Show>
-                <Show when={!recent().loading && recent().next}>
+                <Show when={!recent.status().loading && recent.next()}>
                   <button
                     type="button"
                     class="ipe-modal-btn ipe-quick-upload__more"
-                    onClick={() => void loadRecent(true)}
+                    onClick={() => void recent.load(true)}
                   >
                     {$('recent.loadMore')}
                   </button>

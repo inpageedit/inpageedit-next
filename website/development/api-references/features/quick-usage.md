@@ -18,7 +18,7 @@ title: 使用情况 Quick Usage
 
 ## `quickUsageUI`（core，界面）
 
-- `show(kind, target)`：打开独立的列表窗口（无遮罩、可拖动，标题带页面名），`kind` 为 `'templates'` 或 `'images'`，返回窗口。快速编辑窗口里的「模板」「图片」选项卡由本插件通过 [`view.addTab`](/development/api-references/features/quick-edit#选项卡) 注册，不经过此方法。
+- `show(kind, target)`：打开独立的列表窗口（无遮罩、可拖动，标题带页面名），`kind` 为 `'templates'` 或 `'images'`，返回窗口。快速编辑窗口里的「模板」选项卡和侧栏的「使用的图片」面板由本插件通过 [`view.addTab`](/development/api-references/features/quick-edit#选项卡) 和 [`view.addSidebarPanel`](/development/api-references/features/quick-edit#侧栏) 注册，不经过此方法。
 - `showTemplates(target)`、`showImages(target)`：分别等价于 `show('templates', target)` 和 `show('images', target)`。
 
 没有专属事件。

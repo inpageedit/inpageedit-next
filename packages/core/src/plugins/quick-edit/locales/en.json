@@ -55,5 +55,10 @@
   },
   "tab": {
     "edit": "Edit"
+  },
+  "sidebar": {
+    "toggle": "Sidebar",
+    "label": "Sidebar",
+    "resize": "Drag to resize"
   }
 }

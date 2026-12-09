@@ -28,7 +28,9 @@ title: 快速编辑 Quick Edit
 - `editFont()`：按偏好计算编辑框字体的 class 和 `font-family`。
 - `prefs`：`quickEditUI` 命名空间的偏好句柄。
 
-`QuickEditView` 包含 `session`、`modal`、`textarea`、`getText()` / `setText()`、`insertText(text)`（替换选区并把光标放到插入内容之后；替换掉 textarea 的编辑器可以覆盖这个方法）、`getSummary()` / `setSummary()`、`slots`，以及选项卡的 `addTab()`、`activateTab(name)`、`activeTab()`。`root` 是表单元素，其内部结构不是稳定接口。
+`QuickEditView` 包含 `session`、`modal`、`textarea`、`getText()` / `setText()`、`insertText(text)`、`getSummary()` / `setSummary()`、`slots`，选项卡的 `addTab()`、`activateTab(name)`、`activeTab()`，以及侧栏的 `addSidebarPanel()`、`openSidebar(name?)`、`closeSidebar()`、`sidebarPanel()`。`root` 是表单元素，其内部结构不是稳定接口。
+
+`insertText(text)` 替换选区，并把光标放到插入内容之后。从窗口内部（例如侧栏）调用时，它还会让编辑框获得焦点；窄屏上侧栏盖住编辑框，会先收起侧栏。从别的窗口（例如上传窗口）调用时，焦点留在那个窗口。替换掉 textarea 的编辑器可以覆盖这个方法。
 
 ## Slots
 
@@ -72,6 +74,34 @@ ctx.on('quick-edit-ui/opened', (view) => {
 - `index`：排序，`edit` 是 0，预览 10，差异 20，默认 50；
 - `render(container)`：第一次显示时填充内容，之后 DOM 保留，切走再切回不会重建；
 - `onActivate()`：每次显示时调用，包括第一次。
+
+## 侧栏
+
+编辑区右侧可以打开侧栏，和编辑框并排显示，适合放需要一边看编辑框一边操作的内容，例如往光标处插入文件。选项卡栏右端的开关图标在至少有一个面板时出现；有多个面板时，侧栏顶部可以切换。侧栏的开关状态、当前面板和宽度（拖动侧栏左边缘调整）在本页面内保留，下一个快速编辑窗口沿用。窄屏上侧栏盖住编辑区。
+
+面板的添加方式和选项卡相同：
+
+```ts
+ctx.on('quick-edit-ui/opened', (view) => {
+  ctx.effect(() =>
+    view.addSidebarPanel({
+      name: 'snippets',
+      label: () => ctx.$('mySnippets.panel'),
+      render(container) {
+        // 第一次显示时调用；可返回清理函数。插入时调用 view.insertText()
+      },
+    })
+  )
+})
+```
+
+- `name`：窗口内唯一；
+- `label`：文字，或语言切换时重新读取的函数；
+- `index`：排序，「使用的图片」是 10，「我的上传」是 20，默认 50；
+- `render(container)`：第一次显示时填充内容，之后 DOM 保留；
+- `onActivate()`：每次显示时调用，包括第一次。
+
+`view.openSidebar(name?)` 显示指定面板；不传时显示本页面上次显示的面板，没有则显示第一个。`view.closeSidebar()` 收起侧栏，`view.sidebarPanel()` 返回正在显示的面板名，收起时为 `undefined`。
 
 ## 事件
 
