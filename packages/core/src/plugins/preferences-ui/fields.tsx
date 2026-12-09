@@ -7,7 +7,9 @@ import {
 } from '@inpageedit/engine'
 import { For, Match, Show, Switch, createEffect, createMemo } from 'solid-js'
 import type { Schema } from '@inpageedit/engine'
+import type { JSX } from '@solidjs/web'
 import { CheckBox, Field } from '../../ui/form'
+import { Segmented } from '../../ui/Segmented'
 import { KeyCombo } from '../../ui/KeyCombo'
 import { IconLock } from '../../ui/icons'
 
@@ -66,6 +68,13 @@ export function templateProblems(
   }
 }
 
+/** Help text with template syntax (`{page.title}`, `{#section}`, `\{`, `\{\{stub}}`) set as code. */
+function helpText(text: string): JSX.Element {
+  return text
+    .split(/((?:\\?\{)+[\w.#/-]*\}*)/)
+    .map((part, i) => (i % 2 ? <code class="ipe-pref-help-code">{part}</code> : part))
+}
+
 export function PreferenceFieldView(props: { model: FieldModel }) {
   const m = props.model
   const t = (text: string | undefined, params?: Record<string, unknown>) =>
@@ -102,15 +111,24 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
   if (m.field.type === 'boolean') {
     return (
       <div class="ipe-pref-field ipe-pref-field--boolean" data-key={m.field.key}>
-        <CheckBox id={id} checked={!!m.value()} disabled={locked()} onChange={(v) => m.setValue(v)}>
+        <input
+          id={id}
+          type="checkbox"
+          role="switch"
+          class="ipe-switch"
+          checked={!!m.value()}
+          disabled={locked()}
+          onChange={(e) => m.setValue(e.currentTarget.checked)}
+        />
+        <label for={id}>
           {t(m.field.label)}
-        </CheckBox>
-        {resetButton()}
+          {resetButton()}
+        </label>
         <Show when={m.lock()}>
           <div class="ipe-input-box__locked">{lockNote()}</div>
         </Show>
         <Show when={m.field.help}>
-          <div class="ipe-input-box__help">{t(m.field.help)}</div>
+          <div class="ipe-input-box__help">{helpText(t(m.field.help))}</div>
         </Show>
       </div>
     )
@@ -121,7 +139,12 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
       class={`ipe-pref-field ipe-pref-field--${m.field.type}`}
       label={[t(m.field.label), resetButton()]}
       for={id}
-      help={m.field.help ? <span>{t(m.field.help)}</span> : undefined}
+      help={
+        // A template's help is syntax reference; it folds away under the editor instead
+        m.field.help && m.field.type !== 'template' ? (
+          <span>{helpText(t(m.field.help))}</span>
+        ) : undefined
+      }
       error={m.error()}
       locked={lockNote()}
     >
@@ -201,6 +224,12 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
               </code>
             </div>
           </Show>
+          <Show when={m.field.type === 'template' && m.field.help}>
+            <details class="ipe-pref-syntax">
+              <summary>{m.ctx.$('preferencesUI.syntax')}</summary>
+              <div class="ipe-input-box__help">{helpText(t(m.field.help))}</div>
+            </details>
+          </Show>
         </Match>
         <Match when={m.field.type === 'number'}>
           <input
@@ -213,6 +242,16 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             onInput={(e) =>
               m.setValue(e.currentTarget.value === '' ? undefined : e.currentTarget.valueAsNumber)
             }
+          />
+        </Match>
+        <Match when={m.field.type === 'select' && options.length <= 4}>
+          {/* A few choices read better side by side than behind a dropdown */}
+          <Segmented
+            name={id}
+            value={String(m.value() ?? '')}
+            options={options.map((option) => ({ value: option, label: optionLabel(option) }))}
+            disabled={locked()}
+            onChange={(v) => m.setValue(v)}
           />
         </Match>
         <Match when={m.field.type === 'select'}>

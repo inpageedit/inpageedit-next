@@ -70,6 +70,11 @@ export interface IPEModalOptions {
   fixedHeight?: boolean | number
   /** Fullscreen layout helper. */
   fitScreen?: boolean
+  /**
+   * Fill the screen on narrow viewports (600px or less) instead of floating as a card. For
+   * workspaces with plenty of content, such as an editor or a preview.
+   */
+  narrowFullscreen?: boolean
   /** Render icon-style buttons in header (styling only). */
   iconButtons?: boolean
   /** Show close (×) icon in header. */
@@ -543,6 +548,7 @@ export class IPEModal {
     // position helpers & classes
     if (this.options.center) this.$modal.classList.add('ipe-is-centered')
     if (this.options.fitScreen) this.$modal.classList.add('ipe-is-fullscreen')
+    if (this.options.narrowFullscreen) this.$modal.classList.add('ipe-is-narrow-fullscreen')
     if (this.options.iconButtons) this.$header.classList.add('ipe-has-icon-buttons')
     if (this.options.className) {
       this.$window.classList.add(...this.options.className.split(/[\s\.#+]+/g).filter(Boolean))

@@ -1,8 +1,15 @@
-import { deepEqual, Service, type InPageEdit, type PreferenceField } from '@inpageedit/engine'
+import {
+  deepEqual,
+  scopeChain,
+  Service,
+  type InPageEdit,
+  type PreferenceField,
+} from '@inpageedit/engine'
 import { createMemo, createSignal, flush, For, onCleanup, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import { Endpoints } from '../../constants/endpoints'
+import { IconPuzzle } from '../../ui/icons'
 import { withLocales } from '../../utils/locales'
 import { compareVersions, parseVersion } from '../plugin-store/peer-deps'
 import { PreferenceFieldView, templateProblems, type FieldModel } from './fields'
@@ -17,6 +24,11 @@ export interface PreferencesCategory {
   index?: number
   /** Render into `container`; return a cleanup function. Without it the tab shows standard forms only. */
   render?: (container: HTMLElement) => void | (() => void)
+}
+
+interface RegisteredCategory extends PreferencesCategory {
+  /** Plugin scopes of the caller of `defineCategory`, nearest first */
+  scopes: object[]
 }
 
 /** Extra UI below a namespace's standard form, for what the form data cannot express */
@@ -147,11 +159,12 @@ export class PreferencesUIService extends Service {
 
   defineCategory(category: PreferencesCategory) {
     const [, set] = this.categories
+    const entry: RegisteredCategory = { ...category, scopes: scopeChain(this.ctx) }
     return this.ctx.effect(() => {
-      set((list) => [...list.filter((c) => c.name !== category.name), category])
+      set((list) => [...list.filter((c) => c.name !== category.name), entry])
       flush()
       return () => {
-        set((list) => list.filter((c) => c !== category))
+        set((list) => list.filter((c) => c !== entry))
         flush()
       }
     })
@@ -186,25 +199,56 @@ export class PreferencesUIService extends Service {
     }
     const $ = (key: string, params?: Record<string, unknown>) =>
       this.ctx.$(`preferencesUI.${key}`, params)
+    const { modal, root } = this.window(`${$('title')} (${this.ctx.version})`, {
+      initial: category,
+    })
+    this.modal = modal
+    modal.on(modal.Event.Destroy, () => {
+      this.modal = undefined
+      this.saveForm = undefined
+    })
+    this.ctx.emit('preferences-ui/opened', { modal, root })
+    return modal
+  }
+
+  /**
+   * The settings of one plugin (`namespaces`), in a window of their own: the plugin store's
+   * settings button opens it. Category does not matter here; every form is listed.
+   */
+  openPlugin(name: string, namespaces: string[]) {
+    const $ = (key: string, params?: Record<string, unknown>) =>
+      this.ctx.$(`preferencesUI.${key}`, params)
+    return this.window($('pluginSettings', { name }), { namespaces }).modal
+  }
+
+  private window(title: string, view: { initial?: string; namespaces?: string[] }) {
+    const $ = (key: string, params?: Record<string, unknown>) =>
+      this.ctx.$(`preferencesUI.${key}`, params)
     const modal = this.ctx.modal
       .createObject({
         className: 'ipe-preference ipe-modal-compact-buttons',
         sizeClass: 'small',
         outSideClose: false,
         center: true,
-        title: `${$('title')} (${this.ctx.version})`,
+        narrowFullscreen: true,
+        title,
       })
       .init()
-    this.modal = modal
 
     const root = document.createElement('div')
-    root.id = 'ipe-preferences-app'
+    root.id = view.namespaces ? '' : 'ipe-preferences-app'
     let save!: () => Promise<boolean>
     const dispose = render(
-      () => <this.App initial={category} bindSave={(fn) => (save = fn)} />,
+      () => (
+        <this.App
+          initial={view.initial}
+          namespaces={view.namespaces}
+          bindSave={(fn) => (save = fn)}
+        />
+      ),
       root
     )
-    this.saveForm = () => save()
+    if (!view.namespaces) this.saveForm = () => save()
     modal.setContent(root)
     modal.setButtons([
       { label: this.ctx.$('std.close'), className: 'ipe-is-ghost', method: () => modal.close() },
@@ -218,17 +262,17 @@ export class PreferencesUIService extends Service {
         },
       },
     ])
-    modal.on(modal.Event.Destroy, () => {
-      dispose()
-      this.modal = undefined
-      this.saveForm = undefined
-    })
+    modal.on(modal.Event.Destroy, () => dispose())
     modal.show()
-    this.ctx.emit('preferences-ui/opened', { modal, root })
-    return modal
+    return { modal, root }
   }
 
-  private App = (props: { initial?: string; bindSave: (save: () => Promise<boolean>) => void }) => {
+  private App = (props: {
+    initial?: string
+    /** Only these namespaces, without tabs: one plugin's settings window */
+    namespaces?: string[]
+    bindSave: (save: () => Promise<boolean>) => void
+  }) => {
     const ctx = this.ctx
     const prefs = ctx.preferences
     const [version, setVersion] = createSignal(0)
@@ -248,10 +292,27 @@ export class PreferencesUIService extends Service {
     ]
     onCleanup(() => offs.forEach((off) => off()))
 
-    const definitions = createMemo(() => (version(), prefs.getDefinitions().filter((d) => d.form)))
+    const store = ctx.get('pluginStore')
+    /** Name of the plugin-store plugin found in `scopes`, if one defined it */
+    const pluginName = (scopes: object[]) => {
+      const owner = store?.pluginOf(scopes)
+      return owner && (store!.getState(owner.registry, owner.id)?.pkg?.name ?? owner.id)
+    }
+    /**
+     * The tab of a form: its category; without one, "general", except for a plugin-store
+     * plugin's form, which is only reached from that plugin's settings button (undefined).
+     */
+    const categoryOf = (d: { form?: { category?: string }; scopes: object[] }) =>
+      d.form!.category || (store?.pluginOf(d.scopes) ? undefined : 'general')
+
+    const definitions = createMemo(() =>
+      (version(), prefs.getDefinitions()).filter(
+        (d) => d.form && (!props.namespaces || props.namespaces.includes(d.namespace))
+      )
+    )
     const tabs = createMemo(() => {
       const custom = this.categories[0]()
-      const used = new Set(definitions().map((d) => d.form!.category || 'general'))
+      const used = new Set(definitions().map(categoryOf).filter(Boolean) as string[])
       const list = [...custom]
       for (const name of used) {
         if (!list.some((c) => c.name === name)) list.push({ name, label: name, index: 50 })
@@ -293,7 +354,9 @@ export class PreferencesUIService extends Service {
       if (Object.keys(found).length) {
         const first = Object.keys(found)[0]
         const ns = first.slice(0, first.indexOf('.'))
-        setActive(prefs.getDefinition(ns)?.form?.category || 'general')
+        const def = prefs.getDefinition(ns)
+        const tab = def && categoryOf(def)
+        if (tab) setActive(tab)
         return false
       }
       for (const [storageKey, value] of Object.entries(changes)) {
@@ -323,48 +386,67 @@ export class PreferencesUIService extends Service {
 
     const text = (value: string | undefined, ns?: string) =>
       value ? ctx.i18n.text(value, undefined, ns) : ''
+    const $from = (name: string) => (version(), ctx.$('preferencesUI.fromPlugin', { name }))
 
     return (
       <div class="ipe-preferences">
-        <div class="ipe-preferences__tabs" role="tablist">
-          <For each={tabs()}>
-            {(tab) => (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeCategory()?.name === tab.name ? 'true' : 'false'}
-                class={{
-                  'ipe-preferences__tab': true,
-                  'ipe-is-active': activeCategory()?.name === tab.name,
-                }}
-                data-value={tab.name}
-                onClick={(e) => {
-                  setActive(tab.name)
-                  e.currentTarget.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'nearest',
-                    inline: 'center',
-                  })
-                }}
-              >
-                {(version(), text(tab.label))}
-              </button>
-            )}
-          </For>
-        </div>
+        <Show when={!props.namespaces}>
+          <div class="ipe-preferences__tabs" role="tablist">
+            <For each={tabs()}>
+              {(tab) => (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeCategory()?.name === tab.name ? 'true' : 'false'}
+                  class={{
+                    'ipe-preferences__tab': true,
+                    'ipe-is-active': activeCategory()?.name === tab.name,
+                  }}
+                  data-value={tab.name}
+                  onClick={(e) => {
+                    setActive(tab.name)
+                    e.currentTarget.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'nearest',
+                      inline: 'center',
+                    })
+                  }}
+                >
+                  {(version(), text(tab.label))}
+                  <Show when={pluginName((tab as RegisteredCategory).scopes ?? [])}>
+                    {(name) => (
+                      <span title={$from(name())}>
+                        <IconPuzzle class="ipe-preferences__from" />
+                      </span>
+                    )}
+                  </Show>
+                </button>
+              )}
+            </For>
+          </div>
+        </Show>
         <div class="ipe-preferences__content" data-category={activeCategory()?.name}>
-          <Show when={activeCategory()?.render} keyed>
+          <Show when={!props.namespaces && activeCategory()?.render} keyed>
             {(renderer) => <CustomMount class="ipe-preferences__custom" render={renderer} />}
           </Show>
           <For
             each={definitions()
-              .filter((d) => (d.form!.category || 'general') === activeCategory()?.name)
+              .filter((d) => props.namespaces || categoryOf(d) === activeCategory()?.name)
               .sort((a, b) => (a.form!.index ?? 0) - (b.form!.index ?? 0))}
           >
             {(def) => (
               <section class="ipe-preferences__section" data-namespace={def.namespace}>
                 <Show when={def.form!.title}>
-                  <h3>{(version(), text(def.form!.title, def.namespace))}</h3>
+                  <h3>
+                    {(version(), text(def.form!.title, def.namespace))}
+                    <Show when={!props.namespaces && pluginName(def.scopes)}>
+                      {(name) => (
+                        <span title={$from(name())}>
+                          <IconPuzzle class="ipe-preferences__from" />
+                        </span>
+                      )}
+                    </Show>
+                  </h3>
                 </Show>
                 <Show when={def.form!.description}>
                   <p class="ipe-preferences__description">
@@ -390,7 +472,8 @@ export class PreferencesUIService extends Service {
   }
 
   private renderAbout(container: HTMLElement) {
-    const $ = (key: string) => this.ctx.$(`preferencesUI.about.${key}`)
+    const $ = (key: string, params?: Record<string, unknown>) =>
+      this.ctx.$(`preferencesUI.about.${key}`, params)
     const version = this.ctx.version
     const release = changelogId(version)
     const channel = /-(alpha|beta|rc|dev)/.exec(version)?.[1]
@@ -412,10 +495,21 @@ export class PreferencesUIService extends Service {
         }
       } else setClicks(next)
     }
-    const clearCaches = async () => {
-      await this.ctx.parallel('clear-cache')
-      location.reload()
-    }
+    // Reloading drops any unsaved edit on the page, so ask first
+    const clearCaches = () =>
+      this.ctx.modal.confirm(
+        {
+          title: $('clearCache.title'),
+          content: $('clearCache.confirm'),
+          cancelBtn: { label: this.ctx.$('std.cancel'), className: 'ipe-is-ghost' },
+          okBtn: { label: $('clearCache.button'), className: 'ipe-is-danger' },
+        },
+        async (ok) => {
+          if (!ok) return
+          await this.ctx.parallel('clear-cache')
+          location.reload()
+        }
+      )
     const copyQQ = async () => {
       await navigator.clipboard?.writeText(String(Endpoints.QQ_GROUP_ID))
       setCopied(true)
@@ -490,13 +584,6 @@ export class PreferencesUIService extends Service {
               <strong>GitHub</strong>
               <span>{`${Endpoints.GITHUB_OWNER}/${Endpoints.GITHUB_REPO}`}</span>
             </a>
-            {/* The only place `clear-cache` is emitted: for when IPE shows the wrong user or site */}
-            <button type="button" class="ipe-about__link" onClick={clearCaches}>
-              <strong>{$('clearCache')}</strong>
-              <span>
-                {this.ctx.wiki.userInfo.name} @ {this.ctx.wiki.general.sitename}
-              </span>
-            </button>
             <button type="button" class="ipe-about__link" onClick={copyQQ}>
               <strong>{$('qqGroup')}</strong>
               <span>
@@ -504,6 +591,19 @@ export class PreferencesUIService extends Service {
               </span>
             </button>
           </div>
+
+          {/* The only place `clear-cache` is emitted: for when IPE shows the wrong user or site */}
+          <p class="ipe-about__troubleshoot">
+            <span>
+              {$('clearCache.hint', {
+                user: this.ctx.wiki.userInfo.name,
+                site: this.ctx.wiki.general.sitename,
+              })}
+            </span>
+            <button type="button" class="ipe-about__danger-link" onClick={clearCaches}>
+              {$('clearCache.button')}
+            </button>
+          </p>
 
           <p class="ipe-about__copyright">{$('copyright')}</p>
         </section>

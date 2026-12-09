@@ -3,7 +3,7 @@ import type { Schema, SchemaOutput } from '../../schema.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { Database } from '../storage/index.js'
 import { deepEqual } from '../../utils/object.js'
-import { callerName } from '../../utils/caller.js'
+import { callerName, scopeChain } from '../../utils/caller.js'
 
 /** Presentation of one field. Validation, options and defaults come from the schema. */
 export interface PreferenceField {
@@ -38,7 +38,10 @@ export interface PreferenceField {
 }
 
 export interface PreferencesForm {
-  /** Settings tab, e.g. "general", "editor". Default "general". */
+  /**
+   * Settings tab, e.g. "general", "editor". Without one, a plugin-store plugin's form is only
+   * reached from that plugin's settings button, and any other form goes to "general".
+   */
   category?: string
   /** Section heading (i18n key or literal text) */
   title?: string
@@ -62,6 +65,8 @@ interface RegisteredDefinition {
   schema: PreferencesSchema
   form?: PreferencesForm
   owner: string
+  /** Plugin scopes of the caller, nearest first: the browser layer finds which plugin defined it */
+  scopes: object[]
 }
 
 interface Layer {
@@ -156,6 +161,7 @@ export class PreferencesService extends Service {
       schema: definition.schema,
       form: definition.form,
       owner: callerName(this.ctx),
+      scopes: scopeChain(this.ctx),
     }
     this.ctx.effect(() => {
       this.definitions.set(namespace, registered)

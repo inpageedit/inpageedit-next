@@ -45,7 +45,12 @@
         "4": "直到你数清那串花括号"
       }
     },
-    "clearCache": "清除缓存并重新加载"
+    "clearCache": {
+      "title": "清除缓存",
+      "hint": "用户或站点信息不对？IPE 当前识别为 {user} @ {site}。",
+      "button": "清除缓存并刷新",
+      "confirm": "IPE 将清除缓存的站点和用户信息，并刷新本页面。本页面上未保存的编辑会丢失。"
+    }
   },
   "lockedBy": "已由代码设置（{source}），请在那里修改。",
   "resetToDefault": "恢复默认值",
@@ -67,5 +72,8 @@
       "title": "InPageEdit 已退回 v{version}",
       "content": "你上次在本站运行的是 v{previous}。较新版本保存的设置在这个版本中可能不生效。"
     }
-  }
+  },
+  "syntax": "语法说明",
+  "pluginSettings": "{name} 设置",
+  "fromPlugin": "来自插件 {name}"
 }

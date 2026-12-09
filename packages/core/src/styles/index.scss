@@ -130,6 +130,44 @@
     cursor: pointer;
     vertical-align: middle;
   }
+  // A checkbox drawn as a switch; still a native checkbox for keyboard and screen readers.
+  input[type='checkbox'].ipe-switch {
+    appearance: none;
+    position: relative;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+    border-radius: 999px;
+    background: var(--ipe-color-border);
+    cursor: pointer;
+    transition: background-color 0.15s;
+    &::before {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.25);
+      transition: transform 0.15s;
+    }
+    &:checked {
+      background: var(--ipe-color-primary);
+      &::before {
+        transform: translateX(16px);
+      }
+    }
+    &:focus-visible {
+      outline: 2px solid var(--ipe-color-primary);
+      outline-offset: 2px;
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
   .ipe-checkbox,
   .ipe-radio-box {
     display: inline-flex;
@@ -268,7 +306,9 @@
   }
 }
 
+// Skins and CSS resets often set `svg { display: block }`, which breaks an icon out of its line
 svg.ipe-icon {
+  display: inline-block;
   height: max(1em, 1lh);
   width: auto;
   vertical-align: middle;

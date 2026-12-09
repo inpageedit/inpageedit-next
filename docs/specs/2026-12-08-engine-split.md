@@ -64,6 +64,8 @@
 13. 表单是纯数据：每个 field 只描述展示方式（`key`、`type`、`label`、`help`、`when`、`optionLabels`），选项、取值范围、默认值都从 schema 读取。内置字段类型有 text、textarea、number、boolean、select、multiselect、list、keyshortcut、secret。没有声明 form 的配置项属于隐藏配置。表单表达不了的内容，由浏览器层的 `ctx.preferencesUI.customPanel(ns, (container, prefs) => dispose)` 渲染在标准表单下方。模板类字段提供实时预览，并由表单根据该字段声明的变量清单（`variables`）标出未知变量，有未知变量时不能保存。
     Why：纯数据表单可以被 CLI、MCP、GUI 各自渲染，没有构建工具的作者写起来也最简单。参考了 only-chat 的 `PluginConfigField` 加 `settingsPanel` 的设计。
     Rejected：根据 schema 自动生成表单——这正是 schemastery-form 难用的原因。
+    表单的位置由 `form.category` 决定，category 可以不写。插件商店装的插件，它的全部设置都能从商店列表里该插件的齿轮按钮打开；写了 category 的表单（以及它用 `defineCategory` 新增的选项卡）同时出现在对应选项卡里，旁边用拼图图标标出来自哪个插件；没写 category 的只出现在齿轮里。其他来源（官方插件、`__IPE_MODULES__`、自己注册的 autoload 脚本）没写 category 时归入「通用」。来源按注册时调用方的作用域链判定：链上有插件商店为某个插件创建的 fork，就属于该插件。
+    Why：用户记得的是自己装了哪个插件，不是它把设置塞进了哪个选项卡；第三方插件也不该悄悄混进官方设置。autoload 脚本自己注册、不在商店的作用域里，无法判定来源。
 14. 偏好有四层，优先级从低到高：schema 默认值 < `setDefaults`（站点）< 用户在面板里保存的值 < `lock`（用户代码）。被 `lock` 的字段在面板中按字段禁用，并标注锁定来源的模块。保存时，与"有效默认值"深比较相等的值不持久化，这样配置会跟随新版本或站点修改后的默认值。
     Why：如果代码配置只作为默认值，用户在面板里改过一次之后，再修改 common.js 就永远不会生效。v2 一检测到代码配置就锁住整个表单，体验很差。
 15. 不新增全局变量，代码配置唯一的入口是 `window.__IPE_MODULES__`。每个 module 都交给 `ipe.plugin()` 加载（支持函数、对象、类三种形式），因此可以追踪、可以卸载。入口通过 `Object.defineProperty` 改成 setter，同时兼容 push 和直接赋值，并尽早安装。engine 的核心服务（`api`、`preferences`、`i18n`、`storage`、`preset`、`logger`）标记为 builtin，不需要 inject；功能服务必须通过 inject 声明。
@@ -158,3 +160,4 @@
 
 - 1.0 支持的最低 MediaWiki 版本（取决于 `RLQ` 函数回调的引入版本）：确认后写进文档。
 - Solid 2 相对 1.x 的变更细节：动手前先读官方迁移文档。
+- 插件商店底部是否列出内置插件（各带齿轮）：与插件详情页一起考虑。

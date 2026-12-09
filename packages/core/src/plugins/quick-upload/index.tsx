@@ -180,6 +180,7 @@ export class QuickUploadUIService extends Service {
       className: 'ipe-quick-upload ipe-modal-compact-buttons',
       sizeClass: 'mediumToLarge',
       center: false,
+      narrowFullscreen: true,
       outSideClose: false,
       title: $('quickUpload'),
     })

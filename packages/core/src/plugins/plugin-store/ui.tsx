@@ -1,5 +1,7 @@
 import type { InPageEdit } from '@inpageedit/engine'
-import { createMemo, createSignal, For, onSettled, Show } from 'solid-js'
+import { IconPlus, IconRefresh, IconSettings, IconTrash } from '../../ui/icons'
+import { Segmented } from '../../ui/Segmented'
+import { createMemo, createSignal, For, onCleanup, onSettled, Show, untrack } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import { Endpoints } from '../../constants/endpoints'
 import { httpUrl, trustedHomepage } from './guards'
@@ -147,6 +149,9 @@ function PluginList(props: {
   const [search, setSearch] = createSignal('')
   const [filter, setFilter] = createSignal<Filter>('all')
   const [busy, setBusy] = createSignal<Set<string>>(new Set())
+  // A plugin defines its settings once loaded, after its row may have rendered
+  const [defsVersion, setDefsVersion] = createSignal(0)
+  onCleanup(ctx.on('preferences/definitions-changed', () => setDefsVersion((v) => v + 1)))
 
   const rows = createMemo<Row[]>(() => {
     props.tick
@@ -172,11 +177,29 @@ function PluginList(props: {
     return [...orphans, ...list]
   })
 
+  /**
+   * Whether each row was installed when the list first showed it. Order and filter read this, not
+   * the live state, so a row stays put while the user installs or removes it; the list re-sorts
+   * on the next visit or filter change.
+   */
+  let seen = new Map<string, boolean>()
+  let seenFilter: Filter | undefined
   const visible = createMemo(() => {
     const q = search().trim().toLowerCase()
     const f = filter()
-    return rows().filter((row) => {
-      const installed = store.isInstalled(row.registryUrl, row.id)
+    if (f !== seenFilter) {
+      seen = new Map()
+      seenFilter = f
+    }
+    const isInstalled = (row: Row) => {
+      if (!seen.has(row.key)) {
+        seen.set(row.key, untrack(() => store.isInstalled(row.registryUrl, row.id)))
+      }
+      return seen.get(row.key)!
+    }
+    // Installed plugins come first, as "your plugins"; sort is stable, so each group keeps its order
+    const matches = rows().filter((row) => {
+      const installed = isInstalled(row)
       if (f === 'installed' && !installed) return false
       if (f === 'available' && installed) return false
       if (!q) return true
@@ -185,6 +208,7 @@ function PluginList(props: {
         .filter(Boolean)
         .some((s) => s!.toLowerCase().includes(q))
     })
+    return matches.sort((a, b) => Number(isInstalled(b)) - Number(isInstalled(a)))
   })
 
   const run = async (key: string, task: () => Promise<unknown>) => {
@@ -255,8 +279,14 @@ function PluginList(props: {
     const incompatible = () =>
       !installed() && row.pkg ? store.checkPackage(row.registryUrl, row.pkg) : []
     const isBusy = () => busy().has(row.key)
+    /** Namespaces this plugin defined settings for; it registers them once it has loaded */
+    const settings = () => (defsVersion(), store.settingsOf(row.registryUrl, row.id))
+    /** A badge for states the switch does not show: loading, problems, incompatibility */
     const status = (): string | undefined => {
-      if (installed()) return state()?.status ?? 'loading'
+      if (installed()) {
+        const s = state()?.status ?? 'loading'
+        return s === 'active' || s === 'disabled' ? undefined : s
+      }
       if (incompatible().length) return 'incompatible'
     }
     const reasons = (): string[] => {
@@ -298,27 +328,29 @@ function PluginList(props: {
                 </span>
               )}
             </Show>
+            <Show
+              when={row.pkg?.category || verified() || row.pkg?.insecure || row.pkg?.deprecated}
+            >
+              <div class="ipeps-tags">
+                <Show when={row.pkg?.category}>
+                  {(c) => <span class="ipe-tag ipeps-tag">{c()}</span>}
+                </Show>
+                <Show when={verified()}>
+                  <span class="ipe-tag ipeps-tag ipe-is-verified">{$('tag.verified')}</span>
+                </Show>
+                <Show when={row.pkg?.insecure}>
+                  <span class="ipe-tag ipeps-tag ipe-is-insecure" title={$('insecure.hint')}>
+                    {$('tag.insecure')}
+                  </span>
+                </Show>
+                <Show when={row.pkg?.deprecated}>
+                  <span class="ipe-tag ipeps-tag ipe-is-deprecated">{$('tag.deprecated')}</span>
+                </Show>
+              </div>
+            </Show>
           </div>
           <Show when={row.pkg?.description}>
             <div class="ipeps-plugin-desc">{row.pkg!.description}</div>
-          </Show>
-          <Show when={row.pkg?.category || verified() || row.pkg?.insecure || row.pkg?.deprecated}>
-            <div class="ipeps-tags">
-              <Show when={row.pkg?.category}>
-                {(c) => <span class="ipe-tag ipeps-tag">{c()}</span>}
-              </Show>
-              <Show when={verified()}>
-                <span class="ipe-tag ipeps-tag ipe-is-verified">{$('tag.verified')}</span>
-              </Show>
-              <Show when={row.pkg?.insecure}>
-                <span class="ipe-tag ipeps-tag ipe-is-insecure" title={$('insecure.hint')}>
-                  {$('tag.insecure')}
-                </span>
-              </Show>
-              <Show when={row.pkg?.deprecated}>
-                <span class="ipe-tag ipeps-tag ipe-is-deprecated">{$('tag.deprecated')}</span>
-              </Show>
-            </div>
           </Show>
           <Show when={reasons().length}>
             <ul class="ipeps-plugin-reasons">
@@ -386,31 +418,50 @@ function PluginList(props: {
             fallback={
               <button
                 type="button"
-                class="ipe-modal-btn ipe-is-small ipeps-button ipe-is-primary"
+                class="ipe-modal-btn ipe-is-small ipeps-button ipeps-icon-button"
+                title={std('install')}
+                aria-label={std('install')}
                 disabled={isBusy() || !row.pkg || incompatible().length > 0}
                 onClick={() => install(row)}
               >
-                {std('install')}
+                <IconPlus />
               </button>
             }
           >
-            <button
-              type="button"
-              class="ipe-modal-btn ipe-is-small ipeps-button ipe-is-ghost"
+            <Show when={settings().length ? ctx.get('preferencesUI') : undefined}>
+              {(prefsUI) => (
+                <button
+                  type="button"
+                  class="ipe-modal-btn ipe-is-small ipe-is-ghost ipeps-button ipeps-icon-button"
+                  title={$('settings')}
+                  aria-label={$('settings')}
+                  onClick={() => prefsUI().openPlugin(row.pkg?.name || row.id, settings())}
+                >
+                  <IconSettings />
+                </button>
+              )}
+            </Show>
+            <input
+              type="checkbox"
+              role="switch"
+              class="ipe-switch"
+              title={enabled() ? std('disable') : std('enable')}
+              aria-label={enabled() ? std('disable') : std('enable')}
+              checked={enabled()}
               disabled={isBusy()}
-              onClick={() =>
+              onChange={() =>
                 run(row.key, () => store.setEnabled(row.registryUrl, row.id, !enabled()))
               }
-            >
-              {enabled() ? std('disable') : std('enable')}
-            </button>
+            />
             <button
               type="button"
-              class="ipe-modal-btn ipe-is-small ipeps-button ipe-is-danger"
+              class="ipe-modal-btn ipe-is-small ipe-is-ghost ipe-is-danger ipeps-button ipeps-icon-button"
+              title={std('remove')}
+              aria-label={std('remove')}
               disabled={isBusy()}
               onClick={() => run(row.key, () => store.uninstall(row.registryUrl, row.id))}
             >
-              {std('remove')}
+              <IconTrash />
             </button>
           </Show>
         </div>
@@ -421,7 +472,6 @@ function PluginList(props: {
   return (
     <section id="ipe-plugin-install-manager">
       <div class="ipeps-header">
-        <div class="ipeps-header-title">{$('plugins')}</div>
         <div class="ipeps-input-wrapper">
           <input
             class="ipeps-input ipeps-with-icon"
@@ -432,30 +482,34 @@ function PluginList(props: {
           />
           <div class="ipeps-input-icon">🔍</div>
         </div>
-        <select
-          class="ipeps-input ipeps-select"
-          value={filter()}
-          onChange={(e) => setFilter(e.currentTarget.value as Filter)}
-        >
-          <option value="all">{$('filter.all')}</option>
-          <option value="installed">{$('filter.installed')}</option>
-          <option value="available">{$('filter.available')}</option>
-        </select>
         <button
           type="button"
           class={{
             'ipe-modal-btn': true,
             'ipe-is-small': true,
             'ipeps-button': true,
-            'ipe-is-primary': true,
+            'ipeps-icon-button': true,
             'ipeps-refreshing': props.refreshing,
           }}
+          title={props.refreshing ? $('refreshing') : std('refresh')}
+          aria-label={props.refreshing ? $('refreshing') : std('refresh')}
           disabled={props.refreshing || !props.registries.length}
           onClick={() => props.onRefresh()}
         >
-          {props.refreshing ? $('refreshing') : std('refresh')}
+          <IconRefresh />
         </button>
       </div>
+      <Segmented
+        class="ipeps-filter"
+        name="ipeps-filter"
+        value={filter()}
+        options={[
+          { value: 'all', label: $('filter.all') },
+          { value: 'installed', label: $('filter.installed') },
+          { value: 'available', label: $('filter.available') },
+        ]}
+        onChange={setFilter}
+      />
       <Show
         when={props.loaded}
         fallback={

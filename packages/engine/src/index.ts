@@ -20,6 +20,7 @@ export * from './plugins/quick-upload/index.js'
 export { extractSectionHeading, sectionAutocomment } from './utils/wikitext.js'
 export type * from './types/WikiMetadata.js'
 export { deepEqual } from './utils/object.js'
+export { scopeChain } from './utils/caller.js'
 export * from '@inpageedit/logger'
 export * from './schema.js'
 export {

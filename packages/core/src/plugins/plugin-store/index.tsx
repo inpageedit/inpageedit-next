@@ -563,6 +563,30 @@ export class PluginStoreService extends Service {
   }
 
   /** Runtime state of an installed plugin. Reactive in Solid UI. */
+  /**
+   * The installed plugin found in `scopes` (a caller's scope chain), if any. A scope chain passes
+   * through a plugin's runtime, not its fork; each plugin's runtime is its own, as `startPlugin`
+   * creates a new plugin object every time.
+   */
+  pluginOf(scopes: object[]): { registry: string; id: string } | undefined {
+    for (const [key, fork] of this.forks) {
+      if (!scopes.includes(fork.runtime)) continue
+      const cut = key.lastIndexOf('\n')
+      return { registry: key.slice(0, cut), id: key.slice(cut + 1) }
+    }
+  }
+
+  /** Namespaces of the settings forms a loaded plugin defined, for its settings button. */
+  settingsOf(registry: string, id: string): string[] {
+    this.version[0]()
+    const fork = this.forks.get(keyOf(registry, id))
+    if (!fork) return []
+    return this.ctx.preferences
+      .getDefinitions()
+      .filter((d) => d.form && d.scopes.includes(fork.runtime))
+      .map((d) => d.namespace)
+  }
+
   getState(registry: string, id: string): PluginState | undefined {
     this.version[0]()
     return this.states.get(keyOf(registry, id))

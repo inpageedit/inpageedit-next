@@ -79,5 +79,6 @@
     "registryMirror": "官方索引鏡像",
     "npmRegistry": "npm registry",
     "npmCdn": "檔案 CDN（{name}、{version}、{path}）"
-  }
+  },
+  "settings": "設定"
 }
