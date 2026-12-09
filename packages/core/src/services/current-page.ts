@@ -14,6 +14,12 @@ declare module '@inpageedit/engine' {
 
 const HISTORY_EVENT = 'inpageedit:historychange'
 const HISTORY_PATCHED = Symbol.for('InPageEdit.historyPatched')
+const REVISION_PARAMS = ['oldid', 'diff', 'direction', 'diffonly']
+
+function revisionId(value: unknown): number | undefined {
+  const id = Number(value)
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined
+}
 
 /**
  * Do not listen to `popstate` alone: SPA routers (vue-router…) call pushState directly,
@@ -34,7 +40,7 @@ function patchHistory() {
 }
 
 export class CurrentPageService extends Service<{ page: PageContext }> {
-  static inject = ['wikiTitle']
+  static inject = ['wikiTitle', 'wiki', 'api']
 
   url = new URL(location.href)
   wikiTitle: IWikiTitle | null = null
@@ -45,6 +51,8 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
    * describes the wrong page: never fall back to `pageContext` for per-page facts.
    */
   private navigated = false
+  private revisionChanged = false
+  private titleRequest?: object
 
   constructor(
     public ctx: InPageEdit,
@@ -70,14 +78,48 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
     const prev = this.url
     const next = new URL(location.href)
     this.url = next
+    // Bare script links may identify a different page by revision alone.
+    const revisionOnlyLink =
+      !next.searchParams.get('title') &&
+      !next.searchParams.get('curid') &&
+      (next.pathname === '/' || next.pathname === new URL(this.ctx.wiki.getScriptUrl()).pathname)
     const samePage =
       prev.pathname === next.pathname &&
       prev.searchParams.get('title') === next.searchParams.get('title') &&
-      prev.searchParams.get('curid') === next.searchParams.get('curid')
+      prev.searchParams.get('curid') === next.searchParams.get('curid') &&
+      (!revisionOnlyLink ||
+        (prev.searchParams.get('oldid') === next.searchParams.get('oldid') &&
+          prev.searchParams.get('diff') === next.searchParams.get('diff')))
+    this.revisionChanged ||=
+      !samePage ||
+      REVISION_PARAMS.some((key) => prev.searchParams.get(key) !== next.searchParams.get(key))
     if (samePage) return
     this.navigated = true
-    this.wikiTitle = this.ctx.wikiTitle.parseWikiLink(next)?.title ?? null
+    const request = (this.titleRequest = {})
+    const link = this.ctx.wikiTitle.parseWikiLink(next)
+    this.wikiTitle = link?.title ?? null
     this.ctx.emit('current-page/changed')
+
+    if (!this.wikiTitle && link) {
+      const { wikiTitle } = this.ctx
+      const id = revisionId(next.searchParams.get('diff')) ?? link.revId
+      const title = id
+        ? wikiTitle.newTitleFromRevision(id)
+        : link.pageId
+          ? wikiTitle.newTitleFromPageId(link.pageId)
+          : undefined
+      void title?.then(
+        (resolved) => {
+          if (!resolved || this.titleRequest !== request) return
+          this.wikiTitle = resolved
+          this.ctx.emit('current-page/changed')
+        },
+        (error) => {
+          if (this.titleRequest === request)
+            this.ctx.logger('CURRENT_PAGE').warn('resolve title', error)
+        }
+      )
+    }
   }
 
   get params() {
@@ -91,13 +133,45 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
 
   /** The revision shown when it is not the latest one (`?oldid=`), else undefined */
   get oldRevisionId(): number | undefined {
-    const oldid = Number(this.params.get('oldid'))
-    if (oldid > 0) return oldid
-    if (this.navigated) return undefined
+    const oldid = revisionId(this.params.get('oldid'))
+    if (oldid) return oldid
+    if (this.revisionChanged) return undefined
     const { wgRevisionId, wgCurRevisionId } = this.pageContext
     return wgRevisionId && wgCurRevisionId && wgRevisionId !== wgCurRevisionId
       ? wgRevisionId
       : undefined
+  }
+
+  /** Revision to edit: on a comparison, use the right-hand side, not oldid. */
+  async resolveEditRevision(): Promise<number | undefined> {
+    const renderedDiff = !this.revisionChanged && revisionId(this.pageContext.wgDiffNewId)
+    if (renderedDiff) return renderedDiff
+    const diff = this.params.get('diff')
+    if (!diff) return this.oldRevisionId
+
+    const numeric = revisionId(diff)
+    if (numeric) return numeric
+    if (!this.revisionChanged) {
+      const rendered = revisionId(this.pageContext.wgRevisionId)
+      if (rendered) return rendered
+    }
+    // With a direction override the URL's oldid may not be the comparison base.
+    const oldid = this.params.get('direction') ? undefined : revisionId(this.params.get('oldid'))
+    if (diff === 'prev' && oldid) return oldid
+    if (diff === 'cur') return undefined
+    if (diff === 'next' && oldid) {
+      const { data } = await this.ctx.api.get<{ compare?: { torevid?: number } }>({
+        action: 'compare',
+        fromrev: oldid,
+        torelative: 'next',
+        prop: 'ids',
+        formatversion: 2,
+      })
+      const compared = revisionId(data?.compare?.torevid)
+      if (compared) return compared
+    }
+    // Do not silently open the latest revision if the right side cannot be identified.
+    throw new Error('Could not determine the revision on the right side of this diff.')
   }
 
   get isMainPage(): boolean {

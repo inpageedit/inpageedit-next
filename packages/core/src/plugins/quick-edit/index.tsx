@@ -242,10 +242,19 @@ export class QuickEditUIService extends Service {
     const $ = (key: string, params?: Record<string, unknown>) =>
       this.ctx.$(`quickEditUI.${key}`, params)
     if (!options.title && !options.pageId && !options.revision) {
-      options = {
-        ...options,
-        title: this.ctx.currentPage.wikiTitle?.getPrefixedText(),
-        revision: this.ctx.currentPage.oldRevisionId,
+      const page = this.ctx.currentPage
+      const url = page.url
+      try {
+        const revision = await page.resolveEditRevision()
+        if (page.url !== url) return
+        options = { ...options, title: page.wikiTitle?.getPrefixedText(), revision }
+      } catch (error) {
+        if (page.url === url) {
+          this.ctx.modal.notify('error', {
+            content: error instanceof Error ? error.message : String(error),
+          })
+        }
+        return
       }
     }
 

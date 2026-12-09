@@ -15,6 +15,8 @@ export interface PageContext {
   wgArticleId: number
   wgRevisionId: number
   wgCurRevisionId: number
+  /** Right-hand revision on a diff, including diff-only pages. */
+  wgDiffNewId?: number
   wgAction: string
   wgIsArticle: boolean
   wgIsMainPage?: boolean
