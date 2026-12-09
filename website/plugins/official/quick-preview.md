@@ -20,6 +20,9 @@ title: 快速预览 Quick Preview
 | 键 | 默认值 | 说明 |
 | --- | --- | --- |
 | `keyshortcut` | `ctrl-i` | 在快速编辑窗口中切到预览的快捷键，留空则禁用 |
+| `linkBehavior` | `block` | 普通点击不打开；选 `new-tab` 可改为在新标签页打开 |
+
+两种模式都保留浏览器的右键菜单、中键和修饰键操作；能在当前预览内定位的脚注和锚点仍在预览内跳转。
 
 ```js twoslash
 ;(window.__IPE_MODULES__ ||= []).push((ctx) => {
