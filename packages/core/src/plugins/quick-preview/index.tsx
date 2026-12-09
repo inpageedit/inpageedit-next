@@ -388,7 +388,7 @@ export class QuickPreviewUIService extends Service {
     const content = document.createElement('section')
     content.className = 'ipe-quick-preview__content'
     content.append(preview)
-    const modal = this.ctx.modal.dialog({
+    const modal = this.ctx.modal.show({
       className: 'ipe-quick-preview',
       sizeClass: 'mediumToLarge',
       center: true,
