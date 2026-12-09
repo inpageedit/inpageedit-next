@@ -34,6 +34,14 @@ describe('preferences 分层', () => {
     expect(prefs.get('text')).toBe('user')
   })
 
+  it('getAll of a namespace without a schema lists keys from every layer', async () => {
+    const { ipe } = await bootEngine()
+    await ipe.preferences.set('dyn', 'mine', { a: 1 })
+    ipe.preferences.setDefaults('dyn', { site: {}, mine: false })
+    ipe.preferences.lock('dyn', { fixed: {} })
+    expect(ipe.preferences.getAll('dyn')).toEqual({ mine: { a: 1 }, site: {}, fixed: {} })
+  })
+
   it('等于有效默认值（深比较）的值不持久化，从而跟随默认值变化', async () => {
     const driver = new MemoryStorageDriver()
     const { ipe } = await bootEngine({ driver })

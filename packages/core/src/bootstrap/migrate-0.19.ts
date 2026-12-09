@@ -1,6 +1,7 @@
 import type { InPageEdit } from '@inpageedit/engine'
 import { IDBPlus } from 'idb-plus'
 import { Endpoints } from '../constants/endpoints'
+import { pluginKey, PLUGINS_NAMESPACE } from '../plugins/market/prefs'
 
 /** 0.19 keys whose namespace or name changed in 1.0. Other keys keep their "ns.key" form. */
 export const LEGACY_KEY_MAP: Record<string, string> = {
@@ -76,17 +77,15 @@ function migrateRegistries(out: Record<string, unknown>) {
     out['market.registries'] = official ? [Endpoints.PLUGIN_REGISTRY_URL] : []
     if (legacy.length) out['market.legacyRegistries'] = legacy
   }
+  // One preference per installed plugin: `marketPlugins.<registry>#<id>`
   const plugins = out['market.plugins']
+  delete out['market.plugins']
   if (Array.isArray(plugins)) {
-    const seen = new Set<string>()
-    out['market.plugins'] = plugins
-      .map((p: { registry?: unknown; id?: unknown }) => ({ registry: toV2(p.registry), id: p.id }))
-      .filter((p) => {
-        const key = `${p.registry}\n${p.id}`
-        if (seen.has(key)) return false
-        seen.add(key)
-        return true
-      })
+    for (const p of plugins as { registry?: unknown; id?: unknown }[]) {
+      const registry = toV2(p.registry)
+      if (typeof registry !== 'string' || typeof p.id !== 'string') continue
+      out[`${PLUGINS_NAMESPACE}.${pluginKey(registry, p.id)}`] = {}
+    }
   }
 }
 

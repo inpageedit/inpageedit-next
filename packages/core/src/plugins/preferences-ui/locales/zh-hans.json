@@ -3,7 +3,9 @@
   "category": {
     "general": "通用",
     "editor": "编辑器",
-    "about": "关于"
+    "about": "关于",
+    "features": "功能",
+    "market": "插件市场"
   },
   "about": {
     "intro": "模块化、可扩展的 MediaWiki 超级增强插件。",

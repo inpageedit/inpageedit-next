@@ -3,7 +3,7 @@
  * assembles them. `index.ts` (the autoloader) uses it; other hosts (userscripts, embedded
  * webviews) can assemble their own instance from these parts.
  */
-import { InPageEdit, lazy, LoggerLevel } from '@inpageedit/engine'
+import { InPageEdit, LoggerLevel } from '@inpageedit/engine'
 import { apiEndpointOf, bootstrapOf, type PageContext } from './bootstrap/page-context'
 import { legacyPreferencesMigration } from './bootstrap/migrate-0.19'
 import { browserApiClientProvider, createPageApiClient } from './providers/api'
@@ -55,8 +55,11 @@ export interface BrowserInPageEditOptions {
   previousVersion?: string
 }
 
-/** The market, loaded on demand: `ipe.plugin(Market)` */
-export const Market = /*#__PURE__*/ lazy(() => import('./plugins/market'))
+/**
+ * The market: `ipe.plugin(Market)`. Small; its runtime and UI load only once a plugin is
+ * installed, the seasonal plugin is due, or a market tab opens.
+ */
+export { Market } from './plugins/market/entry'
 
 /**
  * An instance with the browser services and nothing else. Install features and the store on it:

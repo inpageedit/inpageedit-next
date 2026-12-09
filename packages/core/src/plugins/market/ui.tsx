@@ -1,10 +1,10 @@
 import type { InPageEdit } from '@inpageedit/engine'
-import { IconPlus, IconRefresh, IconSettings, IconTrash } from '../../ui/icons'
+import { IconLock, IconPlus, IconRefresh, IconSettings, IconTrash } from '../../ui/icons'
 import { Segmented } from '../../ui/Segmented'
 import { createMemo, createSignal, For, onCleanup, onSettled, Show, untrack } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import { Endpoints } from '../../constants/endpoints'
-import { httpUrl, trustedHomepage } from './guards'
+import { fromScript, httpUrl, trustedHomepage } from './guards'
 import { NPM_SOURCE, type MarketService } from './index'
 import type { PeerProblem } from './peer-deps'
 import type { MarketPackage, MarketRegistry } from './schema'
@@ -274,6 +274,18 @@ function PluginList(props: {
     const row = itemProps.row
     const state = () => store.getState(row.registryUrl, row.id)
     const installed = () => (props.tick, store.isInstalled(row.registryUrl, row.id))
+    /** Today's April Fools' plugin: runs for the day without being installed */
+    const seasonal = () =>
+      (props.tick, store.installed.find((p) => p.registry === row.registryUrl && p.id === row.id))
+        ?.seasonal
+    const lock = () => (props.tick, store.lockOf(row.registryUrl, row.id))
+    const lockNote = () => {
+      const l = lock()
+      if (!l) return
+      return fromScript(l.source)
+        ? ctx.$('preferencesUI.lockedByScript')
+        : ctx.$('preferencesUI.lockedBy', { source: l.source })
+    }
     const incompatible = () =>
       !installed() && row.pkg ? store.checkPackage(row.registryUrl, row.pkg) : []
     const isBusy = () => busy().has(row.key)
@@ -350,6 +362,14 @@ function PluginList(props: {
           <Show when={row.pkg?.description}>
             <div class="ipeps-plugin-desc">{row.pkg!.description}</div>
           </Show>
+          <Show when={seasonal()}>
+            <div class="ipeps-plugin-desc ipeps-builtin-note">{$('seasonal.note')}</div>
+          </Show>
+          <Show when={lockNote()}>
+            <div class="ipe-pref-locked ipeps-builtin-note">
+              <IconLock class="ipe-icon" /> {lockNote()}
+            </div>
+          </Show>
           <Show when={reasons().length}>
             <ul class="ipeps-plugin-reasons">
               <For each={reasons()}>{(r) => <li>{r}</li>}</For>
@@ -419,7 +439,7 @@ function PluginList(props: {
                 class="ipe-modal-btn ipe-is-small ipeps-button ipeps-icon-button"
                 title={std('install')}
                 aria-label={std('install')}
-                disabled={isBusy() || !row.pkg || incompatible().length > 0}
+                disabled={isBusy() || !row.pkg || !!lock() || incompatible().length > 0}
                 onClick={() => install(row)}
               >
                 <IconPlus />
@@ -439,16 +459,32 @@ function PluginList(props: {
                 </button>
               )}
             </Show>
-            <button
-              type="button"
-              class="ipe-modal-btn ipe-is-small ipe-is-ghost ipe-is-danger ipeps-button ipeps-icon-button"
-              title={std('remove')}
-              aria-label={std('remove')}
-              disabled={isBusy()}
-              onClick={() => run(row.key, () => store.uninstall(row.registryUrl, row.id))}
+            <Show
+              when={seasonal()}
+              fallback={
+                <Show when={!lock()}>
+                  <button
+                    type="button"
+                    class="ipe-modal-btn ipe-is-small ipe-is-ghost ipe-is-danger ipeps-button ipeps-icon-button"
+                    title={std('remove')}
+                    aria-label={std('remove')}
+                    disabled={isBusy()}
+                    onClick={() => run(row.key, () => store.uninstall(row.registryUrl, row.id))}
+                  >
+                    <IconTrash />
+                  </button>
+                </Show>
+              }
             >
-              <IconTrash />
-            </button>
+              <button
+                type="button"
+                class="ipe-modal-btn ipe-is-small ipe-is-ghost ipeps-button"
+                disabled={isBusy()}
+                onClick={() => run(row.key, () => store.dismissSeasonal())}
+              >
+                {$('seasonal.dismiss')}
+              </button>
+            </Show>
           </Show>
         </div>
       </div>

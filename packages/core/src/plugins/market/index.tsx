@@ -28,16 +28,23 @@ import {
   type MarketPackage,
   type MarketRegistry,
 } from './schema'
-import { renderMarket } from './ui'
-import { renderFeatures } from './features'
+import {
+  FLAGS_DB,
+  NPM_SOURCE,
+  pluginKey,
+  PLUGINS_NAMESPACE,
+  readInstalled,
+  seasonalAllowed,
+  seasonalToday,
+  type InstalledValue,
+} from './prefs'
 import en from './locales/en.json'
 
 export * from './schema'
 export { satisfies, checkPeers, type PeerCandidate, type PeerProblem } from './peer-deps'
 export * from './npm'
 
-/** `registry` of plugins installed straight from npm; their `id` is the package name. */
-export const NPM_SOURCE = 'npm:'
+export { NPM_SOURCE, PLUGINS_NAMESPACE, pluginKey, parsePluginKey } from './prefs'
 
 /** Loader entry id of an installed plugin: its switch is the preference `loader.<id>` */
 export const loaderIdOf = (registry: string, id: string) => `market:${registry}#${id}`
@@ -52,6 +59,8 @@ export interface InstalledPlugin {
   enabled: boolean
   /** npm packages: the versions followed (caret of the installed version) */
   range?: string
+  /** Loaded for today only (the April Fools' plugin); not in the preferences */
+  seasonal?: boolean
 }
 
 export type PluginStatus =
@@ -162,14 +171,6 @@ const Preferences = Schema.object({
   registryMirror: Schema.string().default(OFFICIAL_REGISTRY),
   /** v1 registries carried over from 0.19; 1.0 does not read them */
   legacyRegistries: Schema.array(Schema.string()).default([]),
-  /** Where each installed plugin comes from; whether it is on is its loader switch */
-  plugins: Schema.array(
-    Schema.object({
-      registry: Schema.string().required(),
-      id: Schema.string().required(),
-      range: Schema.string() as Schema<string | undefined>,
-    })
-  ).default([]),
   /** npm registry for version lookups (a mirror such as https://registry.npmmirror.com works) */
   npmRegistry: Schema.string().default(DEFAULT_NPM_REGISTRY),
   /** Where npm package files are loaded from; `{name}`, `{version}` and `{path}` are filled in */
@@ -268,22 +269,7 @@ export class MarketService extends Service {
     this.prefs = ctx.preferences.define('market', { schema: Preferences })
     this.cache = ctx.storage.createDatabase('market-registry', { scope: 'global' })
     this.npmCache = ctx.storage.createDatabase('market-npm', { scope: 'global' })
-    this.flags = ctx.storage.createDatabase('market', { scope: 'global' })
-    ctx.inject(['preferencesUI', 'modal'], (ctx) => {
-      // The features tab lives here so the feature titles stay out of the startup bundle
-      ctx.preferencesUI.defineCategory({
-        name: 'features',
-        label: 'market.featuresTab.title',
-        index: 80,
-        render: (container) => renderFeatures(ctx, this, container),
-      })
-      ctx.preferencesUI.defineCategory({
-        name: 'market',
-        label: 'market.title',
-        index: 90,
-        render: (container) => renderMarket(ctx, this, container),
-      })
-    })
+    this.flags = ctx.storage.createDatabase(FLAGS_DB, { scope: 'global' })
   }
 
   private get logger() {
@@ -291,14 +277,15 @@ export class MarketService extends Service {
   }
 
   protected start() {
-    this.prefs.watch('plugins', () => void this.reconcile())
+    this.ctx.on('preferences/changed', ({ namespace }) => {
+      if (namespace === PLUGINS_NAMESPACE) void this.reconcile()
+    })
     // A switch decides which plugins take part in the peer check
     this.ctx.on('preferences/changed', ({ namespace, key }) => {
       if (namespace === 'loader' && key.startsWith('market:')) void this.reconcile()
     })
     this.ctx.on('loader/changed', () => this.touch())
-    void this.reconcile()
-    void this.checkAprilFool()
+    void this.loadSeasonal().finally(() => void this.reconcile())
   }
 
   /** Versions peerDependencies are checked against. Core bundles the engine of the same version. */
@@ -450,10 +437,10 @@ export class MarketService extends Service {
       if (!this.registries.includes(v2)) {
         await this.prefs.set('registries', [...this.registries, v2])
       }
-      await this.prefs.set(
-        'plugins',
-        this.prefs.get('plugins').map((p) => (p.registry === url ? { ...p, registry: v2 } : p))
-      )
+      for (const p of readInstalled(this.ctx).filter((p) => p.registry === url)) {
+        await this.save({ registry: v2, id: p.id, range: p.range })
+        await this.forget(p.registry, p.id)
+      }
     }
   }
 
@@ -567,7 +554,7 @@ export class MarketService extends Service {
    */
   async upgrade(registry: string, id: string) {
     const state = this.getState(registry, id)
-    const entry = this.prefs.get('plugins').find((p) => p.registry === registry && p.id === id)
+    const entry = readInstalled(this.ctx).find((p) => p.registry === registry && p.id === id)
     if (!state?.pkg || !state.npm?.upgrade || !entry) return
     const range = followRange(state.npm.upgrade)
     const next = await this.resolveNpm(state.npm.name, range)
@@ -584,11 +571,16 @@ export class MarketService extends Service {
     if (owner) throw new Error(`${packageName} is already installed from ${owner}`)
   }
 
-  private async save(entry: Omit<InstalledPlugin, 'enabled'>) {
-    const rest = this.prefs
-      .get('plugins')
-      .filter((p) => p.registry !== entry.registry || p.id !== entry.id)
-    await this.prefs.set('plugins', [...rest, entry])
+  private async save(entry: { registry: string; id: string; range?: string }) {
+    const value: InstalledValue = entry.range ? { range: entry.range } : {}
+    await this.ctx.preferences.set(PLUGINS_NAMESPACE, pluginKey(entry.registry, entry.id), value)
+  }
+
+  /** Not installed any more; over a site default that preinstalls it, remembered as `false` */
+  private async forget(registry: string, id: string) {
+    const key = pluginKey(registry, id)
+    const preinstalled = !!this.ctx.preferences.getEffectiveDefault(PLUGINS_NAMESPACE, key)
+    await this.ctx.preferences.set(PLUGINS_NAMESPACE, key, preinstalled ? false : undefined)
   }
 
   /** Until the plugin's loader entry is no longer loading */
@@ -606,10 +598,28 @@ export class MarketService extends Service {
   // ====== installed plugins ======
 
   get installed(): InstalledPlugin[] {
-    return this.prefs.get('plugins').map((p) => ({
+    const installed: InstalledPlugin[] = readInstalled(this.ctx).map((p) => ({
       ...p,
       enabled: this.ctx.loader.isEnabled(loaderIdOf(p.registry, p.id)),
     }))
+    const seasonal = this.seasonal
+    if (
+      seasonal &&
+      !installed.some((p) => p.registry === OFFICIAL_REGISTRY && p.id === seasonal.id)
+    ) {
+      installed.push({
+        registry: OFFICIAL_REGISTRY,
+        id: seasonal.id,
+        enabled: true,
+        seasonal: true,
+      })
+    }
+    return installed
+  }
+
+  /** Code configuration that fixes whether this plugin is installed, if any */
+  lockOf(registry: string, id: string) {
+    return this.ctx.preferences.getLock(PLUGINS_NAMESPACE, pluginKey(registry, id))
   }
 
   isInstalled(registry: string, id: string) {
@@ -723,10 +733,7 @@ export class MarketService extends Service {
   /** Unload and forget a plugin. Scripts of `autoload` plugins stay until the page reloads. */
   async uninstall(registry: string, id: string) {
     if (!this.isInstalled(registry, id)) return
-    await this.prefs.set(
-      'plugins',
-      this.prefs.get('plugins').filter((p) => p.registry !== registry || p.id !== id)
-    )
+    await this.forget(registry, id)
     await this.ctx.loader.reset(loaderIdOf(registry, id))
     await this.reconcile()
     this.ctx.emit('market/plugin-uninstalled', {
@@ -950,26 +957,36 @@ export class MarketService extends Service {
     }
   }
 
+  /** Today's seasonal plugin while it runs; `dismissSeasonal()` ends it */
+  private seasonal?: { id: string; flag: string }
+
   /**
-   * On April 1st, install the official `april-fool-<year>` plugin once a year if it exists.
-   * The flag is set after any attempt (also when refused), so it never nags twice.
+   * On April 1st, run the official `april-fool-<year>` plugin for the day if the index lists it,
+   * without installing it: it is gone tomorrow. Dismissed for the year by `dismissSeasonal()`.
    */
-  private async checkAprilFool() {
-    const now = new Date()
-    if (now.getMonth() !== 3 || now.getDate() !== 1) return
-    const year = now.getFullYear()
-    const flag = `april-fool/${year}`
-    if (await this.flags.get(flag)) return
-    const registry = OFFICIAL_REGISTRY
-    const id = `april-fool-${year}`
+  private async loadSeasonal() {
+    const today = seasonalToday()
+    if (!today || !seasonalAllowed(this.ctx) || (await this.flags.get(today.flag))) return
+    const listed = (registry: MarketRegistry) => registry.packages.some((p) => p.id === today.id)
     try {
-      const info = await this.getRegistry(registry, { refresh: true })
-      if (!info.packages.some((p) => p.id === id)) return
-      await this.flags.set(flag, 1)
-      if (!this.isInstalled(registry, id)) await this.install(registry, id)
+      // A cache from before the day may predate this year's plugin
+      if (!listed(await this.getRegistry(OFFICIAL_REGISTRY))) {
+        if (!listed(await this.getRegistry(OFFICIAL_REGISTRY, { refresh: true }))) return
+      }
+      this.seasonal = today
+      this.touch()
     } catch (error) {
-      this.logger.debug('April fool plugin not installed', error)
+      this.logger.debug('Seasonal plugin unavailable', error)
     }
+  }
+
+  /** Stop today's seasonal plugin and skip it for the rest of the year */
+  async dismissSeasonal() {
+    const today = this.seasonal
+    if (!today) return
+    await this.flags.set(today.flag, 1)
+    this.seasonal = undefined
+    await this.reconcile()
   }
 }
 

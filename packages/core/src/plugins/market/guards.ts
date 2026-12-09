@@ -53,3 +53,7 @@ export function findPackageOwner(
     if (other.pkg && packageNameOf(other.pkg) === packageName) return other.registry
   }
 }
+
+/** Matches the lock notes of the settings form: code outside any named plugin reads as a script */
+export const fromScript = (source: string) =>
+  source === 'root' || source === 'anonymous' || /^__IPE_MODULES__#\d+$/.test(source)

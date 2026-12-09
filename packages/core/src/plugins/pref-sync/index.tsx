@@ -2,7 +2,8 @@ import { Service, WatchlistAction, type InPageEdit, type IWikiTitle } from '@inp
 import { createSignal, For, onSettled, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import { mapLegacyPreferences } from '../../bootstrap/migrate-0.19'
-import { withoutNewPluginSources, type PluginEntry } from './plugin-sources'
+import { withoutNewPluginSources } from './plugin-sources'
+import { PLUGINS_NAMESPACE } from '../market/prefs'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 
@@ -72,10 +73,11 @@ export class PrefSyncService extends Service {
       const dot = storageKey.indexOf('.')
       const namespace = storageKey.slice(0, dot)
       const key = storageKey.slice(dot + 1)
-      // Loader switches have no form; the market shows them
+      // Loader switches and installed plugins have no form; the market shows them
       const shown =
         prefs.getDefinition(namespace)?.form?.fields.some((f) => f.key === key) ||
-        namespace === 'loader'
+        namespace === 'loader' ||
+        namespace === PLUGINS_NAMESPACE
       if (!shown) continue
       const values = byNamespace.get(namespace) ?? {}
       values[key] = value
@@ -134,7 +136,6 @@ export class PrefSyncService extends Service {
     const prefs = this.ctx.preferences
     const { record, skipped: sources } = withoutNewPluginSources(mapLegacyPreferences(data), {
       registries: (prefs.get('market', 'registries') as string[] | undefined) ?? [],
-      plugins: (prefs.get('market', 'plugins') as PluginEntry[] | undefined) ?? [],
     })
     const { skipped } = await prefs.importStored(record)
     return {

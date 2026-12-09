@@ -3,7 +3,9 @@
   "category": {
     "general": "General",
     "editor": "Editor",
-    "about": "About"
+    "about": "About",
+    "features": "Features",
+    "market": "Plugin Market"
   },
   "lockedBy": "Locked by the plugin {source}; it cannot be changed here.",
   "lockedByScript": "Locked by a script, likely your personal JS or the wiki's JS; it cannot be changed here.",

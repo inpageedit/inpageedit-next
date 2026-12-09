@@ -2,48 +2,40 @@ import { describe, expect, it } from 'vitest'
 import { withoutNewPluginSources } from './plugin-sources'
 
 const OFFICIAL = 'https://registry.ipe.wiki/registry.v2.json'
+const EVIL = 'https://evil.example/registry.v2.json'
 
 describe('withoutNewPluginSources', () => {
-  it('导入不能加入市场、换镜像，也不能装来自未添加市场或 npm 的插件', () => {
+  it('adds no registry, mirror or plugin from a source the user does not have', () => {
     const { record, skipped } = withoutNewPluginSources(
       {
-        'market.registries': [OFFICIAL, 'https://evil.example/registry.v2.json'],
+        'market.registries': [OFFICIAL, EVIL],
         'market.npmCdn': 'https://evil.example/{name}@{version}/{path}',
-        'market.plugins': [
-          { registry: OFFICIAL, id: 'a' },
-          { registry: 'npm:', id: 'evil' },
-          { registry: 'https://evil.example/registry.v2.json', id: 'b' },
-        ],
+        [`marketPlugins.${OFFICIAL}#a`]: {},
+        'marketPlugins.npm:#evil': {},
+        [`marketPlugins.${EVIL}#b`]: {},
         'quickEdit.minor': true,
       },
-      { registries: [OFFICIAL], plugins: [] }
+      { registries: [OFFICIAL] }
     )
-    expect(record).toEqual({
-      'market.plugins': [{ registry: OFFICIAL, id: 'a' }],
-      'quickEdit.minor': true,
-    })
+    expect(record).toEqual({ [`marketPlugins.${OFFICIAL}#a`]: {}, 'quickEdit.minor': true })
     expect(skipped).toEqual([
       'market.registries',
       'market.npmCdn',
-      'market.plugins: npm: evil',
-      'market.plugins: https://evil.example/registry.v2.json b',
+      'marketPlugins.npm:#evil',
+      `marketPlugins.${EVIL}#b`,
     ])
   })
 
-  it('本机从其他来源装的插件在导入后保留', () => {
+  it('reads the plugin array of 1.0 alpha backups as one key per plugin', () => {
     const { record } = withoutNewPluginSources(
-      { 'market.plugins': [{ registry: OFFICIAL, id: 'a' }] },
       {
-        registries: [OFFICIAL],
-        plugins: [
-          { registry: OFFICIAL, id: 'old' },
-          { registry: 'npm:', id: 'mine' },
+        'market.plugins': [
+          { registry: OFFICIAL, id: 'a', range: '^1.2.0' },
+          { registry: EVIL, id: 'b' },
         ],
-      }
+      },
+      { registries: [OFFICIAL] }
     )
-    expect(record['market.plugins']).toEqual([
-      { registry: 'npm:', id: 'mine' },
-      { registry: OFFICIAL, id: 'a' },
-    ])
+    expect(record).toEqual({ [`marketPlugins.${OFFICIAL}#a`]: { range: '^1.2.0' } })
   })
 })

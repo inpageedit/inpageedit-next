@@ -34,10 +34,9 @@ describe('0.19 偏好迁移', () => {
     })
     expect(out['market.registries']).toEqual(['https://registry.ipe.wiki/registry.v2.json'])
     expect(out['market.legacyRegistries']).toEqual(['https://zh.example.org/registry.v1.json'])
-    expect(out['market.plugins']).toEqual([
-      { registry: 'https://registry.ipe.wiki/registry.v2.json', id: 'quick-cat' },
-      { registry: 'https://zh.example.org/registry.v1.json', id: 'x' },
-    ])
+    expect(out['market.plugins']).toBeUndefined()
+    expect(out['marketPlugins.https://registry.ipe.wiki/registry.v2.json#quick-cat']).toEqual({})
+    expect(out['marketPlugins.https://zh.example.org/registry.v1.json#x']).toEqual({})
   })
 
   it('ipe.wiki 和 jsDelivr 上的官方 v1 地址合并成一个官方市场，同一插件只留一份', () => {
@@ -54,9 +53,9 @@ describe('0.19 偏好迁移', () => {
     })
     expect(out['market.registries']).toEqual([v2])
     expect(out['market.legacyRegistries']).toBeUndefined()
-    expect(out['market.plugins']).toEqual([
-      { registry: v2, id: 'a' },
-      { registry: v2, id: 'b' },
+    expect(Object.keys(out).filter((k) => k.startsWith('marketPlugins.'))).toEqual([
+      `marketPlugins.${v2}#a`,
+      `marketPlugins.${v2}#b`,
     ])
   })
 

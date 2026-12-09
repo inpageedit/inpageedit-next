@@ -273,12 +273,23 @@ export class PreferencesService extends Service {
     return this.getEffectiveDefault(namespace, key)
   }
 
+  /**
+   * Effective values of a namespace. With a schema: its fields. Without one (dynamic keys, like
+   * `loader`): every key a user value, site default or lock sets.
+   */
   getAll(namespace: string): Record<string, unknown> {
     const def = this.definitions.get(namespace)
-    if (!def) return {}
-    return Object.fromEntries(
-      Object.keys(def.schema.dict ?? {}).map((k) => [k, this.get(namespace, k)])
-    )
+    const keys = def
+      ? Object.keys(def.schema.dict ?? {})
+      : new Set([
+          ...[...this.stored.keys()]
+            .filter((k) => k.startsWith(`${namespace}.`))
+            .map((k) => k.slice(namespace.length + 1)),
+          ...[...this.defaultLayers, ...this.lockLayers]
+            .filter((layer) => layer.namespace === namespace)
+            .flatMap((layer) => Object.keys(layer.values)),
+        ])
+    return Object.fromEntries([...keys].map((k) => [k, this.get(namespace, k)]))
   }
 
   /**

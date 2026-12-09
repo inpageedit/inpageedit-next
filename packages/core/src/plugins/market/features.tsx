@@ -4,13 +4,10 @@ import { createSignal, For, onCleanup, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import { Endpoints } from '../../constants/endpoints'
 import { loaderIdOf, NPM_SOURCE, type MarketService } from './index'
+import { fromScript } from './guards'
 import './style.scss'
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
-
-/** Matches the lock notes of the settings form: code outside any named plugin reads as a script */
-const fromScript = (source: string) =>
-  source === 'root' || source === 'anonymous' || /^__IPE_MODULES__#\d+$/.test(source)
 
 /** Render the features tab: a switch for each built-in feature and each installed plugin. */
 export function renderFeatures(ctx: InPageEdit, store: MarketService, container: HTMLElement) {
@@ -153,7 +150,8 @@ function FeaturesApp(props: { ctx: InPageEdit; store: MarketService }) {
       .map((d) => d.namespace)
   }
 
-  const installed = () => (version(), store.installed)
+  // Today's seasonal plugin is not installed: the market tab is where it is dismissed
+  const installed = () => (version(), store.installed.filter((p) => !p.seasonal))
   /** Only what keeps a plugin from running; the switch already shows on and off */
   const problemOf = (registry: string, id: string) => {
     const s = store.getState(registry, id)
