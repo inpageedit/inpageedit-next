@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { InPageEdit, IWikiTitle } from '@inpageedit/engine'
-import { bootEngine } from '../../../engine/src/__test__/utils/boot'
-import { MockWiki } from '../../../engine/src/__test__/utils/mockWiki'
+import { bootEngine, MockWiki } from '@inpageedit/engine/testing'
 import type { PageContext } from '../bootstrap/page-context'
 import { CurrentPageService } from './current-page'
 

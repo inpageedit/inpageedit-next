@@ -36,7 +36,7 @@ The engine is pure: no `window`, `document`, `mw`, IndexedDB or JSX, and only re
 ## Dev and verification
 
 - `pnpm dev` serves core on port 1005. `dev/mock.ts` fakes a same-origin wiki (`mw.config`, an RLQ that runs at once, plus an in-memory API with parse, compare, upload and a foreign file repo) and loads the real autoloader. Editing a plugin entry hot-reloads only that plugin.
-- Tests: vitest per package (`pnpm --filter <pkg> test`), Chinese test names, unit tests only for logic. CI (`.github/workflows/ci.yml`) runs the typecheck and tests of engine, core and vite-plugin on push and PR. Engine smoke tests use `src/__test__/utils/mockWiki.ts` and its extensions.
+- Tests: vitest per package (`pnpm --filter <pkg> test`), English test names, unit tests only for logic. CI (`.github/workflows/ci.yml`) runs the typecheck and tests of engine, core and vite-plugin on push and PR. Engine smoke tests use `src/__test__/utils/mockWiki.ts` and its extensions; other packages import the same helpers (`bootEngine`, `MockWiki`…) from `@inpageedit/engine/testing`, a workspace-only export.
 - Formatting: Prettier (no semicolons, single quotes, 100 columns). ESLint is disabled.
 
 ## Release
