@@ -7,6 +7,8 @@ import {
 import { createSignal, For, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
+import type { QuickEditView } from '../quick-edit'
+import { Alert } from '../../ui/Alert'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
@@ -33,48 +35,30 @@ export class QuickUsageUIService extends Service {
       )
     )
     ctx.inject(['quickEditUI'], (ctx) => {
-      ctx.on('quick-edit-ui/opened', (view) => {
-        if (view.session.page.isNew) return
-        const title = view.session.page.title
-        const opened: CustomIPEModal[] = []
-        const quickUploadUI = this.ctx.get('quickUploadUI')
-        const link = (kind: QuickUsageKind) => (
-          <a
-            href={`#ipe://quick-usage/${kind}?title=${encodeURIComponent(title)}`}
-            onClick={(e) => {
-              e.preventDefault()
-              opened.push(this.show(kind, { title }))
-            }}
-          >
-            {this.$(kind)}
-          </a>
-        )
-        const unmount = ctx.mount(view.slots.afterEditor, () => (
-          <div
-            class="ipe-quick-edit__usages"
-            style={{ display: 'flex', gap: '1em', 'flex-wrap': 'wrap' }}
-          >
-            {link('templates')}
-            {link('images')}
-            {quickUploadUI && (
-              <a
-                href="#ipe://quick-upload/"
-                onClick={(e) => {
-                  e.preventDefault()
-                  void quickUploadUI.open()
-                }}
-              >
-                {this.$('quickUpload')}
-              </a>
-            )}
-          </div>
-        ))
-        view.modal.on(view.modal.Event.Destroy, () => {
-          unmount()
-          opened.forEach((modal) => modal.destroy())
-        })
-      })
+      ctx.on('quick-edit-ui/opened', (view) => this.attachToQuickEdit(ctx, view))
     })
+  }
+
+  /** "Templates" and "Images" tabs of a quick-edit window */
+  private attachToQuickEdit(ctx: InPageEdit, view: QuickEditView) {
+    if (view.session.page.isNew) return
+    const dispose = ctx.effect(() => {
+      const title = view.session.page.title
+      const removers = (['templates', 'images'] as const).map((kind, i) =>
+        view.addTab({
+          name: kind,
+          label: () => this.$(`tab.${kind}`),
+          index: 30 + i * 10,
+          // Lists the saved page, so it loads once: editing the text does not change it
+          render: (container) => {
+            this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: `${kind}-used` })
+            return render(() => this.List({ kind, target: { title } }), container)
+          },
+        })
+      )
+      return () => removers.forEach((remove) => remove())
+    })
+    view.modal.on(view.modal.Event.Destroy, () => void dispose())
   }
 
   private $(key: string) {
@@ -94,23 +78,44 @@ export class QuickUsageUIService extends Service {
   /** Open a non-blocking, draggable window listing what the page uses. */
   show(kind: QuickUsageKind, target: QuickUsageTarget): CustomIPEModal {
     this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: `${kind}-used` })
-    const [entries, setEntries] = createSignal<QuickUsageEntry[] | undefined>()
     const modal = this.ctx.modal.show({
-      title: this.$(kind),
+      title: target.title ? `${this.$(kind)}: ${target.title}` : this.$(kind),
       className: `ipe-quick-usage ipe-quick-usage--${kind}`,
       sizeClass: 'dialog',
       draggable: true,
       backdrop: false,
     })
     const el = document.createElement('section')
-    el.className = kind === 'templates' ? 'ipe-quick-usage__templates' : 'ipe-quick-usage__images'
-    const dispose = render(
-      () => (
-        <Show when={entries()} fallback={<ProgressBar />}>
-          {(list) => (
-            <Show when={list().length} fallback={<p>{this.$('empty')}</p>}>
+    const dispose = render(() => this.List({ kind, target }), el)
+    modal.on(modal.Event.Destroy, () => void dispose())
+    modal.setContent(el)
+    return modal
+  }
+
+  /** The list of templates or files, loaded when it is created */
+  private List = (props: { kind: QuickUsageKind; target: QuickUsageTarget }) => {
+    const { kind, target } = props
+    type State =
+      | { status: 'loading' }
+      | { status: 'done'; entries: QuickUsageEntry[] }
+      | { status: 'failed'; error: unknown }
+    const [state, setState] = createSignal<State>({ status: 'loading' })
+    this.ctx.quickUsage[kind](target).then(
+      (entries) => setState({ status: 'done', entries }),
+      (error) => setState({ status: 'failed', error })
+    )
+    return (
+      <section
+        class={kind === 'templates' ? 'ipe-quick-usage__templates' : 'ipe-quick-usage__images'}
+      >
+        <Show when={state().status === 'loading'}>
+          <ProgressBar />
+        </Show>
+        <Show when={state().status === 'done' && (state() as { entries: QuickUsageEntry[] })}>
+          {(done) => (
+            <Show when={done().entries.length} fallback={<p>{this.$('empty')}</p>}>
               <ol>
-                <For each={list()}>
+                <For each={done().entries}>
                   {(entry) =>
                     kind === 'templates' ? this.templateItem(entry) : this.imageItem(entry)
                   }
@@ -119,19 +124,17 @@ export class QuickUsageUIService extends Service {
             </Show>
           )}
         </Show>
-      ),
-      el
+        <Show when={state().status === 'failed' && (state() as { error: unknown })}>
+          {(failed) => (
+            <Alert type="error">
+              {failed().error instanceof Error
+                ? (failed().error as Error).message
+                : String(failed().error)}
+            </Alert>
+          )}
+        </Show>
+      </section>
     )
-    modal.on(modal.Event.Destroy, () => void dispose())
-    modal.setContent(el)
-
-    this.ctx.quickUsage[kind](target).then(setEntries, (error) => {
-      modal.close()
-      this.ctx.modal.notify('error', {
-        content: error instanceof Error ? error.message : String(error),
-      })
-    })
-    return modal
   }
 
   private templateItem(entry: QuickUsageEntry): JSX.Element {

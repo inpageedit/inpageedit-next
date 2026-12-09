@@ -3,5 +3,8 @@
   "images": "使用された画像",
   "preview": "プレビュー",
   "empty": "ありません。",
-  "quickUpload": "クイックアップロード"
+  "tab": {
+    "templates": "テンプレート",
+    "images": "画像"
+  }
 }
