@@ -231,10 +231,10 @@ export class AnalyticsService extends Service {
   /** The intro, then the user's own stats once sharing is on (the charts are their own chunk) */
   private Panel = (enabled: () => boolean) => {
     const [profile, setProfile] = createSignal<typeof import('./Profile').AnalyticsProfile>()
-    const url = `${API_BASE}/profile?${new URLSearchParams({
+    const user = new URLSearchParams({
       siteApi: this.ctx.wiki.getScriptUrl('api'),
       mwUserId: String(this.ctx.wiki.userInfo.id),
-    })}`
+    })
     const load = () => {
       if (!profile()) void import('./Profile').then((m) => setProfile(() => m.AnalyticsProfile))
       return true
@@ -253,7 +253,14 @@ export class AnalyticsService extends Service {
           >
             {(Profile) => {
               const View = Profile()
-              return <View ctx={this.ctx} url={url} $={(key, params) => this.$(key, params)} />
+              return (
+                <View
+                  ctx={this.ctx}
+                  url={`${API_BASE}/profile?${user}`}
+                  dashUrl={`${DASH_URL}/_redirect/user?${user}`}
+                  $={(key, params) => this.$(key, params)}
+                />
+              )
             }}
           </Show>
         </Show>
@@ -262,10 +269,6 @@ export class AnalyticsService extends Service {
   }
 
   private Intro = (props: { open?: boolean }) => {
-    const myData = `${DASH_URL}/_redirect/user?${new URLSearchParams({
-      siteApi: this.ctx.wiki.getScriptUrl('api'),
-      mwUserId: String(this.ctx.wiki.userInfo.id),
-    })}`
     return (
       // Open while sharing is off, to explain it; folded once on, so the stats come first
       <details class="ipe-pref-more ipe-prose ipe-analytics-intro" open={props.open}>
@@ -275,26 +278,15 @@ export class AnalyticsService extends Service {
           <strong>{this.$('noSensitive')}</strong>
         </p>
         <p>{this.$('intro')}</p>
-        <div style={{ display: 'grid', gap: '0.5rem' }}>
-          <a
-            href={DASH_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="ipe-modal-btn ipe-is-default"
-            style={{ 'text-align': 'center' }}
-          >
-            {this.$('platform')}
-          </a>
-          <a
-            href={myData}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="ipe-modal-btn ipe-is-default"
-            style={{ 'text-align': 'center' }}
-          >
-            {this.$('myData')}
-          </a>
-        </div>
+        <a
+          href={DASH_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="ipe-modal-btn ipe-is-default"
+          style={{ display: 'block', 'text-align': 'center' }}
+        >
+          {this.$('platform')}
+        </a>
       </details>
     )
   }

@@ -16,7 +16,6 @@
   },
   "noSensitive": "NO sensitive data will be collected.",
   "platform": "Analytics Platform",
-  "myData": "View My Data",
   "ask": {
     "title": "Enable Analytics",
     "content": "Help us improve InPageEdit by sharing your usage data with us."
@@ -64,6 +63,7 @@
       "quick-redirect": "Quick redirect",
       "quick-upload": "Quick upload",
       "other": "Other"
-    }
+    },
+    "dashboard": "Full stats on InPageEdit Analytics →"
   }
 }

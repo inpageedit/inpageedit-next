@@ -16,7 +16,6 @@
   },
   "noSensitive": "機密データは収集されません。",
   "platform": "分析プラットフォーム",
-  "myData": "自分のデータを表示",
   "ask": {
     "title": "分析を有効にする",
     "content": "利用データを共有して InPageEdit の改善にご協力ください。"
@@ -64,6 +63,7 @@
       "quick-redirect": "クイックリダイレクト",
       "quick-upload": "クイックアップロード",
       "other": "その他"
-    }
+    },
+    "dashboard": "Analytics で詳しいデータを見る →"
   }
 }

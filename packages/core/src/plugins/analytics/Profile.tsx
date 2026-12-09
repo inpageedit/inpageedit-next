@@ -1,5 +1,5 @@
 import type { InPageEdit } from '@inpageedit/engine'
-import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js'
+import { createMemo, createSignal, Errored, For, onCleanup, Show } from 'solid-js'
 import './Profile.scss'
 
 /** Response of the analytics server's `/profile` */
@@ -72,7 +72,13 @@ function streaks(days: Map<string, number>, today: Date) {
   return longest
 }
 
-export function AnalyticsProfile(props: { ctx: InPageEdit; url: string; $: Translate }) {
+export function AnalyticsProfile(props: {
+  ctx: InPageEdit
+  url: string
+  /** The user's page on the analytics site */
+  dashUrl: string
+  $: Translate
+}) {
   const { $ } = props
   const [data, setData] = createSignal<ProfileData>()
   const [state, setState] = createSignal<'loading' | 'ready' | 'empty' | 'error'>('loading')
@@ -80,10 +86,14 @@ export function AnalyticsProfile(props: { ctx: InPageEdit; url: string; $: Trans
   onCleanup(() => controller.abort())
   void fetch(props.url, { signal: controller.signal })
     .then(async (res) => {
-      if (res.status === 404) return setState('empty')
+      // Only the server's own answer means "no data": any other 404 is a missing endpoint
+      if (res.status === 404 && (await res.json().catch(() => null))?.error === 'user_not_found') {
+        return setState('empty')
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      setData(await res.json())
+      const body = await res.json()
       setState('ready')
+      setData(body)
     })
     .catch((error) => {
       if (controller.signal.aborted) return
@@ -104,12 +114,24 @@ export function AnalyticsProfile(props: { ctx: InPageEdit; url: string; $: Trans
       <Show when={state() === 'error'}>
         <p class="ipe-analytics-profile__note">{$('profile.error')}</p>
       </Show>
-      <Show when={data()}>{(d) => <Report ctx={props.ctx} data={d()} $={$} />}</Show>
+      <Show when={data()}>
+        {(d) => (
+          // A response the charts cannot read (an older or broken server) ends as the error note
+          <Errored
+            fallback={(error) => {
+              props.ctx.logger('ANALYTICS').debug('Failed to render profile', error())
+              return <p class="ipe-analytics-profile__note">{$('profile.error')}</p>
+            }}
+          >
+            <Report ctx={props.ctx} data={d()} dashUrl={props.dashUrl} $={$} />
+          </Errored>
+        )}
+      </Show>
     </div>
   )
 }
 
-function Report(props: { ctx: InPageEdit; data: ProfileData; $: Translate }) {
+function Report(props: { ctx: InPageEdit; data: ProfileData; dashUrl: string; $: Translate }) {
   const { $, data } = props
   const locale = props.ctx.i18n.language
   const number = new Intl.NumberFormat(locale)
@@ -187,14 +209,24 @@ function Report(props: { ctx: InPageEdit; data: ProfileData; $: Translate }) {
         </ul>
       </section>
 
-      <p class="ipe-analytics-profile__note">
-        {$('profile.updated', {
-          time: new Date(data.updatedAt * 1000).toLocaleTimeString(locale, {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-        })}
-      </p>
+      <div class="ipe-analytics-footer">
+        <p class="ipe-analytics-profile__note">
+          {$('profile.updated', {
+            time: new Date(data.updatedAt * 1000).toLocaleTimeString(locale, {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+          })}
+        </p>
+        <a
+          href={props.dashUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="ipe-modal-btn ipe-is-default"
+        >
+          {$('profile.dashboard')}
+        </a>
+      </div>
     </>
   )
 }

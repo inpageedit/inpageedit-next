@@ -16,7 +16,6 @@
   },
   "noSensitive": "不会收集任何敏感数据。",
   "platform": "Analytics 平台",
-  "myData": "查看我的数据",
   "ask": {
     "title": "启用 Analytics",
     "content": "通过与我们分享您的使用数据，帮助我们改进 InPageEdit。"
@@ -64,6 +63,7 @@
       "quick-redirect": "快速重定向",
       "quick-upload": "快速上传",
       "other": "其他"
-    }
+    },
+    "dashboard": "在 Analytics 平台查看完整数据 →"
   }
 }
