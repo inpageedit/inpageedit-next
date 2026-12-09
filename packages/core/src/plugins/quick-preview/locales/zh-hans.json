@@ -9,6 +9,11 @@
   "categories": "分类",
   "prefs": {
     "title": "快速预览选项",
-    "keyshortcut": "在快速编辑弹窗中打开快速预览的快捷键（留空禁用）"
+    "keyshortcut": "在快速编辑弹窗中打开快速预览的快捷键（留空禁用）",
+    "linkBehavior": {
+      "label": "预览链接",
+      "block": "普通点击不打开",
+      "newTab": "在新标签页打开"
+    }
   }
 }

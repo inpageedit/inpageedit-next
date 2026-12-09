@@ -16,6 +16,7 @@ import { modalNode } from '../../ui/modal-content'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { onKeyCombo } from '../../utils/key-combo'
 import { withLocales } from '../../utils/locales'
+import { handlePreviewLinkClick } from './links'
 import en from './locales/en.json'
 import './style.scss'
 
@@ -63,6 +64,7 @@ declare module '@inpageedit/engine' {
 
 const Preferences = Schema.object({
   keyshortcut: Schema.string().default('ctrl-i'),
+  linkBehavior: Schema.union(['block', 'new-tab']).default('block'),
 })
 
 const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tiff', 'ico', 'webp', 'svg', 'avif']
@@ -92,11 +94,28 @@ export class QuickPreviewUIService extends Service {
         category: 'editor',
         index: 2,
         title: '.prefs.title',
-        fields: [{ key: 'keyshortcut', type: 'keyshortcut', label: '.prefs.keyshortcut' }],
+        fields: [
+          { key: 'keyshortcut', type: 'keyshortcut', label: '.prefs.keyshortcut' },
+          {
+            key: 'linkBehavior',
+            type: 'select',
+            label: '.prefs.linkBehavior.label',
+            optionLabels: {
+              block: '.prefs.linkBehavior.block',
+              'new-tab': '.prefs.linkBehavior.newTab',
+            },
+          },
+        ],
       },
     })
     ctx.inject(['quickEditUI'], (ctx) => {
       ctx.on('quick-edit-ui/opened', (view) => this.attachToQuickEdit(ctx, view))
+    })
+  }
+
+  private readonly bindPreviewLinks = (root: HTMLElement) => {
+    root.addEventListener('click', (event) => {
+      handlePreviewLinkClick(event, this.prefs.get('linkBehavior'))
     })
   }
 
@@ -140,7 +159,7 @@ export class QuickPreviewUIService extends Service {
         target.setContent(
           modalNode(
             () => (
-              <section>
+              <section ref={this.bindPreviewLinks}>
                 <div ref={(el) => (output = el)} class="mw-parser-output" innerHTML={parse.text} />
                 <PreviewCategories ctx={this.ctx} categories={parse.categories} />
               </section>
@@ -207,7 +226,7 @@ export class QuickPreviewUIService extends Service {
             const [state, set] = createSignal<State>({ status: 'loading' })
             setState = set
             return (
-              <section class="ipe-quick-preview__tab">
+              <section class="ipe-quick-preview__tab" ref={this.bindPreviewLinks}>
                 <Show when={state().status === 'loading'}>
                   <ProgressBar />
                 </Show>
