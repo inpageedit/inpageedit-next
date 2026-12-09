@@ -13,10 +13,18 @@ export function handlePreviewLinkClick(event: MouseEvent, behavior: 'block' | 'n
   const root = event.currentTarget
   const target = event.target
   if (!(root instanceof HTMLElement) || !(target instanceof Element)) return
-  const link = target.closest('a[href]')
-  if (!(link instanceof HTMLAnchorElement) || !root.contains(link)) return
+  const link = target.closest<Element>('a')
+  if (!(link instanceof HTMLAnchorElement || link instanceof SVGElement) || !root.contains(link)) {
+    return
+  }
 
-  const href = link.getAttribute('href')!
+  const rawHref =
+    link.getAttribute('href') ??
+    (link instanceof SVGElement
+      ? link.getAttributeNS('http://www.w3.org/1999/xlink', 'href')
+      : null)
+  if (rawHref === null) return
+  const href = rawHref.trim()
   if (href.startsWith('#') && href.length > 1) {
     const fragment = href.slice(1)
     let id = fragment
@@ -25,7 +33,7 @@ export function handlePreviewLinkClick(event: MouseEvent, behavior: 'block' | 'n
     } catch {
       // An unescaped percent sign can be part of a literal id.
     }
-    const anchor = Array.from(root.querySelectorAll<HTMLElement>('[id], a[name]')).find(
+    const anchor = Array.from(root.querySelectorAll('[id], a[name]')).find(
       (element) =>
         element.id === id ||
         element.id === fragment ||
@@ -33,22 +41,26 @@ export function handlePreviewLinkClick(event: MouseEvent, behavior: 'block' | 'n
     )
     if (anchor) {
       event.preventDefault()
-      if (anchor instanceof HTMLElement) focusFragment(anchor)
+      if (anchor instanceof HTMLElement || anchor instanceof SVGElement) focusFragment(anchor)
       anchor.scrollIntoView({ block: 'nearest' })
       return
     }
   }
 
-  if (behavior === 'block') {
+  if (behavior !== 'new-tab' || href === '' || href === '#') {
     event.preventDefault()
-  } else {
-    // Keep native link activation instead of opening a scripted popup.
-    link.target = '_blank'
-    link.relList.add('noopener')
+    return
+  }
+
+  // Keep native link activation instead of opening a scripted popup.
+  link.setAttribute('target', '_blank')
+  const rel = link.getAttribute('rel') ?? ''
+  if (!rel.toLowerCase().split(/\s+/).includes('noopener')) {
+    link.setAttribute('rel', `${rel} noopener`.trim())
   }
 }
 
-function focusFragment(anchor: HTMLElement): void {
+function focusFragment(anchor: HTMLElement | SVGElement): void {
   // A heading or footnote is usually not focusable. Make it focusable without
   // adding it to the tab order, then let Tab continue from the destination.
   const temporaryTabIndex = anchor.tabIndex < 0 && !anchor.hasAttribute('tabindex')

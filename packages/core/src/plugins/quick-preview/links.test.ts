@@ -42,6 +42,38 @@ describe('preview link behavior', () => {
     }
   )
 
+  it('blocks empty destinations and defaults to blocking unrecognized settings', () => {
+    for (const href of ['', '#', ' # ']) {
+      const { link, click } = setup('new-tab', href)
+      expect(click()).toBe(false)
+      expect(link.target).toBe('')
+    }
+    const { click } = setup('invalid' as 'block')
+    expect(click()).toBe(false)
+  })
+
+  it('applies the same rules to modern and legacy inline SVG links', () => {
+    const { root, activate } = setup('block')
+    root.insertAdjacentHTML('beforeend', '<svg><a><text>SVG link</text></a></svg>')
+    const svgLink = root.querySelector('svg a')!
+    const text = svgLink.firstElementChild!
+    svgLink.setAttribute('href', '/wiki/Modern')
+    expect(activate(text)).toBe(false)
+    expect(activate(text, { ctrlKey: true })).toBe(true)
+    const preview = setup('new-tab')
+    preview.root.querySelector('a')!.replaceWith(root.querySelector('svg')!)
+    expect(preview.activate(text)).toBe(true)
+    expect(svgLink.getAttribute('target')).toBe('_blank')
+    expect(svgLink.getAttribute('href')).toBe('/wiki/Modern')
+
+    svgLink.removeAttribute('href')
+    svgLink.removeAttribute('target')
+    svgLink.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '/wiki/Legacy')
+    expect(preview.activate(text)).toBe(true)
+    expect(svgLink.getAttribute('target')).toBe('_blank')
+    expect(svgLink.getAttribute('rel')).toBe('noopener')
+  })
+
   it.each(['block', 'new-tab'] as const)(
     'keeps local encoded fragments inside the preview in %s mode',
     (behavior) => {
