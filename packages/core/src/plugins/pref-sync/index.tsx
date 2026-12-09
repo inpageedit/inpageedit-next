@@ -61,6 +61,37 @@ export class PrefSyncService extends Service {
     return JSON.stringify(this.ctx.preferences.exportStored(), null, 2)
   }
 
+  /**
+   * Code for the user's common.js that locks the preferences they changed to their current
+   * values. Only fields shown in the settings panel: internal state stays unlocked.
+   */
+  lockCode(): string | null {
+    const prefs = this.ctx.preferences
+    const byNamespace = new Map<string, Record<string, unknown>>()
+    for (const [storageKey, value] of Object.entries(prefs.exportStored())) {
+      const dot = storageKey.indexOf('.')
+      const namespace = storageKey.slice(0, dot)
+      const key = storageKey.slice(dot + 1)
+      if (!prefs.getDefinition(namespace)?.form?.fields.some((f) => f.key === key)) continue
+      const values = byNamespace.get(namespace) ?? {}
+      values[key] = value
+      byNamespace.set(namespace, values)
+    }
+    if (!byNamespace.size) return null
+    const lines = [...byNamespace].map(
+      ([namespace, values]) =>
+        `  ctx.preferences.lock(${JSON.stringify(namespace)}, ${JSON.stringify(values, null, 2).replace(/\n/g, '\n  ')})`
+    )
+    return [
+      '// InPageEdit: lock these preferences. Remove this block to unlock them.',
+      // Named, so the settings panel shows where the lock lives and the user can find it again
+      ';(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function PluginLockMyPreferences(ctx) {',
+      ...lines,
+      '})',
+      '',
+    ].join('\n')
+  }
+
   /** Save the stored preferences to the user's JSON subpage. */
   async exportToUserPage(): Promise<IWikiTitle> {
     const title = this.getUserPageTitle()
@@ -247,6 +278,58 @@ export class PrefSyncService extends Service {
     modal.on(modal.Event.Destroy, () => void dispose())
   }
 
+  private showLockCode() {
+    const code = this.lockCode()
+    if (!code) {
+      this.ctx.modal.notify('info', { content: this.$('lockCode.nothing') })
+      return
+    }
+    const name = this.ctx.wiki.userInfo?.name
+    const commonJs = name && this.ctx.wikiTitle.newTitle(`User:${name}/common.js`, 2)
+    const content = document.createElement('div')
+    const dispose = render(
+      () => (
+        <div class="ipe-input-box">
+          <p style={{ margin: '0 0 8px' }}>{this.$('lockCode.hint')}</p>
+          <textarea
+            rows={12}
+            readonly
+            spellcheck={false}
+            wrap="off"
+            style={{ width: '100%', 'font-family': 'monospace', 'font-size': '12px' }}
+            value={code}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+          {commonJs && (
+            <p style={{ margin: '8px 0 0' }}>
+              <a href={commonJs.getURL().toString()} target="_blank" rel="noopener noreferrer">
+                {commonJs.getPrefixedText()} →
+              </a>
+            </p>
+          )}
+        </div>
+      ),
+      content
+    )
+    const modal = this.ctx.modal.dialog({
+      title: this.$('lockCode.title'),
+      sizeClass: 'medium',
+      content,
+      buttons: [
+        {
+          label: this.$('copy'),
+          className: 'ipe-is-primary',
+          method: async (_, m) => {
+            await navigator.clipboard.writeText(code)
+            this.ctx.modal.notify('success', { content: this.$('copied') })
+            m.close()
+          },
+        },
+      ],
+    })
+    modal.on(modal.Event.Destroy, () => void dispose())
+  }
+
   private Panel = () => {
     const [busy, setBusy] = createSignal(false)
     const [lang, bumpLang] = createSignal(0)
@@ -266,17 +349,18 @@ export class PrefSyncService extends Service {
     )
 
     return (
-      <div class="ipe-prose ipe-pref-sync">
+      // Same section look as the preference forms: heading, muted description, a row of buttons
+      <div class="ipe-pref-sync">
         <Show when={title}>
           {(t) => (
-            <section>
+            <section class="ipe-preferences__section">
               <h3>{$('userPage.title')}</h3>
-              <p>
+              <p class="ipe-preferences__description">
                 <a href={t().getURL().toString()} target="_blank">
                   {t().getPrefixedText()} →
                 </a>
               </p>
-              <div style={{ display: 'flex', 'flex-direction': 'column', gap: '1rem' }}>
+              <div class="ipe-pref-sync__actions">
                 <Button
                   primary
                   onClick={() =>
@@ -308,9 +392,10 @@ export class PrefSyncService extends Service {
             </section>
           )}
         </Show>
-        <section>
+        <section class="ipe-preferences__section">
           <h3>{$('importExport')}</h3>
-          <div style={{ display: 'flex', 'flex-direction': 'column', gap: '1rem' }}>
+          <p class="ipe-preferences__description">{$('importExportDescription')}</p>
+          <div class="ipe-pref-sync__actions">
             <Button
               onClick={() =>
                 this.guard(setBusy, async () => {
@@ -336,6 +421,19 @@ export class PrefSyncService extends Service {
               }}
             >
               {$('saveAsFile')}
+            </Button>
+          </div>
+        </section>
+        <section class="ipe-preferences__section">
+          <h3>{$('lockCode.section')}</h3>
+          <p class="ipe-preferences__description">{$('lockCode.description')}</p>
+          <div class="ipe-pref-sync__actions">
+            <Button
+              onClick={async () => {
+                if (await this.ctx.preferencesUI.saveOpenForm()) this.showLockCode()
+              }}
+            >
+              {$('lockCode.button')}
             </Button>
           </div>
         </section>
