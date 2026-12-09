@@ -62,7 +62,7 @@
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    border-radius: 6px;
+    border-radius: calc(var(--ipe-radius) * 0.75);
     border: 1px solid var(--ipe-color-border);
     border-left-width: 4px;
   }
@@ -81,7 +81,7 @@
   .diffchange {
     font-weight: 700;
     text-decoration: none;
-    border-radius: 3px;
+    border-radius: calc(var(--ipe-radius) * 0.375);
     padding: 0.1em 0;
   }
   .diff-addedline .diffchange {

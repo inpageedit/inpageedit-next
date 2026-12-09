@@ -26,6 +26,7 @@
   --ipe-color-backdrop: rgba(16, 20, 28, 0.5);
   --ipe-radius: 8px;
   --ipe-radius-lg: 12px;
+  --ipe-radius-round: 999px;
   --ipe-shadow: 0 8px 24px rgba(16, 24, 40, 0.14);
   --ipe-shadow-stamp: 0 4px 0 #cddcf7;
   --ipe-font-body:
@@ -355,7 +356,7 @@ body.ipe-modal-no-scroll {
 .ipe-modal-modal__icon {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--ipe-radius);
   border: 0;
   background: transparent;
 }
@@ -436,7 +437,7 @@ body.ipe-modal-no-scroll {
   margin-top: 0;
   margin-bottom: 0;
   padding-left: 18px;
-  border-radius: 10px;
+  border-radius: calc(var(--ipe-radius) * 1.25);
   box-shadow: var(--ipe-shadow);
 
   &::before {
@@ -446,7 +447,7 @@ body.ipe-modal-no-scroll {
     bottom: 12px;
     left: 14px;
     width: 4px;
-    border-radius: 2px;
+    border-radius: var(--ipe-radius-round);
     background: var(--type-color);
   }
 
@@ -523,7 +524,7 @@ body.ipe-modal-no-scroll {
   padding: 0 16px;
   margin: 0 0 var(--ipe-btn-depth);
   border: 1px solid var(--ipe-color-border);
-  border-radius: 999px;
+  border-radius: var(--ipe-radius-round);
   background: var(--ipe-color-bg);
   color: var(--ipe-color-text);
   box-shadow: 0 var(--ipe-btn-depth) 0 var(--ipe-btn-stamp);
@@ -641,7 +642,7 @@ body.ipe-modal-no-scroll {
     .ipe-modal-btn:focus-visible {
       outline: 2px solid var(--ipe-color-primary);
       outline-offset: -4px;
-      border-radius: 8px;
+      border-radius: var(--ipe-radius);
     }
     .ipe-modal-btn:not(:first-child) {
       border-left: 1px solid var(--ipe-color-border);

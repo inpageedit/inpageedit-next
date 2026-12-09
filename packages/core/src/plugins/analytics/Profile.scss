@@ -44,7 +44,7 @@
 }
 .ipe-analytics-profile__skeleton {
   padding: 48px 0;
-  border-radius: 14px;
+  border-radius: calc(var(--ipe-radius-lg) * 7 / 6);
   background: var(--ipe-viz-empty);
   color: var(--ipe-color-muted);
   text-align: center;
@@ -65,7 +65,7 @@
   position: relative;
   overflow: hidden;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: calc(var(--ipe-radius-lg) * 7 / 6);
   background: color-mix(in srgb, var(--tile) 12%, transparent);
   &::before {
     content: '';
@@ -91,7 +91,7 @@
   min-width: 0;
   padding: 14px 16px;
   border: 1px solid var(--ipe-color-border);
-  border-radius: 14px;
+  border-radius: calc(var(--ipe-radius-lg) * 7 / 6);
   h4 {
     display: flex;
     align-items: center;
@@ -209,7 +209,7 @@
     flex: none;
     width: 10px;
     height: 10px;
-    border-radius: 3px;
+    border-radius: calc(var(--ipe-radius) * 0.375);
   }
   span {
     flex: 1;
@@ -246,7 +246,7 @@
     justify-content: space-between;
     gap: 8px;
     padding: 5px 10px;
-    border-radius: 8px;
+    border-radius: var(--ipe-radius);
     // The bar behind the row is the page's share of the top page
     background: linear-gradient(
         90deg,
@@ -283,7 +283,7 @@
 }
 .ipe-analytics-badge {
   padding: 1px 9px;
-  border-radius: 999px;
+  border-radius: var(--ipe-radius-round);
   color: #fff;
   font-size: 12px;
   font-weight: 600;

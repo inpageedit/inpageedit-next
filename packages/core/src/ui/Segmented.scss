@@ -5,7 +5,7 @@
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--ipe-color-border);
-  border-radius: 9px;
+  border-radius: calc(var(--ipe-radius) * 1.125);
   background: var(--ipe-color-surface);
 
   .ipe-segmented__option {
@@ -24,7 +24,7 @@
       align-items: center;
       height: 28px;
       padding: 0 10px;
-      border-radius: 6px;
+      border-radius: calc(var(--ipe-radius) * 0.75);
       color: var(--ipe-color-muted);
       font-size: 12px;
       white-space: nowrap;
