@@ -1,5 +1,57 @@
 #ipe-preferences-app {
   min-height: calc(85dvh - 14px * 2);
+  // A container query cannot style its own container: the app is the container, the grid inside
+  container: ipe-preferences / inline-size;
+}
+
+// Wide screens: the main window grows and its tabs become a side nav, so more tabs never crowd
+@media (min-width: 761px) {
+  .ipe-modal-modal__window.ipe-preference--main {
+    max-width: 820px;
+  }
+}
+.ipe-preferences__version {
+  display: none;
+}
+@container ipe-preferences (min-width: 640px) {
+  .ipe-preferences {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: start;
+    // The nav fills the visible height (the content box is 85dvh tall less its padding), so the
+    // version sits in the bottom corner while the settings scroll
+    .ipe-preferences__nav {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      height: calc(85dvh - 14px * 2);
+    }
+    .ipe-preferences__version {
+      display: block;
+      margin-top: auto;
+      padding: 0 14px;
+      color: var(--ipe-color-muted);
+      font-size: 12px;
+      font-family: var(--ipe-font-code);
+    }
+    // The same capsule as the top strip, stood on end
+    .ipe-preferences__tabs {
+      flex-direction: column;
+      gap: 2px;
+      margin: 0;
+      border-radius: 14px;
+      overflow: visible;
+      mask-image: none;
+      .ipe-preferences__tab {
+        flex: none;
+        padding: 7px 14px;
+        text-align: start;
+        border-radius: 10px;
+      }
+    }
+  }
 }
 
 .ipe-preferences {
@@ -13,6 +65,22 @@
     white-space: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+    // Tabs cut off at an end fade out there (classes set by the script as the strip scrolls)
+    --ipe-fade-before: 0px;
+    --ipe-fade-after: 0px;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--ipe-fade-before),
+      #000 calc(100% - var(--ipe-fade-after)),
+      transparent
+    );
+    &.ipe-has-before {
+      --ipe-fade-before: 28px;
+    }
+    &.ipe-has-after {
+      --ipe-fade-after: 28px;
+    }
     // Tabs share the full width; on narrow screens they keep their text width and the strip scrolls
     .ipe-preferences__tab {
       flex: 1 0 auto;
@@ -49,21 +117,40 @@
     }
   }
 
+  // Hierarchy as in a settings list: a larger group title over a hairline, then rows of a
+  // medium-weight label with muted help, small controls on the right; space, not lines, between rows
   &__section {
     margin-bottom: 28px;
     h3 {
-      margin: 0 0 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 6px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--ipe-color-border);
       font-family: var(--ipe-font-display);
-      font-size: 15px;
+      font-size: 17px;
       font-weight: 700;
-    }
-    // Fields are rows split by hairlines; the modal is already the card, so no boxes around groups
-    > .ipe-pref-field {
-      padding: 12px 0;
-      & + .ipe-pref-field {
-        border-top: 1px solid var(--ipe-color-border);
+      &::before {
+        content: '';
+        flex: none;
+        width: 4px;
+        height: 1em;
+        border-radius: 999px;
+        background: linear-gradient(
+          to bottom,
+          var(--ipe-color-primary),
+          color-mix(in srgb, var(--ipe-color-primary) 45%, #a78bfa)
+        );
       }
     }
+  }
+
+  &__group > .ipe-pref-field {
+    padding: 9px 0;
+  }
+  &__section > .ipe-preferences__panel {
+    margin-top: 8px;
   }
 
   // Marks a tab or section that a market plugin added
@@ -114,7 +201,7 @@
   }
   > label {
     order: 0;
-    font-weight: 400;
+    font-weight: 500;
     font-size: 14px;
   }
   > .ipe-input-box__help {
@@ -177,6 +264,7 @@
   column-gap: 10px;
   row-gap: 2px;
   > label {
+    font-weight: 500;
     cursor: pointer;
   }
   > input:disabled + label {
@@ -427,5 +515,45 @@
   cursor: pointer;
   &:hover {
     text-decoration: underline;
+  }
+}
+
+// Rows with a small control put it on the right of the label, like a settings list: switches,
+// light selects and shortcut recorders. Wide controls (text, segmented) stay under the label.
+@media (min-width: 481px) {
+  .ipe-ui
+    .ipe-pref-field:is(.ipe-pref-field--select, .ipe-pref-field--keyshortcut):not(
+      :has(> .ipe-segmented, > .ipe-pref-suggestions)
+    ) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+    > * {
+      grid-column: 1;
+    }
+    > :not(label, .ipe-input-box__help, .ipe-input-box__locked, .ipe-input-box__error) {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      justify-self: end;
+    }
+    select {
+      margin-inline-start: 0;
+    }
+  }
+  .ipe-pref-field--boolean {
+    grid-template-columns: minmax(0, 1fr) auto;
+    > input {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    > label {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    > .ipe-input-box__help,
+    > .ipe-input-box__locked {
+      grid-column: 1;
+    }
   }
 }

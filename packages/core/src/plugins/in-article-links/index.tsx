@@ -6,7 +6,7 @@ import {
   type InPageEdit,
   type WikiLinkMetadata,
 } from '@inpageedit/engine'
-import { Show } from 'solid-js'
+import { createSignal, onSettled, Show } from 'solid-js'
 import { render } from '@solidjs/web'
 import type { CustomPanelForm } from '../preferences-ui'
 import { withLocales } from '../../utils/locales'
@@ -124,7 +124,10 @@ export class InArticleLinksService extends Service {
    * flips them. The links are inert: they show what appears, not open anything.
    */
   private Demo = (form: CustomPanelForm) => {
-    const $ = (key: string) => this.ctx.$(`inArticleLinks.demo.${key}`)
+    // Locales load lazily: the panel may render before this plugin's strings arrive
+    const [lang, bumpLang] = createSignal(0)
+    onSettled(() => this.ctx.on('i18n/changed', () => bumpLang((v) => v + 1)))
+    const $ = (key: string) => (lang(), this.ctx.$(`inArticleLinks.demo.${key}`))
     const on = (key: string) => !!form.get('enable') && !!form.get(key)
     const quickEditUI = this.ctx.get('quickEditUI')
     const quickDiffUI = this.ctx.get('quickDiffUI')

@@ -215,14 +215,12 @@ export class PreferencesUIService extends Service {
     }
     const $ = (key: string, params?: Record<string, unknown>) =>
       this.ctx.$(`preferencesUI.${key}`, params)
-    const { modal, root } = this.window(`${$('title')} (${this.ctx.version})`, {
+    const { modal, root } = this.window($('title'), {
       initial: category,
     })
     this.modal = modal
     // The modal takes its title as a string: follow language changes by hand
-    const offLanguage = this.ctx.on('i18n/changed', () =>
-      modal.setTitle(`${$('title')} (${this.ctx.version})`)
-    )
+    const offLanguage = this.ctx.on('i18n/changed', () => modal.setTitle($('title')))
     modal.on(modal.Event.Destroy, () => {
       offLanguage()
       this.modal = undefined
@@ -302,9 +300,12 @@ export class PreferencesUIService extends Service {
   private window(title: string, view: { initial?: string; namespaces?: string[] }) {
     const modal = this.ctx.modal
       .createObject({
-        className: 'ipe-preference ipe-modal-compact-buttons',
+        // The main window is wider so its tabs can move to a side nav; see style.scss
+        className: view.namespaces ? 'ipe-preference' : 'ipe-preference ipe-preference--main',
         sizeClass: 'small',
-        outSideClose: false,
+        // Every change is already saved, so the window needs no button: the backdrop, Esc or ×
+        // close it, and text still being typed is saved on the way out
+        outSideClose: true,
         center: true,
         narrowFullscreen: true,
         title,
@@ -326,15 +327,7 @@ export class PreferencesUIService extends Service {
     )
     if (!view.namespaces) this.saveForm = () => save()
     modal.setContent(root)
-    // The modal takes its button labels as strings: set them again when the language changes
-    const buttons = () =>
-      modal.setButtons([
-        { label: this.ctx.$('std.close'), className: 'ipe-is-ghost', method: () => modal.close() },
-      ])
-    buttons()
-    const offLanguage = this.ctx.on('i18n/changed', buttons)
-    modal.on(modal.Event.Destroy, offLanguage)
-    // Text still being typed is saved on the way out; an invalid value is dropped
+    // An invalid value still being typed is dropped
     modal.on(modal.Event.Destroy, () => void save().finally(dispose))
     modal.show()
     return { modal, root }
@@ -367,6 +360,19 @@ export class PreferencesUIService extends Service {
       ctx.on('i18n/changed', bump),
     ]
     onCleanup(() => offs.forEach((off) => off()))
+
+    /** Fade the ends of the tab strip that have more tabs scrolled out of view */
+    const fadeOverflow = (el: HTMLElement) => {
+      const update = () => {
+        el.classList.toggle('ipe-has-before', el.scrollLeft > 1)
+        el.classList.toggle('ipe-has-after', el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
+      }
+      el.addEventListener('scroll', update, { passive: true })
+      tabsObserver = new ResizeObserver(update)
+      tabsObserver.observe(el)
+    }
+    let tabsObserver: ResizeObserver | undefined
+    onCleanup(() => tabsObserver?.disconnect())
 
     const store = ctx.get('market')
     /** Name of the market plugin found in `scopes`, if one defined it */
@@ -560,39 +566,43 @@ export class PreferencesUIService extends Service {
     return (
       <div class="ipe-preferences">
         <Show when={!props.namespaces}>
-          <div class="ipe-preferences__tabs" role="tablist">
-            <For each={tabs()}>
-              {(tab) => (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeCategory()?.name === tab.name ? 'true' : 'false'}
-                  class={{
-                    'ipe-preferences__tab': true,
-                    'ipe-is-active': activeCategory()?.name === tab.name,
-                  }}
-                  data-value={tab.name}
-                  onClick={(e) => {
-                    setActive(tab.name)
-                    e.currentTarget.scrollIntoView({
-                      behavior: 'smooth',
-                      block: 'nearest',
-                      inline: 'center',
-                    })
-                  }}
-                >
-                  {(version(), text(tab.label))}
-                  <Show when={pluginName((tab as RegisteredCategory).scopes ?? [])}>
-                    {(name) => (
-                      <span title={$from(name())}>
-                        <IconPuzzle class="ipe-preferences__from" />
-                      </span>
-                    )}
-                  </Show>
-                </button>
-              )}
-            </For>
-          </div>
+          <nav class="ipe-preferences__nav">
+            <div class="ipe-preferences__tabs" role="tablist" ref={fadeOverflow}>
+              <For each={tabs()}>
+                {(tab) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeCategory()?.name === tab.name ? 'true' : 'false'}
+                    class={{
+                      'ipe-preferences__tab': true,
+                      'ipe-is-active': activeCategory()?.name === tab.name,
+                    }}
+                    data-value={tab.name}
+                    onClick={(e) => {
+                      setActive(tab.name)
+                      e.currentTarget.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'nearest',
+                        inline: 'center',
+                      })
+                    }}
+                  >
+                    {(version(), text(tab.label))}
+                    <Show when={pluginName((tab as RegisteredCategory).scopes ?? [])}>
+                      {(name) => (
+                        <span title={$from(name())}>
+                          <IconPuzzle class="ipe-preferences__from" />
+                        </span>
+                      )}
+                    </Show>
+                  </button>
+                )}
+              </For>
+            </div>
+            {/* Wide windows only (style.scss); the About tab shows it everywhere */}
+            <div class="ipe-preferences__version">v{ctx.version}</div>
+          </nav>
         </Show>
         <div class="ipe-preferences__content" data-category={activeCategory()?.name}>
           <Show when={!props.namespaces && activeCategory()?.render} keyed>
@@ -619,16 +629,23 @@ export class PreferencesUIService extends Service {
                 </Show>
                 <Show when={def.form!.description}>
                   <p class="ipe-preferences__description">
-                    {text(def.form!.description, def.namespace)}
+                    {(version(), text(def.form!.description, def.namespace))}
                   </p>
                 </Show>
-                <For each={def.form!.fields}>
-                  {(field) => (
-                    <Show when={visible(def.namespace, field)}>
-                      {(version(), (<PreferenceFieldView model={model(def.namespace, field)} />))}
-                    </Show>
-                  )}
-                </For>
+                <Show when={def.form!.fields.length}>
+                  <div class="ipe-preferences__group">
+                    <For each={def.form!.fields}>
+                      {(field) => (
+                        <Show when={visible(def.namespace, field)}>
+                          {
+                            (version(),
+                            (<PreferenceFieldView model={model(def.namespace, field)} />))
+                          }
+                        </Show>
+                      )}
+                    </For>
+                  </div>
+                </Show>
                 <For each={this.panels[0]().filter((p) => p.namespace === def.namespace)}>
                   {(panel) => (
                     <CustomMount
