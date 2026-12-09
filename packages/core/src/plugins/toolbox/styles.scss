@@ -38,6 +38,10 @@
     height: 1em;
     vertical-align: middle;
   }
+  &:focus-visible {
+    outline: 2px solid var(--ipe-color-primary);
+    outline-offset: 2px;
+  }
   &:disabled {
     cursor: not-allowed;
     filter: grayscale(50%) opacity(0.75);
