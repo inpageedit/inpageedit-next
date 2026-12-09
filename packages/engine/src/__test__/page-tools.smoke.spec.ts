@@ -27,7 +27,9 @@ describe('quick-move（Node + mock wiki）', () => {
     wiki.write('Foo', 'content')
     const { ipe } = await boot(wiki)
 
-    let titles: { from: { getPrefixedText(): string }; to: { getPrefixedText(): string } } | undefined
+    let titles:
+      | { from: { getPrefixedText(): string }; to: { getPrefixedText(): string } }
+      | undefined
     ipe.on('quick-move/moved', (_options, _result, t) => void (titles = t))
     const result = await ipe.quickMove.move({ from: ' Foo ', to: 'Bar', movetalk: true })
     expect(titles?.from.getPrefixedText()).toBe('Foo')
@@ -66,7 +68,9 @@ describe('quick-redirect（Node + mock wiki）', () => {
     const wiki = new MockWikiPageTools()
     const { ipe } = await boot(wiki)
 
-    let titles: { from: { getPrefixedText(): string }; to: { getNamespaceId(): number } } | undefined
+    let titles:
+      | { from: { getPrefixedText(): string }; to: { getNamespaceId(): number } }
+      | undefined
     ipe.on('quick-redirect/created', (_options, _result, t) => void (titles = t))
     await ipe.quickRedirect.create({ from: 'Alias', to: 'Category:Foo' })
     expect(titles?.from.getPrefixedText()).toBe('Alias')
@@ -93,5 +97,23 @@ describe('quick-usage（Node + mock wiki）', () => {
     const images = await ipe.quickUsage.images({ title: 'Foo' })
     expect(images.map((t) => t.title)).toEqual(['File:X.png'])
     expect(await ipe.quickUsage.templates({ title: 'Missing' })).toEqual([])
+  })
+
+  it('files follows continue, sorts by title and marks files without imageinfo missing', async () => {
+    const wiki = new MockWikiPageTools()
+    wiki.write('Foo', 'x')
+    wiki.write('File:B.png', 'b')
+    wiki.write('File:A.png', 'a')
+    wiki.usage.set('Foo', { templates: [], images: ['File:C.png', 'File:B.png', 'File:A.png'] })
+    const { ipe } = await boot(wiki)
+
+    const files = await ipe.quickUsage.files({ title: 'Foo' })
+    expect(files.map((f) => [f.filename, f.missing])).toEqual([
+      ['A.png', false],
+      ['B.png', false],
+      ['C.png', true],
+    ])
+    expect(files[0].fileUrl).toBe('https://example.com/images/A.png')
+    expect(files[2].fileUrl).toBeUndefined()
   })
 })

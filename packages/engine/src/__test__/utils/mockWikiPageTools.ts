@@ -15,6 +15,9 @@ export class MockWikiPageTools extends MockWiki {
       const req = new Request(input, init)
       const params = await readParams(req.clone())
       if (params.action === 'move') return Response.json(this.move(params))
+      if (params.action === 'query' && params.generator === 'images') {
+        return Response.json(this.usageFiles(params))
+      }
       if (params.action === 'query' && ['templates', 'images'].includes(params.prop)) {
         return Response.json(this.usageList(params))
       }
@@ -34,6 +37,30 @@ export class MockWikiPageTools extends MockWiki {
     const redirectcreated = !params.noredirect
     if (redirectcreated) this.write(from, `#REDIRECT [[${to}]]`)
     return { move: { from, to, reason: params.reason ?? '', redirectcreated } }
+  }
+
+  /** imageinfo of a file; a file exists when its file page does */
+  protected fileInfo(title: string): Record<string, any> | undefined {
+    if (!this.pages.has(title)) return undefined
+    const url = `https://example.com/images/${title.replace(/^File:/, '')}`
+    return { url, thumburl: url, mime: 'image/png' }
+  }
+
+  /** `generator=images&prop=imageinfo`, two files per response */
+  private usageFiles(params: Record<string, any>) {
+    const all = this.usage.get(String(params.titles))?.images ?? []
+    const offset = Number(params.gimcontinue ?? 0)
+    const pages = all.slice(offset, offset + 2).map((title) => {
+      const info = this.fileInfo(title)
+      return info ? { ns: 6, title, imageinfo: [info] } : { ns: 6, title, missing: true }
+    })
+    const next = offset + 2
+    return {
+      ...(next < all.length && {
+        continue: { gimcontinue: String(next), continue: 'gimcontinue||' },
+      }),
+      query: { pages },
+    }
   }
 
   private usageList(params: Record<string, any>) {
