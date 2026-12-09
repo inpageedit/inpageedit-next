@@ -1,36 +1,37 @@
-import { InPageEdit } from '@inpageedit/core'
-import '@inpageedit/core/style.css'
-import { createMockIPE } from '../../../../packages/core/dev/__mock__/createMockIPE.js'
+import type { InPageEdit } from '@inpageedit/core'
+import { setupMockWiki } from '../../../../packages/core/dev/mock.js'
 
-import type {} from '@inpageedit/core/plugins'
-
-export const useMockInPageEdit = () => {
-  const ipe = createMockIPE(InPageEdit)
-
-  ipe.on('quick-edit/edit-notice', ({ editNotices }) => {
-    const notice = document.createElement('div')
-    notice.innerHTML =
-      "This is a simulated interface. Feel free to click the Save button -- it won't break anything."
-    notice.style.cssText =
-      'background: #f0f0f0; border-radius: 0.5em; margin-bottom: 1em; color: #333; border-left: 6px solid #007bff; padding: 0.5em; padding-left: 1.5em; font-size: 14px;'
-    editNotices.unshift(notice)
-  })
-
-  // Dispose analytics plugin to prevent sending data in docs site
-  ipe.inject(['analytics', 'storage'], async (ctx) => {
-    await ctx.storage.simpleKV.set('analytics/confirm-shown', 1)
-    ctx.analytics.ctx.scope.dispose()
-  })
-
-  ipe.start().then(() => {
-    ipe
-      .logger('AUTOLOAD')
-      .info(
-        '\n' +
-          '    ____      ____                   ______    ___ __ \n   /  _/___  / __ \\____ _____ ____  / ____/___/ (_) /_\n   / // __ \\/ /_/ / __ `/ __ `/ _ \\/ __/ / __  / / __/\n _/ // / / / ____/ /_/ / /_/ /  __/ /___/ /_/ / / /_  \n/___/_/ /_/_/    \\__,_/\\__, /\\___/_____/\\__,_/_/\\__/  \n                      /____/                v' +
-          ipe.version
-      )
-  })
-
-  return ipe
+/**
+ * Run the real autoloader against an in-memory wiki, so visitors can try IPE on the docs site.
+ * Configuration goes through `__IPE_MODULES__`, the same path wiki users have.
+ */
+export async function useMockInPageEdit(): Promise<InPageEdit> {
+  setupMockWiki()
+  window.__IPE_MODULES__ = [
+    function docsSiteDemo(ctx: InPageEdit) {
+      // Never send usage data from the docs site
+      ctx.preferences.lock('analytics', { enabled: false })
+      // Docs URLs are not wiki links, so after VitePress navigates (pushState) the current page
+      // would resolve to no title and every editing tool would turn disabled. Keep pretending each
+      // docs page is the mock "Example"; prepended so the tools re-check against it.
+      ctx.inject(['currentPage', 'wikiTitle'], (ctx) => {
+        ctx.on(
+          'current-page/changed',
+          () => void (ctx.currentPage.wikiTitle = ctx.wikiTitle.newTitle('Example')),
+          { prepend: true }
+        )
+      })
+      ctx.on('quick-edit-ui/opened', (view) => {
+        const notice = document.createElement('div')
+        notice.textContent =
+          "This is a simulated interface. Feel free to click the Save button -- it won't break anything."
+        notice.style.cssText =
+          'background: #f0f0f0; border-radius: 0.5em; margin-bottom: 1em; color: #333; border-left: 6px solid #007bff; padding: 0.5em; padding-left: 1.5em; font-size: 14px;'
+        view.slots.notices.append(notice)
+      })
+    },
+  ]
+  await import('@inpageedit/core/style.css')
+  await import('@inpageedit/core')
+  return window.ipe!
 }

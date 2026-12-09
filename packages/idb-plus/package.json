@@ -36,7 +36,20 @@
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
-    "access": "public"
+    "access": "public",
+    "exports": {
+      "./package.json": "./package.json",
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./helper": {
+        "types": "./dist/helper.d.ts",
+        "import": "./dist/helper.mjs",
+        "require": "./dist/helper.cjs"
+      }
+    }
   },
   "devDependencies": {
     "@microsoft/api-extractor": "^7.55.2",

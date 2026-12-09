@@ -1,0 +1,139 @@
+{
+  "manifest_version": 2,
+  "name": "InPageEdit Official Plugin Central (dev mock)",
+  "base_url": "./",
+  "homepage": "https://www.ipe.wiki/",
+  "generated_at": "2026-12-08T00:00:00Z",
+  "maintainers": [
+    {
+      "name": "dragon-fish",
+      "email": "dragon-fish@qq.com"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/inpageedit/inpageedit-next.git"
+  },
+  "packages": [
+    {
+      "id": "autoload-plugin",
+      "name": "Autoload Plugin",
+      "version": "1.0.0",
+      "description": "A sample plugin for InPageEdit",
+      "author": "dragon-fish",
+      "license": "MIT",
+      "source": {
+        "type": "files",
+        "loader": {
+          "kind": "autoload",
+          "entry": "sample/autoload.js",
+          "styles": [],
+          "main_export": null
+        }
+      },
+      "category": "sample"
+    },
+    {
+      "id": "module-plugin",
+      "name": "Module Plugin",
+      "version": "1.0.0",
+      "description": "A sample plugin for InPageEdit",
+      "author": "dragon-fish",
+      "license": "MIT",
+      "source": {
+        "type": "files",
+        "loader": {
+          "kind": "module",
+          "entry": "sample/index.mjs",
+          "styles": [],
+          "main_export": "PluginSample"
+        }
+      },
+      "category": "sample"
+    },
+    {
+      "id": "umd-plugin",
+      "name": "Global UMD Plugin",
+      "version": "1.0.0",
+      "description": "A sample plugin for InPageEdit",
+      "author": "dragon-fish",
+      "license": "MIT",
+      "source": {
+        "type": "files",
+        "loader": {
+          "kind": "umd",
+          "entry": "sample/index.umd.js",
+          "styles": [],
+          "main_export": "InPageEditPluginSample"
+        }
+      },
+      "category": "sample"
+    },
+    {
+      "id": "style-only-plugin",
+      "name": "Style Only Plugin",
+      "version": "1.0.0",
+      "description": "A sample plugin for InPageEdit",
+      "author": "dragon-fish",
+      "license": "MIT",
+      "source": {
+        "type": "files",
+        "loader": {
+          "kind": "styles",
+          "entry": null,
+          "styles": [
+            "sample/style.css"
+          ],
+          "main_export": "InPageEditPluginSample"
+        }
+      },
+      "category": "sample"
+    },
+    {
+      "id": "hello",
+      "name": "Hello (npm)",
+      "version": "1.1.0",
+      "description": "Adds an H button to the toolbox. Published on npm.",
+      "author": "dragon-fish",
+      "license": "MIT",
+      "category": "sample",
+      "verified": true,
+      "downloads": 1234,
+      "package_name": "ipe-plugin-hello",
+      "peer_dependencies": {
+        "@inpageedit/core": "^1.0.0-alpha.0"
+      },
+      "source": {
+        "type": "npm",
+        "package": "ipe-plugin-hello",
+                "manifest": {
+          "entry": "dist/index.js",
+          "styles": [
+            "dist/style.css"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sus",
+      "name": "Suspicious (npm)",
+      "version": "1.0.0",
+      "description": "Flagged by the maintainers.",
+      "author": "someone",
+      "license": "MIT",
+      "category": "sample",
+      "insecure": true,
+      "package_name": "ipe-plugin-sus",
+      "peer_dependencies": {
+        "@inpageedit/core": "^1.0.0-alpha.0"
+      },
+      "source": {
+        "type": "npm",
+        "package": "ipe-plugin-sus",
+        "manifest": {
+          "entry": "dist/index.js"
+        }
+      }
+    }
+  ]
+}

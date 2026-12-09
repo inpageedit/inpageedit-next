@@ -1,102 +1,146 @@
+import { render } from '@solidjs/web'
+import { createSignal, For } from 'solid-js'
 import loaderTemplateRaw from './loader.template.js?raw'
-// @ts-ignore
-import { codeToHtml } from 'https://esm.run/shiki@3.13.0'
-import { CopyButton } from './components/CopyButton'
-import { InPageEdit } from '@/InPageEdit.js'
-import { createMockIPE } from './__mock__/createMockIPE'
-import '@/styles/index.scss'
+import hostileSkin from './hostile-skin.css?raw'
+import { setupMockWiki } from './mock'
+import logo from '../../../website/.vitepress/public/images/logo/ipe-uwu.png'
 
 const ENTRY_URL = new URL(import.meta.env.DEV ? '/src/index.ts' : '/index.js', location.href)
-const LOADER_TEMPLATE = loaderTemplateRaw.replaceAll('__ENTRY_URL__', ENTRY_URL.href)
+const LOADER = loaderTemplateRaw.replaceAll('__ENTRY_URL__', ENTRY_URL.href)
 
-main()
+type Theme = 'auto' | 'light' | 'dark'
 
-function main() {
-  const root = document.getElementById('app')!
-  root.innerText = ''
+function CopyButton(props: { value: string }) {
+  const [copied, setCopied] = createSignal(false)
+  return (
+    <button
+      class="dev-btn"
+      onClick={async () => {
+        await navigator.clipboard.writeText(props.value)
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1500)
+      }}
+    >
+      {copied() ? '✓ Copied' : 'Copy'}
+    </button>
+  )
+}
 
-  let loaderRef: HTMLElement
-  let codeRef: HTMLElement
-  root.append(
+/** Theme switch and the hostile-skin test: both act on the real InPageEdit instance. */
+function Toolbar() {
+  const [theme, setTheme] = createSignal<Theme>('auto')
+  const [hostile, setHostile] = createSignal(false)
+  const applyTheme = (value: Theme) => {
+    setTheme(value)
+    void (window as any).ipe?.preferences.set('theme', 'theme', value)
+  }
+  const toggleHostile = () => {
+    const on = !hostile()
+    setHostile(on)
+    document.getElementById('dev-hostile-skin')?.remove()
+    if (on) {
+      const style = document.createElement('style')
+      style.id = 'dev-hostile-skin'
+      style.textContent = hostileSkin
+      document.head.append(style)
+    }
+  }
+  return (
+    <div class="dev-toolbar">
+      <a href="/ui.html">UI gallery</a>
+      <div class="dev-segmented" role="radiogroup" aria-label="Theme">
+        <For each={['auto', 'light', 'dark'] as Theme[]}>
+          {(value) => (
+            <button
+              role="radio"
+              aria-checked={theme() === value ? 'true' : 'false'}
+              class={{ 'is-active': theme() === value }}
+              onClick={() => applyTheme(value)}
+            >
+              {value}
+            </button>
+          )}
+        </For>
+      </div>
+      <label class="dev-switch" title="Inject skin CSS that restyles bare elements">
+        <input type="checkbox" checked={hostile()} onChange={toggleHostile} />
+        <span>Hostile skin</span>
+      </label>
+    </div>
+  )
+}
+
+function App() {
+  return (
     <>
-      <h1>InPageEdit NEXT</h1>
-      <h2>Entrypoint</h2>
-      <section className="card">
-        <a href={ENTRY_URL.toString()}>{ENTRY_URL.toString()}</a>{' '}
-        <CopyButton value={ENTRY_URL.toString()} />
-      </section>
-      <h2>Loader</h2>
-      <section className="card">
-        <div style={{ position: 'relative' }}>
-          <div ref={(ref) => (loaderRef = ref)}>Loading...</div>
-          <CopyButton
-            value={() => loaderRef.innerText}
-            style={{ position: 'absolute', right: '1rem', top: '1rem' }}
-          />
+      <header class="dev-header">
+        <div class="dev-brand">
+          <img src={logo} alt="" />
+          <div>
+            <strong>InPageEdit NEXT</strong>
+            <span>dev playground</span>
+          </div>
         </div>
-      </section>
-      <h2>Entrypoint Source Code</h2>
-      <section>
-        <details>
-          <summary>{ENTRY_URL.href}</summary>
-          <div ref={(ref) => (codeRef = ref)}>Loading...</div>
-        </details>
-      </section>
+        <Toolbar />
+      </header>
+
+      <main class="dev-main">
+        <article class="mw-body" id="content">
+          <h1 class="firstHeading">Example</h1>
+          <div id="mw-content-text">
+            <div class="mw-parser-output">
+              <p>
+                This page fakes a MediaWiki page (<code>mw.config</code> and an in-memory API) and
+                loads the real autoloader. Nothing you save leaves the browser. Use the toolbox in
+                the bottom-right corner, or try the links below.
+              </p>
+              <p>
+                <a href="/wiki/Template:Notice" title="Template:Notice">
+                  Template:Notice
+                </a>
+                {' · '}
+                <a
+                  href="/w/index.php?title=Missing_page&action=edit&redlink=1"
+                  class="new"
+                  title="Missing page"
+                >
+                  Missing page
+                </a>
+                {' · '}
+                <a href="/w/index.php?title=Example&diff=101&oldid=100">diff 100 → 101</a>
+              </p>
+              <p>
+                <button type="button">A bare page button</button>{' '}
+                <input type="text" placeholder="A bare page input" />
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <aside class="dev-aside">
+          <section class="dev-card">
+            <h2>Entrypoint</h2>
+            <div class="dev-row">
+              <a href={ENTRY_URL.href}>{ENTRY_URL.href}</a>
+              <CopyButton value={ENTRY_URL.href} />
+            </div>
+          </section>
+          <section class="dev-card">
+            <h2>Loader</h2>
+            <p>Paste into the console or your common.js to debug on a real wiki.</p>
+            <pre>
+              <code>{LOADER}</code>
+            </pre>
+            <CopyButton value={LOADER} />
+          </section>
+        </aside>
+      </main>
     </>
   )
-
-  fetch(ENTRY_URL, { headers: { accept: 'text/plaintext' } })
-    .then((res) => res.text())
-    .then((text) =>
-      codeToHtml(text, {
-        lang: 'js',
-        theme: 'one-dark-pro',
-      })
-    )
-    .then((code) => (codeRef.innerHTML = code))
-
-  codeToHtml(LOADER_TEMPLATE, {
-    lang: 'js',
-    theme: 'one-dark-pro',
-  }).then((code: string) => (loaderRef.innerHTML = code))
-
-  // Boot mock InPageEdit instance
-  bootMockIPE()
 }
 
-function bootMockIPE() {
-  const ipe = createMockIPE(InPageEdit)
-
-  ipe.on('quick-edit/edit-notice', ({ editNotices }) => {
-    const notice = document.createElement('div')
-    notice.innerHTML =
-      "This is a simulated interface. Feel free to click the Save button -- it won't break anything."
-    notice.style.cssText =
-      'background: #f0f0f0; border-radius: 0.5em; margin-bottom: 1em; color: #333; border-left: 6px solid #007bff; padding: 0.5em; padding-left: 1.5em; font-size: 14px;'
-    editNotices.unshift(notice)
-  })
-
-  // Dispose analytics plugin to prevent sending data in dev
-  ipe.inject(['analytics', 'storage'], async (ctx) => {
-    await ctx.storage.simpleKV.set('analytics/confirm-shown', 1)
-    ctx.analytics.ctx.scope.dispose()
-  })
-
-  ipe.start().then(() => {
-    ipe
-      .logger('DEV')
-      .info(
-        '\n' +
-          '    ____      ____                   ______    ___ __ \n' +
-          '   /  _/___  / __ \\____ _____ ____  / ____/___/ (_) /_\n' +
-          '   / // __ \\/ /_/ / __ `/ __ `/ _ \\/ __/ / __  / / __/\n' +
-          ' _/ // / / / ____/ /_/ / /_/ /  __/ /___/ /_/ / / /_  \n' +
-          '/___/_/ /_/_/    \\__,_/\\__, /\\___/_____/\\__,_/_/\\__/  \n' +
-          '                      /____/                v' +
-          ipe.version
-      )
-  })
-
-  // Expose to console for debugging
-  ;(window as any).ipe = ipe
-}
+const root = document.getElementById('app')!
+root.replaceChildren()
+render(() => <App />, root)
+;(window as any).mockWiki = setupMockWiki()
+import('../src/index')

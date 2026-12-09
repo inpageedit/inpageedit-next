@@ -1,0 +1,32 @@
+{
+  "title": "同步",
+  "userPage": {
+    "title": "通过用户页面备份您的首选项",
+    "backup": "备份",
+    "restore": "恢复"
+  },
+  "importExport": "导入和导出首选项",
+  "importExportDescription": "把设置转移到其他浏览器或设备，或导入别人分享的设置文件。",
+  "importFromFile": "从文件导入",
+  "importFromUrl": "从 URL 导入",
+  "urlLabel": "输入首选项 JSON 文件的 URL：",
+  "saveAsFile": "保存为文件",
+  "yourPreferences": "您的 InPageEdit 首选项：",
+  "copy": "复制",
+  "copied": "已复制到剪贴板",
+  "download": "下载",
+  "exportedTitle": "首选项已导出",
+  "exported": "您的首选项已保存到 {title}。",
+  "importedTitle": "首选项已导入",
+  "imported": "已导入 {count} 项设置：",
+  "skipped": "已跳过 {count} 项无效或被锁定的设置：",
+  "failed": "操作失败",
+  "lockCode": {
+    "section": "在个人 JS 中锁定",
+    "description": "生成一段放进 common.js 的代码，把你改过的设置锁定为当前值，之后在这里或通过导入都无法修改。",
+    "button": "生成锁定代码",
+    "title": "锁定代码",
+    "hint": "把下面的代码粘贴到你的 common.js 中。删除这段代码即可解锁。",
+    "nothing": "你的设置都还是默认值，没有需要锁定的项。"
+  }
+}

@@ -6,7 +6,7 @@ title: 第三方插件
 
 InPageEdit NEXT 拥有开放的插件生态，除了[内置插件](/plugins/official/)之外，社区开发者们还贡献了许多实用的第三方插件。
 
-你可以通过 InPageEdit 内置的[插件商店](/plugins/official/plugin-store)直接浏览和安装这些插件。
+你可以通过 InPageEdit 内置的[插件市场](/plugins/official/market)直接浏览和安装这些插件。
 
 ## 官方插件注册表
 
@@ -15,7 +15,7 @@ InPageEdit NEXT 拥有开放的插件生态，除了[内置插件](/plugins/offi
 <PluginRegistryList />
 
 ::: tip
-在 InPageEdit 的插件商店中，官方注册表是默认启用的数据源，你可以直接搜索并一键安装上述插件。
+在 InPageEdit 的插件市场中，官方注册表是默认启用的数据源，你可以直接搜索并一键安装上述插件。
 :::
 
 ## 更多

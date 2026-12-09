@@ -1,0 +1,85 @@
+{
+  "title": "InPageEdit 設定",
+  "category": {
+    "general": "一般",
+    "editor": "エディタ",
+    "about": "概要"
+  },
+  "about": {
+    "intro": "MediaWiki のためのモジュラー式で拡張可能な強化プラグイン。",
+    "website": "公式ウェブサイト",
+    "changelog": "更新ログ",
+    "qqGroup": "QQグループ",
+    "copyright": "InPageEdit-NEXT Copyright © 2025-2026 dragon-fish",
+    "clickToCopy": "クリックでコピー",
+    "copied": "コピーしました！",
+    "egg": "見つかっちゃった！(≧▽≦)",
+    "game": {
+      "title": "wiki タイプライター",
+      "hint": "表示どおりに入力（誤字も含めて）すると自動で次の問題へ。最初のキーで計時開始、時間切れでブロックされます。",
+      "placeholder": "ここに入力……",
+      "round": "第 {n} 問",
+      "score": "{n} 点",
+      "blocked": "あなたはブロックされました",
+      "reason": "理由：{reason}",
+      "expiry": "期限：{expiry}",
+      "final": "ブロック前のスコア：{n}",
+      "appeal": "異議申し立て（もう一回）",
+      "reasons": {
+        "0": "波括弧の中で迷子",
+        "1": "タイピングボットの疑い",
+        "2": "編集合戦（相手はキーボード）",
+        "3": "subst の濫用",
+        "4": "パーサーを泣かせた",
+        "5": "不適切な利用者名：あなたの打鍵速度"
+      },
+      "expiries": {
+        "0": "3 日",
+        "1": "無期限",
+        "2": "MediaWiki 2.0 まで",
+        "3": "114514 秒",
+        "4": "その波括弧を数え終わるまで"
+      }
+    },
+    "clearCache": {
+      "title": "キャッシュの消去",
+      "hint": "ユーザーやサイトの情報が違いますか？IPE は現在 {user} @ {site} と認識しています。",
+      "button": "キャッシュを消去して再読み込み",
+      "confirm": "キャッシュされたサイトとユーザーの情報を消去し、このページを再読み込みします。このページの未保存の編集は失われます。"
+    }
+  },
+  "lockedBy": "プラグイン {source} によってロックされているため、ここでは変更できません。",
+  "lockedByScript": "スクリプト（個人用 JS またはサイトの JS など）によってロックされているため、ここでは変更できません。",
+  "disabledWhenOn": "「{label}」がオンのときは使用できません",
+  "disabledWhenOff": "「{label}」がオフのときは使用できません",
+  "disabledWhenValue": "「{label}」が「{value}」のときは使用できません",
+  "resetToDefault": "既定値に戻す",
+  "preview": "プレビュー：",
+  "custom": "カスタム…",
+  "pressKeys": "キーの組み合わせを押してください",
+  "unknownVariables": "不明な変数：{names}",
+  "keyCombo": {
+    "idle": "クリックしてショートカットを記録",
+    "hint": "Esc でキャンセル · Backspace で消去",
+    "clear": "ショートカットを消去"
+  },
+  "version": {
+    "updated": {
+      "title": "InPageEdit を v{version} に更新しました",
+      "changelog": "更新履歴を見る"
+    },
+    "downgraded": {
+      "title": "InPageEdit が v{version} に戻りました",
+      "content": "前回このウィキでは v{previous} が動作していました。新しいバージョンで保存された設定は、このバージョンでは反映されない場合があります。"
+    }
+  },
+  "syntax": "書式の説明",
+  "pluginSettings": "{name} の設定",
+  "fromPlugin": "プラグイン {name} より",
+  "languageConfirm": {
+    "title": "この言語のままにしますか？",
+    "content": "{seconds} 秒後に元の言語に戻ります。",
+    "keep": "このままにする",
+    "revert": "元に戻す"
+  }
+}

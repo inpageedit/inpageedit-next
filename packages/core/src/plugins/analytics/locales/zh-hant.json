@@ -1,0 +1,23 @@
+{
+  "prefs": {
+    "title": "InPageEdit Analytics",
+    "enabled": "與社群分享我的使用資料。"
+  },
+  "intro": "InPageEdit Analytics 是 InPageEdit NEXT 專案的配套分析平台。透過收集和顯示來自全球的使用資料，它有助於開發者和社群更好地了解工具的使用情況、最佳化功能設計並提升使用者體驗。",
+  "data": {
+    "title": "將會收集哪些資料？",
+    "usage": "使用資料",
+    "usageDetail": "您何時使用了哪些功能、編輯了哪些頁面等。",
+    "user": "使用者資訊",
+    "userDetail": "您的使用者名稱和使用者 ID。",
+    "site": "網站資訊",
+    "siteDetail": "此 wiki 的網址和網站名稱。"
+  },
+  "noSensitive": "不會收集任何敏感資料。",
+  "platform": "分析平台",
+  "myData": "檢視我的資料",
+  "ask": {
+    "title": "啟用分析",
+    "content": "透過與我們分享您的使用資料，幫助我們改進 InPageEdit。"
+  }
+}

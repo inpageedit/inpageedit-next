@@ -4,69 +4,30 @@ title: 使用统计 Analytics
 
 # 使用统计 Analytics
 
-**使用统计** (analytics) 是一个可选的使用数据收集插件，帮助开发团队了解 InPageEdit 的使用情况，用于优化功能设计和提升用户体验。
+**使用统计**向 [InPageEdit Analytics](https://analytics.ipe.wiki/) 报告你使用了哪些功能，帮助开发者了解 IPE 的使用情况、改进功能。它默认关闭，只有你同意之后才会收集和发送数据。
 
 ## 使用方式
 
-### 首次使用
+第一次加载时，页面上会询问你是否启用。选择「启用」或「禁用」后，这个浏览器中不会再问；直接关掉提示不算回答，下次加载时还会询问。设置被站点或你的 common.js 锁定时不会询问。
 
-首次加载时会弹出通知询问用户是否启用统计，用户可以选择启用或禁用。此选择会持久化保存。
+之后可以随时在设置面板「通用」分页的「InPageEdit Analytics」中开关，那里也列出了会收集的数据，并链接到统计平台和你自己的数据。
 
-### 数据收集说明
+**会收集的数据**
 
-统计功能默认**关闭**，仅在用户明确启用后才开始收集。
+- **使用数据**：你何时使用了哪些功能、编辑了哪些页面等；
+- **用户信息**：你的用户名和用户 ID；
+- **站点信息**：wiki 的 API 地址和站点名称。
 
-**收集的数据：**
-- **使用数据**：哪些功能被使用、编辑了哪些页面
-- **用户信息**：用户名和用户 ID
-- **站点信息**：wiki 的 URL 和站名
+不会收集任何敏感数据。数据先在浏览器中排队，每分钟、队列满 50 条或离开页面时发送；关闭统计时清空队列。
 
-**不会收集**敏感数据。
+## 设置
 
-### 数据发送机制
+命名空间 `analytics`。
 
-- 事件先缓存在内存队列中
-- 每 60 秒批量发送一次
-- 队列超过 50 条时立即发送
-- 页面隐藏或关闭前会发送剩余数据
-- 使用 `navigator.sendBeacon()` 发送，失败时回退到 XMLHttpRequest
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `enabled` | `false` | 与社区分享使用数据 |
 
-### 查看个人数据
+## 开发者参考
 
-在偏好设置的统计选项中，可以跳转到分析平台查看自己的数据。
-
-## 配置项
-
-| 配置项 | 类型 | 默认值 | 说明 |
-|--------|------|--------|------|
-| `analytics.enabled` | `boolean` | `false` | 是否启用使用统计 |
-
-## For Developers
-
-### Public API
-
-```ts
-// Queue an analytics event
-ctx.analytics.addEvent(feature: string, subtype?: string, page?: string): PluginAnalytics
-```
-
-### Events
-
-| Event | Description |
-|-------|-------------|
-| `analytics/event` | Analytics event broadcasted. Payload: `{ feature, subtype?, page? }` |
-
-The plugin automatically listens to events from other plugins:
-
-| Source Event | Tracked As |
-|-------------|------------|
-| `in-article-links/anchor-clicked` | `in-article-links` / `quick-edit` or `quick-diff` |
-| `quick-diff/loaded` | `quick-diff` / `loaded` |
-| `quick-redirect/submit` | `quick-redirect` / `submit` |
-| `quick-preview/loaded` | `quick-preview` / `loaded` |
-| `quick-edit/wiki-page` | `quick-edit` |
-| `quick-edit/submit` | `quick-edit` / `submit` |
-| `quick-move/submit` | `quick-move` / `submit` |
-| `toolbox/button-clicked` | `toolbox` / `button-clicked#<id>` |
-| `plugin-store/plugin-installed` | `plugin-store` / `plugin-installed` |
-| `plugin-store/plugin-uninstalled` | `plugin-store` / `plugin-uninstalled` |
+本功能的服务接口、slots 与事件见 [API 参考：使用统计 Analytics](/development/api-references/features/analytics)。

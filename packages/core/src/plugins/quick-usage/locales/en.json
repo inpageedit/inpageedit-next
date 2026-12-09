@@ -1,0 +1,10 @@
+{
+  "templates": "Templates Used",
+  "images": "Images Used",
+  "preview": "Preview",
+  "empty": "None.",
+  "tab": {
+    "templates": "Templates",
+    "images": "Images"
+  }
+}

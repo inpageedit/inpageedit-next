@@ -1,0 +1,60 @@
+// Wide: [left] [swap] [right]; narrow: stacked, the swap button turned vertical
+.ipe-twin-swap-input {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas: 'left swap right';
+  gap: 12px;
+  align-items: end;
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'left' 'swap' 'right';
+  }
+}
+.ipe-twin-swap-input__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  &--left {
+    grid-area: left;
+  }
+  &--right {
+    grid-area: right;
+  }
+  > label {
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .ipe-ui & input {
+    width: 100%;
+  }
+}
+.ipe-twin-swap-input__swap {
+  grid-area: swap;
+  display: flex;
+  justify-content: center;
+  .ipe-ui & button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--ipe-color-border);
+    background: var(--ipe-color-bg);
+    color: var(--ipe-color-primary);
+    transition: background-color 0.15s;
+    &:hover {
+      background: var(--ipe-color-primary-soft);
+    }
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    @media (max-width: 768px) {
+      transform: rotate(90deg);
+    }
+  }
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}

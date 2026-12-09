@@ -1,0 +1,48 @@
+{
+  "ok": "OK",
+  "yes": "Yes",
+  "no": "No",
+  "submit": "Submit",
+  "save": "Save",
+  "enable": "Enable",
+  "disable": "Disable",
+  "cancel": "Cancel",
+  "close": "Close",
+  "confirm": "Confirm",
+  "retry": "Retry",
+  "refresh": "Refresh",
+  "loading": "Loading...",
+  "add": "Add",
+  "remove": "Remove",
+  "install": "Install",
+  "summary": "Summary",
+  "reason": "Reason",
+  "watchlist": "Watchlist",
+  "minorEdit": "Minor edit",
+  "success": "Success",
+  "warning": "Warning",
+  "attention": "Attention",
+  "important": "Important",
+  "failed": "Failed",
+  "error": "Error",
+  "info": "Info",
+  "watchlistAction": {
+    "preferences": "Follow MW preferences",
+    "nochange": "Keep current status",
+    "watch": "Add to watchlist",
+    "unwatch": "Remove from watchlist"
+  },
+  "watchlistActionShort": {
+    "preferences": "Default",
+    "nochange": "Keep",
+    "watch": "Watch",
+    "unwatch": "Unwatch"
+  },
+  "language": {
+    "title": "Language preferences",
+    "label": "Language",
+    "help": "Pick a language, or choose Custom and enter a language code.",
+    "user": "Follow my wiki interface language",
+    "site": "Follow the wiki content language"
+  }
+}

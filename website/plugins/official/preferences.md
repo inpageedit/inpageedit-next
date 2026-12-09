@@ -1,101 +1,54 @@
 ---
-title: 偏好设置 Preferences UI
+title: 设置面板 Preferences UI
 ---
 
-# 偏好设置 Preferences UI
+# 设置面板 Preferences UI
 
-**偏好设置** (preferences-ui) 提供 InPageEdit 的图形化设置面板，用户可以在此调整所有可配置选项。
+**设置面板**集中显示 InPageEdit 的所有设置项，包括第三方插件声明的设置。
+
+## 打开方式
+
+点击[工具盒](./toolbox.md)中的齿轮按钮。窗口标题中显示当前的 IPE 版本。
 
 ## 使用方式
 
-### 通过工具盒使用
+- **分页**：设置按分页组织。内置分页依次是「通用」「编辑器」「页内链」「插件市场」「同步」「关于」；插件可以添加自己的分页，没有设置项的分页不显示。
+- **保存**：改动立即保存并生效，不需要刷新页面。开关和下拉框一改就保存；文本框在失去焦点、按回车或关闭面板时保存。不合法的值不会保存，会在该项下标出错误。
+- **切换语言**：界面立即换成新语言，并弹出确认框，用新旧两种语言询问是否保留；15 秒内不点「保留」就自动换回原来的语言。
+- **默认值**：与默认值相同的值不会被保存，以后站点或新版本修改默认值时，你会自动跟随。改过的项可以「恢复默认值」。
+- **被锁定的项**：被站点或你自己的 common.js 用代码锁定的项会被禁用，并显示锁定它的模块名，需要到那段代码中修改。同一分组中的其他项照常可改。
+- **快捷键**：快捷键类的设置项点击后直接按下组合键录入，`Esc` 取消，`Backspace` 清除。
+- **模板**：编辑摘要等模板类的设置项会显示实时预览，并在保存前标出未知的变量。
+- **关于**：版本、更新日志、官网和 QQ 群等链接。
 
-点击工具盒中的齿轮图标按钮，打开偏好设置弹窗。
+### 版本更新提示
 
-### 设置面板结构
+IPE 会在浏览器中记住每个 wiki 上次运行的版本。升级后第一次加载时，页面上会提示「InPageEdit 已更新到 v…」，并附上更新日志的链接；如果运行的版本比上次旧（例如退回了 0.19），会提示较新版本保存的设置在这个版本中可能不生效。
 
-设置面板以标签页形式组织，默认包含以下分类：
+## 通用设置
 
-| 标签 | 说明 |
-|------|------|
-| 常规 | 通用设置 |
-| 编辑器 | 快速编辑相关配置（摘要、字体、快捷键等） |
-| 插件商店 | 插件管理（由 plugin-store 插件注入） |
-| 文章内链接 | 文章内链接配置（由 in-article-links 插件注入） |
-| 同步 | 偏好设置的备份与恢复 |
-| 关于 | 版本信息和项目链接 |
+「编辑器」「页内链」等分页的设置项见各功能的页面。「通用」分页包含：
 
-表单根据各插件注册的 Schemastery schema 自动生成，也支持自定义渲染器。
+**语言偏好**（命名空间 `i18n`）
 
-## 配置项
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `language` | `@user` | 界面语言：`@user` 跟随你的 wiki 界面语言，`@site` 跟随 wiki 内容语言，也可以填写语言代码（如 `zh-hans`、`zh-hant`、`ja`、`en`） |
 
-> 暂无配置项
+**外观**（命名空间 `theme`）
 
-## For Developers
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `theme` | `auto` | IPE 界面的主题：`auto` 跟随系统，`light` 浅色，`dark` 深色，`site` 跟随站点皮肤（皮肤不支持时按 `auto` 处理） |
 
-### Public API
+此外还有[工具盒](./toolbox.md#设置)的 `toolbox.alwaysShow` 和[使用统计](./analytics.md#设置)的 `analytics.enabled`。
 
-```ts
-// Show preferences modal
-ctx.preferencesUI.showModal(): CustomIPEModal
-
-// Get current modal instance (null if not open)
-ctx.preferencesUI.getCurrentModal(): CustomIPEModal | null
-
-// Close current modal
-ctx.preferencesUI.closeCurrentModal(): void
-
-// Save current form values to preferences
-ctx.preferencesUI.dispatchFormSave(form?): Promise<boolean>
-
-// Get current form values (without saving)
-ctx.preferencesUI.getCurrentFormValue(): Record<string, unknown> | undefined
-
-// Merge values into the form (updates UI without saving)
-ctx.preferencesUI.mergeFormValue(value: Record<string, unknown>): boolean
-
-// Create a standalone Vue preferences app
-ctx.preferencesUI.createPreferencesUIApp(): VueApp
+```js twoslash
+;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+  ctx.preferences.setDefaults('theme', { theme: 'site' })
+})
 ```
 
-### Events
+## 开发者参考
 
-| Event | Description |
-|-------|-------------|
-| `preferences-ui/modal-shown` | Preferences modal opened. Payload: `{ ctx, modal }` |
-| `preferences-ui/vue-app-mounted` | Vue app mounted inside modal. Payload: `{ ctx, app, form }` |
-| `preferences-ui/modal-tab-changed` | User switched tab. Payload: `{ ctx, category, $tabContent }` |
-| `preferences-ui/form-data-saved` | Form data saved. Payload: `{ ctx, data }` |
-| `preferences-ui/modal-closed` | Preferences modal closed. Payload: `{ ctx, modal }` |
-
----
-
-## 偏好同步 PrefSync
-
-**偏好同步** 是偏好设置的子插件，提供配置的备份与恢复功能。
-
-### 同步方式
-
-| 方式 | 说明 |
-|------|------|
-| 用户页备份 | 将配置导出到 `User:<用户名>/ipe-prefs.json`，也可从该页面恢复 |
-| 文件导入 | 从本地 JSON 文件导入配置 |
-| URL 导入 | 从远程 URL 导入配置 |
-| 文件导出 | 将配置保存为 JSON 文件下载，或复制到剪贴板 |
-
-### Public API
-
-```ts
-// User page operations
-ctx.prefSync.importFromUserPage(): Promise<Record<string, unknown>>
-ctx.prefSync.exportToUserPage(): Promise<IWikiTitle>
-ctx.prefSync.getUserPrefsPageTitle(): IWikiTitle | null
-
-// File/URL import
-ctx.prefSync.importFromUrl(url: string): Promise<Record<string, unknown>>
-ctx.prefSync.importFromFile(blob: Blob): Promise<Record<string, unknown>>
-```
-
-### Events
-
-> 暂无事件
+本功能的服务接口、slots 与事件见 [API 参考：设置面板 Preferences UI](/development/api-references/features/preferences)。

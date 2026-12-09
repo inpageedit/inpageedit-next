@@ -1,0 +1,7 @@
+{
+  "intro": "InPageEdit Analytics 是 InPageEdit NEXT 專案的配套分析平台。透過收集和顯示來自全球的使用資料，它有助於開發者和社群更好地了解工具的使用情況、最佳化功能設計並提升用戶體驗。",
+  "data": {
+    "user": "用戶資訊",
+    "userDetail": "您的用戶名稱和用戶 ID。"
+  }
+}

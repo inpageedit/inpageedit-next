@@ -1,68 +1,33 @@
 ---
-title: 文章内链接 In-Article Links
+title: 页内链 In-Article Links
 ---
 
-# 文章内链接 In-Article Links
+# 页内链 In-Article Links
 
-**文章内链接** (in-article-links) 会自动扫描页面正文中的 wiki 链接，并在编辑类链接旁注入快速编辑/快速差异的图标按钮，让用户无需跳转即可操作。
+**页内链**在页面正文（`#mw-content-text`）的链接旁加上小按钮，点击后直接用 IPE 打开，而不是跳转：
 
-## 使用方式
+- **编辑链接**旁加上[快速编辑](./quick-edit.md)按钮：包括段落编辑链接、`action=edit` 链接、`Special:Edit/…`、`Special:NewSection/…` 以及红链。段落编辑只编辑该段落；带 `oldid` 的链接基于该版本编辑；嵌入模板的段落会编辑那个模板。带 `preload`、`redo` 参数的链接需要真正的编辑页面，不加按钮。
+- **差异链接**旁加上[快速差异](./quick-diff.md)按钮：包括 `?diff=…&oldid=…`、`?diff=123` 和 `Special:Diff/…`。
 
-启用后，插件会在以下链接旁自动添加操作按钮：
+正文被 MediaWiki 或小工具替换（例如实时预览、无刷新加载）之后，按钮会重新加上。快速编辑或快速差异被[关闭](./features.md)时，对应的按钮不会出现。
 
-- **编辑链接**（`action=edit`）旁添加快速编辑图标
-- **差异链接**（`diff=xxx`）旁添加快速差异图标
-- **红色链接**（未创建的页面）旁也可添加快速编辑图标（可配置）
-- 支持 `Special:Edit` 和 `Special:NewSection` 等特殊页面链接
+## 设置
 
-当页面通过 AJAX 动态加载新内容时（如展开折叠区域），插件也会自动处理新出现的链接。
+在设置面板的「页内链」分页中（命名空间 `inArticleLinks`）。改动后立即生效，不需要刷新页面。分页底部有一段示例，随开关即时显示正文链接后会出现哪些按钮。
 
-### 不兼容的链接
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `enable` | `true` | 启用页内链 |
+| `quickEdit` | `true` | 在编辑链接旁显示快速编辑按钮 |
+| `redlinks` | `true` | 在红链旁也显示快速编辑按钮 |
+| `quickDiff` | `true` | 在差异链接旁显示快速差异按钮 |
 
-以下链接不会注入按钮：
-- 包含 `preload` 参数的链接
-- 包含 `redo` 参数的链接
-
-## 配置项
-
-| 配置项 | 类型 | 默认值 | 说明 |
-|--------|------|--------|------|
-| `inArticleLinks.enable` | `boolean` | `true` | 是否启用文章内链接 |
-| `inArticleLinks.quickEdit.enable` | `boolean` | `true` | 是否注入快速编辑按钮 |
-| `inArticleLinks.quickDiff.enable` | `boolean` | `true` | 是否注入快速差异按钮 |
-| `inArticleLinks.quickEdit.redlinks` | `boolean` | `true` | 是否在红色链接旁显示快速编辑按钮 |
-
-## For Developers
-
-### Public API
-
-```ts
-// Parse a single anchor element, returns metadata or null
-ctx.inArticleLinks.parseAnchor(anchor: HTMLAnchorElement): InArticleWikiAnchorMetadata | null
-
-// Scan all anchors within a parent element, with optional filter
-ctx.inArticleLinks.scanAnchors(
-  parent: HTMLElement,
-  filter?: (info: InArticleWikiAnchorMetadata) => boolean
-): InArticleWikiAnchorMetadata[]
+```js twoslash
+;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+  ctx.preferences.setDefaults('inArticleLinks', { redlinks: false })
+})
 ```
 
-`InArticleWikiAnchorMetadata`:
+## 开发者参考
 
-```ts
-interface InArticleWikiAnchorMetadata extends WikiLinkMetadata {
-  $el: HTMLAnchorElement
-  kind: 'normal' | 'mw:File'
-  external: boolean
-  redlink: boolean
-}
-```
-
-Parsed results are cached per anchor element via `WeakMap`.
-
-### Events
-
-| Event | Description |
-|-------|-------------|
-| `in-article-links/anchor-parsed` | Anchor parsed for the first time. Payload: `{ ctx, anchor, info }` |
-| `in-article-links/anchor-clicked` | Quick edit/diff button clicked. Payload: `{ ctx, anchor, info, event, action: 'quickEdit' \| 'quickDiff' }` |
+本功能的服务接口、slots 与事件见 [API 参考：页内链 In-Article Links](/development/api-references/features/in-article-links)。

@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: latest
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Core reads modal from its dist (types and Vite alike); every other workspace package
+      # resolves to its sources through the "source" condition or a Vite alias.
+      - name: Build modal
+        run: pnpm --filter @inpageedit/modal build
+
+      - name: Typecheck
+        run: |
+          pnpm --filter @inpageedit/engine typecheck
+          pnpm --filter @inpageedit/core typecheck
+          pnpm --filter @inpageedit/vite-plugin typecheck
+
+      - name: Test
+        run: |
+          pnpm --filter @inpageedit/engine test
+          pnpm --filter @inpageedit/core test
+          pnpm --filter @inpageedit/vite-plugin test
+
+  # The docs build against the workspace packages: twoslash type-checks every example and the demo
+  # runs the current core, so an API change that the docs did not follow fails here, not at deploy.
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # git changelog of each page
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: latest
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build documentation
+        run: pnpm website:build

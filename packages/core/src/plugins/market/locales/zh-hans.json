@@ -1,0 +1,152 @@
+{
+  "title": "插件市场",
+  "plugins": "插件",
+  "searchPlaceholder": "搜索插件……",
+  "filter": {
+    "all": "全部",
+    "installed": "已安装",
+    "available": "未安装"
+  },
+  "refreshing": "刷新中……",
+  "refreshed": "已刷新 {count} 个注册表。",
+  "refreshFailed": "部分注册表刷新失败",
+  "noMatch": "未找到相关插件",
+  "status": {
+    "active": "✓ 已启用",
+    "loading": "加载中",
+    "disabled": "已禁用",
+    "blocked": "⚠️ 未加载",
+    "missing": "⚠️ 已损坏",
+    "error": "⚠️ 加载失败",
+    "incompatible": "不兼容"
+  },
+  "missing": {
+    "registry": "[建议卸载] 注册表不可用。尝试刷新或重新添加注册表以修复此问题。",
+    "package": "[建议卸载] 此插件已从注册表中移除。尝试刷新注册表以确认。"
+  },
+  "problem": {
+    "version": "需要 {name} {range}（当前：{found}）",
+    "missing": "需要插件 {name} {range}，但它未安装或无法加载",
+    "invalid": "{name} 的版本范围无效：{range}"
+  },
+  "installed": "已安装 {name}。",
+  "installBlocked": "无法安装 {name}",
+  "registries": "注册表",
+  "addRegistryPlaceholder": "通过 URL 添加注册表",
+  "adding": "添加中……",
+  "registryExists": "注册表已存在。",
+  "registryAdded": "注册表已添加。",
+  "registryUnavailable": "不可用：{error}",
+  "packages": "{count} 个插件",
+  "noRegistries": "未配置注册表",
+  "setupDefault": "使用默认注册表",
+  "removeRegistry": {
+    "title": "移除注册表",
+    "tip": "移除注册表：",
+    "confirm": "此注册表有 {count} 个已安装的插件：",
+    "removeOnly": "仅移除",
+    "removeAndUninstall": "移除并卸载插件",
+    "removed": "注册表已移除。",
+    "removedWithPlugins": "注册表已移除，并卸载了 {count} 个插件。"
+  },
+  "tag": {
+    "verified": "✓ 已认证",
+    "insecure": "⚠️ 不安全",
+    "deprecated": "已弃用"
+  },
+  "insecure": {
+    "title": "安装 {name}？",
+    "hint": "注册表维护者将此插件标记为不安全。",
+    "confirm": "注册表维护者将此插件标记为不安全。插件以你的账号权限运行。仍要安装吗？"
+  },
+  "upgrade": {
+    "available": "有新的大版本 v{version}，可能包含不兼容的改动。",
+    "button": "升级到 v{version}",
+    "blocked": "无法将 {name} 升级到 v{version}"
+  },
+  "downloads": "每月 {count} 次下载",
+  "legacy": {
+    "notSupported": "此注册表使用旧格式（v1），尚未支持 InPageEdit 1.0。",
+    "expired": "该注册表只支持 InPageEdit 0.19，需要维护者升级到 1.0。升级后会自动恢复。",
+    "learnMore": "这是什么意思？"
+  },
+  "homepageMismatch": "主页与此注册表不在同一站点，可能不属于该注册表的维护者。",
+  "advanced": {
+    "title": "插件源（高级）",
+    "note": "插件以你的账号权限运行，可以代你编辑。只添加你信任的来源。"
+  },
+  "sources": {
+    "registryMirror": "官方索引镜像",
+    "npmRegistry": "npm registry",
+    "npmCdn": "文件 CDN（{name}、{version}、{path}）"
+  },
+  "settings": "设置",
+  "builtin": {
+    "title": "内置功能",
+    "count": "已开启 {enabled}/{total}",
+    "description": "关掉用不到的功能：关闭的功能完全不会加载。",
+    "required": "始终开启：这是找回其他设置的入口。如果想完全自定义 InPageEdit，可以使用 SDK 模式。",
+    "sdkGuide": "SDK 教程",
+    "loadedBy": "已关闭，但被 {names} 加载。"
+  },
+  "features": {
+    "toolbox": {
+      "title": "工具盒",
+      "description": "每个页面上打开各项工具的浮动按钮"
+    },
+    "preferencesUI": {
+      "title": "设置",
+      "description": "就是这个设置面板"
+    },
+    "quickEdit": {
+      "title": "快速编辑",
+      "description": "不离开当前页面，在窗口中编辑页面"
+    },
+    "quickPreview": {
+      "title": "快速预览",
+      "description": "编辑时预览更改"
+    },
+    "quickDiff": {
+      "title": "快速差异",
+      "description": "比较你的更改，或任意两个版本"
+    },
+    "quickMove": {
+      "title": "快速移动",
+      "description": "移动（重命名）页面"
+    },
+    "quickRedirect": {
+      "title": "快速重定向",
+      "description": "创建指向或来自某页面的重定向"
+    },
+    "quickUsage": {
+      "title": "模板与图片",
+      "description": "在快速编辑窗口中列出页面使用的模板和图片"
+    },
+    "quickUpload": {
+      "title": "快速上传",
+      "description": "上传文件"
+    },
+    "inArticleLinks": {
+      "title": "页内链",
+      "description": "在正文的编辑、差异链接旁添加快速编辑、快速差异按钮"
+    },
+    "prefSync": {
+      "title": "同步",
+      "description": "通过用户页备份和恢复设置"
+    },
+    "analytics": {
+      "title": "Analytics",
+      "description": "分享匿名使用数据，帮助改进 InPageEdit"
+    },
+    "debug": {
+      "title": "调试",
+      "description": "开发工具"
+    }
+  },
+  "featuresTab": {
+    "title": "功能",
+    "plugins": "已安装的插件",
+    "pluginsHint": "关闭的插件仍然保留，设置也不会丢失，随时可以重新开启。卸载插件请前往插件市场。",
+    "noPlugins": "还没有安装插件，可以去插件市场看看。"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "ok": "確定",
+  "yes": "是",
+  "no": "否",
+  "submit": "提交",
+  "save": "儲存",
+  "enable": "啟用",
+  "disable": "停用",
+  "cancel": "取消",
+  "close": "關閉",
+  "refresh": "重新整理",
+  "add": "新增",
+  "remove": "移除",
+  "install": "安裝",
+  "summary": "摘要",
+  "reason": "原因",
+  "watchlist": "監視清單",
+  "minorEdit": "小編輯",
+  "success": "成功",
+  "warning": "警告",
+  "attention": "注意",
+  "important": "重要",
+  "failed": "失敗",
+  "error": "錯誤",
+  "info": "資訊",
+  "watchlistAction": {
+    "preferences": "遵循 MediaWiki 偏好設定",
+    "nochange": "保持目前狀態",
+    "watch": "加入監視清單",
+    "unwatch": "從監視清單移除"
+  },
+  "watchlistActionShort": {
+    "preferences": "遵循 MW",
+    "nochange": "保持",
+    "watch": "監視",
+    "unwatch": "取消監視"
+  },
+  "confirm": "確認",
+  "retry": "重試",
+  "loading": "載入中……",
+  "language": {
+    "title": "語言偏好",
+    "label": "語言",
+    "help": "選擇一種語言，或選擇「自訂」後填寫語言代碼。",
+    "user": "跟隨我的 wiki 介面語言",
+    "site": "跟隨 wiki 內容語言"
+  }
+}

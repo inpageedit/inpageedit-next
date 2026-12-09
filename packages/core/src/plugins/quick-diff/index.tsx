@@ -1,372 +1,430 @@
-import { Inject, InPageEdit, Schema } from '@/InPageEdit'
-import { type QuickEditEventPayload } from '@/plugins/quick-edit'
-import { IPEModal, IPEModalOptions } from '@inpageedit/modal'
-import { DiffTable, DiffTableEvent } from './components/DiffTable'
-import { MwApiResponse } from 'wiki-saikou'
-import { IWikiPage } from '@/models/WikiPage/index.js'
-import { ReactNode } from 'jsx-dom'
+import {
+  Service,
+  Schema,
+  type CompareOptions,
+  type CompareResult,
+  type InPageEdit,
+} from '@inpageedit/engine'
+import type { IPEModalOptions } from '@inpageedit/modal'
+import { render } from '@solidjs/web'
+import { createSignal, Show } from 'solid-js'
+import type { CustomIPEModal } from '../../services/modal'
+import type { QuickEditView } from '../quick-edit'
+import { Alert } from '../../ui/Alert'
+import { modalNode } from '../../ui/modal-content'
+import { ProgressBar } from '../../ui/ProgressBar'
+import { IconQuickDiff } from '../../ui/icons'
+import { onKeyCombo } from '../../utils/key-combo'
+import { withLocales } from '../../utils/locales'
+import { DiffTable } from './components/DiffTable'
+import en from './locales/en.json'
 
-declare module '@/InPageEdit' {
+/** Unique ids for the buttons added to quick-edit windows */
+let buttonSerial = 0
+
+export interface QuickDiffOpenOptions {
+  /** Show the result in this window (e.g. the previous diff) instead of a new one */
+  modal?: CustomIPEModal
+  /** Options for a newly created window */
+  modalOptions?: Partial<IPEModalOptions>
+}
+
+declare module '@inpageedit/engine' {
   interface InPageEdit {
-    quickDiff: PluginQuickDiff
+    quickDiffUI: QuickDiffUIService
   }
   interface Events {
-    'quick-diff/init-options'(payload: {
-      ctx: InPageEdit
-      options: Partial<CompareApiRequestOptions>
+    /** The diff window shows the comparison */
+    'quick-diff-ui/loaded'(payload: {
+      modal: CustomIPEModal
+      options: Partial<CompareOptions>
+      compare: CompareResult
     }): void
-    'quick-diff/loaded'(payload: {
-      ctx: InPageEdit
-      modal: IPEModal
-      compare: CompareApiResponse['compare']
-    }): void
-    'quick-diff/quick-edit-modal'(payload: {
-      ctx: InPageEdit
-      modal: IPEModal
-      wikiPage: IWikiPage
-    }): void
-  }
-  interface PreferencesMap {
-    'quickDiff.keyshortcut': string
   }
 }
 
-export interface CompareApiRequestOptions {
-  fromtitle: string
-  fromid: number
-  fromrev: number
-  frompst: boolean
-  totitle: string
-  toid: number
-  torev: number
-  torelative?: 'cur' | 'prev' | 'next'
-  topst: boolean
-  prop: string
-  difftype: 'table' | 'unified'
-  // deprecated, but still works
-  fromtext: string
-  fromsection: string | number
-  fromcontentmodel: string
-  totext: string
-  tosection: string | number
-  tocontentmodel: string
-}
+const Preferences = Schema.object({
+  keyshortcut: Schema.string().default('ctrl-d'),
+})
 
-export interface CompareApiResponse {
-  compare: Partial<{
-    fromid: number
-    fromrevid: number
-    fromns: number
-    fromtitle: string
-    fromsize: number
-    fromtimestamp: string
-    fromuser: string
-    fromuserid: number
-    fromcomment: string
-    fromparsedcomment?: string
-    toid: number
-    torevid: number
-    tons: number
-    totitle: string
-    tosize: number
-    totimestamp: string
-    touser: string
-    touserid: number
-    tocomment: string
-    toparsedcomment: string
-    diffsize: number
-    prev: number
-    next: number
-  }> & {
-    body: string
-  }
-}
+export class QuickDiffUIService extends Service {
+  static inject = [
+    'quickDiff',
+    'modal',
+    'wiki',
+    'currentPage',
+    'resourceLoader',
+    'dom',
+    'preferences',
+    'i18n',
+  ]
 
-@Inject(['wiki', 'getUrl', 'preferences', '$'])
-@RegisterPreferences(
-  Schema.object({
-    'quickDiff.keyshortcut': Schema.string()
-      .default('ctrl-d')
-      .role('keyshortcut')
-      .description('Key shortcut to open quick diff in quick edit modal'),
-  })
-    .description('Quick diff options')
-    .extra('category', 'editor')
-)
-export class PluginQuickDiff extends BasePlugin {
+  readonly prefs
+  /** MediaWiki's diff table styles, from load.php of this wiki */
+  private readonly loadDiffStyles: () => Promise<unknown>
+  /** The latest request of each window; a reused window shows only its latest response */
+  private readonly requests = new WeakMap<CustomIPEModal, object>()
+
   constructor(public ctx: InPageEdit) {
-    super(ctx, {}, 'quick-diff')
-  }
-
-  protected start(): Promise<void> | void {
-    this.ctx.set('quickDiff', this)
-    this.ctx.on('quick-edit/wiki-page', this.injectQuickEdit.bind(this))
-    window.RLQ.push(this.injectHistoryPage.bind(this))
-  }
-
-  protected stop(): Promise<void> | void {}
-
-  private injectHistoryPage() {
-    const { $ } = this.ctx
-    const mwCompareForm = qs<HTMLFormElement>('#mw-history-compare')
-    if (!mwCompareForm) {
-      return
-    }
-    const compareButtons = qsa('.mw-history-compareselectedversions-button', mwCompareForm)
-    compareButtons.forEach((el) => {
-      el.after(
-        <button
-          className="cdx-button"
-          onClick={(e) => {
-            e.preventDefault()
-            const formData = new FormData(mwCompareForm)
-            const fromrev = Number(formData.get('oldid')) || 0
-            const torev = Number(formData.get('diff')) || 0
-            const title = formData.get('title') as string
-            if (!title || !fromrev || !torev) {
-              return this.logger.warn('Missing title or revision IDs')
-            }
-            this.comparePages({
-              fromrev,
-              torev,
-            })
-          }}
-        >
-          {$`Quick Diff`}
-        </button>
+    super(ctx, 'quickDiffUI', true)
+    ctx.i18n.define(
+      'quickDiffUI',
+      withLocales(
+        en,
+        import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
       )
-    })
-  }
-
-  private async injectQuickEdit({ modal, wikiPage, options }: QuickEditEventPayload) {
-    if (wikiPage.pageid === 0 || options.section === 'new') {
-      // User is creating a new page, no need to show diff button
-      return
-    }
-    const { $ } = this.ctx
-    let latestDiffModal: IPEModal | undefined = undefined
-    modal.addButton(
-      {
-        label: $`Diff`,
-        side: 'left',
-        keyPress: (await this.ctx.preferences.get('quickDiff.keyshortcut')) || undefined,
-        className: 'btn btn-secondary',
-        method: () => {
-          const pageTitle = wikiPage.title
-          const fromtext = wikiPage.revisions?.[0]?.content || ''
-          const totext =
-            (modal.get$content().querySelector<HTMLTextAreaElement>('textarea[name="text"]')
-              ?.value as string) || ''
-
-          if (fromtext === totext) {
-            return this.ctx.modal.notify('info', { title: $`Quick Diff`, content: $`No changes` })
-          }
-
-          this.ctx.emit('quick-diff/quick-edit-modal', {
-            ctx: this.ctx,
-            modal,
-            wikiPage,
-          })
-
-          latestDiffModal = this.comparePages(
-            {
-              fromtitle: pageTitle,
-              fromtext,
-              totitle: pageTitle,
-              totext,
-              topst: true,
-            },
-            latestDiffModal,
-            {
-              backdrop: false,
-              draggable: true,
-            }
-          )
-          return latestDiffModal
-        },
-      },
-      2
     )
-    modal.on(modal.Event.Close, () => {
-      latestDiffModal?.destroy()
-      latestDiffModal = undefined
+    this.prefs = ctx.preferences.define('quickDiffUI', {
+      schema: Preferences,
+      form: {
+        category: 'editor',
+        index: 3,
+        title: '.prefs.title',
+        fields: [{ key: 'keyshortcut', type: 'keyshortcut', label: '.prefs.keyshortcut' }],
+      },
     })
+    // Loaded through this service's own ctx: `this.ctx` in a method is the caller's ctx, and the
+    // resource loader removes the stylesheet when that ctx is disposed, while the cache would
+    // still say it is loaded.
+    let diffStyles: Promise<unknown> | undefined
+    this.loadDiffStyles = () => {
+      if (diffStyles) return diffStyles
+      const params = new URLSearchParams({ modules: 'mediawiki.diff.styles', only: 'styles' })
+      const skin = ctx.currentPage.pageContext.skin
+      if (typeof skin === 'string') params.set('skin', skin)
+      diffStyles = ctx.resourceLoader
+        .loadStyle(`${ctx.wiki.getScriptUrl('load')}?${params}`)
+        .catch(() => {
+          diffStyles = undefined
+        })
+      return diffStyles
+    }
+    ctx.inject(['quickEditUI'], (ctx) => {
+      ctx.on('quick-edit-ui/opened', (view) => this.attachToQuickEdit(ctx, view))
+      ctx.on('quick-edit-ui/conflict', (view, { text }) => this.showConflict(view, text))
+    })
+    if (this.ctx.currentPage.action === 'history') this.attachToHistoryPage()
   }
 
-  readonly COMPARE_API_DEFAULT_OPTIONS: Partial<CompareApiRequestOptions> = {
-    prop: [
-      'comment',
-      'diff',
-      'diffsize',
-      'ids',
-      'parsedcomment',
-      'size',
-      'timestamp',
-      'title',
-      'user',
-      'rel',
-    ].join('|'),
-    difftype: 'table',
+  private $(key: string, params?: Record<string, unknown>) {
+    return this.ctx.$(`quickDiffUI.${key}`, params)
   }
 
-  comparePages(
-    options: Partial<CompareApiRequestOptions>,
-    modal?: IPEModal,
-    modalOptions?: Partial<IPEModalOptions>
-  ) {
-    const { $ } = this.ctx
+  /**
+   * Compare revisions or texts (any `action=compare` parameters) and show the result in a
+   * window. Returns the window at once; it fills in when the comparison is loaded.
+   *
+   * @example ctx.quickDiffUI.open({ fromrev: 123, torev: 456 })
+   * @example ctx.quickDiffUI.open({ fromrev: 123, torelative: 'prev' })
+   */
+  open(compare: Partial<CompareOptions>, options: QuickDiffOpenOptions = {}): CustomIPEModal {
+    let modal = options.modal
     if (!modal || modal.isDestroyed) {
       modal = this.ctx.modal
         .createObject({
-          title: $`Loading diff...`,
+          title: this.$('loading'),
           content: '',
-          className: 'quick-diff',
+          className: 'ipe-quick-diff',
           center: false,
-          ...modalOptions,
+          narrowFullscreen: true,
+          ...options.modalOptions,
         })
         .init()
     } else {
       modal.removeButton('*')
+      modal.setTitle(this.$('loading'))
     }
-
-    this.ctx.emit('quick-diff/init-options', {
-      ctx: this.ctx,
-      options,
-    })
-
-    modal.setContent(
-      <section
-        style={{ height: '70vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
-      >
-        <ProgressBar />
-      </section>
+    const target = modal
+    const request = {}
+    this.requests.set(target, request)
+    const isStale = () => target.isDestroyed || this.requests.get(target) !== request
+    target.setContent(
+      modalNode(
+        () => (
+          <section
+            style={{
+              height: '70vh',
+              display: 'flex',
+              'justify-content': 'center',
+              'align-items': 'center',
+            }}
+          >
+            <ProgressBar />
+          </section>
+        ),
+        target
+      )
     )
-    modal.bringToFront()
+    target.show()
+    target.bringToFront()
+    void this.loadDiffStyles()
 
-    if (window.mw && mw.loader.getState('mediawiki.diff.styles') !== 'ready') {
-      mw.loader.load(['mediawiki.diff.styles'])
-    }
-
-    this.ctx.api
-      .post<MwApiResponse<CompareApiResponse>>({
-        ...this.COMPARE_API_DEFAULT_OPTIONS,
-        ...options,
-        action: 'compare',
-        format: 'json',
-        formatversion: 2,
+    this.ctx.quickDiff
+      .compare(compare)
+      .then((data) => {
+        if (isStale()) return
+        this.renderResult(target, compare, data, options)
       })
-      .then((res) => {
-        if (!res.data.compare) {
-          throw new Error('No compare data received', { cause: res })
-        }
-        const {
-          data: { compare },
-        } = res
-        modal.setTitle(
-          compare.fromtitle && compare.totitle
-            ? `${compare.fromtitle}${compare.fromrevid ? ` (${compare.fromrevid})` : ''} ⇔ ${compare.totitle}${compare.torevid ? ` (${compare.torevid})` : ''}`
-            : $`Differences`
-        )
-        let diffTable!: HTMLElement
-        modal.setContent(
-          (
-            <section
-              style={{
-                minHeight: '70vh',
-              }}
-            >
-              <DiffTable ref={(ref) => (diffTable = ref)} data={compare} ctx={this.ctx} />
-            </section>
-          ) as HTMLElement
-        )
-        diffTable.addEventListener(
-          DiffTableEvent.update,
-          (e) => {
-            e.stopPropagation()
-            this.comparePages(
-              {
-                fromrev: e.detail.fromrev,
-                torev: e.detail.torev,
-              },
-              modal,
-              modalOptions
-            )
-          },
-          { once: true }
-        )
-
-        // TODO: 不应该硬编码，移动到 in-article-links 插件中
-        this.ctx.inject(['quickEdit'], (ctx) => {
-          const handleQuickEdit = (e: CustomEvent<{ revid: number }>) => {
-            e.stopPropagation()
-            ctx.quickEdit({ revision: e.detail.revid })
-          }
-          diffTable.addEventListener(DiffTableEvent.edit, handleQuickEdit)
-          modal.on(modal.Event.Close, () => {
-            diffTable.removeEventListener(DiffTableEvent.edit, handleQuickEdit)
-          })
-        })
-
-        if (compare.fromrevid && compare.torevid) {
-          modal.addButton({
-            label: $`Original Compare Page`,
-            side: 'right',
-            className: 'btn btn-secondary',
-            method: () => {
-              window.location.href = this.ctx.getUrl('', {
-                oldid: compare.fromrevid,
-                diff: compare.torevid,
-              })
-            },
-          })
-        }
-
-        this.ctx.emit('quick-diff/loaded', {
-          ctx: this.ctx,
-          modal,
-          compare,
-        })
-      })
-      .catch((err) => {
-        modal.setContent(
-          (
-            <MBox title={$`Failed to load diff`} type="error">
-              <pre>{err instanceof Error ? err.message : String(err)}</pre>
-            </MBox>
-          ) as HTMLElement
+      .catch((error) => {
+        if (isStale()) return
+        target.setTitle(this.$('differences'))
+        target.setContent(
+          modalNode(
+            () => (
+              <Alert title={this.$('failed')} type="error">
+                <pre>{error instanceof Error ? error.message : String(error)}</pre>
+              </Alert>
+            ),
+            target
+          )
         )
       })
 
-    return modal.show()
+    return target
   }
 
-  createQuickDiffButton(
-    payload: Partial<CompareApiRequestOptions>,
-    options?: {
-      label?: ReactNode
-      icon?: ReactNode
-    }
+  private renderResult(
+    modal: CustomIPEModal,
+    compare: Partial<CompareOptions>,
+    data: CompareResult,
+    options: QuickDiffOpenOptions
   ) {
-    const { $ } = this.ctx
-    const icon = options?.icon ?? <IconQuickDiff className="ipe-icon" />
-    const label = options?.label ?? $`Quick Diff`
-    return (
-      <a
-        href={`#ipe://quick-diff/`}
-        dataset={payload as any}
-        className={`ipe-quick-diff`}
-        style={{
-          userSelect: 'none',
-          marginLeft: '0.2em',
-        }}
-        onClick={(e) => {
-          e.preventDefault()
-          this.comparePages(payload)
-        }}
-      >
-        {icon}
-        {label}
-      </a>
-    ) as HTMLAnchorElement
+    const fromIsText = compare.fromtext !== undefined
+    const toIsText = compare.totext !== undefined
+    const side = (title?: string, revid?: number, isText?: boolean) =>
+      `${title}${revid && !isText ? ` (${revid})` : ''}`
+    modal.setTitle(
+      data.fromtitle && data.totitle
+        ? `${side(data.fromtitle, data.fromrevid, fromIsText)} ⇔ ${side(data.totitle, data.torevid, toIsText)}`
+        : this.$('differences')
+    )
+    const quickEditUI = this.ctx.get('quickEditUI')
+    modal.setContent(
+      modalNode(
+        () => (
+          <section style={{ 'min-height': '70vh' }}>
+            <DiffTable
+              ctx={this.ctx}
+              data={data}
+              fromIsText={fromIsText}
+              toIsText={toIsText}
+              font={quickEditUI?.editFont()}
+              onNavigate={(fromrev, torev) => this.open({ fromrev, torev }, { ...options, modal })}
+              onEdit={quickEditUI && ((revid) => void quickEditUI.open({ revision: revid }))}
+            />
+          </section>
+        ),
+        modal
+      )
+    )
+    if (data.fromrevid && data.torevid && !fromIsText && !toIsText) {
+      modal.addButton({
+        label: this.$('originalComparePage'),
+        side: 'right',
+        method: () => {
+          location.href = this.ctx.wiki.getUrl('', { oldid: data.fromrevid, diff: data.torevid })
+        },
+      })
+    }
+    this.ctx.emit('quick-diff-ui/loaded', { modal, options: compare, compare: data })
+  }
+
+  /** Diff button and shortcut in the quick-edit window: saved text ⇔ text being edited */
+  /** "Diff" tab of a quick-edit window (saved text ⇔ text being edited), button and shortcut */
+  private attachToQuickEdit(ctx: InPageEdit, view: QuickEditView) {
+    const { session } = view
+    // Nothing to compare against when creating a page or appending a section
+    if (session.page.isNew || session.target.section === 'new') return
+    const dispose = ctx.effect(() => {
+      type State =
+        | { status: 'loading' | 'same' }
+        | { status: 'done'; compare: Partial<CompareOptions>; data: CompareResult }
+        | { status: 'failed'; error: unknown }
+      let setState!: (state: State) => void
+      /** Texts of the diff shown or loading; the same pair is not compared again */
+      let shown: string | undefined
+      let request = {}
+      const quickEditUI = this.ctx.get('quickEditUI')
+
+      const removeTab = view.addTab({
+        name: 'diff',
+        label: () => this.$('diff'),
+        index: 20,
+        render: (container) =>
+          render(() => {
+            const [state, set] = createSignal<State>({ status: 'loading' })
+            setState = set
+            return (
+              <section class="ipe-quick-diff__tab">
+                <Show when={state().status === 'loading'}>
+                  <ProgressBar />
+                </Show>
+                <Show when={state().status === 'same'}>
+                  <p class="ipe-quick-diff__same">{this.$('noChanges')}</p>
+                </Show>
+                <Show
+                  when={
+                    state().status === 'done' &&
+                    (state() as { compare: Partial<CompareOptions>; data: CompareResult })
+                  }
+                >
+                  {(done) => (
+                    <DiffTable
+                      ctx={this.ctx}
+                      data={done().data}
+                      fromIsText
+                      toIsText
+                      font={quickEditUI?.editFont()}
+                      onNavigate={(fromrev, torev) => this.open({ fromrev, torev })}
+                      onEdit={
+                        quickEditUI && ((revid) => void quickEditUI.open({ revision: revid }))
+                      }
+                    />
+                  )}
+                </Show>
+                <Show when={state().status === 'failed' && (state() as { error: unknown })}>
+                  {(failed) => (
+                    <Alert title={this.$('failed')} type="error">
+                      <pre>
+                        {failed().error instanceof Error
+                          ? (failed().error as Error).message
+                          : String(failed().error)}
+                      </pre>
+                    </Alert>
+                  )}
+                </Show>
+              </section>
+            )
+          }, container),
+        onActivate: () => {
+          const fromtext = view.session.originalText
+          const totext = view.getText()
+          const pair = `${fromtext}\u0000${totext}`
+          if (pair === shown) return
+          shown = pair
+          if (fromtext === totext) return setState({ status: 'same' })
+          const current = (request = {})
+          setState({ status: 'loading' })
+          void this.loadDiffStyles()
+          const title = view.session.page.title
+          const compare = { fromtitle: title, fromtext, totitle: title, totext, topst: true }
+          this.ctx.quickDiff
+            .compare(compare)
+            .then((data) => {
+              if (current !== request) return
+              setState({ status: 'done', compare, data })
+              this.ctx.emit('quick-diff-ui/loaded', {
+                modal: view.modal,
+                options: compare,
+                compare: data,
+              })
+            })
+            .catch((error) => {
+              if (current !== request) return
+              shown = undefined
+              setState({ status: 'failed', error })
+            })
+        },
+      })
+      const diff = () => view.activateTab('diff')
+      const buttonId = `ipe-quick-diff__quick-edit-button-${++buttonSerial}`
+      view.modal.addButton({
+        id: buttonId,
+        side: 'left',
+        className: 'ipe-quick-diff__quick-edit-button',
+        label: this.$('diff'),
+        method: diff,
+      })
+      const offKey = onKeyCombo(view.modal.get$window(), this.prefs.get('keyshortcut'), diff)
+      return () => {
+        offKey()
+        view.modal.removeButton(buttonId)
+        removeTab()
+      }
+    })
+    view.modal.on(view.modal.Event.Destroy, () => void dispose())
+  }
+
+  /**
+   * After an edit conflict the session holds the latest version: show what saving the
+   * user's text would change in it, including edits by others it would remove.
+   */
+  private showConflict(view: QuickEditView, text: string) {
+    const { session } = view
+    // Deleted meanwhile, or appending a new section
+    if (session.page.isNew || session.target.section === 'new') return
+    if (session.originalText === text) return
+    const title = session.page.title
+    const modal = this.open(
+      {
+        fromtitle: title,
+        fromtext: session.originalText,
+        totitle: title,
+        totext: text,
+        topst: true,
+      },
+      { modalOptions: { backdrop: false, draggable: true } }
+    )
+    view.modal.on(view.modal.Event.Destroy, () => void modal.destroy())
+  }
+
+  /** "Quick Diff" next to MediaWiki's "Compare selected revisions" buttons */
+  private attachToHistoryPage() {
+    const attach = () => {
+      const form = document.querySelector<HTMLFormElement>('#mw-history-compare')
+      if (!form) return
+      form.querySelectorAll('.mw-history-compareselectedversions-button').forEach((el) => {
+        this.ctx.mount(
+          el,
+          () => (
+            <span class="ipe-ui ipe-quick-diff-history">
+              <button
+                type="button"
+                class="ipe-modal-btn"
+                onClick={(e) => {
+                  e.preventDefault()
+                  const data = new FormData(form)
+                  const fromrev = Number(data.get('oldid')) || 0
+                  const torev = Number(data.get('diff')) || 0
+                  if (!fromrev || !torev) {
+                    this.ctx.modal.notify('warning', { content: this.$('historyMissing') })
+                    return
+                  }
+                  this.open({ fromrev, torev })
+                }}
+              >
+                {this.$('quickDiff')}
+              </button>
+            </span>
+          ),
+          'after'
+        )
+      })
+    }
+    if (document.readyState !== 'loading') return attach()
+    this.ctx.effect(() => {
+      document.addEventListener('DOMContentLoaded', attach, { once: true })
+      return () => document.removeEventListener('DOMContentLoaded', attach)
+    })
+  }
+
+  /**
+   * A link that opens the diff, for page content (e.g. next to diff links).
+   * The compare parameters are also kept in its `data-*` attributes.
+   */
+  createLink(compare: Partial<CompareOptions>, options: { label?: string; icon?: boolean } = {}) {
+    const a = document.createElement('a')
+    a.href = '#ipe://quick-diff/'
+    a.className = 'ipe-page-link ipe-quick-diff-link'
+    for (const [k, v] of Object.entries(compare)) if (v !== undefined) a.dataset[k] = String(v)
+    a.addEventListener('click', (e) => {
+      e.preventDefault()
+      this.open(compare)
+    })
+    const label = options.label ?? this.$('quickDiff')
+    render(() => [options.icon === false ? null : <IconQuickDiff class="ipe-icon" />, label], a)
+    return a
   }
 }
+
+export default QuickDiffUIService

@@ -1,0 +1,10 @@
+{
+  "templates": "使用的模板",
+  "images": "使用的檔案",
+  "preview": "預覽",
+  "empty": "無。",
+  "tab": {
+    "templates": "模板",
+    "images": "檔案"
+  }
+}

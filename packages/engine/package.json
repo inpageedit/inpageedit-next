@@ -1,0 +1,64 @@
+{
+  "name": "@inpageedit/engine",
+  "version": "1.0.0-alpha.3",
+  "description": "Environment-agnostic orchestration engine of InPageEdit NEXT",
+  "author": "dragon-fish",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "vite build && rolldown -c rolldown.config.ts",
+    "test": "vitest run ./src",
+    "test:watch": "vitest ./src",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "format": "prettier --write ./src"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public",
+    "exports": {
+      "./package.json": "./package.json",
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  },
+  "dependencies": {
+    "@cordisjs/core": "^3.18.1",
+    "@inpageedit/logger": "workspace:^",
+    "schemastery": "^3.18.0",
+    "wiki-saikou": "^7.8.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.7",
+    "rolldown": "^1.4.0",
+    "rolldown-plugin-dts": "^0.30.4",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "keywords": [
+    "mediawiki",
+    "inpageedit"
+  ],
+  "homepage": "https://www.ipe.wiki/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/inpageedit/inpageedit-next.git",
+    "directory": "packages/engine"
+  }
+}

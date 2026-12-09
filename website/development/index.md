@@ -11,11 +11,9 @@
 作为示例，你可以把鼠标放在下面的代码上，查看类型推导：
 
 ```ts twoslash
-mw.hook('InPageEdit.ready').add((ipe) => {
-  ipe.plugin((ctx) => {
-    console.log(ctx, 'hello, world')
-    //          ^?
-  })
+;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+  console.log(ctx, 'hello, world')
+  //          ^?
 })
 ```
 
@@ -25,66 +23,68 @@ mw.hook('InPageEdit.ready').add((ipe) => {
 
 InPageEdit NEXT 最熟为人知的功能是“快速编辑”。
 
-但你也许想不到的是，IPE本身是一个巨大的元框架，它的核心仅仅是一个提供基于依赖注入、事件总线、状态管理、异步任务调度等基础功能的框架。
+但你也许想不到的是，IPE 本身是一个基于 [Cordis](https://cordis.io/) 的插件框架：它的核心只提供依赖注入、事件总线、偏好设置、国际化、存储等基础能力，所有功能都是插件。
 
-即便是核心功能“快速编辑”，也仅仅是一个基于事件总线的插件，它并不关心wiki配置，也不关心页面内容，它只是基于 SiteMetadataService + WikiPageService 服务提供的数据，显示了一个编辑框，而预览、保存编辑内容也并非由它负责。
+IPE 分为两层：
+
+- **`@inpageedit/engine`**：与运行环境无关的编排层。它负责 `InPageEdit` 上下文、wiki 数据模型、`api`、`storage`、`preferences`、`i18n`、`features`（内置功能开关），以及每个功能的逻辑服务（`quickEdit`、`quickDiff`、`quickPreview`……）。engine 不接触 `window`、`document` 或 `mw`，因此也能在 Node.js 中运行。
+- **`@inpageedit/core`**：浏览器层兼发行版。它提供工具盒、模态框、主题、设置面板、插件市场，以及每个功能的 UI 服务（`quickEditUI`、`quickDiffUI`……），并把 engine 打包在一起。用户在 common.js 里加载的就是它。
+
+即便是核心功能“快速编辑”，也被拆成了两个插件：engine 中的 `quickEdit` 只负责加载页面、生成摘要、提交编辑；core 中的 `quickEditUI` 依赖它，负责显示编辑框。预览、差异对比则是另外的插件，它们通过事件和插槽把按钮挂进编辑框。
 
 ```mermaid
 graph
-    Core["@inpageedit/core<br/>核心框架"]
-
-    subgraph Services["Services 服务层"]
-        Api["ApiService"]
-        Modal["ModalService"]
-        Storage["StorageService"]
-        Site["SiteMetadataService"]
-        Wiki["WikiPageService"]
+    subgraph Engine["@inpageedit/engine"]
+        Api["api"]
+        Storage["storage"]
+        Prefs["preferences"]
+        I18n["i18n"]
+        Wiki["wiki / wikiPage / wikiTitle"]
+        QuickEdit["quickEdit"]
+        QuickPreview["quickPreview"]
+        QuickDiff["quickDiff"]
     end
 
-    subgraph Plugins["Plugins 插件层"]
-        Toolbox["PluginToolbox"]
-        Edit["PluginQuickEdit"]
-        Preview["PluginQuickPreview"]
-        Diff["PluginQuickDiff"]
-        Prefs["PluginPreferences"]
+    subgraph Core["@inpageedit/core"]
+        Toolbox["toolbox"]
+        Modal["modal"]
+        PrefsUI["preferencesUI"]
+        QuickEditUI["quickEditUI"]
+        QuickPreviewUI["quickPreviewUI"]
+        QuickDiffUI["quickDiffUI"]
     end
 
-    Core -.-> Services
-    Core -.-> Plugins
-
-    Edit --> Site
-    Edit --> Wiki
-    Edit --> Modal
-    Edit -.-> Diff
-    Edit -.-> Preview
-
-    Preview --> Wiki
-    Preview --> Modal
-
-    Diff --> Wiki
-    Diff --> Modal
-
-    Prefs --> Storage
-    Prefs --> Modal
-
-    Toolbox -.-> Edit
-    Toolbox -.-> Diff
-    Toolbox -.-> Prefs
-
+    QuickEdit --> Wiki
+    QuickEdit --> Prefs
+    QuickPreview --> Api
+    QuickDiff --> Api
     Wiki --> Api
-    Site --> Api
+    Prefs --> Storage
+
+    QuickEditUI --> QuickEdit
+    QuickEditUI --> Modal
+    QuickPreviewUI --> QuickPreview
+    QuickDiffUI --> QuickDiff
+    QuickPreviewUI -.->|slots| QuickEditUI
+    QuickDiffUI -.->|slots| QuickEditUI
+    PrefsUI --> Prefs
+    Toolbox -.-> QuickEditUI
 ```
 
-看上去有点乱七八糟的？没关系，接下来的章节会逐步为你揭开 InPageEdit NEXT 的神秘面纱。
+依赖方向只能是 UI → 逻辑：UI 插件注入逻辑服务，逻辑服务从不知道 UI 的存在。
 
-- [插件101](plugins-101/1.first-plugin.md) 一章将带你从零开始，开发你的第一个插件。
+看上去有点复杂？没关系，接下来的章节会逐步为你揭开 InPageEdit NEXT 的神秘面纱。
+
+- [插件 101](plugins-101/1.first-plugin.md) 一章将带你从零开始，开发你的第一个插件。
 - [参与核心开发](contribute-to-core/1.start.md) 一章将带你了解 InPageEdit NEXT 的代码结构，参与核心功能的开发或错误修复。
-- [API参考](api-references/index.md) 一章将为你介绍所有核心服务和插件的API。
+- [API 参考](api-references/index.md) 一章将为你介绍获取实例的方式和所有核心服务。
+- [SDK 模式](sdk.md) 介绍如何自己组装 IPE，完全决定加载哪些功能。
 
 ## 🔗 相关资源
 
 - [TypeScript 官方文档](https://www.typescriptlang.org/)
-- [JSX-DOM](https://npmjs.com/package/jsx-dom)
+- [Cordis](https://cordis.io/)
+- [Schemastery](https://github.com/shigma/schemastery)
 - [MediaWiki API 文档](https://www.mediawiki.org/wiki/API:Main_page)
 - [GitHub 仓库](https://github.com/inpageedit/inpageedit-next)
 - [问题反馈](https://github.com/inpageedit/inpageedit-next/issues)

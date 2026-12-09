@@ -1,0 +1,32 @@
+{
+  "quickUpload": "快速上載",
+  "ignoreWarnings": "忽略警告並上載",
+  "status": {
+    "uploading": "上載中",
+    "success": "已上載"
+  },
+  "button": {
+    "upload": "上載"
+  },
+  "pausedByUser": "已由用戶暫停",
+  "loadFailed": "無法準備上載",
+  "inProgress": {
+    "title": "正在上載",
+    "content": "請暫停或等待上載完成。"
+  },
+  "confirmBulk": {
+    "title": "確認批次上載",
+    "content": "即將一次上載 {count} 個檔案，確定嗎？"
+  },
+  "error": {
+    "network": "網絡問題",
+    "unknown": "上載失敗，原因不明。"
+  },
+  "report": {
+    "completed": "上載完成",
+    "completedWithIssues": "上載完成，但有問題",
+    "paused": "上載已暫停",
+    "allSucceeded": "所有檔案皆已成功上載。",
+    "uploaded": "已上載：{count}"
+  }
+}

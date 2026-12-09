@@ -1,0 +1,34 @@
+{
+  "title": "Sync",
+  "userPage": {
+    "title": "Backup your preferences via user page",
+    "backup": "Backup",
+    "restore": "Restore"
+  },
+  "importExport": "Import and export preferences",
+  "importExportDescription": "Move your settings to another browser or device, or load a file someone shared.",
+  "importFromFile": "Import from file",
+  "importFromUrl": "Import from URL",
+  "urlLabel": "Enter the URL of the preferences JSON file:",
+  "saveAsFile": "Save as file",
+  "yourPreferences": "Your InPageEdit preferences:",
+  "copy": "Copy",
+  "copied": "Copied to clipboard",
+  "download": "Download",
+  "exportedTitle": "Preferences Exported",
+  "exported": "Your preferences have been saved to {title}.",
+  "importedTitle": "Preferences Imported",
+  "imported_one": "Imported {count} setting:",
+  "imported": "Imported {count} settings:",
+  "skipped_one": "Skipped {count} invalid or locked setting:",
+  "skipped": "Skipped {count} invalid or locked settings:",
+  "failed": "Operation failed",
+  "lockCode": {
+    "section": "Lock in your personal JS",
+    "description": "Generate code for your common.js that locks the settings you changed to their current values, so they cannot be changed here or by an import.",
+    "button": "Generate lock code",
+    "title": "Lock code",
+    "hint": "Paste this into your common.js. Remove it to unlock the settings.",
+    "nothing": "None of your settings differ from the defaults."
+  }
+}

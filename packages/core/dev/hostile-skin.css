@@ -1,0 +1,45 @@
+/* A skin that styles bare elements, as wiki skins and site CSS do. InPageEdit must look the same
+   with and without it (the `.ipe-ui` root reset). */
+body {
+  font: italic 19px/2.2 'Comic Sans MS', 'Papyrus', cursive;
+  color: #7a0060;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+button,
+input,
+select,
+textarea {
+  font: bold 18px 'Courier New', monospace;
+  background: repeating-linear-gradient(45deg, #ff0, #ff0 6px, #f0f 6px, #f0f 12px);
+  color: #0a0;
+  border: 4px dashed #f00;
+  border-radius: 0;
+  padding: 12px 20px;
+  box-shadow: 6px 6px 0 #000;
+  text-shadow: 1px 1px #fff;
+  min-width: 120px;
+  text-transform: uppercase;
+}
+a,
+a:visited {
+  color: #ff5722;
+  text-decoration: wavy underline;
+  font-weight: 900;
+  background: #ff0;
+}
+#content button,
+.mw-body a {
+  outline: 3px solid lime;
+}
+h1,
+h2,
+h3 {
+  font-family: Impact, fantasy;
+  border-bottom: 6px double #f0f;
+}
+table,
+td {
+  border: 2px solid #f0f;
+  background: #efe;
+}

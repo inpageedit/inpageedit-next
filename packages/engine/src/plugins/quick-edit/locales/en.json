@@ -1,0 +1,13 @@
+{
+  "prefs": {
+    "title": "Quick edit options",
+    "summary": "Default edit summary",
+    "summaryHelp": "Variables: \\{page.title}, \\{section.heading}, \\{section.autocomment}, \\{revision.id}, \\{revision.permalink}, \\{user.name}. Wrap optional parts in \\{#section}…\\{/section}. Write \\\\{ for a literal brace, e.g. \\\\{\\\\{stub}}.",
+    "summaryOldRevision": "Default edit summary when editing an old revision",
+    "minor": "Mark edits as minor by default"
+  },
+  "error": {
+    "noTarget": "No page to edit: give a title, page ID or revision.",
+    "special": "Special page is not editable."
+  }
+}

@@ -1,29 +1,20 @@
+import type { CompareResult, InPageEdit } from '@inpageedit/engine'
+import { Show } from 'solid-js'
+import { IconQuickEdit } from '../../../ui/icons'
 import './style.scss'
-import { JSX } from 'jsx-dom/jsx-runtime'
-import { CompareApiResponse } from '../index.js'
-import { InPageEdit } from '@/InPageEdit.js'
 
-export type DiffTableProps = {
-  data: Partial<CompareApiResponse['compare']>
+export interface DiffTableProps {
   ctx: InPageEdit
-} & JSX.IntrinsicElements['table']
-
-export enum DiffTableEvent {
-  update = 'ipe:diff-table/update',
-  edit = 'ipe:diff-table/edit',
-}
-
-// DOM 事件类型定义
-declare global {
-  interface HTMLElementEventMap {
-    [DiffTableEvent.update]: CustomEvent<{
-      fromrev: number
-      torev: number
-    }>
-    [DiffTableEvent.edit]: CustomEvent<{
-      revid: number
-    }>
-  }
+  data: CompareResult
+  /** The side was compared as given text, not as a stored revision */
+  fromIsText?: boolean
+  toIsText?: boolean
+  /** Show another pair of revisions (previous / next navigation) */
+  onNavigate?: (fromrev: number, torev: number) => void
+  /** Handle the "quick edit" link of a revision; without it the link opens the edit page */
+  onEdit?: (revid: number) => void
+  /** Edit font as quick edit applies it (`mw-editfont-<font>`); monospace without it */
+  font?: { class: string; fontFamily?: string }
 }
 
 const formatDate = new Intl.DateTimeFormat(undefined, {
@@ -31,191 +22,208 @@ const formatDate = new Intl.DateTimeFormat(undefined, {
   timeStyle: 'medium',
 }).format
 
-const DiffTableHeader = (props: {
+const $ = (ctx: InPageEdit, key: string, params?: Record<string, unknown>) =>
+  ctx.$(`quickDiffUI.${key}`, params)
+
+function UserLinks(props: { ctx: InPageEdit; user: string }) {
+  const url = (title: string) => props.ctx.wiki.getUrl(title)
+  return (
+    <span class="mw-userlinks">
+      <a href={url(`User:${props.user}`)} class="mw-userlink" target="_blank">
+        {props.user}
+      </a>{' '}
+      <span class="mw-usertoollinks">
+        (
+        <a href={url(`User_talk:${props.user}`)} class="mw-usertoollinks-talk" target="_blank">
+          {$(props.ctx, 'userLinks.talk')}
+        </a>
+        {' | '}
+        <a
+          href={url(`Special:Contributions/${props.user}`)}
+          class="mw-usertoollinks-contribs"
+          target="_blank"
+        >
+          {$(props.ctx, 'userLinks.contribs')}
+        </a>
+        {' | '}
+        <a href={url(`Special:Block/${props.user}`)} class="mw-usertoollinks-block" target="_blank">
+          {$(props.ctx, 'userLinks.block')}
+        </a>
+        )
+      </span>
+    </span>
+  )
+}
+
+function DiffTableHeader(props: {
   ctx: InPageEdit
-  type?: 'from' | 'to'
-  pageid?: number
-  pagetitle?: string
+  side: 'from' | 'to'
+  isText?: boolean
+  title?: string
   revid?: number
-  size?: number
   timestamp?: string
-  username?: string
-  userid?: number
-  comment?: string
+  user?: string
   parsedcomment?: string
-}) => {
-  let classList = ['diff-title']
-  if (props.type === 'from') {
-    classList.push('diff-otitle')
-  } else if (props.type === 'to') {
-    classList.push('diff-ntitle')
-  }
-  if (!props.pageid || !props.userid) {
+  onEdit?: (revid: number) => void
+}) {
+  const cls = ['diff-title', props.side === 'from' ? 'diff-otitle' : 'diff-ntitle']
+  if (props.isText || !props.revid) {
     return (
-      <td colSpan={2} className={classList}>
-        <div className="mw-diff-title--title">
-          {props.type === 'from' ? 'Original content' : props.type === 'to' ? 'Your content' : ''}
+      <td colspan={2} class={cls}>
+        <div class="mw-diff-title--title">
+          {$(props.ctx, props.side === 'from' ? 'originalContent' : 'yourContent')}
         </div>
       </td>
     )
   }
-  const handleEditClick = (e: Event) => {
-    e.preventDefault()
-    e.target!.dispatchEvent(
-      new CustomEvent(DiffTableEvent.edit, {
-        detail: { revid: props.revid! },
-        bubbles: true,
-      })
-    )
-  }
+  const revid = props.revid
   return (
-    <td colSpan={2} className={classList}>
-      <div className="mw-diff-title--title">
-        {props.pagetitle || props.timestamp}
-        {props.revid ? ` (rev#${props.revid})` : ''}
+    <td colspan={2} class={cls}>
+      <div class="mw-diff-title--title">
+        {props.title || props.timestamp} ({$(props.ctx, 'revision', { id: revid })})
       </div>
-      <div className="mw-diff-title--actions">
+      <div class="mw-diff-title--actions">
         <a
-          href={props.ctx.getUrl('', { action: 'edit', oldid: props.revid! })}
-          onClick={handleEditClick}
+          href={props.ctx.wiki.getUrl('', { action: 'edit', oldid: revid })}
+          onClick={(e) => {
+            if (!props.onEdit) return
+            e.preventDefault()
+            props.onEdit(revid)
+          }}
         >
-          <IconQuickEdit style="width: 1em; height: 1em" />
-          Quick edit
+          <IconQuickEdit style={{ width: '1em', height: '1em' }} />
+          {$(props.ctx, 'quickEdit')}
         </a>
       </div>
-      <div className="mw-diff-title--user">
-        {props.username && <MwUserLinks ctx={props.ctx} user={props.username} target="_blank" />}
+      <div class="mw-diff-title--user">
+        <Show when={props.user}>{(user) => <UserLinks ctx={props.ctx} user={user()} />}</Show>
       </div>
-      <div className="mw-diff-title--timestamp">
-        {props.timestamp && formatDate(new Date(props.timestamp))}
+      <div class="mw-diff-title--timestamp">
+        {props.timestamp ? formatDate(new Date(props.timestamp)) : ''}
       </div>
-      <div className="mw-diff-title--comment">
-        {props.parsedcomment && (
-          <>
-            (<i innerHTML={props.parsedcomment}></i>)
-          </>
-        )}
+      <div class="mw-diff-title--comment">
+        <Show when={props.parsedcomment}>
+          (<i innerHTML={props.parsedcomment} />)
+        </Show>
       </div>
     </td>
   )
 }
 
-const DiffTableNavigation = (props: { data: DiffTableProps['data']; ctx: InPageEdit }) => {
+function DiffTableNavigation(props: DiffTableProps) {
   const data = props.data
-  if (!data.prev && !data.next) {
-    return null
-  }
-
-  // 统一的事件处理器
-  const handleNavigationClick = (e: Event, fromrev: number, torev: number) => {
+  const link = (e: MouseEvent, fromrev: number, torev: number) => {
+    if (!props.onNavigate) return
     e.preventDefault()
-    e.target!.dispatchEvent(
-      new CustomEvent(DiffTableEvent.update, {
-        detail: { fromrev, torev },
-        bubbles: true,
-      })
-    )
+    props.onNavigate(fromrev, torev)
   }
-
   return (
-    <tr className="mw-diff-title--navigation">
-      <td colSpan={2}>
+    <tr class="mw-diff-title--navigation">
+      <td colspan={2}>
         {data.prev ? (
           <a
-            href={props.ctx.getUrl('', { diff: data.prev!, oldid: data.fromrevid! })}
-            onClick={(e) => handleNavigationClick(e, data.prev!, data.fromrevid!)}
+            href={props.ctx.wiki.getUrl('', { diff: data.fromrevid, oldid: data.prev })}
+            onClick={(e) => link(e, data.prev!, data.fromrevid!)}
           >
-            ← Previous
+            {$(props.ctx, 'previous')}
           </a>
         ) : (
-          <i>Oldest version</i>
+          <i>{$(props.ctx, 'oldest')}</i>
         )}
       </td>
-      <td colSpan={2}>
+      <td colspan={2}>
         {data.next ? (
           <a
-            href={props.ctx.getUrl('', { diff: data.next!, oldid: data.torevid! })}
-            onClick={(e) => handleNavigationClick(e, data.torevid!, data.next!)}
+            href={props.ctx.wiki.getUrl('', { diff: data.next, oldid: data.torevid })}
+            onClick={(e) => link(e, data.torevid!, data.next!)}
           >
-            Next →
+            {$(props.ctx, 'next')}
           </a>
         ) : (
-          <i>Newest version</i>
+          <i>{$(props.ctx, 'newest')}</i>
         )}
       </td>
     </tr>
   )
 }
 
-export const DiffTable = (props: DiffTableProps) => {
-  const { data, ...rest } = props
-  const table = (
-    <table className={`theme-ipe diff diff-type-table`} data-mw="interface" {...rest}>
+/** MediaWiki-style diff table; `data.body` (the API's diff rows) is inserted as HTML. */
+export function DiffTable(props: DiffTableProps) {
+  const data = props.data
+  const size = (bytes?: number) =>
+    bytes === undefined ? '' : $(props.ctx, 'bytes', { count: bytes })
+  return (
+    <table
+      class={[
+        'ipe-diff',
+        'diff',
+        'diff-type-table',
+        (props.font?.class ?? 'mw-editfont-monospace').replace('mw-editfont-', 'diff-editfont-'),
+      ]}
+      style={{ 'font-family': props.font?.fontFamily }}
+      data-mw="interface"
+    >
       <colgroup>
-        <col className="diff-marker" />
-        <col className="diff-content" />
-        <col className="diff-marker" />
-        <col className="diff-content" />
+        <col class="diff-marker" />
+        <col class="diff-content" />
+        <col class="diff-marker" />
+        <col class="diff-content" />
       </colgroup>
       <tbody>
         <tr>
           <DiffTableHeader
             ctx={props.ctx}
-            type="from"
-            pageid={data.fromid}
-            pagetitle={data.fromtitle}
+            side="from"
+            isText={props.fromIsText}
+            title={data.fromtitle}
             revid={data.fromrevid}
-            size={data.fromsize}
             timestamp={data.fromtimestamp}
-            username={data.fromuser}
-            userid={data.fromuserid}
-            comment={data.fromcomment}
+            user={data.fromuser}
             parsedcomment={data.fromparsedcomment}
+            onEdit={props.onEdit}
           />
           <DiffTableHeader
             ctx={props.ctx}
-            type="to"
-            pageid={data.toid}
-            pagetitle={data.totitle}
+            side="to"
+            isText={props.toIsText}
+            title={data.totitle}
             revid={data.torevid}
-            size={data.tosize}
             timestamp={data.totimestamp}
-            username={data.touser}
-            userid={data.touserid}
-            comment={data.tocomment}
+            user={data.touser}
             parsedcomment={data.toparsedcomment}
+            onEdit={props.onEdit}
           />
         </tr>
-        <DiffTableNavigation data={data} ctx={props.ctx} />
-        <div id="diffbody"></div>
-        <tr className="diff-size" style={{ textAlign: 'center' }}>
-          <td colSpan={2} className="diff-size-old">
-            {data.fromsize !== undefined && `${data.fromsize} bytes`}
+        <Show when={data.prev || data.next}>
+          <DiffTableNavigation {...props} />
+        </Show>
+      </tbody>
+      <Show
+        when={data.body}
+        fallback={
+          <tbody>
+            <tr>
+              <td colspan={4}>
+                <div class="ipe-diff-empty">
+                  <i>{$(props.ctx, 'noChanges')}</i>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        }
+      >
+        <tbody class="ipe-diff-body" innerHTML={data.body} />
+      </Show>
+      <tbody>
+        <tr class="diff-size">
+          <td colspan={2} class="diff-size-old">
+            {size(data.fromsize)}
           </td>
-          <td colSpan={2} className="diff-size-new">
-            {data.tosize !== undefined && `${data.tosize} bytes`}
+          <td colspan={2} class="diff-size-new">
+            {size(data.tosize)}
           </td>
         </tr>
       </tbody>
     </table>
   )
-  table.querySelector('#diffbody')!.outerHTML =
-    data.body ||
-    (
-      <tr>
-        <td colSpan={4}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              height: '5rem',
-            }}
-          >
-            <i>No changes</i>
-          </div>
-        </td>
-      </tr>
-    ).outerHTML
-  return table
 }

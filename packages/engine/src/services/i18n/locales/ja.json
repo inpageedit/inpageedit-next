@@ -1,0 +1,48 @@
+{
+  "ok": "OK",
+  "yes": "はい",
+  "no": "いいえ",
+  "submit": "送信",
+  "save": "保存",
+  "enable": "有効",
+  "disable": "無効",
+  "cancel": "キャンセル",
+  "close": "閉じる",
+  "refresh": "更新",
+  "add": "追加",
+  "remove": "削除",
+  "install": "インストール",
+  "summary": "概要",
+  "reason": "理由",
+  "watchlist": "ウォッチリスト",
+  "minorEdit": "細部の編集",
+  "success": "成功",
+  "warning": "警告",
+  "attention": "注意",
+  "important": "重要",
+  "failed": "失敗",
+  "error": "エラー",
+  "info": "情報",
+  "watchlistAction": {
+    "preferences": "MediaWiki 設定に従う",
+    "nochange": "現在の状態を維持する",
+    "watch": "ウォッチリストに追加する",
+    "unwatch": "ウォッチリストから削除する"
+  },
+  "watchlistActionShort": {
+    "preferences": "MW 設定",
+    "nochange": "維持",
+    "watch": "ウォッチ",
+    "unwatch": "解除"
+  },
+  "confirm": "確認",
+  "retry": "再試行",
+  "loading": "読み込み中...",
+  "language": {
+    "title": "言語設定",
+    "label": "言語",
+    "help": "言語を選ぶか、「カスタム」を選んで言語コードを入力してください。",
+    "user": "wiki のインターフェース言語に従う",
+    "site": "wiki のコンテンツ言語に従う"
+  }
+}

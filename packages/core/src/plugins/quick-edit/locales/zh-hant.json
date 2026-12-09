@@ -1,0 +1,57 @@
+{
+  "quickEdit": "快速編輯",
+  "notEditable": "不可編輯",
+  "title": {
+    "edit": "快速編輯",
+    "create": "快速建立",
+    "newSection": "新章節"
+  },
+  "notice": {
+    "notExist": "此頁面不存在。",
+    "oldRevision": "您正在編輯<em>歷史版本</em>；內容並非最新！",
+    "noRight": "你可能沒有編輯此頁面的權限（頁面可能受到保護），儲存很可能會失敗。"
+  },
+  "sectionTitlePlaceholder": "新章節主題，這將是 h2 標題",
+  "reloadAfterSave": "儲存後重新載入網頁",
+  "confirmClose": {
+    "title": "未儲存的變更",
+    "content": "所有編輯內容在關閉後將遺失。您確定要關閉嗎？",
+    "giveUp": "放棄",
+    "continue": "繼續編輯"
+  },
+  "saved": {
+    "title": "提交成功",
+    "content": "您的變更已儲存。",
+    "notReloaded": "您的變更已儲存。還有其他快速編輯視窗開著，因此沒有重新載入網頁。"
+  },
+  "error": {
+    "title": "提交錯誤"
+  },
+  "prefs": {
+    "floatingWindow": "以浮動視窗開啟快速編輯",
+    "floatingWindowOn": "可拖曳、可多開，不適用於窄螢幕。",
+    "floatingWindowOff": "專注編輯一個頁面，帶背景遮罩。",
+    "outSideClose": "點擊遮罩關閉編輯器視窗",
+    "editFont": "快速編輯文字區域使用的字型",
+    "editFontOptions": {
+      "preferences": "遵循 MediaWiki 偏好設定",
+      "monospace": "等寬",
+      "sans-serif": "無襯線",
+      "serif": "襯線"
+    },
+    "title": "快速編輯視窗",
+    "editFontHelp": "選擇預設字型，或填寫任意 CSS font-family。",
+    "keyshortcutSave": "儲存按鈕快速鍵（留空則停用）"
+  },
+  "loading": "載入中",
+  "revision": "修訂版本 {id}",
+  "sectionTitle": "章節標題",
+  "leaveWarning": "你有未儲存的變更，確定要離開嗎？",
+  "conflict": {
+    "title": "編輯衝突",
+    "content": "已載入頁面的最新版本。請檢查差異；再次提交會用你的文字覆蓋最新版本。"
+  },
+  "tab": {
+    "edit": "編輯"
+  }
+}

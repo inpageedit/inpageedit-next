@@ -1,0 +1,12 @@
+{
+  "quickMove": "快速移動",
+  "from": "從何處移動",
+  "to": "移動至何處",
+  "swap": "交換來源與目標",
+  "movetalk": "移動討論頁",
+  "movesubpages": "移動子頁面（最多 100 個）",
+  "noredirect": "移動而不留下重新導向",
+  "submit": "移動",
+  "error": "移動失敗",
+  "success": "已將 {from} 移動至 {to}。"
+}

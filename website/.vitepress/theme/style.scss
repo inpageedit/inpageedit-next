@@ -111,6 +111,21 @@
 }
 
 /**
+ * Component: VersionBanner (layout-top slot)
+ * Fallback height before hydration; the component sets the measured value.
+ * -------------------------------------------------------------------------- */
+
+:root {
+  --vp-layout-top-height: 33px;
+}
+
+@media (max-width: 639px) {
+  :root {
+    --vp-layout-top-height: 53px;
+  }
+}
+
+/**
  * Component: Custom Block
  * -------------------------------------------------------------------------- */
 
@@ -219,5 +234,25 @@
     width: 200px;
     height: 200px;
     opacity: 0;
+  }
+}
+
+/* Mermaid diagrams rendered by pele at build time: follow the VitePress palette in both themes */
+.pele-diagram {
+  display: flex;
+  justify-content: center;
+  margin: 16px 0;
+  overflow-x: auto;
+
+  .pele {
+    --pele-bg: transparent;
+    --pele-fg: var(--vp-c-text-1);
+    --pele-muted: var(--vp-c-text-2);
+    --pele-line: var(--vp-c-text-2);
+    --pele-surface: var(--vp-c-bg-soft);
+    --pele-surface-alt: var(--vp-c-bg-alt);
+    --pele-border: var(--vp-c-divider);
+    --pele-accent: var(--vp-c-brand-1);
+    --pele-font: var(--vp-font-family-base);
   }
 }

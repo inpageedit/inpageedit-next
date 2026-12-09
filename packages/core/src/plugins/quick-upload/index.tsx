@@ -1,1116 +1,877 @@
-import { Inject, InPageEdit, Schema } from '@/InPageEdit'
-
+import {
+  classifyUploadError,
+  isExtensionAllowed,
+  QuickUploadAbortError,
+  Service,
+  type InPageEdit,
+  type LicenseOption,
+  type QuickUploadRequest,
+  type QuickUploadTarget,
+} from '@inpageedit/engine'
+import {
+  createSignal,
+  createUniqueId,
+  flush,
+  For,
+  Show,
+  type Accessor,
+  type Setter,
+} from 'solid-js'
+import type { CustomIPEModal } from '../../services/modal'
+import { ProgressBar } from '../../ui/ProgressBar'
+import { CheckBox } from '../../ui/form'
+import { IconUpload } from '../../ui/icons'
+import { createSlots, modalNode } from '../../ui/modal-content'
+import { withLocales } from '../../utils/locales'
+import en from './locales/en.json'
 import './style.scss'
 
-import BasePlugin from '@/plugins/BasePlugin'
-import { RegisterPreferences } from '@/decorators/Preferences'
-import { IconUpload } from '@/components/Icon'
-import { CheckBox } from '@/components'
-import type { UploadFileResult } from '@/services/WikiFileService'
+export type QuickUploadItemStatus =
+  | 'queued'
+  | 'uploading'
+  | 'success'
+  | 'warning'
+  | 'error'
+  | 'paused'
 
-declare module '@/InPageEdit' {
-  interface InPageEdit {
-    quickUpload: PluginQuickUpload
-  }
-  interface Preferences {
-    'quickUpload.summary': string
-  }
-}
-
-type UploadItem = {
-  id: string
-  file: File
+interface ItemState {
   filename: string
-  text: string
+  description: string
   license: string
-  status: 'queued' | 'uploading' | 'success' | 'warning' | 'error' | 'paused'
+  status: QuickUploadItemStatus
   message?: string
-  retryable?: boolean
+  /** `false` for failures that will fail again (e.g. file too large) */
+  retryable: boolean
   fileUrl?: string
-  result?: UploadFileResult
+  pageUrl?: string
+  /** Stashed upload from a warning; retrying sends it instead of the file */
+  filekey?: string
 }
 
-type LicenseOption = {
-  value: string
-  label: string
-  disabled?: boolean
-  depth: number
+/** One file in the upload queue. */
+export interface QuickUploadItem {
+  readonly id: string
+  readonly file: File
+  state: Accessor<ItemState>
+  update(patch: Partial<ItemState>): void
 }
 
-function parseLicenses(msg = ''): LicenseOption[] {
-  const text = msg.trim()
-  if (!text || text === '-') return []
+/** Stable, always-empty containers for other plugins to fill. Never re-rendered. */
+export interface QuickUploadSlots {
+  /** Top of the window */
+  notices: HTMLElement
+  /** Below the fields of the selected file */
+  fileFields: HTMLElement
+  /** End of the shared options */
+  footer: HTMLElement
+}
 
-  const options: LicenseOption[] = []
-  const levels: string[] = []
+/** One open quick-upload window. */
+export interface QuickUploadView {
+  modal: CustomIPEModal
+  target: QuickUploadTarget
+  /** The window content. Its inner structure is not a stable API: use `slots`. */
+  root: HTMLElement
+  slots: QuickUploadSlots
+  items: Accessor<QuickUploadItem[]>
+  addFiles(files: File[]): void
+}
 
-  for (const raw of text.split(/\r?\n/)) {
-    if (!raw.startsWith('*')) continue
-    let stars = 0
-    while (raw[stars] === '*') stars++
-    const line = raw.slice(stars).replace(/^ +/, '')
-    if (!line) continue
+export interface QuickUploadOpenOptions {
+  /** Files to queue right away */
+  files?: File[]
+}
 
-    if (line.includes('|')) {
-      const pipe = line.lastIndexOf('|')
-      options.push({
-        value: line.slice(0, pipe),
-        label: line.slice(pipe + 1),
-        depth: levels.length,
-      })
-    } else {
-      if (stars < levels.length) levels.length = stars
-      if (stars === levels.length) levels[stars - 1] = line
-      else levels.push(line)
-      options.push({ value: '', label: line, disabled: true, depth: levels.length - 1 })
-    }
+declare module '@inpageedit/engine' {
+  interface InPageEdit {
+    quickUploadUI: QuickUploadUIService
   }
-
-  return options
-}
-
-/** @see https://doc.wikimedia.org/mediawiki-core/master/php/Licenses_8php_source.html */
-async function fetchUploadLicenses(
-  api: { get: (params: Record<string, any>) => Promise<{ data: any }> },
-  lang: string
-) {
-  const { data } = await api.get({
-    action: 'query',
-    meta: 'allmessages',
-    ammessages: 'licenses|license-header',
-    amlang: lang,
-  })
-  const msgs: Record<string, string> = {}
-  for (const m of data.query.allmessages) msgs[m.name] = m.content
-  return {
-    options: parseLicenses(msgs.licenses),
-    licenseHeader: msgs['license-header'],
+  interface Events {
+    'quick-upload-ui/opened'(view: QuickUploadView): void
+    'quick-upload-ui/closed'(view: QuickUploadView): void
   }
 }
 
-const PreviewPlaceholderNA = ({ $ }: { $: (strings: TemplateStringsArray) => string }) => (
-  <div className="ipe-quickUpload__preview-placeholder is-na">
-    <span>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        class="icon icon-tabler icons-tabler-filled icon-tabler-file-unknown"
-      >
-        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-        <path d="M12 2l.117 .007a1 1 0 0 1 .876 .876l.007 .117v4l.005 .15a2 2 0 0 0 1.838 1.844l.157 .006h4l.117 .007a1 1 0 0 1 .876 .876l.007 .117v9a3 3 0 0 1 -2.824 2.995l-.176 .005h-10a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-14a3 3 0 0 1 2.824 -2.995l.176 -.005zm0 15a1 1 0 0 0 -.993 .883l-.007 .127a1 1 0 0 0 1.993 .117l.007 -.127a1 1 0 0 0 -1 -1m1.136 -5.727a2.5 2.5 0 0 0 -3.037 .604a1 1 0 0 0 1.434 1.389l.088 -.09a.5 .5 0 1 1 .379 .824a1 1 0 0 0 -.002 2a2.5 2.5 0 0 0 1.137 -4.727" />
-        <path d="M19 7h-4l-.001 -4.001z" />
-      </svg>
-      <p>{$`No preview available`}</p>
-    </span>
-  </div>
+/** Above this many files the user confirms before uploading. */
+const BULK_CONFIRM_THRESHOLD = 20
+
+let nextItemId = 1
+
+function formatFileSize(size = 0) {
+  size = Number(size)
+  if (!Number.isFinite(size) || size < 0) return '0 B'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let index = 0
+  while (size >= 1024 && index < units.length - 1) {
+    size /= 1024
+    index++
+  }
+  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(size)} ${units[index]}`
+}
+
+type PreviewKind = 'image' | 'video' | 'audio' | 'pdf' | 'none'
+
+function previewKind(file: File): PreviewKind {
+  const type = file.type
+  const ext = file.name.split('.').pop()?.toLowerCase() || ''
+  // Windows reports PDFs as image/pdf
+  if (type.startsWith('image/') && !type.includes('pdf')) return 'image'
+  if (type.startsWith('video/')) return 'video'
+  if (type.startsWith('audio/')) return 'audio'
+  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tiff', 'ico', 'webp', 'svg'].includes(ext))
+    return 'image'
+  if (['mp4', 'webm', 'ogv', 'mov', 'mkv'].includes(ext)) return 'video'
+  if (['mp3', 'wav', 'ogg', 'oga', 'flac', 'aac', 'm4a'].includes(ext)) return 'audio'
+  if (type === 'application/pdf' || ext === 'pdf') return 'pdf'
+  return 'none'
+}
+
+const IconFileUnknown = () => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    class="ipe-icon"
+  >
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <path d="M12 2l.117 .007a1 1 0 0 1 .876 .876l.007 .117v4l.005 .15a2 2 0 0 0 1.838 1.844l.157 .006h4l.117 .007a1 1 0 0 1 .876 .876l.007 .117v9a3 3 0 0 1 -2.824 2.995l-.176 .005h-10a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-14a3 3 0 0 1 2.824 -2.995l.176 -.005zm0 15a1 1 0 0 0 -.993 .883l-.007 .127a1 1 0 0 0 1.993 .117l.007 -.127a1 1 0 0 0 -1 -1m1.136 -5.727a2.5 2.5 0 0 0 -3.037 .604a1 1 0 0 0 1.434 1.389l.088 -.09a.5 .5 0 1 1 .379 .824a1 1 0 0 0 -.002 2a2.5 2.5 0 0 0 1.137 -4.727" />
+    <path d="M19 7h-4l-.001 -4.001z" />
+  </svg>
 )
 
-@RegisterPreferences(
-  Schema.object({
-    'quickUpload.summary': Schema.string()
-      .description('Default summary of the quick upload')
-      .default('[IPE-NEXT] Quick upload'),
-  })
-)
-@Inject([
-  'modal',
-  '$',
-  'wikiTitle',
-  'wikiFile',
-  'quickPreview',
-  'preferences',
-  'wiki',
-  'apiService',
-])
-export class PluginQuickUpload extends BasePlugin {
+export class QuickUploadUIService extends Service {
+  static inject = ['quickUpload', 'modal', 'i18n']
+
   constructor(public ctx: InPageEdit) {
-    super(ctx, {}, 'quick-upload')
-  }
-
-  protected async start() {
-    this.injectToolbox()
-    this.ctx.set('quickUpload', this)
-  }
-
-  protected async stop() {}
-
-  private injectToolbox() {
-    const { $ } = this.ctx
-    this.ctx.inject(['toolbox'], (ctx) => {
+    super(ctx, 'quickUploadUI', true)
+    ctx.i18n.define(
+      'quickUploadUI',
+      withLocales(
+        en,
+        import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
+      )
+    )
+    ctx.inject(['toolbox'], (ctx) => {
       ctx.toolbox.addButton({
         id: 'quick-upload',
         group: 'group2',
         index: 2,
-        icon: <IconUpload />,
-        tooltip: () => $`Quick Upload`,
-        onClick: (e) => {
-          e.preventDefault()
-          this.showModal()
-        },
+        icon: () => <IconUpload />,
+        tooltip: () => ctx.$('quickUploadUI.quickUpload'),
+        onClick: () => void this.open(),
       })
-      ctx.on('dispose', () => {
-        ctx.toolbox.removeButton('quick-upload')
+    })
+    ctx.inject(['quickEditUI'], (ctx) => {
+      ctx.on('quick-edit-ui/opened', (view) => {
+        const unmount = ctx.mount(view.slots.tabActions, () => (
+          <button
+            type="button"
+            class="ipe-quick-edit__tab-action"
+            title={this.$('quickUpload')}
+            aria-label={this.$('quickUpload')}
+            onClick={() => void this.open()}
+          >
+            <IconUpload />
+          </button>
+        ))
+        view.modal.on(view.modal.Event.Destroy, () => unmount())
       })
     })
   }
 
-  private formatFileSize(size: number = 0) {
-    size = Number(size)
-    if (!Number.isFinite(size) || size < 0) return '0 B'
-
-    const units = ['B', 'KB', 'MB', 'GB', 'TB']
-    let index = 0
-    while (size >= 1024 && index < units.length - 1) {
-      size /= 1024
-      index++
-    }
-
-    // 使用 Intl 来格式化数字（自动处理千分位、小数等）
-    const formatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 })
-    return `${formatter.format(size)} ${units[index]}`
+  private $(key: string, params?: Record<string, unknown>) {
+    return this.ctx.$(`quickUploadUI.${key}`, params)
   }
 
-  private isFileAccepted(file: File, accept: string): boolean {
-    if (!accept) return true
-    const rules = accept
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-    if (!rules.length) return true
-    const fileType = file.type || ''
-    const fileName = file.name || ''
-    return rules.some((rule) => {
-      // extension: .png .pdf
-      if (rule.startsWith('.')) {
-        return fileName.toLowerCase().endsWith(rule.toLowerCase())
-      }
-      // image/*, video/* ...
-      if (rule.endsWith('/*')) {
-        const prefix = rule.slice(0, -1) // keep the trailing slash
-        return fileType.startsWith(prefix)
-      }
-      // exact mime
-      return fileType === rule
-    })
+  private notify(type: 'success' | 'warning' | 'error', title: string, content: string | Node) {
+    this.ctx.modal.notify(type, { title, content, closeAfter: type === 'success' ? 3000 : 8000 })
   }
 
-  private getDefaultPreviewPlaceholder() {
-    const { $ } = this.ctx
-    return (
-      <div className="ipe-quickUpload__preview-placeholder">
-        <span>
-          <IconUpload />
-          <p>{$`You can drag & drop files to this modal`}</p>
-        </span>
-      </div>
-    )
-  }
-
-  private safeId() {
-    return `mu_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`
-  }
-
-  async showModal() {
-    const { $ } = this.ctx
-
-    let isUploading = false
-    let pauseRequested = false
-
-    const showMessage = (type: 'success' | 'warning' | 'error', title: string, content: any) => {
-      this.ctx.modal.notify(type, {
-        title,
-        content,
-        closeAfter: type === 'success' ? 3000 : 8000,
-      })
-    }
-
+  /** Open the upload window. Resolves once the target repository is known. */
+  async open(options: QuickUploadOpenOptions = {}): Promise<QuickUploadView | undefined> {
+    const $ = this.$.bind(this)
     const modal = this.ctx.modal.show({
-      className: 'ipe-quickUpload compact-buttons',
+      className: 'ipe-quick-upload ipe-modal-compact-buttons',
       sizeClass: 'mediumToLarge',
       center: false,
-      title: $`Quick Upload`,
-      content: $`Quick Upload`,
+      narrowFullscreen: true,
       outSideClose: false,
-      beforeClose: () => {
-        if (isUploading) {
-          showMessage('warning', $`Upload in progress`, $`Please pause or wait for it to finish.`)
-          return false
-        }
-        return true
-      },
+      title: $('quickUpload'),
     })
-
-    const repo = this.ctx.wikiFile.writableFileRepo
-    const targetApi = repo ? this.ctx.apiService.getClientByFileRepo(repo) : undefined
-    const targetLang = await this.ctx.wiki.getContentLanguage(targetApi)
-    const licensesPromise = fetchUploadLicenses(targetApi || this.ctx.api, targetLang).catch(
-      (e) => {
-        this.logger.warn('Failed to fetch upload licenses', e)
-        return null
-      }
+    modal.setContent(
+      modalNode(
+        () => (
+          <section style={{ padding: '2rem 0' }}>
+            <ProgressBar />
+          </section>
+        ),
+        modal
+      )
     )
-    const defaultSummary = (await this.ctx.preferences.get('quickUpload.summary')) || ''
-    const exts = await this.ctx.wiki.getAllowedFileExtensions(targetApi)
+    // Close fires when the user cancels; a disposed plugin destroys the window without it
+    let cancelled = false
+    modal.on(modal.Event.Close, () => void (cancelled = true))
 
-    const accept = exts.map((e) => `.${e}`).join(',')
-    const confirmThreshold = 20
+    let target: QuickUploadTarget
+    try {
+      target = await this.ctx.quickUpload.getTarget()
+    } catch (error) {
+      if (cancelled || modal.isDestroyed) return
+      modal.close()
+      this.notify('error', $('loadFailed'), error instanceof Error ? error.message : String(error))
+      return
+    }
+    if (cancelled || modal.isDestroyed) return
+    return this.renderWindow(modal, target, options)
+  }
 
-    let licenseOptions: LicenseOption[] = []
-    let licenseHeader = ''
+  private renderWindow(
+    modal: CustomIPEModal,
+    target: QuickUploadTarget,
+    options: QuickUploadOpenOptions
+  ): QuickUploadView {
+    const $ = this.$.bind(this)
+    const accept = target.extensions.map((e) => `.${e}`).join(',')
+    const defaultSummary = () => this.ctx.quickUpload.prefs.get('summary')
 
-    let items: UploadItem[] = []
-    let selectedId: string | null = null
+    const [items, setItems] = createSignal<QuickUploadItem[]>([])
+    const [selectedId, setSelectedId] = createSignal<string | null>(null)
+    const [summary, setSummary] = createSignal(defaultSummary())
+    const [ignoreWarnings, setIgnoreWarnings] = createSignal(false)
+    const [uploading, setUploading] = createSignal(false)
+    const [pauseRequested, setPauseRequested] = createSignal(false)
+    const [progress, setProgress] = createSignal({ done: 0, total: 0 })
+    const [licenses, setLicenses] = createSignal<LicenseOption[]>([])
+    const [dragover, setDragover] = createSignal(false)
 
-    const ui = {
-      fileInput: null as HTMLInputElement | null,
-      listEl: null as HTMLElement | null,
-      previewWrapper: null as HTMLElement | null,
-      progressEl: null as HTMLElement | null,
-      progressTextEl: null as HTMLElement | null,
-      summaryInput: null as HTMLTextAreaElement | null,
-      ignoreWarnings: null as HTMLInputElement | null,
-      selectedCountEl: null as HTMLElement | null,
-      readyCountEl: null as HTMLElement | null,
+    const objectUrls = new Map<string, string>()
+    const objectUrl = (item: QuickUploadItem) => {
+      let url = objectUrls.get(item.id)
+      if (!url) objectUrls.set(item.id, (url = URL.createObjectURL(item.file)))
+      return url
+    }
+    const revoke = (id: string) => {
+      const url = objectUrls.get(id)
+      if (url) URL.revokeObjectURL(url)
+      objectUrls.delete(id)
     }
 
-    const updateItem = (id: string, patch: Partial<UploadItem>) => {
-      items = items.map((x) => (x.id === id ? { ...x, ...patch } : x))
+    const selected = () => items().find((x) => x.id === selectedId()) ?? null
+    const idleProgress = () => {
+      if (!uploading()) setProgress({ done: 0, total: items().length })
+    }
+
+    const createItem = (file: File): QuickUploadItem => {
+      const [state, setState] = createSignal<ItemState>({
+        filename: file.name,
+        description: this.ctx.quickUpload.prefs.get('defaultDescription'),
+        license: '',
+        status: 'queued',
+        retryable: true,
+      }) as [Accessor<ItemState>, Setter<ItemState>]
+      return {
+        id: `qu_${nextItemId++}`,
+        file,
+        state,
+        // Flushed at once: callers read the state back right after updating
+        update: (patch) => {
+          setState((s) => ({ ...s, ...patch }))
+          flush()
+        },
+      }
+    }
+
+    const addFiles = (files: File[]) => {
+      const accepted = files.filter((f) => isExtensionAllowed(f.name, target.extensions))
+      const rejected = files.length - accepted.length
+      if (rejected > 0) {
+        const content = document.createElement('span')
+        content.style.wordWrap = 'break-word'
+        content.textContent = $('rejected.content', { count: rejected, accept })
+        this.notify('warning', $('rejected.title'), content)
+      }
+      if (!accepted.length) return
+      setItems((list) => [...list, ...accepted.map(createItem)])
+      flush()
+      if (!selectedId()) setSelectedId(items()[0]?.id ?? null)
+      idleProgress()
+      flush()
+      updateButtons()
     }
 
     const removeItem = (id: string) => {
-      items = items.filter((x) => x.id !== id)
-      if (selectedId === id) {
-        selectedId = items[0]?.id ?? null
-      }
+      setItems((list) => list.filter((x) => x.id !== id))
+      flush()
+      revoke(id)
+      if (selectedId() === id) setSelectedId(items()[0]?.id ?? null)
+      idleProgress()
+      flush()
+      updateButtons()
     }
 
-    const updateMany = (ids: Set<string>, fn: (it: UploadItem) => UploadItem) => {
-      items = items.map((x) => (ids.has(x.id) ? fn(x) : x))
-    }
-
-    const summarizeApiErrors = (e: any) => {
-      const out: string[] = []
-      const s = (v: any) => (v == null ? '' : String(v))
-      if (e instanceof Error) {
-        out.push(e.message)
-        let cur: any = e
-        while (cur?.cause) {
-          cur = cur.cause
-          if (cur instanceof Error) out.push(cur.message)
-          else break
-        }
-      } else if (e?.data?.error?.info) {
-        out.push(s(e.data.error.info))
-      } else if (e?.error?.info) {
-        out.push(s(e.error.info))
-      } else if (e?.message) {
-        out.push(s(e.message))
-      }
-      return out.filter(Boolean)
-    }
-
-    const formatUploadError = (e: any): { message: string; retryable: boolean } => {
-      let reasons = summarizeApiErrors(e)
-      if (reasons.length === 0) reasons = ['Upload failed with unknown error.']
-
-      const combined = reasons.join('\n')
-      const lower = combined.toLowerCase()
-
-      if (
-        lower.includes('file is larger') ||
-        lower.includes('files larger than') ||
-        lower.includes('maximum upload size')
-      ) {
-        return { message: `File too large\n${combined}`, retryable: false }
-      }
-
-      if (lower.includes('network') || lower.includes('timeout') || lower.includes('timed out')) {
-        return { message: `Network issue\n${combined}`, retryable: true }
-      }
-
-      return { message: combined, retryable: true }
-    }
-
-    const shouldRetryItem = (it: UploadItem) => {
-      if (it.status === 'warning') return true
-      if (it.status === 'error') return it.retryable !== false
-      return false
-    }
-
-    type UploadMode = 'all' | 'confirmed' | 'resume' | 'retry'
-
-    const getUploadCandidates = (mode: UploadMode, list: UploadItem[]) => {
-      if (mode === 'retry') return list.filter((it) => shouldRetryItem(it))
-      if (mode === 'resume') {
-        return list.filter(
-          (it) => (it.status === 'queued' || it.status === 'paused') && it.retryable !== false
-        )
-      }
-      return list.filter((it) => it.status === 'queued' || it.status === 'paused')
-    }
-
-    const prepareRetryState = (candidates: UploadItem[]) => {
-      const idset = new Set(candidates.map((c) => c.id))
-      updateMany(idset, (x) =>
-        x.retryable === false ? x : { ...x, status: 'queued', message: undefined }
-      )
-    }
-
-    const getSelected = () => {
-      return items.find((x) => x.id === selectedId) || null
-    }
-
-    const setSelected = (id: string | null) => {
-      selectedId = id
-      renderList()
-      void renderPreview()
+    const resetAll = () => {
+      for (const id of objectUrls.keys()) revoke(id)
+      setItems([])
+      setSelectedId(null)
+      setSummary(defaultSummary())
+      setIgnoreWarnings(false)
+      setProgress({ done: 0, total: 0 })
+      flush()
+      updateButtons()
     }
 
     const countByStatus = () => {
       const out = { ok: 0, warn: 0, err: 0, paused: 0 }
-      for (const it of items) {
-        if (it.status === 'success') out.ok++
-        else if (it.status === 'warning') out.warn++
-        else if (it.status === 'error') out.err++
-        else if (it.status === 'paused') out.paused++
+      for (const it of items()) {
+        const { status } = it.state()
+        if (status === 'success') out.ok++
+        else if (status === 'warning') out.warn++
+        else if (status === 'error') out.err++
+        else if (status === 'paused') out.paused++
       }
       return out
     }
 
-    const setProgress = (done: number, total: number) => {
-      const pct = total > 0 ? Math.floor((done / total) * 100) : 0
-      if (ui.progressTextEl) ui.progressTextEl.textContent = `${done}/${total} (${pct}%)`
-      if (ui.progressEl) ui.progressEl.style.width = `${Math.max(0, Math.min(100, pct))}%`
+    const describeWarnings = (warnings: Record<string, unknown>) => {
+      const lines: string[] = []
+      for (const [code, value] of Object.entries(warnings)) {
+        if (code === 'duplicate' && Array.isArray(value) && value.length) {
+          lines.push($('warning.duplicate', { files: value.join(', ') }))
+        } else if (code === 'exists') {
+          lines.push($('warning.exists'))
+        } else {
+          const text = typeof value === 'string' ? value : JSON.stringify(value)
+          lines.push($('warning.other', { code, value: text }))
+        }
+      }
+      return lines.join('\n')
     }
 
-    const sanitizeFilename = (name: string) => {
-      return (name || '').replace(/\s+/g, ' ').trim()
+    const describeError = (error: unknown) => {
+      const info = classifyUploadError(error)
+      const lines = info.reasons.length ? [...info.reasons] : [$('error.unknown')]
+      if (info.kind === 'tooLarge') lines.unshift($('error.tooLarge'))
+      if (info.kind === 'network') lines.unshift($('error.network'))
+      return { message: lines.join('\n'), retryable: info.retryable }
     }
 
-    const resetAll = () => {
-      items = []
-      selectedId = null
-      setProgress(0, 0)
-      if (ui.summaryInput) ui.summaryInput.value = String(defaultSummary || '')
-      if (ui.ignoreWarnings) ui.ignoreWarnings.checked = false
-      renderList()
-      void renderPreview()
-    }
-
-    const addFiles = (files: File[]) => {
-      const accepted = files.filter((f) => this.isFileAccepted(f, String(accept || '')))
-
-      const rejectedCount = files.length - accepted.length
-      if (rejectedCount > 0) {
-        showMessage(
-          'warning',
-          $`File type not allowed`,
-          <span style={{ wordWrap: 'break-word' }}>
-            {rejectedCount === 1
-              ? $`1 file skipped! Only ${accept} are allowed by this wiki.`
-              : $`${rejectedCount} files skipped! Only ${accept} are allowed by this wiki.`}
-          </span>
+    const uploadOne = async (item: QuickUploadItem) => {
+      item.update({ status: 'uploading', message: undefined })
+      const state = item.state()
+      const base: QuickUploadRequest = {
+        filename: state.filename || item.file.name,
+        description: state.description,
+        license: state.license,
+        summary: summary().trim(),
+        ignoreWarnings: ignoreWarnings(),
+      }
+      const send = (useStash: boolean) =>
+        this.ctx.quickUpload.upload(
+          useStash ? { ...base, filekey: state.filekey } : { ...base, file: item.file }
         )
-      }
-
-      if (!accepted.length) return
-
-      const newItems: UploadItem[] = accepted.map((file) => ({
-        id: this.safeId(),
-        file,
-        filename: file.name,
-        text: '',
-        license: '',
-        status: 'queued',
-        retryable: true,
-      }))
-
-      items = [...items, ...newItems]
-      if (!selectedId && items.length) {
-        selectedId = items[0].id
-      }
-      renderList()
-      void renderPreview()
-    }
-
-    const buildUploadBody = (item: UploadItem) => {
-      const body: Record<string, any> = {}
-
-      body.filename = sanitizeFilename(item.filename || item.file.name)
-      body.file = item.file
-
-      const summary = (ui.summaryInput?.value || '').trim() || ''
-      body.comment = summary
-
-      const wrapped = item.license && `{{${item.license}}}`
-      const desc = item.text || ''
-      body.text =
-        wrapped && !desc.includes(wrapped)
-          ? `${desc}${desc ? '\n' : ''}== ${licenseHeader} ==\n${wrapped}\n`
-          : desc
-
-      if (ui.ignoreWarnings?.checked) {
-        body.ignorewarnings = '1'
-      }
-
-      return body
-    }
-
-    const getStatusLabel = (status: UploadItem['status']) => {
-      switch (status) {
-        case 'queued':
-          return 'Queued'
-        case 'uploading':
-          return 'Uploading'
-        case 'success':
-          return 'Uploaded'
-        case 'warning':
-          return 'Warning'
-        case 'error':
-          return 'Failed'
-        case 'paused':
-          return 'Paused'
-        default:
-          return status
-      }
-    }
-
-    const renderList = () => {
-      if (!ui.listEl) return
-      ui.listEl.innerHTML = ''
-
-      if (!isUploading) {
-        setProgress(0, items.length)
-      }
-
-      if (!items.length) {
-        ui.listEl.appendChild(
-          <div className="ipe-quickUpload__list-empty">
-            <p>No files selected.</p>
-          </div>
-        )
-        updateFooter()
-        return
-      } else {
-        const list = (<ul className="ipe-quickUpload__list" />) as HTMLUListElement
-
-        items.forEach((item) => {
-          const row = (
-            <li
-              className={`ipe-quickUpload__item${item.id === selectedId ? ' is-active' : ''}`}
-              onClick={() => setSelected(item.id)}
-            >
-              <div className="ipe-quickUpload__item-row">
-                <div className="ipe-quickUpload__item-main">
-                  <div className="ipe-quickUpload__item-name">
-                    <strong>{item.filename}</strong>
-                  </div>
-                  <div className="ipe-quickUpload__item-status">{getStatusLabel(item.status)}</div>
-                </div>
-                <div className="ipe-quickUpload__item-actions">
-                  <button
-                    type="button"
-                    className="ipe-btn is-text"
-                    title={'Remove'}
-                    onClick={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      removeItem(item.id)
-                      renderList()
-                      void renderPreview()
-                    }}
-                  >
-                    ×
-                  </button>
-                </div>
-              </div>
-
-              {item.message ? (
-                <div className="ipe-quickUpload__item-message ipe-quickUpload__muted">
-                  {item.message}
-                </div>
-              ) : null}
-            </li>
-          ) as HTMLLIElement
-
-          list.appendChild(row)
-        })
-
-        ui.listEl.appendChild(list)
-      }
-
-      updateFooter()
-    }
-
-    const renderPreview = async () => {
-      if (!ui.previewWrapper) return
-      ui.previewWrapper.innerHTML = ''
-
-      const item = getSelected()
-      if (!item) {
-        ui.previewWrapper.appendChild(this.getDefaultPreviewPlaceholder())
-        return
-      }
-
-      const file = item.file
-
-      const header = (
-        <section className="ipe-quickUpload__preview-header">
-          <div className="ipe-quickUpload__preview-title">
-            <strong>{file.name}</strong>
-            <span className="ipe-quickUpload__muted">{this.formatFileSize(file.size)}</span>
-          </div>
-          <div className="ipe-quickUpload__preview-meta">
-            <span className="ipe-quickUpload__muted">{file.type || $`Unknown type`}</span>
-            {item.fileUrl ? (
-              <>
-                <a href={item.fileUrl} target="_blank" rel="noopener noreferrer">
-                  {$`Open file URL`}
-                </a>
-                <a
-                  href={this.ctx.wiki.getUrl(`File:${item.filename}`)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {$`Open file page`}
-                </a>
-              </>
-            ) : null}
-          </div>
-        </section>
-      ) as HTMLElement
-
-      const previewEl = (await this.ctx.quickPreview.getPreviewElement(file)) || (
-        <PreviewPlaceholderNA $={$} />
-      )
-
-      const previewBox = (
-        <div className="ipe-quickUpload__preview-content">{previewEl}</div>
-      ) as HTMLElement
-
-      const isLocked = item.status === 'success'
-      const fieldClass = `ipe-input-box${isLocked ? ' is-locked' : ''}`
-      const filenameEditor = (
-        <div className={fieldClass}>
-          <label htmlFor="mu_filename">{$`Target filename`}</label>
-          <input
-            id="mu_filename"
-            name="mu_filename"
-            type="text"
-            value={item.filename}
-            disabled={isUploading || isLocked}
-            onInput={(e: Event) => {
-              const v = (e.target as HTMLInputElement).value
-              updateItem(item.id, { filename: v })
-              renderList()
-            }}
-          />
-        </div>
-      ) as HTMLElement
-
-      const descEditor = (
-        <div className={fieldClass}>
-          <label htmlFor="mu_text">File description</label>
-          <textarea
-            id="mu_text"
-            name="text"
-            placeholder={'This file is for...\n[[Category:XXX]]'}
-            disabled={isUploading || isLocked}
-            value={item.text || ''}
-            onInput={(e: Event) => {
-              const v = (e.target as HTMLTextAreaElement).value
-              updateItem(item.id, { text: v })
-              renderList()
-            }}
-          ></textarea>
-        </div>
-      ) as HTMLElement
-
-      const licenseEditor =
-        licenseOptions.length > 0 ? (
-          <div className={fieldClass}>
-            <label htmlFor="mu_license">{$`Licensing`}</label>
-            <select
-              id="mu_license"
-              disabled={isUploading || isLocked}
-              value={item.license}
-              onChange={(e: Event) => {
-                updateItem(item.id, { license: (e.target as HTMLSelectElement).value })
-              }}
-            >
-              <option value="">{$`None selected`}</option>
-              {licenseOptions.map((opt) => (
-                <option value={opt.value} disabled={opt.disabled}>
-                  {'\u00A0'.repeat(opt.depth * 2)}
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null
-
-      ui.previewWrapper.appendChild(header)
-      ui.previewWrapper.appendChild(previewBox)
-      ui.previewWrapper.appendChild(filenameEditor)
-      if (licenseEditor) ui.previewWrapper.appendChild(licenseEditor)
-      ui.previewWrapper.appendChild(descEditor)
-    }
-
-    const uploadOne = async (item: UploadItem) => {
-      updateItem(item.id, { status: 'uploading', message: undefined })
-      renderList()
-      await renderPreview()
-
-      const body = buildUploadBody(item)
-
-      this.ctx.emit('analytics/event', {
-        feature: 'quick-upload',
-        page: body.filename?.toString() || undefined,
-      })
-
       try {
-        const result = await this.ctx.wikiFile.upload(body)
-
-        if (result.data?.upload?.result === 'Success') {
-          const fileUrl = this.ctx.wikiFile.getFileUrl(`File:${result.data.upload.filename}`)
-          updateItem(item.id, {
+        let result
+        try {
+          result = await send(!!state.filekey)
+        } catch (error) {
+          // The stash may have expired: send the file itself
+          if (!state.filekey || error instanceof QuickUploadAbortError) throw error
+          item.update({ filekey: undefined })
+          result = await send(false)
+        }
+        if (result.result === 'Success') {
+          item.update({
             status: 'success',
-            fileUrl,
-            result: result.data.upload as any,
+            fileUrl: result.fileUrl,
+            pageUrl: result.pageUrl,
+            filekey: undefined,
             retryable: true,
           })
-          renderList()
-          await renderPreview()
+        } else {
+          item.update({
+            status: 'warning',
+            message: describeWarnings(result.warnings),
+            filekey: result.filekey,
+            retryable: true,
+          })
+        }
+      } catch (error) {
+        if (error instanceof QuickUploadAbortError) {
+          item.update({ status: 'error', message: error.message, retryable: true })
           return
         }
-
-        throw result
-      } catch (e) {
-        let reasons: string[] = []
-
-        if ((e as any)?.data?.upload) {
-          const uploadResult = (e as any).data.upload as UploadFileResult
-
-          if (uploadResult.result === 'Success') {
-            const fname = (uploadResult as any).filename || body.filename
-            const fileUrl = this.ctx.wikiFile.getFileUrl(`File:${fname}`)
-            updateItem(item.id, {
-              status: 'success',
-              fileUrl,
-              result: uploadResult,
-              retryable: true,
-            })
-            renderList()
-            await renderPreview()
-            return
-          }
-
-          if (
-            Array.isArray(uploadResult.warnings?.duplicate) &&
-            uploadResult.warnings.duplicate.length > 0
-          ) {
-            reasons.push(`Duplicate of: ${uploadResult.warnings.duplicate.join(', ')}`)
-            updateItem(item.id, {
-              status: 'warning',
-              message: reasons.join('\n'),
-              result: uploadResult,
-              retryable: true,
-            })
-            renderList()
-            await renderPreview()
-            return
-          }
-
-          if (uploadResult.warnings?.exists) {
-            reasons.push('A file with the same name already exists.')
-            updateItem(item.id, {
-              status: 'warning',
-              message: reasons.join('\n'),
-              result: uploadResult,
-              retryable: true,
-            })
-            renderList()
-            await renderPreview()
-            return
-          }
-
-          const { message, retryable } = formatUploadError(e)
-          updateItem(item.id, { status: 'error', message, retryable })
-          renderList()
-          await renderPreview()
-          return
-        }
-
-        const { message, retryable } = formatUploadError(e)
-        updateItem(item.id, { status: 'error', message, retryable })
-        renderList()
-        await renderPreview()
+        item.update({ status: 'error', ...describeError(error) })
       }
     }
 
+    type UploadMode = 'all' | 'confirmed' | 'resume' | 'retry'
+
+    const candidatesFor = (mode: UploadMode) =>
+      items().filter((it) => {
+        const { status, retryable } = it.state()
+        if (mode === 'retry') return status === 'warning' || (status === 'error' && retryable)
+        if (mode === 'resume') return (status === 'queued' || status === 'paused') && retryable
+        return status === 'queued' || status === 'paused'
+      })
+
     const uploadAll = async (mode: UploadMode = 'all') => {
-      if (isUploading) return
+      if (uploading()) return
+      const candidates = candidatesFor(mode)
 
-      let candidates = getUploadCandidates(mode, items)
-
-      if (mode === 'retry') {
-        if (candidates.length === 0) {
-          showMessage(
-            'warning',
-            'Nothing to retry',
-            <div>There are no retryable failed/warning items.</div>
-          )
-          return
+      if (mode === 'retry' && !candidates.length) {
+        return this.notify('warning', $('nothingToRetry.title'), $('nothingToRetry.content'))
+      }
+      if (mode === 'resume' && !candidates.length) {
+        return this.notify('warning', $('nothingToResume.title'), $('nothingToResume.content'))
+      }
+      if (mode === 'all' || mode === 'confirmed') {
+        // Items that already succeeded are not sent again
+        if (!candidates.length) {
+          return this.notify('warning', $('nothingSelected.title'), $('nothingSelected.content'))
         }
-      } else if (mode === 'resume') {
-        if (candidates.length === 0) {
-          showMessage(
-            'warning',
-            'Nothing to resume',
-            <div>There are no queued paused items to continue.</div>
-          )
-          return
-        }
-      } else {
-        if (items.length === 0) {
-          showMessage(
-            'warning',
-            $`No files selected`,
-            <div>{$`Please select one or more files.`}</div>
-          )
-          return
-        }
-        if (mode !== 'confirmed' && items.length > confirmThreshold) {
+        if (mode === 'all' && candidates.length > BULK_CONFIRM_THRESHOLD) {
           this.ctx.modal.confirm(
             {
-              title: $`Confirm bulk upload`,
-              content: (
-                <div>
-                  {$`You are about to upload`} <strong>{items.length}</strong>{' '}
-                  {$`files at once. Are you sure?`}
-                </div>
-              ),
+              title: $('confirmBulk.title'),
+              content: $('confirmBulk.content', { count: candidates.length }),
               center: true,
-              okBtn: { label: $`Upload`, className: 'is-primary is-ghost' },
-              cancelBtn: { label: $`Cancel`, className: 'is-danger is-ghost' },
+              okBtn: { label: $('button.upload'), className: 'ipe-is-primary ipe-is-ghost' },
+              cancelBtn: {
+                label: this.ctx.$('std.cancel'),
+                className: 'ipe-is-danger ipe-is-ghost',
+              },
             },
-            (confirmed) => {
-              if (confirmed) {
-                void uploadAll('confirmed')
-              }
+            (confirmed: boolean) => {
+              if (confirmed) void uploadAll('confirmed')
               return true
             }
           )
           return
         }
       }
-
       if (mode === 'retry') {
-        prepareRetryState(candidates)
-        renderList()
-        await renderPreview()
-        candidates = getUploadCandidates('retry', items)
+        for (const it of candidates) it.update({ status: 'queued', message: undefined })
       }
 
-      isUploading = true
-      pauseRequested = false
-      updateFooter()
+      setUploading(true)
+      setPauseRequested(false)
+      flush()
+      updateButtons()
 
       try {
         const total = candidates.length
         let done = 0
-        setProgress(0, total)
-
+        setProgress({ done, total })
         for (const item of candidates) {
-          if (pauseRequested) {
-            const remainingIds = new Set(candidates.slice(done).map((x) => x.id))
-            updateMany(remainingIds, (x) =>
-              x.status === 'queued' || x.status === 'uploading'
-                ? { ...x, status: 'paused', message: 'Paused by user', retryable: true }
-                : x
-            )
-            renderList()
-            await renderPreview()
+          if (pauseRequested()) {
+            for (const rest of candidates.slice(done)) {
+              if (rest.state().status === 'queued') {
+                rest.update({ status: 'paused', message: $('pausedByUser'), retryable: true })
+              }
+            }
             break
           }
-
-          const current = items.find((x) => x.id === item.id)
-          if (!current) {
-            done++
-            setProgress(done, total)
-            continue
-          }
-
-          await uploadOne(current)
+          if (items().includes(item)) await uploadOne(item)
           done++
-          setProgress(done, total)
-        }
-
-        const { ok, warn, err, paused } = countByStatus()
-        if (paused > 0) {
-          showMessage(
-            'warning',
-            'Upload paused',
-            <div>
-              <div>
-                Uploaded: <strong>{ok}</strong>
-              </div>
-              <div>
-                Warnings: <strong>{warn}</strong>
-              </div>
-              <div>
-                Errors: <strong>{err}</strong>
-              </div>
-              <div>
-                Paused: <strong>{paused}</strong>
-              </div>
-            </div>
-          )
-        } else if (err === 0 && warn === 0) {
-          showMessage(
-            'success',
-            'Upload completed',
-            <div>
-              <strong>All files uploaded successfully.</strong>
-              <div>
-                Uploaded: <strong>{ok}</strong>
-              </div>
-            </div>
-          )
-        } else {
-          showMessage(
-            'warning',
-            'Upload completed with issues',
-            <div>
-              <div>
-                Uploaded: <strong>{ok}</strong>
-              </div>
-              {warn ? (
-                <div>
-                  Warnings: <strong>{warn}</strong>
-                </div>
-              ) : null}
-              {err ? (
-                <div>
-                  Errors: <strong>{err}</strong>
-                </div>
-              ) : null}
-            </div>
-          )
+          setProgress({ done, total })
+          flush()
         }
       } finally {
-        isUploading = false
-        updateFooter()
+        setUploading(false)
+        setPauseRequested(false)
+        flush()
+        updateButtons()
+      }
+      report()
+    }
+
+    const report = () => {
+      const { ok, warn, err, paused } = countByStatus()
+      const lines = (rows: (string | false)[]) => {
+        const el = document.createElement('div')
+        for (const row of rows) {
+          if (!row) continue
+          const div = document.createElement('div')
+          div.textContent = row
+          el.append(div)
+        }
+        return el
+      }
+      if (paused > 0) {
+        this.notify(
+          'warning',
+          $('report.paused'),
+          lines([
+            $('report.uploaded', { count: ok }),
+            $('report.warnings', { count: warn }),
+            $('report.errors', { count: err }),
+            $('report.pausedCount', { count: paused }),
+          ])
+        )
+      } else if (err === 0 && warn === 0) {
+        this.notify(
+          'success',
+          $('report.completed'),
+          lines([$('report.allSucceeded'), $('report.uploaded', { count: ok })])
+        )
+      } else {
+        this.notify(
+          'warning',
+          $('report.completedWithIssues'),
+          lines([
+            $('report.uploaded', { count: ok }),
+            !!warn && $('report.warnings', { count: warn }),
+            !!err && $('report.errors', { count: err }),
+          ])
+        )
       }
     }
 
-    const handleDrop = (e: DragEvent) => {
-      e.preventDefault()
-      e.stopPropagation()
-      const container = e.currentTarget as HTMLElement
-      container?.classList.remove('is-dragover')
-
-      const files = Array.from(e.dataTransfer?.files || [])
-      if (!files.length) return
-      addFiles(files)
-    }
-
-    const handleDragOver = (e: DragEvent) => {
-      e.preventDefault()
-      e.stopPropagation()
-      const container = e.currentTarget as HTMLElement
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
-      container?.classList.add('is-dragover')
-    }
-
-    const handleDragLeave = (e: DragEvent) => {
-      e.preventDefault()
-      e.stopPropagation()
-      const container = e.currentTarget as HTMLElement
-      container?.classList.remove('is-dragover')
-    }
-
-    const progressBar = (
-      <div className="ipe-quickUpload__progress">
-        <div className="ipe-quickUpload__progress-track">
-          <div
-            className="ipe-quickUpload__progress-fill"
-            ref={(el: any) => {
-              ui.progressEl = el
-            }}
-            style={{ width: '0%' }}
-          />
-        </div>
-        <div className="ipe-quickUpload__progress-meta">
-          <div
-            className="ipe-quickUpload__muted"
-            ref={(el: any) => {
-              ui.progressTextEl = el
-            }}
-          >
-            0/0 (0%)
-          </div>
-        </div>
-      </div>
-    ) as HTMLElement
-
-    const leftPanel = (
-      <section className="ipe-quickUpload__panel">
-        <div className="ipe-input-box">
-          <label htmlFor="mu_files">
-            Files{' '}
-            {items.length > 0 ? (
-              <span className="ipe-quickUpload__count">({items.length} selected)</span>
-            ) : null}
-          </label>
-          <input
-            id="mu_files"
-            type="file"
-            multiple
-            accept={String(accept || '')}
-            disabled={isUploading}
-            ref={(el: any) => {
-              ui.fileInput = el
-            }}
-            onChange={(e: Event) => {
-              const files = Array.from((e.target as HTMLInputElement).files || [])
-              addFiles(files)
-              ;(e.target as HTMLInputElement).value = ''
-            }}
-          />
-        </div>
-
-        <div
-          ref={(el: any) => {
-            ui.listEl = el
-          }}
-        />
-      </section>
-    ) as HTMLElement
-
-    const rightPanel = (
-      <section className="ipe-quickUpload__panel">
-        <div
-          className="ipe-quickUpload__preview"
-          ref={(el: any) => {
-            ui.previewWrapper = el
-          }}
-          onClick={(e) => {
-            const target = e.target
-            if (
-              target &&
-              (target as HTMLElement).closest('img, .ipe-quickUpload__preview-placeholder')
-            ) {
-              e.preventDefault()
-              ui.fileInput?.click()
-            }
-          }}
-        />
-      </section>
-    ) as HTMLElement
-
-    const containerEl = (
-      <section
-        className="ipe-quickUpload__container"
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-      >
-        {progressBar}
-        <div className="ipe-quickUpload__layout">
-          {leftPanel}
-          {rightPanel}
-        </div>
-
-        <div className="ipe-quickUpload__footer">
-          <div className="ipe-input-box">
-            <label htmlFor="mu_summary">Summary (applies to all files)</label>
-            <textarea
-              id="mu_summary"
-              disabled={isUploading}
-              ref={(el: any) => {
-                ui.summaryInput = el
-              }}
-              onInput={() => {}}
-            />
-          </div>
-
-          <CheckBox
-            name="ignorewarnings"
-            label={$`Ignore warnings and upload anyway`}
-            inputProps={{
-              disabled: isUploading,
-              ref: (el: any) => {
-                ui.ignoreWarnings = el
-              },
-            }}
-          />
-        </div>
-      </section>
-    ) as HTMLElement
-
-    modal.setContent(containerEl)
-
-    if (ui.summaryInput) ui.summaryInput.value = String(defaultSummary || '')
-
-    const updateFooter = () => {
+    const updateButtons = () => {
       const { warn, err, paused } = countByStatus()
-      const hasFailed = err > 0 || warn > 0
-      const hasPaused = paused > 0
-
-      let label = $`Upload`
+      let label = $('button.upload')
       let action = () => void uploadAll('all')
-      let className = 'is-primary is-text'
-
-      if (isUploading) {
-        label = pauseRequested ? 'Pausing...' : 'Pause after current'
+      if (uploading()) {
+        label = pauseRequested() ? $('button.pausing') : $('button.pause')
         action = () => {
-          pauseRequested = true
-          updateFooter()
+          setPauseRequested(true)
+          flush()
+          updateButtons()
         }
-      } else if (hasPaused) {
-        label = 'Resume'
+      } else if (paused > 0) {
+        label = $('button.resume')
         action = () => void uploadAll('resume')
-      } else if (hasFailed) {
-        label = 'Retry failed/warnings'
+      } else if (err > 0 || warn > 0) {
+        label = $('button.retry')
         action = () => void uploadAll('retry')
       }
-
       modal.setButtons([
         {
-          label: $`Cancel`,
-          className: 'is-danger is-text',
+          label: this.ctx.$('std.cancel'),
+          className: 'ipe-is-danger ipe-is-text',
           method: () => modal.close(),
         },
         {
-          label: 'Reset',
-          className: 'is-text',
+          label: $('button.reset'),
+          className: 'ipe-is-text',
           method: () => {
-            if (isUploading) return
-            resetAll()
+            if (!uploading()) resetAll()
           },
         },
-        {
-          label,
-          className,
-          method: action,
-        },
+        { label, className: 'ipe-is-primary ipe-is-text', method: action },
       ])
     }
 
-    void licensesPromise.then((data) => {
-      if (!data) return
-      licenseOptions = data.options
-      licenseHeader = data.licenseHeader
-      void renderPreview()
+    const slots: QuickUploadSlots = createSlots('ipe-quick-upload', [
+      'notices',
+      'fileFields',
+      'footer',
+    ])
+    const idPrefix = `ipe-quick-upload-${createUniqueId()}`
+
+    let fileInput: HTMLInputElement | undefined
+    let root!: HTMLElement
+
+    const Preview = (props: { item: QuickUploadItem }) => {
+      const item = props.item
+      const s = item.state
+      const locked = () => s().status === 'success'
+      const fieldClass = () => ['ipe-input-box', { 'ipe-is-locked': locked() }]
+      const kind = previewKind(item.file)
+      return (
+        <>
+          <section class="ipe-quick-upload__preview-header">
+            <div class="ipe-quick-upload__preview-title">
+              <strong>{item.file.name}</strong>
+              <span class="ipe-quick-upload__muted">{formatFileSize(item.file.size)}</span>
+            </div>
+            <div class="ipe-quick-upload__preview-meta">
+              <span class="ipe-quick-upload__muted">{item.file.type || $('unknownType')}</span>
+              <Show when={s().fileUrl}>
+                <a href={s().fileUrl} target="_blank" rel="noopener noreferrer">
+                  {$('openFileUrl')}
+                </a>
+                <a href={s().pageUrl} target="_blank" rel="noopener noreferrer">
+                  {$('openFilePage')}
+                </a>
+              </Show>
+            </div>
+          </section>
+          <div class="ipe-quick-upload__preview-content">
+            {kind === 'image' ? (
+              <img src={objectUrl(item)} alt={item.file.name} />
+            ) : kind === 'video' ? (
+              <video src={objectUrl(item)} controls aria-label={item.file.name} />
+            ) : kind === 'audio' ? (
+              <audio src={objectUrl(item)} controls aria-label={item.file.name} />
+            ) : kind === 'pdf' ? (
+              <embed type="application/pdf" src={objectUrl(item)} aria-label={item.file.name} />
+            ) : (
+              <div class="ipe-quick-upload__preview-placeholder ipe-is-na">
+                <span>
+                  <IconFileUnknown />
+                  <p>{$('noPreview')}</p>
+                </span>
+              </div>
+            )}
+          </div>
+          <div class={fieldClass()}>
+            <label for={`${idPrefix}-filename`}>{$('targetFilename')}</label>
+            <input
+              id={`${idPrefix}-filename`}
+              name="filename"
+              type="text"
+              value={s().filename}
+              disabled={uploading() || locked()}
+              onInput={(e) => item.update({ filename: e.currentTarget.value })}
+            />
+          </div>
+          <Show when={licenses().length > 0}>
+            <div class={fieldClass()}>
+              <label for={`${idPrefix}-license`}>{$('licensing')}</label>
+              <select
+                id={`${idPrefix}-license`}
+                disabled={uploading() || locked()}
+                onChange={(e) => item.update({ license: e.currentTarget.value })}
+              >
+                <option value="" selected={!s().license}>
+                  {$('noLicense')}
+                </option>
+                <For each={licenses()}>
+                  {(opt) => (
+                    <option
+                      value={opt.value}
+                      disabled={opt.disabled}
+                      selected={!opt.disabled && s().license === opt.value}
+                    >
+                      {' '.repeat(opt.depth * 2)}
+                      {opt.label}
+                    </option>
+                  )}
+                </For>
+              </select>
+            </div>
+          </Show>
+          <div class={fieldClass()}>
+            <label for={`${idPrefix}-description`}>{$('description')}</label>
+            <textarea
+              id={`${idPrefix}-description`}
+              name="text"
+              placeholder={$('descriptionPlaceholder')}
+              disabled={uploading() || locked()}
+              value={s().description}
+              onInput={(e) => item.update({ description: e.currentTarget.value })}
+            />
+          </div>
+        </>
+      )
+    }
+
+    const pct = () => {
+      const { done, total } = progress()
+      return total > 0 ? Math.floor((done / total) * 100) : 0
+    }
+
+    const isInside = (e: DragEvent) =>
+      e.relatedTarget instanceof Node && (e.currentTarget as HTMLElement).contains(e.relatedTarget)
+
+    const content = modalNode(
+      () => (
+        <section
+          class={['ipe-quick-upload__container', { 'ipe-is-dragover': dragover() }]}
+          ref={(el) => (root = el)}
+          onDragOver={(e) => {
+            e.preventDefault()
+            if (e.dataTransfer) e.dataTransfer.dropEffect = uploading() ? 'none' : 'copy'
+            setDragover(!uploading())
+          }}
+          onDragLeave={(e) => {
+            if (!isInside(e)) setDragover(false)
+          }}
+          onDrop={(e) => {
+            e.preventDefault()
+            setDragover(false)
+            if (uploading()) return
+            const files = Array.from(e.dataTransfer?.files || [])
+            if (files.length) addFiles(files)
+          }}
+        >
+          {slots.notices}
+          <div class="ipe-quick-upload__progress">
+            <div class="ipe-quick-upload__progress-track">
+              <div class="ipe-quick-upload__progress-fill" style={{ width: `${pct()}%` }} />
+            </div>
+            <div class="ipe-quick-upload__progress-meta">
+              <div class="ipe-quick-upload__muted">
+                {progress().done}/{progress().total} ({pct()}%)
+              </div>
+            </div>
+          </div>
+          <div class="ipe-quick-upload__layout">
+            <section class="ipe-quick-upload__panel">
+              <div class="ipe-input-box">
+                <label for={`${idPrefix}-files`}>
+                  {$('files')}{' '}
+                  <Show when={items().length > 0}>
+                    <span class="ipe-quick-upload__count">
+                      {$('selectedCount', { count: items().length })}
+                    </span>
+                  </Show>
+                </label>
+                <input
+                  id={`${idPrefix}-files`}
+                  type="file"
+                  multiple
+                  accept={accept}
+                  disabled={uploading()}
+                  ref={(el) => (fileInput = el)}
+                  onChange={(e) => {
+                    addFiles(Array.from(e.currentTarget.files || []))
+                    e.currentTarget.value = ''
+                  }}
+                />
+              </div>
+              <div>
+                <Show
+                  when={items().length > 0}
+                  fallback={
+                    <div class="ipe-quick-upload__list-empty">
+                      <p>{$('noFiles')}</p>
+                    </div>
+                  }
+                >
+                  <ul class="ipe-quick-upload__list">
+                    <For each={items()}>
+                      {(item) => (
+                        <li
+                          class={[
+                            'ipe-quick-upload__item',
+                            { 'ipe-is-active': item.id === selectedId() },
+                          ]}
+                          data-status={item.state().status}
+                          onClick={() => setSelectedId(item.id)}
+                        >
+                          <div class="ipe-quick-upload__item-row">
+                            <div class="ipe-quick-upload__item-main">
+                              <div class="ipe-quick-upload__item-name">
+                                <strong>{item.state().filename}</strong>
+                              </div>
+                              <div class="ipe-quick-upload__item-status">
+                                {$(`status.${item.state().status}`)}
+                              </div>
+                            </div>
+                            <div class="ipe-quick-upload__item-actions">
+                              <button
+                                type="button"
+                                class="ipe-modal-btn ipe-is-text"
+                                title={this.ctx.$('std.remove')}
+                                disabled={uploading() && item.state().status === 'uploading'}
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  e.stopPropagation()
+                                  removeItem(item.id)
+                                }}
+                              >
+                                ×
+                              </button>
+                            </div>
+                          </div>
+                          <Show when={item.state().message}>
+                            <div class="ipe-quick-upload__item-message ipe-quick-upload__muted">
+                              {item.state().message}
+                            </div>
+                          </Show>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </Show>
+              </div>
+            </section>
+            <section class="ipe-quick-upload__panel">
+              <div
+                class="ipe-quick-upload__preview"
+                onClick={(e) => {
+                  const el = e.target as HTMLElement
+                  if (
+                    el?.closest?.('img, .ipe-quick-upload__preview-placeholder:not(.ipe-is-na)')
+                  ) {
+                    e.preventDefault()
+                    if (!uploading()) fileInput?.click()
+                  }
+                }}
+              >
+                <Show
+                  when={selected()}
+                  keyed
+                  fallback={
+                    <div class="ipe-quick-upload__preview-placeholder">
+                      <span>
+                        <IconUpload />
+                        <p>{$('dropHint')}</p>
+                      </span>
+                    </div>
+                  }
+                >
+                  {(item: QuickUploadItem) => <Preview item={item} />}
+                </Show>
+                {slots.fileFields}
+              </div>
+            </section>
+          </div>
+          <div class="ipe-quick-upload__footer">
+            <div class="ipe-input-box">
+              <label for={`${idPrefix}-summary`}>{$('summary')}</label>
+              <textarea
+                id={`${idPrefix}-summary`}
+                disabled={uploading()}
+                value={summary()}
+                onInput={(e) => setSummary(e.currentTarget.value)}
+              />
+            </div>
+            <CheckBox
+              name="ignorewarnings"
+              checked={ignoreWarnings()}
+              disabled={uploading()}
+              onChange={setIgnoreWarnings}
+            >
+              {$('ignoreWarnings')}
+            </CheckBox>
+            {slots.footer}
+          </div>
+        </section>
+      ),
+      modal
+    )
+
+    modal.setContent(content)
+    modal.setOptions({
+      beforeClose: () => {
+        if (!uploading()) return true
+        this.notify('warning', $('inProgress.title'), $('inProgress.content'))
+        return false
+      },
+    })
+    updateButtons()
+
+    const view: QuickUploadView = { modal, target, root, slots, items, addFiles }
+    // Destroy, not Close: disposing the plugin destroys the window without closing it
+    modal.on(modal.Event.Destroy, () => {
+      for (const id of [...objectUrls.keys()]) revoke(id)
+      this.ctx.emit('quick-upload-ui/closed', view)
     })
 
-    renderList()
-    await renderPreview()
+    this.ctx.quickUpload
+      .getLicenses()
+      .then((data) => setLicenses(data.options))
+      .catch((e) => this.ctx.logger('QUICK_UPLOAD_UI').warn('Failed to fetch upload licenses', e))
 
-    return modal
+    if (options.files?.length) addFiles(options.files)
+    this.ctx.emit('quick-upload-ui/opened', view)
+    return view
   }
 }
+
+export default QuickUploadUIService

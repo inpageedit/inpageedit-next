@@ -1,0 +1,17 @@
+{
+  "prefs": {
+    "category": "In-article Links",
+    "title": "In-article links preferences",
+    "description": "Adds small buttons after the links in the page content: quick edit after links to pages, quick diff after links to diffs. No need to leave the page.",
+    "enable": "Enable in-article links",
+    "quickEdit": "Enable in-article links for quick edit",
+    "redlinks": "Show quick edit button for redlinks",
+    "quickDiff": "Enable in-article links for quick diff"
+  },
+  "demo": {
+    "title": "Example: links in the page content",
+    "link": "A page",
+    "redlink": "A missing page",
+    "diff": "A diff"
+  }
+}

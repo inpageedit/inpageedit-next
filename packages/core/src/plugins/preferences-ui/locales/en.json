@@ -1,0 +1,85 @@
+{
+  "title": "InPageEdit Preferences",
+  "category": {
+    "general": "General",
+    "editor": "Editor",
+    "about": "About"
+  },
+  "lockedBy": "Locked by the plugin {source}; it cannot be changed here.",
+  "lockedByScript": "Locked by a script, likely your personal JS or the wiki's JS; it cannot be changed here.",
+  "disabledWhenOn": "Unavailable while “{label}” is on",
+  "disabledWhenOff": "Unavailable while “{label}” is off",
+  "disabledWhenValue": "Unavailable while “{label}” is “{value}”",
+  "resetToDefault": "Reset to default",
+  "preview": "Preview:",
+  "custom": "Custom…",
+  "pressKeys": "Press a key combination",
+  "unknownVariables": "Unknown variables: {names}",
+  "about": {
+    "intro": "Modular, extensible supercharged plugin for MediaWiki.",
+    "website": "Official website & documentation",
+    "changelog": "Changelog",
+    "qqGroup": "QQ group",
+    "copyright": "InPageEdit-NEXT Copyright © 2025-2026 dragon-fish",
+    "clickToCopy": "Click to copy",
+    "copied": "Copied!",
+    "egg": "You found the easter egg! (≧▽≦)",
+    "game": {
+      "title": "Wiki Typewriter",
+      "hint": "Type the prompt exactly as shown, typos and all; a finished prompt moves on by itself. The clock starts on your first key; run out of time and you get blocked.",
+      "placeholder": "Type here…",
+      "round": "Round {n}",
+      "score": "{n} pts",
+      "blocked": "You have been blocked",
+      "reason": "Reason: {reason}",
+      "expiry": "Expires: {expiry}",
+      "final": "Score before the block: {n}",
+      "appeal": "Appeal (play again)",
+      "reasons": {
+        "0": "Lost inside curly braces",
+        "1": "Suspected typing bot",
+        "2": "Edit warring (against your keyboard)",
+        "3": "Abusing subst",
+        "4": "Made the parser cry",
+        "5": "Inappropriate username: your typing speed"
+      },
+      "expiries": {
+        "0": "3 days",
+        "1": "indefinite",
+        "2": "until MediaWiki 2.0",
+        "3": "114514 seconds",
+        "4": "until you count those braces"
+      }
+    },
+    "clearCache": {
+      "title": "Clear caches",
+      "hint": "Wrong user or site? IPE currently sees {user} @ {site}.",
+      "button": "Clear caches & reload",
+      "confirm": "IPE will forget the cached site and user information and reload this page. Unsaved edits on this page will be lost."
+    }
+  },
+  "keyCombo": {
+    "idle": "Click to record a shortcut",
+    "hint": "Esc to cancel · Backspace to clear",
+    "clear": "Clear shortcut"
+  },
+  "version": {
+    "updated": {
+      "title": "InPageEdit updated to v{version}",
+      "changelog": "See what’s new"
+    },
+    "downgraded": {
+      "title": "InPageEdit is back on v{version}",
+      "content": "This wiki last ran v{previous} for you. Settings saved by the newer version may not apply here."
+    }
+  },
+  "syntax": "Syntax",
+  "pluginSettings": "{name} settings",
+  "fromPlugin": "From the plugin {name}",
+  "languageConfirm": {
+    "title": "Keep this language?",
+    "content": "Switching back in {seconds} s unless you keep it.",
+    "keep": "Keep",
+    "revert": "Switch back"
+  }
+}

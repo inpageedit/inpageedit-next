@@ -1,0 +1,431 @@
+#ipe-preferences-app {
+  min-height: calc(85dvh - 14px * 2);
+}
+
+.ipe-preferences {
+  &__tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--ipe-color-surface);
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    // Tabs share the full width; on narrow screens they keep their text width and the strip scrolls
+    .ipe-preferences__tab {
+      flex: 1 0 auto;
+      padding: 6px 14px;
+      text-align: center;
+      border-radius: 999px;
+      font-family: var(--ipe-font-display);
+      font-weight: 700;
+      color: var(--ipe-color-muted);
+      cursor: pointer;
+      user-select: none;
+      transition:
+        color 0.15s,
+        background-color 0.15s;
+      &:hover {
+        color: var(--ipe-color-text);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--ipe-color-primary);
+        outline-offset: -2px;
+      }
+      &.ipe-is-active {
+        color: var(--ipe-color-primary);
+        background: var(--ipe-color-bg);
+        box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12);
+      }
+    }
+    @media (max-width: 480px) {
+      gap: 0;
+      .ipe-preferences__tab {
+        padding: 6px 8px;
+        font-size: 13px;
+      }
+    }
+  }
+
+  &__section {
+    margin-bottom: 28px;
+    h3 {
+      margin: 0 0 4px;
+      font-family: var(--ipe-font-display);
+      font-size: 15px;
+      font-weight: 700;
+    }
+    // Fields are rows split by hairlines; the modal is already the card, so no boxes around groups
+    > .ipe-pref-field {
+      padding: 12px 0;
+      & + .ipe-pref-field {
+        border-top: 1px solid var(--ipe-color-border);
+      }
+    }
+  }
+
+  // Marks a tab or section that a market plugin added
+  &__from {
+    margin-inline-start: 4px;
+    font-size: 0.9em;
+    vertical-align: -0.1em;
+    opacity: 0.55;
+  }
+
+  &__description {
+    margin: 0;
+    color: var(--ipe-color-muted);
+  }
+}
+
+// Sync tab: each section ends in a row of buttons sized to their labels
+.ipe-pref-sync__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ipe-pref-field {
+  .ipe-input-box__help,
+  .ipe-input-box__locked,
+  .ipe-input-box__error {
+    font-size: 0.85em;
+    margin-top: 0.25em;
+  }
+  .ipe-input-box__help {
+    color: var(--ipe-color-muted);
+  }
+  .ipe-input-box__error {
+    color: var(--ipe-color-danger);
+  }
+  .ipe-input-box__locked {
+    color: var(--ipe-color-primary);
+  }
+}
+
+// Hierarchy comes from weight and spacing: bold group titles, regular field labels, muted help
+// placed between the label and its control
+.ipe-ui .ipe-pref-field.ipe-input-box {
+  > * {
+    order: 2;
+  }
+  > label {
+    order: 0;
+    font-weight: 400;
+    font-size: 14px;
+  }
+  > .ipe-input-box__help {
+    order: 1;
+    margin-top: 0;
+  }
+  // Selects are light: the value and a chevron, sized to the content
+  select {
+    width: auto;
+    max-width: calc(100% + 10px);
+    // Pull the text back level with the label; the hover tint reaches into the margin
+    margin-inline-start: -10px;
+    border-color: transparent;
+    background-color: transparent;
+    font-weight: 600;
+    &:hover {
+      border-color: transparent;
+      background-color: var(--ipe-color-surface);
+    }
+    &:focus {
+      border-color: var(--ipe-color-primary);
+    }
+  }
+  > :is(select, .ipe-segmented, .ipe-pref-suggestions) {
+    align-self: flex-start;
+  }
+}
+
+.ipe-pref-syntax {
+  font-size: 12px;
+}
+// Folded help: the syntax reference of a template field, or a panel's long description
+.ipe-pref-syntax,
+.ipe-pref-more {
+  > summary {
+    width: fit-content;
+    color: var(--ipe-color-primary);
+    cursor: pointer;
+    user-select: none;
+  }
+  > .ipe-input-box__help {
+    margin-top: 4px;
+  }
+}
+
+.ipe-pref-help-code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--ipe-color-surface);
+  color: var(--ipe-color-text);
+  font: 0.95em var(--ipe-font-code);
+  white-space: nowrap;
+}
+
+// The switch sits before its label; help and notes line up under the label text
+.ipe-pref-field--boolean {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  > label {
+    cursor: pointer;
+  }
+  > input:disabled + label {
+    color: var(--ipe-color-muted);
+    cursor: not-allowed;
+  }
+  > .ipe-input-box__help,
+  > .ipe-input-box__locked {
+    grid-column: 2;
+  }
+}
+
+.ipe-pref-locked .ipe-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+
+.ipe-pref-disabled {
+  white-space: pre-line;
+}
+
+.ipe-pref-reset {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--ipe-color-primary);
+  padding: 0 0.25em;
+  font-size: 1em;
+}
+
+.ipe-pref-template-preview {
+  font-size: 0.85em;
+  margin-top: 0.25em;
+  display: flex;
+  gap: 0.5em;
+  align-items: baseline;
+  &__label {
+    flex-shrink: 0;
+  }
+  code {
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+}
+
+.ipe-pref-multiselect {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em 1em;
+}
+
+// About tab: a hero with the logo (seven clicks set off confetti), and link tiles.
+.ipe-about {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 0 8px;
+}
+.ipe-about__hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 12px 18px;
+  border-radius: var(--ipe-radius-lg);
+  background: var(--ipe-color-surface);
+  text-align: center;
+}
+.ipe-about__logo {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  img {
+    display: block;
+    width: 220px;
+    max-width: 100%;
+    height: auto;
+    user-select: none;
+    transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  &:hover img {
+    transform: rotate(-3deg) scale(1.04);
+  }
+  &:active img {
+    transform: scale(0.94);
+  }
+}
+.ipe-about__name {
+  margin: 0;
+  font-family: var(--ipe-font-display);
+  font-size: 24px;
+  font-weight: 800;
+}
+.ipe-about__intro {
+  margin: 0;
+  color: var(--ipe-color-muted);
+}
+.ipe-about__pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.ipe-about__pills .ipe-tag {
+  background: var(--ipe-color-bg);
+}
+.ipe-about__pills .ipe-about__channel {
+  background: var(--ipe-color-warning-soft);
+  color: var(--ipe-color-warning);
+}
+.ipe-about__party {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  pointer-events: none;
+  i {
+    position: absolute;
+    width: 7px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--c);
+    opacity: 0;
+    animation: ipe-about-confetti 1.4s cubic-bezier(0.2, 0.7, 0.4, 1) var(--d) forwards;
+  }
+}
+.ipe-about__egg {
+  position: absolute;
+  top: -60px;
+  left: 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ipe-color-primary);
+  color: var(--ipe-color-on-primary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  animation: ipe-about-egg 2.4s ease forwards;
+}
+.ipe-about__links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ipe-about__link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ipe-color-border);
+  border-radius: var(--ipe-radius-lg);
+  background: var(--ipe-color-bg);
+  box-shadow: 0 2px 0 var(--ipe-color-border);
+  color: var(--ipe-color-text);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s,
+    border-color 0.15s;
+  strong {
+    color: var(--ipe-color-text);
+    font-family: var(--ipe-font-display);
+    font-weight: 800;
+  }
+  span {
+    overflow: hidden;
+    color: var(--ipe-color-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover {
+    border-color: var(--ipe-color-primary);
+    color: var(--ipe-color-text);
+    text-decoration: none;
+  }
+  &:active {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ipe-color-primary);
+    outline-offset: 2px;
+  }
+}
+.ipe-about__copyright {
+  margin: 0;
+  color: var(--ipe-color-muted);
+  font-size: 12px;
+  text-align: center;
+}
+@keyframes ipe-about-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 140px)) rotate(var(--r));
+  }
+}
+@keyframes ipe-about-egg {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  15%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -10px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ipe-about__logo img {
+    transition: none;
+  }
+  .ipe-about__party i {
+    animation: none;
+  }
+}
+.ipe-about__troubleshoot {
+  margin: 0;
+  color: var(--ipe-color-muted);
+  font-size: 12px;
+  text-align: center;
+}
+.ipe-about__danger-link {
+  margin: 0 0 0 0.5em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ipe-color-danger);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover {
+    text-decoration: underline;
+  }
+}

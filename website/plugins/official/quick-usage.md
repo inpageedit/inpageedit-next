@@ -4,32 +4,21 @@ title: 使用情况 Quick Usage
 
 # 使用情况 Quick Usage
 
-**使用情况** (quick-usage) 是一个元插件，它在快速编辑弹窗中注入页面所使用的模板和文件的链接信息，方便用户快速浏览和操作关联资源。
+**使用情况**列出一个页面使用的模板（所有被嵌入的页面）和文件。
 
-## 使用方式
+## 打开方式
 
-此插件不提供独立入口，而是自动集成在快速编辑弹窗中。当编辑器加载页面内容后，编辑区域下方会显示：
+在[快速编辑](./quick-edit.md)窗口中，本功能添加两个选项卡，排在「编辑 / 预览 / 差异」之后，第一次切换过去时才加载：
 
-- **模板使用情况**：列出当前页面引用的所有模板，点击可快速编辑对应模板
-- **文件使用情况**：列出当前页面引用的所有文件/图片
-- **快速上传链接**：如果 [快速上传](./quick-upload) 插件可用，会显示上传入口
+- **模板**：列出页面嵌入的模板，每个模板旁有快速编辑入口。
+- **图片**：列出页面使用的文件，每个文件旁有「预览」链接（需要[快速预览](./quick-preview.md)）。共享文件仓库（如 Commons）中的文件也能预览。
 
-## 配置项
+列表反映的是页面已保存的版本，不随编辑框里的修改变化。新建页面时没有这两个选项卡。
 
-> 暂无配置项
+## 设置
 
-## For Developers
+没有设置项。
 
-### Public API
+## 开发者参考
 
-```ts
-ctx.quickUsage.getWrapperForQuickEdit(modal: IPEModal): HTMLElement
-```
-
-`getWrapperForQuickEdit` returns (or creates) the `.ipe-quickEdit__usages` container element within the quick-edit modal. Other plugins can use this to inject additional usage-related content.
-
-### Events
-
-> 暂无事件
-
-此插件监听 `quick-edit/wiki-page` 事件，在快速编辑弹窗加载完成后注入使用情况信息。
+本功能的服务接口、slots 与事件见 [API 参考：使用情况 Quick Usage](/development/api-references/features/quick-usage)。

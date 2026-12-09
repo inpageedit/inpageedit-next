@@ -1,175 +1,124 @@
 /**
- * Web-autoloader entry point
- *
- * For forward compatibility, do not change the file name
- * If you are building a library, please use the `@inpageedit/core/core` entry point
+ * Autoloader: the file one-click users load from their common.js / gadget.
+ * Keep its path (dist/index.js) and its side effects stable.
  */
+// Only the SDK's public API: this file is also the complete example the SDK guide points to
+import {
+  apiEndpointOf,
+  compareVersions,
+  createBrowserInPageEdit,
+  Endpoints,
+  InPageEdit,
+  installHmrRuntime,
+  installModuleQueue,
+  OfficialFeatures,
+  parseVersion,
+  Market,
+  readPageContext,
+} from './browser'
 
-import { InPageEdit } from './core.js'
+export * from './browser'
 
-// re-export all
-export * from './core.js'
-
-// Safe guard
-window.RLQ ||= []
-window.__IPE_MODULES__ ||= []
-
-// Auto load if the site is MediaWiki
-runOnce('InPageEdit#autoload', () => {
-  const baseURL = detectMediaWikiApiEndpoint()
-  if (baseURL) {
-    autoload({
-      baseURL,
-      InPageEdit,
-    })
+declare global {
+  interface Window {
+    ipe?: InPageEdit
+    RLQ?: { push(callback: () => void): void } | Array<() => void>
   }
-})
-async function autoload(
-  _overload: {
-    baseURL?: string
-    InPageEdit: typeof InPageEdit
-  } = { baseURL: detectMediaWikiApiEndpoint(), InPageEdit: InPageEdit }
-) {
-  const { baseURL, InPageEdit: IPE } = _overload
+}
 
-  // 防止多次运行
-  if (typeof window?.ipe?.stop === 'function') {
-    console.warn('[InPageEdit] Already loaded, disposing...')
-    await window.ipe.stop()
+/**
+ * Releases ship the stylesheet as a sibling `style.css`, and a wiki loads only this script, so the
+ * autoloader fetches it. Read the script URL now: `document.currentScript` (the UMD fallback) is
+ * only set while the script is first evaluated.
+ *
+ * Only a script served as core's own `dist/index.js` or `lib/index.umd.js` has that sibling. When
+ * an app bundles core (the website), the URL is one of the app's chunks: never derive a stylesheet
+ * URL from it, the request 404s on every page.
+ */
+// The UMD bundle has no import.meta (it becomes `{}`). Also keep `new URL('…', import.meta.url)`
+// off one line: Vite would treat that as a source asset to bundle.
+const SCRIPT_URL =
+  import.meta.env.VITE_BUILD_FORMAT === 'bundle'
+    ? (document.currentScript as HTMLScriptElement | null)?.src
+    : import.meta.url
+const IS_RELEASE_SCRIPT =
+  !!SCRIPT_URL && /\/(dist\/index|lib\/index\.umd)\.js$/.test(new URL(SCRIPT_URL).pathname)
+const STYLE_URL =
+  import.meta.env.PROD && IS_RELEASE_SCRIPT ? new URL('style.css', SCRIPT_URL).href : undefined
+
+/**
+ * One IPE per page, the newest wins. A page can load IPE twice (a site gadget and the user's own
+ * JS, possibly different versions, in either order): every version from 0.19.2 on applies the same
+ * rule, so the outcome does not depend on load order. A running instance whose version cannot be
+ * compared is left alone.
+ */
+function isNewerThanRunning(running: { version?: unknown }) {
+  const mine = parseVersion(InPageEdit.version)
+  const theirs = typeof running.version === 'string' ? parseVersion(running.version) : null
+  return !!mine && !!theirs && compareVersions(mine, theirs) > 0
+}
+
+/** Shared with 0.19.2+, which writes the same key: 1.0 knows which version a user comes from. */
+const LAST_VERSION_KEY = 'InPageEdit:lastVersion'
+
+// localStorage throws when storage is blocked; the version record is a nicety, never fatal.
+function readLastVersion() {
+  try {
+    return localStorage.getItem(LAST_VERSION_KEY) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+function writeLastVersion(version: string) {
+  try {
+    localStorage.setItem(LAST_VERSION_KEY, version)
+  } catch {}
+}
+
+async function autoload() {
+  const running = window.ipe as { version?: unknown; stop?: () => unknown } | undefined
+  if (running) {
+    if (typeof running.stop !== 'function' || !isNewerThanRunning(running)) return
+    await running.stop()
   }
 
-  const oldGlobalVar: any = (window as any).InPageEdit || {}
-  const ipe = new IPE({
-    apiConfigs: {
-      baseURL,
-    },
-    legacyPreferences: oldGlobalVar?.myPreferences || {},
-  })
+  // Throws MissingPageContextError if mw.config lacks the site facts: the rejection is the console
+  // report (production builds strip console.* calls) and stops the startup.
+  const page = readPageContext()
 
-  // Merge into global variables
+  const ipe = createBrowserInPageEdit({ page, previousVersion: readLastVersion() })
   window.ipe = ipe
+  ipe.plugin(OfficialFeatures)
+  ipe.plugin(Market)
+  if (STYLE_URL)
+    ipe.inject(['resourceLoader'], (ctx) => void ctx.resourceLoader.loadStyle(STYLE_URL))
+  // Always present: plugin authors hot-reload their plugin on a live wiki running a release
+  installHmrRuntime(ipe)
 
-  // Start the App
+  const modulesInstalled = installModuleQueue(ipe)
   await ipe.start()
+  await ipe.ready
+  await modulesInstalled
+  writeLastVersion(ipe.version)
 
-  // Trigger the mw.hook
-  window.RLQ.push(() => {
-    mw.hook('InPageEdit.ready').fire(ipe)
-  })
+  // Kept for existing gadgets. Fired through RLQ because mw may not be loaded yet.
+  ;(window.RLQ ||= []).push(() => (window as any).mw?.hook?.('InPageEdit.ready').fire(ipe))
 
-  // Initialize global modules
-  if (Array.isArray(window.__IPE_MODULES__)) {
-    const installedModules = [] as any[]
-    while (window.__IPE_MODULES__.length) {
-      try {
-        const payload = window.__IPE_MODULES__.shift()
-        typeof payload === 'function' && payload?.(ipe)
-        installedModules.push(payload)
-      } catch (error) {
-        console.error('[InPageEdit] Failed to initialize module:', error)
-      }
-    }
-    window.__IPE_MODULES__ = {
-      push: (payload) => {
-        typeof payload === 'function' && payload(ipe)
-        installedModules.push(payload)
-      },
-    }
-    ipe.on('dispose', () => {
-      window.__IPE_MODULES__ = installedModules
-    })
-  }
-
-  // 花里胡哨的加载提示
-  ipe.logger('AUTOLOAD').info(
-    '\n' +
-      '    ____      ____                   ______    ___ __ \n   /  _/___  / __ \\____ _____ ____  / ____/___/ (_) /_\n   / // __ \\/ /_/ / __ `/ __ `/ _ \\/ __/ / __  / / __/\n _/ // / / / ____/ /_/ / /_/ /  __/ /___/ /_/ / / /_  \n/___/_/ /_/_/    \\__,_/\\__, /\\___/_____/\\__,_/_/\\__/  \n                      /____/                v' +
-      ipe.version +
-      `
-- Wiki API Endpoint: ${baseURL}
-- Documentation:     ${Endpoints.HOME_URL}
-- Bug Reports:       ${Endpoints.GITHUB_URL}`
-  )
+  ipe
+    .logger('AUTOLOAD')
+    .info(
+      '\n' +
+        '    ____      ____                   ______    ___ __ \n   /  _/___  / __ \\____ _____ ____  / ____/___/ (_) /_\n   / // __ \\/ /_/ / __ `/ __ `/ _ \\/ __/ / __  / / __/\n _/ // / / / ____/ /_/ / /_/ /  __/ /___/ /_/ / / /_  \n/___/_/ /_/_/    \\__,_/\\__, /\\___/_____/\\__,_/_/\\__/  \n                      /____/                v' +
+        ipe.version +
+        `\n- Wiki API Endpoint: ${apiEndpointOf(page)}\n- Documentation:     ${Endpoints.HOME_URL}\n- Bug Reports:       ${Endpoints.GITHUB_URL}`
+    )
 }
 
-function detectMediaWikiApiEndpoint(): string | undefined {
-  const isMediaWiki =
-    document.querySelector('meta[name="generator"][content^="MediaWiki"]') !== null
-  const apiBase = document
-    .querySelector<HTMLLinkElement>('link[rel="EditURI"]')
-    ?.href?.split('?')[0]
-  return isMediaWiki && apiBase ? apiBase : undefined
-}
-
-function runOnce(key: string, fn: Function) {
-  const sym = Symbol.for(key)
-  if ((window as any)[sym]) {
-    return false
-  }
-  ;(window as any)[sym] = true
-  fn()
-  return true
-}
-
-// HMR
-if (import.meta.hot) {
-  const SEPARATOR = `\n${'='.repeat(20)} [InPageEdit] HMR ${'='.repeat(20)}\n`
-  import.meta.hot.accept(async (modules) => {
-    const apiBase = detectMediaWikiApiEndpoint()!
-    const IPE = modules?.InPageEdit as unknown as typeof InPageEdit
-    if (!apiBase || !IPE) {
-      console.warn(SEPARATOR.trimStart(), 'missing modules', SEPARATOR.trimEnd())
-      location.reload()
-      return
-    }
-
-    console.info(SEPARATOR.trimStart(), "I'm so hot!", modules, SEPARATOR.trimEnd())
-    await window?.ipe?.stop()
-    window.ipe = undefined as any
-    autoload({
-      baseURL: apiBase,
-      InPageEdit: IPE,
-    })
-  })
-}
-
-// 类型定义
-
-// Global types declaration
-declare global {
-  const ipe: InPageEdit
-  interface Window {
-    ipe: InPageEdit
-    __IPE_MODULES__: {
-      push(payload: (ipe: InPageEdit) => void): void
-    }
-  }
-}
-
-// MediaWiki ResourceLoader Queue
-declare global {
-  interface Window {
-    RLQ: {
-      push(callback: () => void): void
-      push(depAndCallback: [string, () => void]): void
-      push(depsAndCallback: [string[], () => void]): void
-    }
-  }
-}
-
-// declare mw.hook
-declare global {
-  namespace mw {
-    /**
-     * @see https://doc.wikimedia.org/mediawiki-core/master/js/Hook.html
-     * @see https://github.com/wikimedia-gadgets/types-mediawiki/blob/9b4e7c3b9034d64a44a0667229a6d9585fe09b30/mw/hook.d.ts
-     */
-    interface Hook<T extends any[] = any[]> {
-      add(...handler: Array<(...data: T) => any>): this
-      deprecate(msg: string): this
-      fire(...data: T): this
-      remove(...handler: Array<(...data: T) => any>): this
-    }
-    function hook(name: 'InPageEdit.ready'): Hook<[InPageEdit]>
-  }
-}
+/**
+ * Start from an RLQ callback: MediaWiki's startup module runs it right after filling mw.config,
+ * without waiting for any other module. Loaded from common.js or a gadget, startup has already
+ * run and the callback runs at once; injected earlier (a userscript), it waits for startup. Off
+ * MediaWiki it never runs, so IPE stays silent there. Keep the callback from throwing: on a real
+ * wiki an exception would escape into startup's RLQ processing.
+ */
+;(window.RLQ ||= []).push(() => void autoload())

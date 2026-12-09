@@ -1,0 +1,75 @@
+import { MockWiki } from './mockWiki.js'
+
+/**
+ * MockWiki plus `action=move` and paged `prop=templates|images` queries.
+ * Usage lists are seeded through `usage`, two entries per response to exercise `continue`.
+ */
+export class MockWikiPageTools extends MockWiki {
+  usage = new Map<string, { templates: string[]; images: string[] }>()
+  moves: Record<string, any>[] = []
+
+  constructor() {
+    super()
+    const base = this.fetch
+    this.fetch = async (input, init) => {
+      const req = new Request(input, init)
+      const params = await readParams(req.clone())
+      if (params.action === 'move') return Response.json(this.move(params))
+      if (params.action === 'query' && ['templates', 'images'].includes(params.prop)) {
+        return Response.json(this.usageList(params))
+      }
+      return base(req)
+    }
+  }
+
+  private move(params: Record<string, any>) {
+    this.moves.push(params)
+    const from = String(params.from)
+    const to = String(params.to)
+    const page = this.pages.get(from)
+    if (!page) return apiError('missingtitle')
+    if (this.pages.has(to)) return apiError('articleexists')
+    this.pages.delete(from)
+    this.pages.set(to, page)
+    const redirectcreated = !params.noredirect
+    if (redirectcreated) this.write(from, `#REDIRECT [[${to}]]`)
+    return { move: { from, to, reason: params.reason ?? '', redirectcreated } }
+  }
+
+  private usageList(params: Record<string, any>) {
+    const prop = params.prop as 'templates' | 'images'
+    const title = String(params.titles)
+    const all = this.usage.get(title)?.[prop] ?? []
+    const offset = Number(params[`${prop === 'templates' ? 'tl' : 'im'}continue`] ?? 0)
+    const slice = all.slice(offset, offset + 2)
+    const page = this.pages.has(title)
+      ? { pageid: 1, ns: 0, title, [prop]: slice.map((t) => ({ ns: 10, title: t })) }
+      : { ns: 0, title, missing: true }
+    const next = offset + 2
+    return {
+      ...(next < all.length && {
+        continue: {
+          [`${prop === 'templates' ? 'tl' : 'im'}continue`]: String(next),
+          continue: '||',
+        },
+      }),
+      query: { pages: [page] },
+    }
+  }
+}
+
+async function readParams(req: Request): Promise<Record<string, any>> {
+  const params: Record<string, any> = Object.fromEntries(new URL(req.url).searchParams)
+  if (req.method === 'POST') {
+    if (req.headers.get('content-type')?.includes('multipart/form-data')) {
+      ;(await req.formData()).forEach((v, k) => (params[k] = v))
+    } else {
+      Object.assign(params, Object.fromEntries(new URLSearchParams(await req.text())))
+    }
+  }
+  return params
+}
+
+function apiError(code: string) {
+  return { errors: [{ code, text: code, module: 'move' }] }
+}

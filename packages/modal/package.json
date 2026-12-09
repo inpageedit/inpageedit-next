@@ -1,6 +1,6 @@
 {
   "name": "@inpageedit/modal",
-  "version": "1.0.1",
+  "version": "2.0.0-alpha.1",
   "description": "Yet another lightweight, framework-free modal and toast notification utility",
   "author": "dragon-fish",
   "license": "MIT",
@@ -31,7 +31,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "run-p build:*",
+    "build": "run-s build:*",
     "build:import": "cross-env VITE_BUILD_FORMAT=import vite build",
     "build:bundle": "cross-env VITE_BUILD_FORMAT=bundle vite build",
     "prepublish": "npm run build",

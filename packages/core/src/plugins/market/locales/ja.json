@@ -1,0 +1,152 @@
+{
+  "title": "プラグインマーケット",
+  "plugins": "プラグイン",
+  "searchPlaceholder": "プラグインを検索...",
+  "filter": {
+    "all": "すべて",
+    "installed": "インストール済み",
+    "available": "未インストール"
+  },
+  "refreshing": "更新中...",
+  "refreshed": "{count}個のレジストリを更新しました。",
+  "refreshFailed": "一部のレジストリの更新に失敗しました",
+  "noMatch": "一致するプラグインが見つかりません",
+  "status": {
+    "active": "✓ 有効",
+    "loading": "読み込み中",
+    "disabled": "無効",
+    "blocked": "⚠️ 未読み込み",
+    "missing": "⚠️ 破損",
+    "error": "⚠️ 読み込み失敗",
+    "incompatible": "非互換"
+  },
+  "missing": {
+    "registry": "[アンインストール推奨] レジストリが利用できません。更新またはレジストリの再追加を試してこの問題を修正してください。",
+    "package": "[アンインストール推奨] このプラグインはレジストリから削除されました。レジストリを更新して確認してください。"
+  },
+  "problem": {
+    "version": "{name} {range} が必要です（現在：{found}）",
+    "missing": "プラグイン {name} {range} が必要ですが、インストールされていないか読み込めません",
+    "invalid": "{name} のバージョン範囲が無効です：{range}"
+  },
+  "installed": "{name} をインストールしました。",
+  "installBlocked": "{name} をインストールできません",
+  "registries": "レジストリ",
+  "addRegistryPlaceholder": "レジストリURLを追加",
+  "adding": "追加中...",
+  "registryExists": "レジストリは既に存在します。",
+  "registryAdded": "レジストリを追加しました。",
+  "registryUnavailable": "利用不可：{error}",
+  "packages": "{count}個のパッケージ",
+  "noRegistries": "レジストリが設定されていません",
+  "setupDefault": "デフォルトレジストリを設定",
+  "removeRegistry": {
+    "title": "レジストリを削除",
+    "tip": "レジストリを削除:",
+    "confirm": "このレジストリからインストールされた{count}個のプラグインがあります:",
+    "removeOnly": "削除のみ",
+    "removeAndUninstall": "削除してプラグインをアンインストール",
+    "removed": "レジストリを削除しました。",
+    "removedWithPlugins": "レジストリを削除し、{count}個のプラグインをアンインストールしました。"
+  },
+  "tag": {
+    "verified": "✓ 認証済み",
+    "insecure": "⚠️ 安全でない",
+    "deprecated": "非推奨"
+  },
+  "insecure": {
+    "title": "{name} をインストールしますか？",
+    "hint": "レジストリの管理者がこのプラグインを安全でないと判断しました。",
+    "confirm": "レジストリの管理者がこのプラグインを安全でないと判断しました。プラグインはあなたのアカウントの権限で動作します。それでもインストールしますか？"
+  },
+  "upgrade": {
+    "available": "新しいメジャーバージョン v{version} があります。互換性のない変更を含む可能性があります。",
+    "button": "v{version} にアップグレード",
+    "blocked": "{name} を v{version} にアップグレードできません"
+  },
+  "downloads": "月間 {count} ダウンロード",
+  "legacy": {
+    "notSupported": "このレジストリは旧形式（v1）で、InPageEdit 1.0 にはまだ対応していません。",
+    "expired": "このレジストリは InPageEdit 0.19 のみに対応しています。メンテナーが 1.0 に対応させると自動的に復帰します。",
+    "learnMore": "どういう意味？"
+  },
+  "homepageMismatch": "ホームページがこのレジストリと別のサイトにあります。レジストリの管理者のものではない可能性があります。",
+  "advanced": {
+    "title": "プラグインのソース（上級者向け）",
+    "note": "プラグインはあなたのアカウントの権限で動作し、あなたに代わって編集できます。信頼できるソースだけを追加してください。"
+  },
+  "sources": {
+    "registryMirror": "公式インデックスのミラー",
+    "npmRegistry": "npm レジストリ",
+    "npmCdn": "ファイル CDN（{name}、{version}、{path}）"
+  },
+  "settings": "設定",
+  "builtin": {
+    "title": "組み込み機能",
+    "count": "{enabled}/{total} 有効",
+    "description": "使わない機能はオフにできます。オフの機能は一切読み込まれません。",
+    "required": "常に有効：ほかの設定に戻るための入口です。InPageEdit を完全に自分で組み立てたい場合は SDK モードを使ってください。",
+    "sdkGuide": "SDK ガイド",
+    "loadedBy": "オフですが、{names} によって読み込まれています。"
+  },
+  "features": {
+    "toolbox": {
+      "title": "ツールボックス",
+      "description": "各ページでツールを開くフローティングボタン"
+    },
+    "preferencesUI": {
+      "title": "設定",
+      "description": "この設定パネル"
+    },
+    "quickEdit": {
+      "title": "クイック編集",
+      "description": "ページを離れずにウィンドウで編集します"
+    },
+    "quickPreview": {
+      "title": "クイックプレビュー",
+      "description": "編集中に変更をプレビューします"
+    },
+    "quickDiff": {
+      "title": "クイック差分",
+      "description": "変更や任意の 2 版を比較します"
+    },
+    "quickMove": {
+      "title": "クイック移動",
+      "description": "ページを移動（改名）します"
+    },
+    "quickRedirect": {
+      "title": "クイックリダイレクト",
+      "description": "ページへの、またはページからのリダイレクトを作成します"
+    },
+    "quickUsage": {
+      "title": "テンプレートと画像",
+      "description": "ページが使うテンプレートと画像をクイック編集ウィンドウに表示します"
+    },
+    "quickUpload": {
+      "title": "クイックアップロード",
+      "description": "ファイルをアップロードします"
+    },
+    "inArticleLinks": {
+      "title": "本文内リンク",
+      "description": "本文の編集・差分リンクの横にクイック編集・クイック差分ボタンを追加します"
+    },
+    "prefSync": {
+      "title": "同期",
+      "description": "利用者ページを通じて設定をバックアップ・復元します"
+    },
+    "analytics": {
+      "title": "Analytics",
+      "description": "匿名の利用データを共有して InPageEdit の改善に協力します"
+    },
+    "debug": {
+      "title": "デバッグ",
+      "description": "開発ツール"
+    }
+  },
+  "featuresTab": {
+    "title": "機能",
+    "plugins": "インストール済みのプラグイン",
+    "pluginsHint": "オフにしたプラグインはインストールされたまま、設定も保持されます。いつでもオンに戻せます。アンインストールはプラグインマーケットで行います。",
+    "noPlugins": "インストールされたプラグインはありません。プラグインマーケットで探してみましょう。"
+  }
+}

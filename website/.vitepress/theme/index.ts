@@ -26,16 +26,16 @@ import '@nolebase/vitepress-plugin-page-properties/client/style.css'
 import TwoslashFloatingVue from '@shikijs/vitepress-twoslash/client'
 import '@shikijs/vitepress-twoslash/style.css'
 
-import 'vitepress-markdown-timeline/dist/theme/index.css'
-
 import './style.scss'
 import DateFormat from '../components/DateFormat.vue'
+import VersionBanner from '../components/VersionBanner.vue'
 
 export default {
   extends: DefaultTheme,
   Layout: () => {
     return h(DefaultTheme.Layout, null, {
       // https://vitepress.dev/guide/extending-default-theme#layout-slots
+      'layout-top': () => h(VersionBanner),
     })
   },
   async enhanceApp({ app, router, siteData }) {
@@ -112,8 +112,8 @@ export default {
 
     // Mock InPageEdit
     if (typeof window !== 'undefined') {
-      import('./__mock__/mockInPageEdit.js').then(({ useMockInPageEdit }) => {
-        const ipe = (window.ipe = useMockInPageEdit())
+      import('./__mock__/mockInPageEdit.js').then(async ({ useMockInPageEdit }) => {
+        const ipe = await useMockInPageEdit()
 
         ipe.inject(['toolbox'], (ctx) => {
           const alreadySeen = localStorage.getItem('try-ipe-now-seen')
@@ -135,8 +135,8 @@ export default {
           document.body.appendChild(tryTag)
           document.body.appendChild(tryWave)
 
-          const toggler = ctx.toolbox.getContainer()
-          toggler.addEventListener('mouseenter', () => {
+          const toggler = document.getElementById('ipe-edit-toolbox')
+          toggler?.addEventListener('mouseenter', () => {
             localStorage.setItem('try-ipe-now-seen', 'true')
             stopLoopToggle()
             ;[tryTag, tryWave].forEach((el) => {

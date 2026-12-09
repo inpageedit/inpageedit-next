@@ -4,69 +4,32 @@ title: 工具盒 Toolbox
 
 # 工具盒 Toolbox
 
-**工具盒** (toolbox) 是 InPageEdit 的浮动工具栏，为其他插件提供统一的入口按钮。它悬浮在页面右下角，鼠标悬停时展开显示所有功能按钮。
+**工具盒**是悬浮在页面右下角的按钮组，是大多数功能的入口。
 
 ## 使用方式
 
-### 基本交互
+- **悬停展开**：鼠标移到工具盒上时展开，移开后收起。
+- **固定展开**：点击 `+` 按钮把工具盒固定为展开状态，再点一次取消。这个状态会记到设置 `toolbox.alwaysShow` 中。
+- **按钮**：分为竖排和横排两组。竖排：[快速编辑](./quick-edit.md)、[快速移动](./quick-move.md)、[快速重定向](./quick-redirect.md)；横排：[快速上传](./quick-upload.md)、[设置面板](./preferences.md)。第三方插件也可以往工具盒中加按钮。按钮的提示文字会随界面语言切换。
 
-- **悬停展开**：鼠标移入工具盒区域时自动展开，移出后 150ms 自动收起
-- **固定展开**：点击 `+` 按钮可切换为常驻展开状态
-- **按钮分组**：
-  - **group1**（垂直排列）：核心功能按钮，如快速编辑、快速移动、快速重定向
-  - **group2**（水平排列）：辅助功能按钮，如快速上传、设置
+快速编辑按钮在不能编辑的页面（如特殊页面）上是禁用的。
 
-按钮带有提示文字 (tooltip)，展开动画有渐进延迟效果。
+## 设置
 
-## 配置项
+在设置面板「通用」分页的「工具盒」中（命名空间 `toolbox`）。
 
-| 配置项 | 类型 | 默认值 | 说明 |
-|--------|------|--------|------|
-| `toolboxAlwaysShow` | `boolean` | `false` | 默认常驻展开工具盒 |
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `alwaysShow` | `false` | 默认展开工具盒 |
 
-## For Developers
-
-Toolbox extends Cordis `Service` (not `BasePlugin`), registered as `ctx.toolbox`.
-
-### Public API
-
-```ts
-// Add or replace a button
-ctx.toolbox.addButton(payload: ToolboxButton): void
-
-// Remove a button by id
-ctx.toolbox.removeButton(id: string): void
-
-// Get the toolbox DOM container
-ctx.toolbox.getContainer(): HTMLElement
-
-// Toggle persistent (always-open) state
-ctx.toolbox.toggle(force?: boolean): void
-
-// Check if toolbox is currently opened
-ctx.toolbox.isOpened: boolean
+```js twoslash
+;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+  ctx.preferences.setDefaults('toolbox', { alwaysShow: true })
+})
 ```
 
-`ToolboxButton`:
+这一项被代码锁定时，点击 `+` 仍可在当前页面临时切换，但不会保存。
 
-```ts
-interface ToolboxButton {
-  id: string
-  group?: 'auto' | 'group1' | 'group2'  // 'auto' balances between groups
-  icon: string | HTMLElement | SVGElement | ReactElement  // or () => ...
-  tooltip?: string | HTMLElement | (() => ...)
-  itemProps?: JSX.IntrinsicElements['li']
-  buttonProps?: JSX.IntrinsicElements['button']
-  onClick?: (event: MouseEvent) => void
-  index?: number  // Sorting: negative = early, positive = late, Infinity = end
-}
-```
+## 开发者参考
 
-### Events
-
-| Event | Description |
-|-------|-------------|
-| `toolbox/button-added` | Button added or replaced. Payload: `{ ctx, payload: ToolboxButton }` |
-| `toolbox/button-removed` | Button removed. Payload: `{ ctx, payload: ToolboxButton }` |
-| `toolbox/button-clicked` | Button clicked. Payload: `{ ctx, event: MouseEvent, payload: ToolboxButton }` |
-| `toolbox/toggle` | Persistent state toggled. Payload: `{ ctx, opened: boolean }` |
+本功能的服务接口、slots 与事件见 [API 参考：工具盒 Toolbox](/development/api-references/features/toolbox)。

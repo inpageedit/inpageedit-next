@@ -10,9 +10,9 @@ on:
         description: 'The version to publish'
         required: true
       npm_tag:
-        description: 'The npm dist-tag to publish (e.g. latest, next, beta)'
+        description: 'The npm dist-tag to publish; empty derives it from the version (1.0.0-beta.1 -> canary, 1.0.0 -> latest)'
         required: false
-        default: 'latest'
+        default: ''
 
 permissions:
   contents: read
@@ -82,28 +82,38 @@ jobs:
 
       - name: Resolve npm dist-tag
         id: npm-tag
+        env:
+          VERSION: ${{ steps.package-version.outputs.version }}
+          INPUT_TAG: ${{ inputs.npm_tag }}
         run: |
-          # workflow_dispatch 时使用输入；否则默认为 latest
-          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && -n "${{ inputs.npm_tag }}" ]]; then
-            TAG='${{ inputs.npm_tag }}'
+          # Every prerelease (a.b.c-{alpha,beta,rc}.n) goes to canary, the next channel; stable to latest.
+          # Never hard-code latest here: CDN URLs are not version-pinned, so a prerelease on latest
+          # upgrades every user at once.
+          CORE="${VERSION%%+*}"
+          if [[ "$CORE" == *-* ]]; then
+            DERIVED=canary
+            PRERELEASE=true
           else
-            TAG='latest'
+            DERIVED=latest
+            PRERELEASE=false
           fi
-
-          echo "tag=$TAG"
+          TAG="${INPUT_TAG:-$DERIVED}"
+          if [[ ! "$TAG" =~ ^[a-z][a-z0-9-]*$ ]]; then
+            echo "Invalid npm dist-tag '$TAG' for version $VERSION"
+            exit 1
+          fi
+          echo "tag=$TAG, prerelease=$PRERELEASE"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
         run: pnpm install
 
-      - name: Build (workspace)
+      # Vite aliases engine, logger and idb-plus to their sources; only modal is read from its dist.
+      - name: Build
         run: |
-          pnpm --filter modal build
-          pnpm --filter schemastery-form build
-          pnpm --filter core build
-
-      # - name: Unit test
-      #   run: pnpm test
+          pnpm --filter @inpageedit/modal build
+          pnpm --filter @inpageedit/core build
 
       - name: Publish @inpageedit/core
         run: |
@@ -139,7 +149,7 @@ jobs:
 
           PURGE_PREFIXES=(
             "https://purge.jsdelivr.net/npm/@inpageedit/core"
-            "https://purge.jsdelivr.net/npm/@inpageedit/core@latest"
+            "https://purge.jsdelivr.net/npm/@inpageedit/core@${{ steps.npm-tag.outputs.tag }}"
           )
 
           PURGE_FILES=(

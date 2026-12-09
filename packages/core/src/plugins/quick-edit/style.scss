@@ -1,0 +1,136 @@
+// Quick edit body: notices, editor, summary, then one row of options (checkboxes left,
+// watchlist segmented right), all on one 14px rhythm.
+.ipe-quick-edit__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ipe-quick-edit__slot:empty,
+.ipe-quick-edit__notices:not(:has(.ipe-alert, .ipe-quick-edit__slot:not(:empty))) {
+  display: none;
+}
+.ipe-quick-edit__notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  .ipe-alert {
+    margin: 0;
+  }
+}
+// Tabs above the editor: underlined labels, like MediaWiki's own edit / preview links
+.ipe-quick-edit__tabbar {
+  display: flex;
+  align-items: flex-end;
+  margin-bottom: -6px;
+  border-bottom: 1px solid var(--ipe-color-border);
+  &:not(:has(.ipe-quick-edit__tab + .ipe-quick-edit__tab, .ipe-quick-edit__slot--tabActions > *)) {
+    display: none;
+  }
+}
+.ipe-quick-edit__tabs {
+  display: flex;
+  gap: 4px;
+}
+.ipe-quick-edit__slot--tabActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 0 0 4px 8px;
+}
+.ipe-ui .ipe-quick-edit__tab-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ipe-color-muted);
+  cursor: pointer;
+  &:hover {
+    background: var(--ipe-color-border);
+    color: var(--ipe-color-text);
+  }
+  .ipe-icon,
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+.ipe-ui .ipe-quick-edit__tab {
+  margin: 0 0 -1px;
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ipe-color-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover {
+    color: var(--ipe-color-text);
+  }
+  &.ipe-is-active {
+    border-bottom-color: var(--ipe-color-primary);
+    color: var(--ipe-color-primary);
+  }
+}
+.ipe-quick-edit__panels[hidden],
+.ipe-quick-edit__panel[hidden],
+.ipe-quick-edit__content[hidden] {
+  display: none;
+}
+.ipe-quick-edit__content,
+.ipe-quick-edit__options {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ipe-quick-edit__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.ipe-quick-edit__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.ipe-quick-edit__watchlist {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ipe-color-muted);
+  font-size: 13px;
+}
+
+// Phones: the window fills the screen (modal `narrowFullscreen`) and the textarea takes the height
+// the rest of the form leaves, so there is no blank space under the options
+@media (max-width: 600px) {
+  .ipe-modal-modal.ipe-is-narrow-fullscreen:not(.ipe-no-backdrop) > .ipe-quick-edit {
+    > .ipe-modal-modal__content {
+      display: flex;
+      flex-direction: column;
+    }
+    .ipe-quick-edit__form {
+      flex: 1;
+      min-height: 0;
+    }
+    .ipe-quick-edit__content:not([hidden]) {
+      flex: 1;
+      min-height: 0;
+    }
+    .ipe-quick-edit__textarea {
+      flex: 1;
+      height: auto;
+      min-height: 12em;
+      resize: none;
+    }
+  }
+}
