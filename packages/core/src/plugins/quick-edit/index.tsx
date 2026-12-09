@@ -77,6 +77,11 @@ export interface QuickEditView {
   textarea: HTMLTextAreaElement
   getText(): string
   setText(text: string): void
+  /**
+   * Replace the selection with `text` and put the caret after it. Editors that replace the
+   * textarea override this method on the view.
+   */
+  insertText(text: string): void
   /** Summary, or the heading when creating a new section */
   getSummary(): string
   setSummary(text: string): void
@@ -615,6 +620,10 @@ export class QuickEditUIService extends Service {
       getText: () => textarea.value,
       setText: (text) => {
         textarea.value = text
+        textarea.dispatchEvent(new Event('input', { bubbles: true }))
+      },
+      insertText: (text) => {
+        textarea.setRangeText(text, textarea.selectionStart, textarea.selectionEnd, 'end')
         textarea.dispatchEvent(new Event('input', { bubbles: true }))
       },
       getSummary: () => summary(),
