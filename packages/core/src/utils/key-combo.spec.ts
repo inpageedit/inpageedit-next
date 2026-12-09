@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatKeyCombo, keyComboOf, normalizeKeyCombos } from './key-combo'
+import {
+  formatKeyCombo,
+  IS_MAC,
+  keyComboOf,
+  normalizeKeyCombos,
+  sharedKeyCombos,
+  withoutKeyCombos,
+} from './key-combo'
 
 const press = (
   key: string,
@@ -33,5 +40,26 @@ describe('快捷键匹配', () => {
     }
     expect(press('-', { ctrlKey: true })).toBe('ctrl+minus')
     expect(normalizeKeyCombos('ctrl-plus | ctrl-comma')).toEqual(['ctrl+plus', 'ctrl+comma'])
+  })
+})
+
+describe('recording and conflicts', () => {
+  const primary = IS_MAC ? 'meta' : 'ctrl'
+
+  it('records the platform primary modifier as mod', () => {
+    const e = { ctrlKey: !IS_MAC, metaKey: IS_MAC, altKey: false, shiftKey: true, key: 'S' }
+    expect(formatKeyCombo(e)).toBe('mod-shift-s')
+    expect(normalizeKeyCombos(formatKeyCombo(e))).toEqual([keyComboOf(e)])
+  })
+
+  it('compares shortcuts after expanding mod and aliases', () => {
+    expect(sharedKeyCombos('mod-s', `${primary}+s`)).toEqual([`${primary}+s`])
+    expect(sharedKeyCombos('ctrl-s, ctrl-shift-s', 'Shift+Ctrl+S')).toEqual(['ctrl+shift+s'])
+    expect(sharedKeyCombos('ctrl-s', '')).toEqual([])
+  })
+
+  it('removes only the conflicting alternatives', () => {
+    expect(withoutKeyCombos('ctrl-s, Ctrl+Shift+S', ['ctrl+shift+s'])).toBe('ctrl-s')
+    expect(withoutKeyCombos('ctrl-s', ['ctrl+s'])).toBe('')
   })
 })

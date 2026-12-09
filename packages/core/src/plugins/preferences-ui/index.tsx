@@ -10,6 +10,8 @@ import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import { Endpoints } from '../../constants/endpoints'
 import { IconPuzzle } from '../../ui/icons'
+import { keyComboLabel } from '../../ui/KeyCombo'
+import { sharedKeyCombos, withoutKeyCombos } from '../../utils/key-combo'
 import { withLocales } from '../../utils/locales'
 import { compareVersions, parseVersion } from '../market/peer-deps'
 import { PreferenceFieldView, templateProblems, type FieldModel } from './fields'
@@ -449,6 +451,62 @@ export class PreferencesUIService extends Service {
     }
     props.bindSave(() => commit())
 
+    /** Every keyshortcut field of every form, whichever window it is shown in */
+    const shortcutFields = createMemo(() =>
+      (version(), prefs.getDefinitions()).flatMap((d) =>
+        (d.form?.fields ?? [])
+          .filter((f) => f.type === 'keyshortcut')
+          .map((field) => ({ ns: d.namespace, field }))
+      )
+    )
+    /** Other shortcut fields sharing a combo with `value`, and the combos they share */
+    const clashesOf = (ns: string, key: string, value: unknown) =>
+      shortcutFields()
+        .filter((o) => o.ns !== ns || o.field.key !== key)
+        .map((o) => ({
+          ...o,
+          combos: sharedKeyCombos(String(value ?? ''), String(valueOf(o.ns, o.field.key) ?? '')),
+        }))
+        .filter((o) => o.combos.length)
+    const clashParams = (clashes: ReturnType<typeof clashesOf>) => ({
+      labels: clashes.map((o) => ctx.i18n.text(o.field.label, undefined, o.ns)).join(', '),
+      keys: [...new Set(clashes.flatMap((o) => o.combos))].map(keyComboLabel).join(', '),
+    })
+    /**
+     * A recorded shortcut another field already uses: ask before taking the combo from it. A
+     * pressed combo runs every action bound to it, so two fields must never share one.
+     */
+    const setShortcut = (ns: string, key: string, value: unknown, store: () => void) => {
+      const clashes = clashesOf(ns, key, value)
+      if (!clashes.length) return store()
+      const params = clashParams(clashes)
+      if (clashes.some((o) => prefs.getLock(o.ns, o.field.key))) {
+        setErrors((e) => ({
+          ...e,
+          [`${ns}.${key}`]: ctx.$('preferencesUI.keyCombo.conflictLocked', params),
+        }))
+        return
+      }
+      ctx.modal.confirm(
+        {
+          title: ctx.$('preferencesUI.keyCombo.conflictTitle'),
+          content: ctx.$('preferencesUI.keyCombo.conflictContent', params),
+          cancelBtn: { label: ctx.$('std.cancel'), className: 'ipe-is-ghost' },
+          okBtn: { label: ctx.$('preferencesUI.keyCombo.replace'), className: 'ipe-is-primary' },
+        },
+        async (ok) => {
+          if (!ok) return
+          for (const o of clashes) {
+            const other = `${o.ns}.${o.field.key}`
+            const rest = withoutKeyCombos(String(valueOf(o.ns, o.field.key) ?? ''), o.combos)
+            setDraft((d) => ({ ...d, [other]: rest }))
+            await commit(other)
+          }
+          store()
+        }
+      )
+    }
+
     const model = (ns: string, field: PreferenceField): FieldModel => ({
       ctx,
       namespace: ns,
@@ -456,9 +514,13 @@ export class PreferencesUIService extends Service {
       schema: prefs.getDefinition(ns)?.schema.dict?.[field.key],
       value: () => valueOf(ns, field.key),
       setValue: (value, pending) => {
-        setDraft((d) => ({ ...d, [`${ns}.${field.key}`]: value }))
-        setErrors(({ [`${ns}.${field.key}`]: _, ...rest }) => rest)
-        if (!pending) void commit(`${ns}.${field.key}`)
+        const store = () => {
+          setDraft((d) => ({ ...d, [`${ns}.${field.key}`]: value }))
+          setErrors(({ [`${ns}.${field.key}`]: _, ...rest }) => rest)
+          if (!pending) void commit(`${ns}.${field.key}`)
+        }
+        if (field.type === 'keyshortcut' && !pending) setShortcut(ns, field.key, value, store)
+        else store()
       },
       commit: () => void commit(`${ns}.${field.key}`),
       lock: () => (version(), prefs.getLock(ns, field.key)),
@@ -484,6 +546,11 @@ export class PreferencesUIService extends Service {
       },
       defaultValue: () => (version(), prefs.getEffectiveDefault(ns, field.key)),
       error: () => errors()[`${ns}.${field.key}`],
+      conflict: () => {
+        if (field.type !== 'keyshortcut') return
+        const clashes = clashesOf(ns, field.key, valueOf(ns, field.key))
+        if (clashes.length) return ctx.$('preferencesUI.keyCombo.conflict', clashParams(clashes))
+      },
     })
 
     const text = (value: string | undefined, ns?: string) =>

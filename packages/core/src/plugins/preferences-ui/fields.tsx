@@ -56,6 +56,8 @@ export interface FieldModel {
   disabledReason: () => string | undefined
   defaultValue: () => unknown
   error: () => string | undefined
+  /** Another shortcut field already uses this field's combo */
+  conflict: () => string | undefined
 }
 
 /** Problems that block saving, beyond the schema */
@@ -173,7 +175,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
         // A template's help is syntax reference; it folds away under the editor instead
         help() && m.field.type !== 'template' ? <span>{helpText(t(help()))}</span> : undefined
       }
-      error={m.error()}
+      error={m.error() ?? m.conflict()}
       locked={lockNote()}
     >
       <Switch

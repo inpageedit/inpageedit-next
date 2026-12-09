@@ -1,5 +1,5 @@
 import { createSignal, For, onCleanup, Show } from 'solid-js'
-import { formatKeyCombo, normalizeKeyCombos } from '../utils/key-combo'
+import { formatKeyCombo, IS_MAC, normalizeKeyCombos } from '../utils/key-combo'
 import './KeyCombo.scss'
 
 const MODIFIERS = ['ctrl', 'alt', 'shift', 'meta'] as const
@@ -10,12 +10,11 @@ const MODIFIER_KEYS: Record<string, Modifier> = {
   Shift: 'shift',
   Meta: 'meta',
 }
-const isMac = typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.platform)
 const KEY_LABELS: Record<string, string> = {
-  ctrl: isMac ? '⌃' : 'Ctrl',
-  alt: isMac ? '⌥' : 'Alt',
-  shift: isMac ? '⇧' : 'Shift',
-  meta: isMac ? '⌘' : 'Win',
+  ctrl: IS_MAC ? '⌃' : 'Ctrl',
+  alt: IS_MAC ? '⌥' : 'Alt',
+  shift: IS_MAC ? '⇧' : 'Shift',
+  meta: IS_MAC ? '⌘' : 'Win',
   space: 'Space',
   arrowup: '↑',
   arrowdown: '↓',
@@ -33,6 +32,8 @@ const KEY_LABELS: Record<string, string> = {
 const keysOf = (value: string) => normalizeKeyCombos(value)[0]?.split('+') ?? []
 const keyLabel = (key: string) =>
   KEY_LABELS[key] ?? (key.length === 1 ? key.toUpperCase() : key[0].toUpperCase() + key.slice(1))
+/** Display text of a canonical combo ("ctrl+shift+s" → "Ctrl + Shift + S") */
+export const keyComboLabel = (combo: string) => combo.split('+').map(keyLabel).join(' + ')
 
 /**
  * Keyboard shortcut recorder (`.ipe-key-combo`). Click or tab in to record: held modifiers show

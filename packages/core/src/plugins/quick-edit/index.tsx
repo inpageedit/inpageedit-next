@@ -20,7 +20,7 @@ import './style.scss'
 import { IconEdit, IconQuickEdit } from '../../ui/icons'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
-import { bindSaveShortcuts } from './save-shortcuts'
+import { onKeyCombo } from '../../utils/key-combo'
 
 export type QuickEditOpenOptions = QuickEditLoadOptions & {
   /**
@@ -112,7 +112,7 @@ const Preferences = Schema.object({
   floatingWindow: Schema.boolean().default(true),
   outSideClose: Schema.boolean().default(true),
   editFont: Schema.string().default('preferences'),
-  keyshortcutSave: Schema.string().default('ctrl-s'),
+  keyshortcutSave: Schema.string().default('mod-s'),
   keyshortcutSaveMinor: Schema.string().default(''),
 })
 
@@ -724,12 +724,14 @@ export class QuickEditUIService extends Service {
     )
     // Not the button's `keyPress`: that fires only for the top window, and several quick-edit
     // windows can be open, the one being typed in not always on top.
-    const offSaveKeys = bindSaveShortcuts(
-      modal.get$window(),
-      this.prefs.get('keyshortcutSave'),
-      this.prefs.get('keyshortcutSaveMinor'),
-      (asMinor) => void submit(asMinor)
-    )
+    const offSaveKeys = [
+      onKeyCombo(modal.get$window(), this.prefs.get('keyshortcutSave'), () => void submit()),
+      onKeyCombo(
+        modal.get$window(),
+        this.prefs.get('keyshortcutSaveMinor'),
+        () => void submit(true)
+      ),
+    ]
 
     const isDirty = () => view.getText() !== session.originalText
     modal.setOptions({
@@ -767,7 +769,7 @@ export class QuickEditUIService extends Service {
     window.addEventListener('beforeunload', beforeUnload)
     // Destroy, not Close: disposing the plugin destroys the window without closing it
     modal.on(modal.Event.Destroy, () => {
-      offSaveKeys()
+      offSaveKeys.forEach((off) => off())
       this.views.delete(view)
       for (const panel of panels.values()) panel.cleanup?.()
       window.removeEventListener('beforeunload', beforeUnload)

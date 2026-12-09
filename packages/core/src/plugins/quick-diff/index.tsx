@@ -44,7 +44,7 @@ declare module '@inpageedit/engine' {
 }
 
 const Preferences = Schema.object({
-  keyshortcut: Schema.string().default('ctrl-d'),
+  keyshortcut: Schema.string().default('mod-d'),
 })
 
 export class QuickDiffUIService extends Service {
