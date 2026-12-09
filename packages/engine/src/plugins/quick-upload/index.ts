@@ -69,6 +69,16 @@ export type QuickUploadResult =
       /** Stashed upload; pass as `filekey` to retry without sending the file again */
       filekey?: string
     }
+  | {
+      /**
+       * Accepted by the wiki but not published yet, e.g. queued for moderation. Never produced
+       * by IPE itself: a `quick-upload/upload-result` listener returns it.
+       */
+      result: 'Pending'
+      filename: string
+      /** Shown to the user */
+      message: string
+    }
 
 export class QuickUploadAbortError extends Error {
   readonly name = 'QuickUploadAbortError'
@@ -87,7 +97,17 @@ declare module '@inpageedit/engine' {
       request: QuickUploadRequest
       target: QuickUploadTarget
     }): unknown
-    /** The file was uploaded (not emitted for warnings or errors) */
+    /**
+     * After the API answered: `result` for a success or a warning, `error` for an API or network
+     * error. Return a result to replace it (an error then is not thrown), or nothing to keep it.
+     */
+    'quick-upload/upload-result'(payload: {
+      request: QuickUploadRequest
+      target: QuickUploadTarget
+      result?: QuickUploadResult
+      error?: unknown
+    }): QuickUploadResult | void | Promise<QuickUploadResult | void>
+    /** The file was uploaded (not emitted for warnings, pending uploads or errors) */
     'quick-upload/uploaded'(
       request: QuickUploadRequest,
       result: Extract<QuickUploadResult, { result: 'Success' }>
@@ -242,9 +262,10 @@ export class QuickUploadService extends Service {
   }
 
   /**
-   * Upload one file. Resolves with `Success`, or `Warning` when MediaWiki wants a confirmation
-   * (retry with `ignoreWarnings`); throws on API and network errors
-   * (see `classifyUploadError`) and {@link QuickUploadAbortError} when a listener aborts.
+   * Upload one file. Resolves with `Success`, `Warning` when MediaWiki wants a confirmation
+   * (retry with `ignoreWarnings`), or whatever a `quick-upload/upload-result` listener returns
+   * (e.g. `Pending`); throws on API and network errors (see `classifyUploadError`) and
+   * {@link QuickUploadAbortError} when a listener aborts.
    */
   async upload(input: QuickUploadRequest): Promise<QuickUploadResult> {
     if (!input.file && !input.url && !input.filekey) {
@@ -260,25 +281,42 @@ export class QuickUploadService extends Service {
     const { request } = payload
 
     const params = await this.buildParams(request)
-    const { data } = await this.ctx.wikiFile.upload(params, target.repo)
+    let outcome: { result: QuickUploadResult } | { error: unknown }
+    try {
+      const { data } = await this.ctx.wikiFile.upload(params, target.repo)
+      outcome = { result: this.toResult(data, params.filename!, target) }
+    } catch (error) {
+      outcome = { error }
+    }
+    const rewritten = await this.ctx.serial('quick-upload/upload-result', {
+      request,
+      target,
+      ...outcome,
+    })
+    if (rewritten) outcome = { result: rewritten }
+    if ('error' in outcome) throw outcome.error
+
+    const { result } = outcome
+    if (result.result === 'Success') this.ctx.emit('quick-upload/uploaded', request, result)
+    return result
+  }
+
+  private toResult(data: any, filename: string, target: QuickUploadTarget): QuickUploadResult {
     const upload = data?.upload
     if (upload?.result === 'Success') {
-      const filename = upload.filename || params.filename!
-      const result = {
-        result: 'Success' as const,
-        filename,
-        fileUrl:
-          upload.imageinfo?.url || this.ctx.wikiFile.getFileUrl(`File:${filename}`, target.repo),
-        pageUrl: this.ctx.wiki.getUrl(`File:${filename}`),
+      const name: string = upload.filename || filename
+      return {
+        result: 'Success',
+        filename: name,
+        fileUrl: upload.imageinfo?.url || this.ctx.wikiFile.getFileUrl(`File:${name}`, target.repo),
+        pageUrl: this.ctx.wiki.getUrl(`File:${name}`),
         imageinfo: upload.imageinfo,
       }
-      this.ctx.emit('quick-upload/uploaded', request, result)
-      return result
     }
     if (upload?.result === 'Warning') {
       return {
         result: 'Warning',
-        filename: params.filename!,
+        filename,
         warnings: { ...upload.warnings },
         filekey: upload.filekey || upload.sessionkey,
       }

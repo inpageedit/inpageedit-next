@@ -93,4 +93,39 @@ describe('quick-upload 全流程（Node + mock 外部文件仓库）', () => {
       ipe.quickUpload.upload({ filename: 'Big.png', file: png('x'.repeat(2048)) })
     ).rejects.toMatchObject({ code: 'file-too-large' })
   })
+
+  it('upload-result turns an API error into a pending result instead of throwing', async () => {
+    const { ipe } = await boot()
+    const uploaded: string[] = []
+    ipe.on('quick-upload/uploaded', (_, r) => void uploaded.push(r.filename))
+    ipe.on('quick-upload/upload-result', ({ request, error }) => {
+      if ((error as { code?: string })?.code === 'file-too-large')
+        return { result: 'Pending', filename: request.filename, message: 'queued' }
+    })
+    const result = await ipe.quickUpload.upload({
+      filename: 'Big.png',
+      file: png('x'.repeat(2048)),
+    })
+    expect(result).toEqual({ result: 'Pending', filename: 'Big.png', message: 'queued' })
+    expect(uploaded).toEqual([])
+  })
+
+  it('upload-result rewritten to Success emits uploaded; no return keeps the result', async () => {
+    const { ipe } = await boot()
+    const uploaded: string[] = []
+    ipe.on('quick-upload/uploaded', (_, r) => void uploaded.push(r.filename))
+    ipe.on('quick-upload/upload-result', ({ request, error }) => {
+      if (error)
+        return { result: 'Success', filename: request.filename, fileUrl: 'u', pageUrl: 'p' }
+    })
+    expect((await ipe.quickUpload.upload({ filename: 'Ok.png', file: png('a') })).result).toBe(
+      'Success'
+    )
+    const rewritten = await ipe.quickUpload.upload({
+      filename: 'Big.png',
+      file: png('x'.repeat(2048)),
+    })
+    expect(rewritten).toMatchObject({ result: 'Success', fileUrl: 'u' })
+    expect(uploaded).toEqual(['Ok.png', 'Big.png'])
+  })
 })
