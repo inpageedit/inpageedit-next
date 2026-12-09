@@ -17,7 +17,7 @@ import { ProgressBar } from '../../ui/ProgressBar'
 import { CheckBox, Field } from '../../ui/form'
 import { Segmented } from '../../ui/Segmented'
 import './style.scss'
-import { IconEdit, IconQuickEdit } from '../../ui/icons'
+import { IconEditFilled, IconQuickEdit } from '../../ui/icons'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 import { onKeyCombo } from '../../utils/key-combo'
@@ -218,7 +218,7 @@ export class QuickEditUIService extends Service {
         id: 'quick-edit',
         group: 'group1',
         index: 0,
-        icon: () => <IconEdit />,
+        icon: () => <IconEditFilled />,
         tooltip: () =>
           this.ctx.currentPage.isEditable
             ? ctx.$('quickEditUI.quickEdit')

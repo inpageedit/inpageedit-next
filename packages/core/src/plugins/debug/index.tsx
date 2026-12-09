@@ -1,5 +1,6 @@
 import type { InPageEdit } from '@inpageedit/engine'
 import { render } from '@solidjs/web'
+import { IconBugFilled } from '../../ui/icons'
 
 /**
  * Developer aid for dev builds: a toolbox button showing the wiki metadata and the current
@@ -11,7 +12,7 @@ export class DebugPlugin {
   constructor(public ctx: InPageEdit) {
     ctx.toolbox.addButton({
       id: '_debug',
-      icon: '🐞',
+      icon: () => <IconBugFilled />,
       tooltip: 'Debug',
       group: 'group2',
       onClick: () => this.showModal(),

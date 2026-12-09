@@ -14,29 +14,51 @@
   }
 }
 
+// Stamped like the modal buttons: a darker rim of the button's own colour below it, pressed flat
+// on click. A button sets --ipe-toolbox-btn-color, not background, so its rim matches.
 #ipe-edit-toolbox .ipe-toolbox-btn {
+  --ipe-toolbox-btn-color: #9e9e9e;
+  --ipe-toolbox-btn-depth: 4px;
   color: white;
-  background: #bebebe;
+  background: var(--ipe-toolbox-btn-color);
   height: 1.5em;
   width: 1.5em;
   font-size: 1.5em;
   line-height: 1;
   border: 0;
   border-radius: var(--ipe-radius-round);
-  box-shadow: 0 0 8px rgba(127, 127, 127, 0.5);
-  text-shadow: 0 0 2px #4c4c4c;
+  box-shadow:
+    0 var(--ipe-toolbox-btn-depth) 0 color-mix(in srgb, var(--ipe-toolbox-btn-color) 65%, black),
+    0 calc(var(--ipe-toolbox-btn-depth) + 2px) 8px rgba(0, 0, 0, 0.25);
+  translate: 0 calc(var(--ipe-toolbox-btn-depth) * -1);
   padding: 0;
   margin: 0;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition:
+    translate 0.08s,
+    box-shadow 0.08s;
+  &:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  &:active:not(:disabled) {
+    translate: 0 0;
+    box-shadow:
+      0 0 0 color-mix(in srgb, var(--ipe-toolbox-btn-color) 65%, black),
+      0 1px 3px rgba(0, 0, 0, 0.25);
+  }
   svg,
   img {
     line-height: 1;
     width: 1em;
     height: 1em;
     vertical-align: middle;
+  }
+  // Icons sit pressed into the brick, like its studs
+  &:not(.ipe-toolbox__toggler) > svg {
+    filter: drop-shadow(0 1.5px 0 color-mix(in srgb, var(--ipe-toolbox-btn-color) 55%, black));
   }
   &:focus-visible {
     outline: 2px solid var(--ipe-color-primary);
@@ -54,15 +76,17 @@
   bottom: 0;
   width: 2em;
   height: 2em;
-  background: #3f51b5;
+  --ipe-toolbox-btn-color: #3f51b5;
   font-size: 1.5em;
   line-height: 1;
   margin: 0;
-  transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
-  transform: rotate(0deg);
+  // The icon turns, not the button: a rotated button would swing its rim sideways
+  > * {
+    transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+  }
 }
 
-#ipe-edit-toolbox.ipe-is-persistent .ipe-toolbox__toggler {
+#ipe-edit-toolbox.ipe-is-persistent .ipe-toolbox__toggler > * {
   transform: rotate(45deg);
 }
 
@@ -100,27 +124,27 @@
 }
 
 #ipe-edit-toolbox .ipe-toolbox-btn#ipe-toolbox__quick-edit-btn {
-  background: #2196f3;
+  --ipe-toolbox-btn-color: #2196f3;
 }
 
 #ipe-edit-toolbox .ipe-toolbox-btn#ipe-toolbox__quick-move-btn {
-  background: #00bcd4;
+  --ipe-toolbox-btn-color: #00bcd4;
 }
 
 #ipe-edit-toolbox .ipe-toolbox-btn#ipe-toolbox__quick-redirect-btn {
-  background: #009688;
+  --ipe-toolbox-btn-color: #009688;
 }
 
 #ipe-edit-toolbox .ipe-toolbox-btn#ipe-toolbox__quick-delete-btn {
-  background: #e91e63;
+  --ipe-toolbox-btn-color: #e91e63;
 }
 
 #ipe-edit-toolbox .ipe-toolbox-btn#ipe-toolbox__quick-upload-btn {
-  background: #ff5722;
+  --ipe-toolbox-btn-color: #ff5722;
 }
 
 #ipe-edit-toolbox .ipe-toolbox-btn#ipe-toolbox__preferences-btn {
-  background: #ffc107;
+  --ipe-toolbox-btn-color: #ffc107;
 }
 
 #ipe-edit-toolbox .ipe-toolbox__group {

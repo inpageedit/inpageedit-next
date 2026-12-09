@@ -20,7 +20,7 @@ import {
 import type { CustomIPEModal } from '../../services/modal'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { CheckBox } from '../../ui/form'
-import { IconUpload } from '../../ui/icons'
+import { IconUpload, IconUploadFilled } from '../../ui/icons'
 import { createSlots, modalNode } from '../../ui/modal-content'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
@@ -158,7 +158,7 @@ export class QuickUploadUIService extends Service {
         id: 'quick-upload',
         group: 'group2',
         index: 2,
-        icon: () => <IconUpload />,
+        icon: () => <IconUploadFilled />,
         tooltip: () => ctx.$('quickUploadUI.quickUpload'),
         onClick: () => void this.open(),
       })
