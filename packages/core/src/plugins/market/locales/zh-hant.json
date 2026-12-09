@@ -67,7 +67,7 @@
   "downloads": "每月 {count} 次下載",
   "legacy": {
     "notSupported": "此註冊表使用舊格式（v1），尚未支援 InPageEdit 1.0。",
-    "expired": "此市場只支援 InPageEdit 0.19，需要維護者升級到 1.0。升級後會自動恢復。",
+    "expired": "此註冊表只支援 InPageEdit 0.19，需要維護者升級到 1.0。升級後會自動恢復。",
     "learnMore": "這是什麼意思？"
   },
   "homepageMismatch": "首頁與此註冊表不在同一站點，可能不屬於該註冊表的維護者。",

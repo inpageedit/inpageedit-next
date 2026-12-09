@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | 普通用户 | 基本不用做什么，设置会自动迁移 | [1.0 迁移指南（用户）](../guide/migration-1.0.md) |
 | 插件作者 | 按清单改写插件，可选发布到 npm | [插件作者](#plugin-authors) |
-| 插件市场维护者 | 把插件移植到 1.0，把 v1 注册表迁移到 v2 | [插件市场维护者](#registry-maintainers) |
+| 注册表维护者 | 把插件移植到 1.0，把 v1 注册表迁移到 v2 | [注册表维护者](#registry-maintainers) |
 | 站点管理员（common.js、gadget） | 加载地址不变；改写 `__IPE_MODULES__` 和 `mw.hook` 里的代码 | [站点管理员](#site-admins) |
 
 ::: tip 写给 AI agent
@@ -27,7 +27,7 @@
 
 ## 普通用户 {#users}
 
-普通用户需要了解的变化（设置自动迁移、编辑摘要、「过期」的插件市场、新界面）已移到[1.0 迁移指南（用户）](../guide/migration-1.0.md)。其中的[设置项对照表](../guide/migration-1.0.md#设置会自动迁移)也适用于在代码中读写 0.19 设置项的站点管理员和插件作者。
+普通用户需要了解的变化（设置自动迁移、编辑摘要、「过期」的注册表、新界面）已移到[1.0 迁移指南（用户）](../guide/migration-1.0.md)。其中的[设置项对照表](../guide/migration-1.0.md#设置会自动迁移)也适用于在代码中读写 0.19 设置项的站点管理员和插件作者。
 
 ## 插件作者 {#plugin-authors}
 
@@ -549,7 +549,7 @@ npm publish
 | `ctx.market.installNpm(spec)` | 从 npm 安装并写入偏好，以后每次启动都会加载，并跟随同一大版本的更新；`problems` 非空时以 `PluginPeerError` 拒绝。安装后的插件出现在插件市场的插件列表中（来源显示为 npm），可以在那里卸载，或调用 `ctx.market.uninstall('npm:', name)` |
 | `ctx.market.loadPackage(url)` | 读取任意地址的 `package.json`，按其中的 `$ipe` 把插件载入当前页面，返回 `Promise<ForkScope>`。`entry` 和 `styles` 相对 `package.json` 的地址解析；`peerDependencies` 不满足时以 `PluginPeerError` 拒绝；同一个包已由插件市场安装时拒绝。它**不写入偏好**，插件市场也不列出它：每次加载页面都要由你的代码再调用一次，卸载时调用返回的 fork 的 `dispose()` |
 
-同一个 npm 包只能装一份：已经从某个来源（市场或 npm）装过时，从另一个来源再装会被拒绝。
+同一个 npm 包只能装一份：已经从某个来源（注册表或 npm）装过时，从另一个来源再装会被拒绝。
 
 ```js twoslash [Special:MyPage/common.js]
 ;(window.__IPE_MODULES__ ||= []).push({
@@ -566,7 +566,7 @@ npm publish
 
 插件代码以当前账号的权限运行。只载入你信任的包。
 
-## 插件市场维护者 {#registry-maintainers}
+## 注册表维护者 {#registry-maintainers}
 
 ### 检查清单
 
@@ -580,13 +580,13 @@ npm publish
 
 1. **冻结 v1**。0.19 的插件商店读取 v1 地址；1.0 只读 v2。官方 v1 注册表同样已冻结：文件保持可访问，不再更新。
 2. **改写插件**。v1 上的插件按 0.19 API 编写，在 1.0 上基本无法运行。先迁移插件，再发布 v2 索引。
-3. **生成 v2 索引**。v2 是官方索引和第三方市场共用的格式。条目有两种来源：
+3. **生成 v2 索引**。v2 是官方索引和第三方注册表共用的格式。条目有两种来源：
    - **自托管文件**：沿用 v1 的 loader，从 monorepo 中构建出的文件加载。生成时从插件目录的 `package.json` 读取 `name` 和 `peerDependencies`。
    - **npm 包**：包名加版本范围，以及生成时快照的 `$ipe`、展示信息和 `peerDependencies`。
 
    **你可以只维护 monorepo 中的自托管插件，不必把每个插件发成 npm 包。** 官方索引也是这样做的：它只由官方仓库构建出的自托管插件组成；某个官方插件改发 npm 后，用 npm 条目替换它的自托管条目。
-4. **把 v2 放在 v1 旁边**。1.0 迁移用户设置时，官方 v1 地址换成官方 v2 索引；第三方 v1 地址移到「过期」列表，并在用户每次打开插件市场时重查：原地址或同目录的 `registry.v2.json` 返回 v2 索引时自动恢复（[用户看到的说明](../guide/migration-1.0.md#expired-registries)）。原地址直接改成 v2 也能恢复，但仍在 0.19 上的用户会读不了你的市场，所以推荐同目录的 `registry.v2.json`。
-5. **标记**。每个条目可以带 `verified`、`insecure`、`deprecated`、`category`，由市场维护者写进索引（字段见[下表](#registry-v2-fields)）。`insecure` 的插件在插件市场中显示红色警告，安装前要求用户确认：插件代码以当前用户账号的权限运行。`verified` 的认证标记只在官方索引中显示。
+4. **把 v2 放在 v1 旁边**。1.0 迁移用户设置时，官方 v1 地址换成官方 v2 索引；第三方 v1 地址移到「过期」列表，并在用户每次打开插件市场时重查：原地址或同目录的 `registry.v2.json` 返回 v2 索引时自动恢复（[用户看到的说明](../guide/migration-1.0.md#expired-registries)）。原地址直接改成 v2 也能恢复，但仍在 0.19 上的用户会读不了你的注册表，所以推荐同目录的 `registry.v2.json`。
+5. **标记**。每个条目可以带 `verified`、`insecure`、`deprecated`、`category`，由注册表维护者写进索引（字段见[下表](#registry-v2-fields)）。`insecure` 的插件在插件市场中显示红色警告，安装前要求用户确认：插件代码以当前用户账号的权限运行。`verified` 的认证标记只在官方索引中显示。
 
 ### registry v2 字段参考 {#registry-v2-fields}
 
@@ -597,9 +597,9 @@ npm publish
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `manifest_version` | `2` | 必填，固定为 `2` |
-| `name` | string | 必填，市场的显示名称 |
+| `name` | string | 必填，注册表的显示名称 |
 | `base_url` | string | `files` 来源的基础地址，相对注册表文件的地址解析，默认 `./` |
-| `homepage` | string? | 市场主页。与注册表文件不同源时插件市场会显示警告 |
+| `homepage` | string? | 注册表主页。与注册表文件不同源时插件市场会显示警告 |
 | `generated_at` | string? | 生成时间 |
 | `maintainers` | `{ name, email?, url? }[]`? | 维护者 |
 | `repository` | `{ type, url }`? | 源码仓库 |
@@ -609,7 +609,7 @@ npm publish
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `id` | string | 必填，在本市场内唯一。已安装的插件以“市场地址 + id”记录，发布后不要改 |
+| `id` | string | 必填，在本注册表内唯一。已安装的插件以“注册表地址 + id”记录，发布后不要改 |
 | `name` | string | 必填，显示名称 |
 | `version` | string | 必填 |
 | `description`、`author`、`license`、`homepage`、`repository`、`category` | string? | 展示用 |
@@ -813,7 +813,7 @@ mw.hook('InPageEdit.ready').add(() => {
   - 1.0 的 `preferences.get` 和 `setMany` 都要先传命名空间（`get('market', 'registries')`、`setMany('market', {...})`；0.19 的 `pluginStore` 在 1.0 中叫 `market`）。旧的单参数 `get` 读不到值，随后展开 `registries` 时抛错；错误被 `catch` 吞掉，标记不会写入，于是每次加载页面都重试一次。
   - 即使调用成功，写进用户设置也是错的：站点的选择变成了用户自己的选择，用户看不出它来自站点，也无法“恢复默认”；站点以后改主意，已经被写过的用户不会跟随。`localStorage` 标记还只按浏览器记录，换浏览器或换账号的结果各不相同。站点要的是**站点默认值**：`ctx.preferences.setDefaults()`。
   - `i18n.index_url` 在 1.0 中已删除，界面文字随 IPE 打包。
-  - 追加 jsDelivr 上的官方 v1 注册表，是为了在访问不到 ipe.wiki 的站点上使用官方插件。1.0 不读取 v1；应当设置官方索引的镜像 `market.registryMirror`。镜像只改变下载索引的地址，用户已安装的插件和自己添加的市场都不受影响。
+  - 追加 jsDelivr 上的官方 v1 注册表，是为了在访问不到 ipe.wiki 的站点上使用官方插件。1.0 不读取 v1；应当设置官方索引的镜像 `market.registryMirror`。镜像只改变下载索引的地址，用户已安装的插件和自己添加的注册表都不受影响。
   - 0.19 时已经写进用户设置的值，会在迁移时成为这些用户自己的设置；其中 jsDelivr 上的官方 v1 地址会被换成官方 v2 索引。
 - **② MutationObserver**：它在每个页面上监视整个 `body` 的所有变化，开销不小；而且 1.0 的上传窗口没有 `.ipe-quickUpload` 类，也没有 `#mu_text` 这个 id，这段代码会静默失效。1.0 提供了设置项 `quickUpload.defaultDescription`（上传描述的默认内容），站点用 `setDefaults` 设置即可，用户仍可在设置面板中修改。
 - **③ 给链接加样式**：

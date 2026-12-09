@@ -70,7 +70,7 @@
   "downloads": "{count} downloads/month",
   "legacy": {
     "notSupported": "This registry uses the old format (v1) and does not support InPageEdit 1.0 yet.",
-    "expired": "This market only supports InPageEdit 0.19. It will come back on its own once its maintainer upgrades it to 1.0.",
+    "expired": "This registry only supports InPageEdit 0.19. It will come back on its own once its maintainer upgrades it to 1.0.",
     "learnMore": "What does this mean?"
   },
   "homepageMismatch": "The homepage is not on the same site as this registry; it may not belong to its maintainers.",
