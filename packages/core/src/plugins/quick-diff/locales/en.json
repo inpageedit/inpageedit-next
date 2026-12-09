@@ -24,6 +24,6 @@
   "historyMissing": "Select two revisions to compare.",
   "prefs": {
     "title": "Quick diff options",
-    "keyshortcut": "Key shortcut to open quick diff in quick edit modal (blank to disable)"
+    "keyshortcut": "Key shortcut to open quick diff in quick edit modal"
   }
 }

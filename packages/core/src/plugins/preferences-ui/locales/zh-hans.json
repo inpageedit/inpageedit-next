@@ -61,7 +61,12 @@
   "keyCombo": {
     "idle": "点击录入快捷键",
     "hint": "Esc 取消 · Backspace 清除",
-    "clear": "清除快捷键"
+    "clear": "清除快捷键",
+    "conflict": "与「{labels}」重复",
+    "conflictLocked": "{keys} 已用于「{labels}」，且该设置已被锁定。",
+    "conflictTitle": "快捷键已被占用",
+    "conflictContent": "{keys} 已用于「{labels}」。要替换吗？替换后「{labels}」将不再响应这个快捷键。",
+    "replace": "替换"
   },
   "version": {
     "updated": {

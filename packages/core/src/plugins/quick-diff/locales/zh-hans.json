@@ -23,6 +23,6 @@
   "historyMissing": "请选择两个要比较的版本。",
   "prefs": {
     "title": "快速差异选项",
-    "keyshortcut": "在快速编辑弹窗中打开快速差异的快捷键（留空禁用）"
+    "keyshortcut": "在快速编辑弹窗中打开快速差异的快捷键"
   }
 }

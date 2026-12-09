@@ -61,7 +61,12 @@
   "keyCombo": {
     "idle": "クリックしてショートカットを記録",
     "hint": "Esc でキャンセル · Backspace で消去",
-    "clear": "ショートカットを消去"
+    "clear": "ショートカットを消去",
+    "conflict": "「{labels}」と重複しています",
+    "conflictLocked": "{keys} は「{labels}」で使われており、その設定はロックされています。",
+    "conflictTitle": "ショートカットは使用中です",
+    "conflictContent": "{keys} は「{labels}」で使われています。置き換えますか？置き換えると「{labels}」ではこのショートカットが使えなくなります。",
+    "replace": "置き換える"
   },
   "version": {
     "updated": {

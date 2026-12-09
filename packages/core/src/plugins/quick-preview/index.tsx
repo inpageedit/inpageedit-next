@@ -63,7 +63,7 @@ declare module '@inpageedit/engine' {
 }
 
 const Preferences = Schema.object({
-  keyshortcut: Schema.string().default('ctrl-i'),
+  keyshortcut: Schema.string().default('mod-i'),
   linkBehavior: Schema.union(['block', 'new-tab']).default('block'),
 })
 

@@ -61,7 +61,12 @@
   "keyCombo": {
     "idle": "Click to record a shortcut",
     "hint": "Esc to cancel · Backspace to clear",
-    "clear": "Clear shortcut"
+    "clear": "Clear shortcut",
+    "conflict": "Also used by “{labels}”",
+    "conflictLocked": "{keys} is used by “{labels}”, which is locked.",
+    "conflictTitle": "Shortcut already in use",
+    "conflictContent": "{keys} is already used by “{labels}”. Replace it? “{labels}” will no longer respond to it.",
+    "replace": "Replace"
   },
   "version": {
     "updated": {

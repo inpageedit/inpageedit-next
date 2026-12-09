@@ -42,8 +42,8 @@
     },
     "title": "クイック編集ウィンドウ",
     "editFontHelp": "プリセットを選ぶか、任意の CSS font-family を入力してください。",
-    "keyshortcutSave": "保存ボタンのショートカットキー（空欄で無効）",
-    "keyshortcutSaveMinor": "細部の編集として保存するショートカットキー（空欄で無効）"
+    "keyshortcutSave": "保存ボタンのショートカットキー",
+    "keyshortcutSaveMinor": "細部の編集として保存するショートカットキー"
   },
   "loading": "読み込み中",
   "revision": "版 {id}",
