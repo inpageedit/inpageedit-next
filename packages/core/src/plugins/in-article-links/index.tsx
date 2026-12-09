@@ -6,6 +6,9 @@ import {
   type InPageEdit,
   type WikiLinkMetadata,
 } from '@inpageedit/engine'
+import { Show } from 'solid-js'
+import { render } from '@solidjs/web'
+import type { CustomPanelForm } from '../preferences-ui'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 import { compareFromLink, quickEditTargetFromLink } from './targets'
@@ -77,6 +80,7 @@ export class InArticleLinksService extends Service {
       form: {
         category: 'in-article-links',
         title: '.prefs.title',
+        description: '.prefs.description',
         fields: [
           { key: 'enable', type: 'boolean', label: '.prefs.enable' },
           { key: 'quickEdit', type: 'boolean', label: '.prefs.quickEdit', when: { enable: true } },
@@ -84,7 +88,8 @@ export class InArticleLinksService extends Service {
             key: 'redlinks',
             type: 'boolean',
             label: '.prefs.redlinks',
-            when: { enable: true, quickEdit: true },
+            when: { enable: true },
+            disabledWhen: { quickEdit: false },
           },
           { key: 'quickDiff', type: 'boolean', label: '.prefs.quickDiff', when: { enable: true } },
         ],
@@ -96,6 +101,9 @@ export class InArticleLinksService extends Service {
         label: 'inArticleLinks.prefs.category',
         index: 20,
       })
+      ctx.preferencesUI.customPanel('inArticleLinks', (container, form) =>
+        render(() => this.Demo(form), container)
+      )
     })
     ctx.inject(['quickEditUI'], (ctx) =>
       this.decorate(ctx, 'quickEdit', ['quickEdit', 'redlinks'], (info) => {
@@ -108,6 +116,54 @@ export class InArticleLinksService extends Service {
         const compare = compareFromLink(info)
         return compare && ctx.quickDiffUI.createLink(compare, { label: '' })
       })
+    )
+  }
+
+  /**
+   * A sample sentence with the links this plugin would add, following the switches as the user
+   * flips them. The links are inert: they show what appears, not open anything.
+   */
+  private Demo = (form: CustomPanelForm) => {
+    const $ = (key: string) => this.ctx.$(`inArticleLinks.demo.${key}`)
+    const on = (key: string) => !!form.get('enable') && !!form.get(key)
+    const quickEditUI = this.ctx.get('quickEditUI')
+    const quickDiffUI = this.ctx.get('quickDiffUI')
+    const edit = () => quickEditUI?.createLink({ title: 'Example' }, { label: '' })
+    const diff = () => quickDiffUI?.createLink({ fromrev: 1, torev: 2 }, { label: '' })
+    return (
+      <div
+        class="ipe-in-article-links__demo"
+        style={{
+          padding: '8px 12px',
+          border: '1px dashed var(--ipe-color-border)',
+          'border-radius': '8px',
+        }}
+        // Capture, so the links' own handlers never open anything
+        ref={(el) =>
+          el.addEventListener(
+            'click',
+            (e) => {
+              e.preventDefault()
+              e.stopPropagation()
+            },
+            true
+          )
+        }
+      >
+        <div style={{ color: 'var(--ipe-color-muted)', 'font-size': '12px' }}>{$('title')}</div>
+        <p style={{ margin: '4px 0 0' }}>
+          <a href="#">{$('link')}</a>
+          <Show when={quickEditUI && on('quickEdit')}>{edit()}</Show>
+          {' · '}
+          <a href="#" class="new" style={{ color: '#d73333' }}>
+            {$('redlink')}
+          </a>
+          <Show when={quickEditUI && on('quickEdit') && form.get('redlinks')}>{edit()}</Show>
+          {' · '}
+          <a href="#">{$('diff')}</a>
+          <Show when={quickDiffUI && on('quickDiff')}>{diff()}</Show>
+        </p>
+      </div>
     )
   }
 
