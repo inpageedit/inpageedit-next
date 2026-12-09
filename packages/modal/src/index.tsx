@@ -372,6 +372,8 @@ export class IPEModal {
   // state
   private isOpen = false
   private lastFocused?: HTMLElement | null
+  /** Whether the opener showed a focus ring, i.e. the modal was opened from the keyboard */
+  private lastFocusVisible = false
   private closeTimer?: number
   private isToast = false
 
@@ -602,6 +604,7 @@ export class IPEModal {
 
     // save focus & trap
     this.lastFocused = (document.activeElement as HTMLElement) ?? null
+    this.lastFocusVisible = !!this.lastFocused?.matches?.(':focus-visible')
 
     // mount nodes
     if (this.$backdrop) document.body.appendChild(this.$backdrop)
@@ -714,8 +717,9 @@ export class IPEModal {
 
     this.isOpen = false
 
-    // restore focus
-    this.lastFocused?.focus?.()
+    // Restore focus the way the modal was opened: closing with Esc counts as keyboard input, so a
+    // plain focus() would ring the opener even after a mouse click opened the modal.
+    this.lastFocused?.focus?.({ focusVisible: this.lastFocusVisible } as FocusOptions)
 
     this.emit(IPEModalEvent.Destroy)
     return this
