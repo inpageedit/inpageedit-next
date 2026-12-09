@@ -24,7 +24,7 @@ export class CustomIPEModal extends IPEModal {
     el: HTMLElement
   }
 
-  /** Cover the content with a progress bar and disable its controls. */
+  /** Cover the whole window (header and footer included) with a progress bar and disable its controls. */
   setLoadingState(state: boolean) {
     this.get$window().classList.toggle('ipe-is-loading', state)
     if (state && !this.loading) {
@@ -40,7 +40,7 @@ export class CustomIPEModal extends IPEModal {
         () => <ProgressBar style={{ width: '80%', 'max-width': '800px' }} />,
         el
       )
-      this.get$content().append(el)
+      this.get$window().append(el)
       this.loading = { inputs, dispose, el }
     } else if (!state && this.loading) {
       this.loading.inputs.forEach((el) => (el.disabled = false))

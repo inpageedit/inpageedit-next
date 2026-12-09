@@ -306,6 +306,26 @@
   }
 }
 
+// `CustomIPEModal.setLoadingState`: the window (positioned, clipped to its corners) is covered
+// while saving, so nothing in it can be clicked or edited until the request settles
+.ipe-modal-loading-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--ipe-color-bg) 65%, transparent);
+  backdrop-filter: blur(1px);
+  cursor: progress;
+  animation: ipe-loading-cover-in 0.15s ease-out;
+}
+@keyframes ipe-loading-cover-in {
+  from {
+    opacity: 0;
+  }
+}
+
 // Skins and CSS resets often set `svg { display: block }`, which breaks an icon out of its line
 svg.ipe-icon {
   display: inline-block;
