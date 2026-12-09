@@ -1,5 +1,5 @@
 import { Service, Schema, type Database, type InPageEdit } from '@inpageedit/engine'
-import { createSignal } from 'solid-js'
+import { createSignal, Show } from 'solid-js'
 import { render } from '@solidjs/web'
 import { Endpoints } from '../../constants/endpoints'
 import { withLocales } from '../../utils/locales'
@@ -64,16 +64,20 @@ export class AnalyticsService extends Service {
     this.prefs = ctx.preferences.define('analytics', {
       schema: Preferences,
       form: {
-        category: 'general',
-        index: 90,
+        category: 'analytics',
         title: '.prefs.title',
         fields: [{ key: 'enabled', type: 'boolean', label: '.prefs.enabled' }],
       },
     })
     this.db = ctx.storage.createDatabase('analytics', { scope: 'global' })
     ctx.inject(['preferencesUI'], (ctx) => {
-      ctx.preferencesUI.customPanel('analytics', (container) =>
-        render(() => this.Intro(), container)
+      ctx.preferencesUI.defineCategory({
+        name: 'analytics',
+        label: 'analytics.prefs.category',
+        index: 95,
+      })
+      ctx.preferencesUI.customPanel('analytics', (container, form) =>
+        render(() => this.Panel(() => !!form.get('enabled')), container)
       )
     })
     this.prefs.watch('enabled', (enabled) => {
@@ -205,9 +209,9 @@ export class AnalyticsService extends Service {
   /** Bumped on language change; reading it makes `$` reactive in the panels */
   private readonly language = createSignal(0)
 
-  private $(key: string) {
+  private $(key: string, params?: Record<string, unknown>) {
     this.language[0]()
-    return this.ctx.$(`analytics.${key}`)
+    return this.ctx.$(`analytics.${key}`, params)
   }
 
   private DataList = () => (
@@ -224,40 +228,65 @@ export class AnalyticsService extends Service {
     </ul>
   )
 
-  private Intro = () => {
-    const myData = `${DASH_URL}/_redirect/user?${new URLSearchParams({
+  /** The intro, then the user's own stats once sharing is on (the charts are their own chunk) */
+  private Panel = (enabled: () => boolean) => {
+    const [profile, setProfile] = createSignal<typeof import('./Profile').AnalyticsProfile>()
+    const user = new URLSearchParams({
       siteApi: this.ctx.wiki.getScriptUrl('api'),
       mwUserId: String(this.ctx.wiki.userInfo.id),
-    })}`
+    })
+    const load = () => {
+      if (!profile()) void import('./Profile').then((m) => setProfile(() => m.AnalyticsProfile))
+      return true
+    }
     return (
-      // Folded: the settings list stays scannable, and the details are one click away
-      <details class="ipe-pref-more ipe-prose ipe-analytics-intro">
+      <>
+        <this.Intro open={!enabled()} />
+        <Show when={this.ctx.wiki.userInfo.id > 0}>
+          <Show
+            when={enabled() && load() && profile()}
+            fallback={
+              <Show when={!enabled()}>
+                <p class="ipe-analytics-off">{this.$('profile.off')}</p>
+              </Show>
+            }
+          >
+            {(Profile) => {
+              const View = Profile()
+              return (
+                <View
+                  ctx={this.ctx}
+                  url={`${API_BASE}/profile?${user}`}
+                  dashUrl={`${DASH_URL}/_redirect/user?${user}`}
+                  $={(key, params) => this.$(key, params)}
+                />
+              )
+            }}
+          </Show>
+        </Show>
+      </>
+    )
+  }
+
+  private Intro = (props: { open?: boolean }) => {
+    return (
+      // Open while sharing is off, to explain it; folded once on, so the stats come first
+      <details class="ipe-pref-more ipe-prose ipe-analytics-intro" open={props.open}>
         <summary>{this.$('data.title')}</summary>
         <this.DataList />
         <p>
           <strong>{this.$('noSensitive')}</strong>
         </p>
         <p>{this.$('intro')}</p>
-        <div style={{ display: 'grid', gap: '0.5rem' }}>
-          <a
-            href={DASH_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="ipe-modal-btn ipe-is-default"
-            style={{ 'text-align': 'center' }}
-          >
-            {this.$('platform')}
-          </a>
-          <a
-            href={myData}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="ipe-modal-btn ipe-is-default"
-            style={{ 'text-align': 'center' }}
-          >
-            {this.$('myData')}
-          </a>
-        </div>
+        <a
+          href={DASH_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="ipe-modal-btn ipe-is-default"
+          style={{ display: 'block', 'text-align': 'center' }}
+        >
+          {this.$('platform')}
+        </a>
       </details>
     )
   }
