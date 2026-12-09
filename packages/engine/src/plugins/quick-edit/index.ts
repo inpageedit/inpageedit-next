@@ -209,6 +209,12 @@ export class QuickEditService extends Service {
     if (aborted !== undefined) throw new QuickEditAbortError(aborted)
 
     const wikiPage = await this.fetchPage(payload.target)
+    if (payload.target.revision) {
+      const revision = wikiPage.revisions[0]
+      if (revision?.revid !== payload.target.revision || typeof revision.content !== 'string') {
+        throw new Error(this.ctx.$('quickEdit.error.revisionUnavailable'))
+      }
+    }
     if (wikiPage.pageInfo.special) {
       throw new Error(this.ctx.$('quickEdit.error.special'))
     }

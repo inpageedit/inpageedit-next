@@ -7,6 +7,7 @@
     "minor": "Mark edits as minor by default"
   },
   "error": {
+    "revisionUnavailable": "The requested revision content is unavailable.",
     "noTarget": "No page to edit: give a title, page ID or revision.",
     "special": "Special page is not editable."
   }

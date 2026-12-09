@@ -7,6 +7,7 @@
     "summaryOldRevision": "编辑历史版本时的默认编辑摘要"
   },
   "error": {
+    "revisionUnavailable": "无法读取指定版本的内容。",
     "special": "不能编辑特殊页面。",
     "noTarget": "没有要编辑的页面：请提供标题、页面 ID 或修订版本号。"
   }
