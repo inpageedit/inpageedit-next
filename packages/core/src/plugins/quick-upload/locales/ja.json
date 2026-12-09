@@ -78,5 +78,28 @@
     "warnings": "警告：{count}",
     "errors": "エラー：{count}",
     "pausedCount": "一時停止：{count}"
+  },
+  "view": {
+    "upload": "アップロード",
+    "recent": "最近のアップロード"
+  },
+  "recent": {
+    "hint": "ファイルを選択すると、リンクをコピーまたは挿入できます。",
+    "empty": "まだファイルをアップロードしていません。",
+    "loadMore": "さらに読み込む",
+    "failed": "アップロード履歴を読み込めませんでした",
+    "refresh": "更新"
+  },
+  "links": {
+    "insert": "カーソル位置に挿入",
+    "copy": "コピー：",
+    "filename": "ファイル名",
+    "copied": "コピーしました",
+    "copyFailed": "コピーに失敗しました",
+    "inserted": "編集欄に挿入しました",
+    "editorClosed": {
+      "title": "編集ウィンドウが閉じられました",
+      "content": "このアップロードを開いた編集ウィンドウは既に閉じられています。"
+    }
   }
 }

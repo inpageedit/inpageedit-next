@@ -81,5 +81,28 @@
     "warnings": "Warnings: {count}",
     "errors": "Errors: {count}",
     "pausedCount": "Paused: {count}"
+  },
+  "view": {
+    "upload": "Upload",
+    "recent": "My recent uploads"
+  },
+  "recent": {
+    "hint": "Select a file to copy or insert a link to it.",
+    "empty": "You have not uploaded any files yet.",
+    "loadMore": "Load more",
+    "failed": "Failed to load your uploads",
+    "refresh": "Refresh"
+  },
+  "links": {
+    "insert": "Insert at cursor",
+    "copy": "Copy:",
+    "filename": "File name",
+    "copied": "Copied",
+    "copyFailed": "Copy failed",
+    "inserted": "Inserted into the editor",
+    "editorClosed": {
+      "title": "Editor closed",
+      "content": "The edit window this upload was opened from has been closed."
+    }
   }
 }

@@ -78,5 +78,28 @@
     "warnings": "警告：{count}",
     "errors": "錯誤：{count}",
     "pausedCount": "已暫停：{count}"
+  },
+  "view": {
+    "upload": "上傳",
+    "recent": "我的最近上傳"
+  },
+  "recent": {
+    "hint": "選取一個檔案，即可複製或插入它的連結。",
+    "empty": "你還沒有上傳過檔案。",
+    "loadMore": "載入更多",
+    "failed": "無法載入你的上傳",
+    "refresh": "重新整理"
+  },
+  "links": {
+    "insert": "插入到游標處",
+    "copy": "複製：",
+    "filename": "檔名",
+    "copied": "已複製",
+    "copyFailed": "複製失敗",
+    "inserted": "已插入編輯框",
+    "editorClosed": {
+      "title": "編輯視窗已關閉",
+      "content": "開啟這次上傳的編輯視窗已經關閉了。"
+    }
   }
 }

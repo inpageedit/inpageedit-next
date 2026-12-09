@@ -36,5 +36,18 @@
     "completedWithIssues": "上載完成，但有問題",
     "paused": "上載已暫停",
     "uploaded": "已上載：{count}"
+  },
+  "view": {
+    "upload": "上載",
+    "recent": "我的最近上載"
+  },
+  "recent": {
+    "empty": "你還沒有上載過檔案。",
+    "failed": "無法載入你的上載"
+  },
+  "links": {
+    "editorClosed": {
+      "content": "開啟這次上載的編輯視窗已經關閉了。"
+    }
   }
 }

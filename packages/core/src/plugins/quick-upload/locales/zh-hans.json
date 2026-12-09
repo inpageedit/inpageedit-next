@@ -78,5 +78,28 @@
     "warnings": "警告：{count}",
     "errors": "错误：{count}",
     "pausedCount": "已暂停：{count}"
+  },
+  "view": {
+    "upload": "上传",
+    "recent": "我的最近上传"
+  },
+  "recent": {
+    "hint": "选中一个文件，即可复制或插入它的链接。",
+    "empty": "你还没有上传过文件。",
+    "loadMore": "加载更多",
+    "failed": "无法加载你的上传",
+    "refresh": "刷新"
+  },
+  "links": {
+    "insert": "插入到光标处",
+    "copy": "复制：",
+    "filename": "文件名",
+    "copied": "已复制",
+    "copyFailed": "复制失败",
+    "inserted": "已插入编辑框",
+    "editorClosed": {
+      "title": "编辑窗口已关闭",
+      "content": "打开这次上传的编辑窗口已经关闭了。"
+    }
   }
 }

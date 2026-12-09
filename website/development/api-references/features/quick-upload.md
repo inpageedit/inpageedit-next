@@ -11,6 +11,7 @@ title: 快速上传 Quick Upload
 ## `quickUpload`（engine，逻辑）
 
 - `getTarget()`：文件上传到的仓库及其限制（`extensions`、`maxUploadSize`、`language`、是否本站仓库），结果会缓存。
+- `getRecentUploads({ continue?, limit? })`：当前用户上传到目标仓库的文件，按时间倒序，返回 `{ files, continue? }`；把 `continue` 传回去取下一页。只列出最新版本由该用户上传的文件。
 - `getLicenses()`：目标仓库 wiki 的许可协议选项和章节标题（`MediaWiki:Licenses`、`MediaWiki:License-header`），结果会缓存。
 - `upload(request)`：上传一个文件。`request` 含 `filename`，以及 `file`、`url`、`filekey` 三者之一，可选 `description`、`license`、`summary`（默认取偏好）、`ignoreWarnings`。返回 `{ result: 'Success', filename, fileUrl, pageUrl }`，需要确认时返回 `{ result: 'Warning', warnings, filekey }`，或由 `quick-upload/upload-result` 监听器给出 `{ result: 'Pending', filename, message? }`（文件已提交但尚未公开，例如在审核中）；API 和网络错误会抛出，被事件监听器中止时抛出 `QuickUploadAbortError`。
 - `buildParams(request)`：生成上传 API 的参数，不实际上传。
@@ -18,7 +19,7 @@ title: 快速上传 Quick Upload
 
 ## `quickUploadUI`（core，界面）
 
-- `open({ files? })`：打开上传窗口，可预先放入文件；确定目标仓库后返回 `QuickUploadView`，失败或用户提前关闭时返回 `undefined`。
+- `open({ files?, editor? })`：打开上传窗口，可预先放入文件；传入快速编辑的 `QuickEditView` 作为 `editor` 时，已上传的文件可以「插入到光标处」，插入时调用它的 `insertText()`。确定目标仓库后返回 `QuickUploadView`，失败或用户提前关闭时返回 `undefined`。
 
 `QuickUploadView` 包含 `modal`、`target`、`items()`（上传队列）、`addFiles(files)` 和 `slots`。`root` 的内部结构不是稳定接口。
 

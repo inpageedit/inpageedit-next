@@ -5,10 +5,20 @@ import { MockWikiPageTools } from '../../engine/src/__test__/utils/mockWikiPageT
  * through every official feature without a real wiki. The HTML is a stand-in, not MediaWiki's.
  */
 export class MockDevWiki extends MockWikiPageTools {
-  files = new Map<string, { url: string; size: number }>()
+  files = new Map<string, MockDevFile>()
 
   constructor() {
     super()
+    // A few earlier uploads, for "My recent uploads"
+    for (let i = 1; i <= 5; i++) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="160" height="120" fill="hsl(${i * 60} 60% 55%)"/><text x="80" y="70" font-size="32" text-anchor="middle" fill="white">${i}</text></svg>`
+      this.files.set(`Sample ${i}.svg`, {
+        url: `data:image/svg+xml,${encodeURIComponent(svg)}`,
+        size: svg.length,
+        mime: 'image/svg+xml',
+        timestamp: new Date(Date.now() - (6 - i) * 86_400_000).toISOString(),
+      })
+    }
     const base = this.fetch
     this.fetch = async (input, init) => {
       const req = new Request(input, init)
@@ -23,6 +33,9 @@ export class MockDevWiki extends MockWikiPageTools {
             ),
           },
         })
+      }
+      if (params.action === 'query' && params.generator === 'allimages') {
+        return Response.json(this.allimages(params))
       }
       if (params.action === 'parse') return Response.json(this.parse(params))
       if (params.action === 'compare') return Response.json(this.compare(params))
@@ -110,6 +123,26 @@ export class MockDevWiki extends MockWikiPageTools {
     return { compare: { ...left.meta, ...right.meta, body: diffRows(left.text, right.text) } }
   }
 
+  /** `generator=allimages` sorted by time, newest first; every file counts as the user's */
+  private allimages(params: Record<string, any>) {
+    const limit = Number(params.gailimit) || 10
+    const offset = Number(params.gaicontinue) || 0
+    const sorted = [...this.files].sort(([, a], [, b]) => b.timestamp.localeCompare(a.timestamp))
+    const pages = sorted.slice(offset, offset + limit).map(([name, f]) => ({
+      title: `File:${name}`,
+      imageinfo: [
+        { url: f.url, thumburl: f.url, timestamp: f.timestamp, size: f.size, mime: f.mime },
+      ],
+    }))
+    const next = offset + limit
+    return {
+      query: { pages },
+      ...(next < sorted.length && {
+        continue: { gaicontinue: String(next), continue: 'gaicontinue||' },
+      }),
+    }
+  }
+
   private upload(params: Record<string, any>) {
     const filename = String(params.filename)
     if (!params.ignorewarnings && this.files.has(filename)) {
@@ -119,10 +152,22 @@ export class MockDevWiki extends MockWikiPageTools {
     }
     const file = params.file instanceof Blob ? params.file : undefined
     const url = file ? URL.createObjectURL(file) : `https://example.com/images/${filename}`
-    this.files.set(filename, { url, size: file?.size ?? 0 })
+    this.files.set(filename, {
+      url,
+      size: file?.size ?? 0,
+      mime: file?.type || 'application/octet-stream',
+      timestamp: new Date().toISOString(),
+    })
     this.write(`File:${filename}`, String(params.text ?? ''))
     return { upload: { result: 'Success', filename, imageinfo: { url } } }
   }
+}
+
+interface MockDevFile {
+  url: string
+  size: number
+  mime: string
+  timestamp: string
 }
 
 const escape = (s: string) =>
