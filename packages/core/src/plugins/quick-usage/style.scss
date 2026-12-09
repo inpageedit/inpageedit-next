@@ -1,0 +1,83 @@
+.ipe-quick-usage__images {
+  // Room for the selection ring and the stamped edge of the cards
+  padding: 2px;
+}
+
+// Viewer window: the picture on a stage, then the details
+.ipe-quick-usage__viewer {
+  display: grid;
+  gap: 14px;
+}
+
+.ipe-quick-usage__stage {
+  display: grid;
+  place-items: center;
+  height: 180px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--ipe-radius-lg);
+  background: var(--ipe-color-surface);
+  overflow: hidden;
+  cursor: zoom-in;
+
+  // Pixels, not 100%: the row is sized by its content, so a percentage would not bind
+  img {
+    max-width: 100%;
+    max-height: 164px;
+    object-fit: contain;
+  }
+}
+
+.ipe-quick-usage__name {
+  font-size: 1.05em;
+  overflow-wrap: anywhere;
+}
+
+.ipe-quick-usage__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 0.875em;
+
+  dt {
+    color: var(--ipe-color-muted);
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.ipe-quick-usage__more {
+  display: grid;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ipe-color-border);
+
+  a,
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: var(--ipe-radius);
+    background: none;
+    color: var(--ipe-color-text);
+    font: inherit;
+    font-size: 0.9em;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ipe-color-bg);
+      color: var(--ipe-color-primary);
+    }
+    svg.ipe-icon {
+      width: 16px;
+      height: 16px;
+    }
+  }
+}

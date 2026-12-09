@@ -1,10 +1,26 @@
 {
   "templates": "使用的模板",
   "images": "使用的檔案",
-  "preview": "預覽",
   "empty": "無。",
   "tab": {
     "templates": "模板",
     "images": "檔案"
-  }
+  },
+  "missing": "缺失",
+  "openFilePage": "開啟檔案頁面",
+  "copyLink": "複製 [[File:…]]",
+  "upload": "上傳",
+  "overwrite": "覆蓋上傳",
+  "copied": "已複製",
+  "copyFailed": "複製失敗",
+  "insert": "插入到游標處",
+  "copyLabel": "複製為",
+  "filename": "檔名",
+  "inserted": "已插入編輯框",
+  "info": {
+    "size": "大小",
+    "dimensions": "尺寸",
+    "type": "類型"
+  },
+  "enlarge": "檢視大圖"
 }

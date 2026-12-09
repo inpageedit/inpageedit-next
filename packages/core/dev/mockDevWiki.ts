@@ -10,6 +10,12 @@ export class MockDevWiki extends MockWikiPageTools {
   constructor() {
     super()
     // A few earlier uploads, for "My recent uploads"
+    this.files.set('Manual.pdf', {
+      url: 'data:application/pdf,',
+      size: 1024,
+      mime: 'application/pdf',
+      timestamp: new Date(Date.now() - 7 * 86_400_000).toISOString(),
+    })
     for (let i = 1; i <= 5; i++) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="160" height="120" fill="hsl(${i * 60} 60% 55%)"/><text x="80" y="70" font-size="32" text-anchor="middle" fill="white">${i}</text></svg>`
       this.files.set(`Sample ${i}.svg`, {
@@ -121,6 +127,20 @@ export class MockDevWiki extends MockWikiPageTools {
     // `torelative=prev` compares the earlier revision on the left
     const [left, right] = params.torelative === 'prev' ? [to, from] : [from, to]
     return { compare: { ...left.meta, ...right.meta, body: diffRows(left.text, right.text) } }
+  }
+
+  /** Files are the uploads (and samples) of this mock */
+  protected override fileInfo(title: string) {
+    const file = this.files.get(title.replace(/^File:/, ''))
+    if (!file) return undefined
+    const image = file.mime.startsWith('image/')
+    return {
+      url: file.url,
+      thumburl: image ? file.url : undefined,
+      mime: file.mime,
+      size: file.size,
+      ...(image && { width: 160, height: 120 }),
+    }
   }
 
   /** `generator=allimages` sorted by time, newest first; every file counts as the user's */
