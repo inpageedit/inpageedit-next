@@ -56,7 +56,7 @@ title: 快速编辑 Quick Edit
 | `outSideClose` | `true` | 点击遮罩关闭编辑器窗口；浮动窗口没有遮罩，开启 `floatingWindow` 时不可用 |
 | `editFont` | `preferences` | 编辑框字体：`preferences`（遵循 MediaWiki 首选项中的编辑区字体）、`monospace`、`sans-serif`、`serif`，或任意 CSS `font-family` |
 | `keyshortcutSave` | `mod-s` | 提交的快捷键，留空则禁用 |
-| `keyshortcutSaveMinor` | 空 | 作为小编辑提交的快捷键，留空则禁用。若与普通提交、预览或差异的快捷键重叠，保留原动作，不会作为小编辑提交 |
+| `keyshortcutSaveMinor` | 空 | 作为小编辑提交的快捷键，留空则禁用 |
 
 预览和差异的快捷键分别是 [`quickPreviewUI.keyshortcut`](./quick-preview.md#设置) 和 [`quickDiffUI.keyshortcut`](./quick-diff.md#设置)。
 
