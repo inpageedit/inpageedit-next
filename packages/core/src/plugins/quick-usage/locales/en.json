@@ -1,10 +1,26 @@
 {
   "templates": "Templates Used",
   "images": "Images Used",
-  "preview": "Preview",
   "empty": "None.",
   "tab": {
     "templates": "Templates",
     "images": "Images"
-  }
+  },
+  "missing": "Missing",
+  "openFilePage": "Open file page",
+  "copyLink": "Copy [[File:…]]",
+  "upload": "Upload",
+  "overwrite": "Upload a new version",
+  "copied": "Copied",
+  "copyFailed": "Copy failed",
+  "insert": "Insert at cursor",
+  "copyLabel": "Copy as",
+  "filename": "File name",
+  "inserted": "Inserted into the editor",
+  "info": {
+    "size": "Size",
+    "dimensions": "Dimensions",
+    "type": "Type"
+  },
+  "enlarge": "View full size"
 }

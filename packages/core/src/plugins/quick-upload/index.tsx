@@ -17,6 +17,18 @@ import type { QuickEditView } from '../quick-edit'
 import { Alert } from '../../ui/Alert'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { Field } from '../../ui/form'
+import {
+  FileCard,
+  FileCardAction,
+  FileCardAdd,
+  FileGrid,
+  FileThumb,
+  FileTypeIcon,
+  formatFileSize,
+  type FileCardTone,
+} from '../../ui/FileCard'
+import { FileLinks } from '../../ui/FileLinks'
+import { Segmented } from '../../ui/Segmented'
 import { IconUpload, IconUploadFilled } from '../../ui/icons'
 import { createSlots, modalNode } from '../../ui/modal-content'
 import { withLocales } from '../../utils/locales'
@@ -47,6 +59,8 @@ interface ItemState {
   filekey?: string
   /** The name the warning was about; a different name may upload without it */
   warnedFilename?: string
+  /** Meant to replace an existing file: an "exists" warning alone is skipped */
+  overwrite?: boolean
 }
 
 /** One file in the upload queue. */
@@ -84,6 +98,10 @@ export interface QuickUploadOpenOptions {
   files?: File[]
   /** The quick-edit window this upload is for; uploaded files can be inserted into it */
   editor?: QuickEditView
+  /** Name for the next file added; the window opens the file picker for it */
+  filename?: string
+  /** That file replaces an existing one: its "exists" warning is expected and skipped */
+  overwrite?: boolean
 }
 
 declare module '@inpageedit/engine' {
@@ -100,18 +118,6 @@ declare module '@inpageedit/engine' {
 const BULK_CONFIRM_THRESHOLD = 20
 
 let nextItemId = 1
-
-function formatFileSize(size = 0) {
-  size = Number(size)
-  if (!Number.isFinite(size) || size < 0) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  let index = 0
-  while (size >= 1024 && index < units.length - 1) {
-    size /= 1024
-    index++
-  }
-  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(size)} ${units[index]}`
-}
 
 type PreviewKind = 'image' | 'video' | 'audio' | 'pdf' | 'none'
 
@@ -136,20 +142,6 @@ function formatTime(iso: string) {
     ? iso
     : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 }
-
-const IconFile = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    class="ipe-icon"
-  >
-    <path d="M12 2l.117 .007a1 1 0 0 1 .876 .876l.007 .117v4l.005 .15a2 2 0 0 0 1.838 1.844l.157 .006h4l.117 .007a1 1 0 0 1 .876 .876l.007 .117v9a3 3 0 0 1 -2.824 2.995l-.176 .005h-10a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-14a3 3 0 0 1 2.824 -2.995l.176 -.005h5z" />
-    <path d="M19 7h-4l-.001 -4.001z" />
-  </svg>
-)
 
 export class QuickUploadUIService extends Service {
   static inject = ['quickUpload', 'modal', 'i18n']
@@ -362,6 +354,9 @@ export class QuickUploadUIService extends Service {
       }
     }
 
+    /** `open({ filename })`: the name (and overwrite flag) for the next file added */
+    const [presetName, setPresetName] = createSignal(options.filename)
+
     // ----- Files -----
     const addFiles = (files: File[]) => {
       const accepted = files.filter((f) => isExtensionAllowed(f.name, target.extensions))
@@ -374,6 +369,13 @@ export class QuickUploadUIService extends Service {
       }
       if (!accepted.length) return
       const added = accepted.map(createItem)
+      const preset = presetName()
+      if (preset) {
+        added[0].update({ filename: preset, overwrite: options.overwrite })
+        setPresetName(undefined)
+        setSelection(new Set([added[0].id]))
+        anchorId = added[0].id
+      }
       setItems((list) => [...list, ...added])
       if (!selection().size) {
         setSelection(new Set([added[0].id]))
@@ -502,6 +504,15 @@ export class QuickUploadUIService extends Service {
           })
         } else if (result.result === 'Pending') {
           item.update({ status: 'pending', message: result.message, filekey: undefined })
+        } else if (
+          state.overwrite &&
+          !ignoreWarnings &&
+          result.filekey &&
+          Object.keys(result.warnings).join() === 'exists'
+        ) {
+          // Replacing the file was the point: send the stash again past the warning
+          item.update({ filekey: result.filekey })
+          return uploadOne(item, true)
         } else {
           item.update({
             status: 'warning',
@@ -613,80 +624,59 @@ export class QuickUploadUIService extends Service {
 
     const statusLabel = (it: QuickUploadItem) => $(`status.${it.state().status}`)
 
-    /** Files whose image the browser could not decode show the file icon instead */
-    const [undecodable, setUndecodable] = createSignal<ReadonlySet<string>>(new Set())
-    const markUndecodable = (id: string) => setUndecodable((s) => new Set(s).add(id))
-    const showsImage = (item: QuickUploadItem) =>
-      previewKind(item.file) === 'image' && !undecodable().has(item.id)
-
-    const FileIcon = (props: { name: string }) => (
-      <span class="ipe-quick-upload__thumb-icon">
-        <IconFile />
-        <small>{props.name.split('.').pop()?.toUpperCase() ?? ''}</small>
-      </span>
-    )
+    const STATUS_TONES: Partial<Record<QuickUploadItemStatus, FileCardTone>> = {
+      uploading: 'primary',
+      success: 'success',
+      warning: 'warning',
+      error: 'danger',
+    }
 
     const Thumb = (props: { item: QuickUploadItem }) => (
-      <Show when={showsImage(props.item)} fallback={<FileIcon name={props.item.file.name} />}>
-        <img
-          src={objectUrl(props.item)}
-          alt=""
-          loading="lazy"
-          draggable={false}
-          onError={() => markUndecodable(props.item.id)}
-        />
-      </Show>
+      <FileThumb
+        name={props.item.file.name}
+        src={previewKind(props.item.file) === 'image' ? objectUrl(props.item) : undefined}
+      />
     )
 
     const Card = (props: { item: QuickUploadItem }) => {
       const item = props.item
       const s = item.state
+      const clash = () => clashing().has(item.id) && s().status === 'queued'
       return (
-        <li
-          class={[
-            'ipe-quick-upload__card',
-            {
-              'ipe-is-selected': selection().has(item.id),
-              'ipe-is-clashing': clashing().has(item.id),
-            },
-          ]}
-          data-status={s().status}
-          title={s().filename}
+        <FileCard
+          name={s().filename}
+          thumb={previewKind(item.file) === 'image' ? objectUrl(item) : undefined}
+          selected={selection().has(item.id)}
+          tone={clashing().has(item.id) ? 'warning' : undefined}
+          dimmed={s().status === 'success' || s().status === 'pending'}
+          badge={
+            clash()
+              ? { label: $('status.warning'), tone: 'warning' }
+              : { label: statusLabel(item), tone: STATUS_TONES[s().status] }
+          }
           onClick={(e) => onCardClick(e, item)}
-        >
-          <div class="ipe-quick-upload__thumb">
-            <Thumb item={item} />
-          </div>
-          <input
-            type="checkbox"
-            class="ipe-quick-upload__card-check"
-            checked={selection().has(item.id)}
-            aria-label={s().filename}
-            onClick={(e) => {
-              e.stopPropagation()
-              toggle(item.id)
-            }}
-          />
-          <button
-            type="button"
-            class="ipe-quick-upload__card-remove"
-            title={$('remove')}
-            aria-label={$('remove')}
-            disabled={s().status === 'uploading'}
-            onClick={(e) => {
-              e.stopPropagation()
-              removeItem(item.id)
-            }}
-          >
-            ×
-          </button>
-          <div class="ipe-quick-upload__card-name">{s().filename}</div>
-          <span class="ipe-quick-upload__badge" data-status={s().status}>
-            {clashing().has(item.id) && s().status === 'queued'
-              ? $('status.warning')
-              : statusLabel(item)}
-          </span>
-        </li>
+          corner={
+            <input
+              type="checkbox"
+              checked={selection().has(item.id)}
+              aria-label={s().filename}
+              onClick={(e) => {
+                e.stopPropagation()
+                toggle(item.id)
+              }}
+            />
+          }
+          actions={
+            <FileCardAction
+              label={$('remove')}
+              danger
+              disabled={s().status === 'uploading'}
+              onClick={() => removeItem(item.id)}
+            >
+              ×
+            </FileCardAction>
+          }
+        />
       )
     }
 
@@ -704,7 +694,7 @@ export class QuickUploadUIService extends Service {
           ) : kind === 'pdf' ? (
             <embed type="application/pdf" src={objectUrl(item)} aria-label={item.file.name} />
           ) : (
-            <FileIcon name={item.file.name} />
+            <FileTypeIcon name={item.file.name} />
           )}
         </div>
       )
@@ -732,34 +722,14 @@ export class QuickUploadUIService extends Service {
       this.notify('success', $('links.inserted'), text)
     }
 
-    const FileLinks = (props: { filename: string }) => {
-      const link = (suffix = '') => `[[File:${props.filename}${suffix}]]`
-      return (
-        <div class="ipe-quick-upload__links">
-          <Show when={options.editor}>
-            <button
-              type="button"
-              class="ipe-modal-btn ipe-is-primary"
-              onClick={() => insert(link())}
-            >
-              {$('links.insert')}
-            </button>
-          </Show>
-          <div class="ipe-quick-upload__copy">
-            <span class="ipe-quick-upload__muted">{$('links.copy')}</span>
-            <button type="button" class="ipe-modal-btn" onClick={() => void copy(props.filename)}>
-              {$('links.filename')}
-            </button>
-            <button type="button" class="ipe-modal-btn" onClick={() => void copy(link())}>
-              [[File]]
-            </button>
-            <button type="button" class="ipe-modal-btn" onClick={() => void copy(link('|thumb'))}>
-              |thumb
-            </button>
-          </div>
-        </div>
-      )
-    }
+    const Links = (props: { filename: string }) => (
+      <FileLinks
+        filename={props.filename}
+        labels={{ insert: $('links.insert'), copy: $('links.copy'), filename: $('links.filename') }}
+        onCopy={(text) => void copy(text)}
+        onInsert={options.editor ? insert : undefined}
+      />
+    )
 
     /** Status, links and warning actions of a single selected file */
     const SingleInfo = (props: { item: QuickUploadItem }) => {
@@ -781,7 +751,7 @@ export class QuickUploadUIService extends Service {
             </Show>
           </div>
           <Show when={s().status === 'success' || s().status === 'pending'}>
-            <FileLinks filename={s().filename} />
+            <Links filename={s().filename} />
           </Show>
           <Show when={clashing().has(item.id)}>
             <Alert type="warning">{$('duplicateName')}</Alert>
@@ -967,29 +937,14 @@ export class QuickUploadUIService extends Service {
       else void loadRecent()
     }
 
-    const RecentPreview = (props: { file: QuickUploadRecentFile }) => (
-      <Show when={props.file.thumbUrl} fallback={<FileIcon name={props.file.filename} />}>
-        <img src={props.file.thumbUrl} alt="" loading="lazy" draggable={false} />
-      </Show>
-    )
-
     const RecentCard = (props: { file: QuickUploadRecentFile }) => (
-      <li
-        class={[
-          'ipe-quick-upload__card',
-          { 'ipe-is-selected': recentSelected() === props.file.filename },
-        ]}
-        title={props.file.filename}
+      <FileCard
+        name={props.file.filename}
+        thumb={props.file.thumbUrl}
+        meta={formatTime(props.file.timestamp)}
+        selected={recentSelected() === props.file.filename}
         onClick={() => setRecentSelected(props.file.filename)}
-      >
-        <div class="ipe-quick-upload__thumb">
-          <RecentPreview file={props.file} />
-        </div>
-        <div class="ipe-quick-upload__card-name">{props.file.filename}</div>
-        <span class="ipe-quick-upload__muted ipe-quick-upload__card-time">
-          {formatTime(props.file.timestamp)}
-        </span>
-      </li>
+      />
     )
 
     const RecentDetail = () => (
@@ -1001,7 +956,7 @@ export class QuickUploadUIService extends Service {
         {(file: QuickUploadRecentFile) => (
           <>
             <div class="ipe-quick-upload__preview">
-              <RecentPreview file={file} />
+              <FileThumb name={file.filename} src={file.thumbUrl} alt={file.filename} />
             </div>
             <strong class="ipe-quick-upload__filename">{file.filename}</strong>
             <div class="ipe-quick-upload__meta">
@@ -1014,7 +969,7 @@ export class QuickUploadUIService extends Service {
                 {$('openFilePage')}
               </a>
             </div>
-            <FileLinks filename={file.filename} />
+            <Links filename={file.filename} />
           </>
         )}
       </Show>
@@ -1048,21 +1003,16 @@ export class QuickUploadUIService extends Service {
           data-mode={mode()}
         >
           {slots.notices}
-          <div class="ipe-quick-upload__tabs" role="tablist">
-            <For each={['upload', 'recent'] as const}>
-              {(name) => (
-                <button
-                  type="button"
-                  role="tab"
-                  class={['ipe-quick-upload__tab', { 'ipe-is-active': mode() === name }]}
-                  aria-selected={String(mode() === name) as 'true' | 'false'}
-                  onClick={() => showMode(name)}
-                >
-                  {$(`view.${name}`)}
-                </button>
-              )}
-            </For>
-          </div>
+          <Segmented
+            name={`${idPrefix}-mode`}
+            class="ipe-quick-upload__modes"
+            value={mode()}
+            onChange={showMode}
+            options={[
+              { value: 'upload', label: $('view.upload') },
+              { value: 'recent', label: $('view.recent') },
+            ]}
+          />
           <input
             type="file"
             multiple
@@ -1087,25 +1037,21 @@ export class QuickUploadUIService extends Service {
                     </span>
                   </div>
                 </Show>
-                <ul class="ipe-quick-upload__grid">
+                <FileGrid>
                   <For each={items()}>{(item) => <Card item={item} />}</For>
-                  <li
-                    class="ipe-quick-upload__card ipe-quick-upload__add"
-                    role="button"
-                    tabindex={uploading() ? -1 : 0}
-                    aria-disabled={String(uploading()) as 'true' | 'false'}
-                    onClick={() => !uploading() && fileInput?.click()}
-                    onKeyDown={(e) => {
-                      if ((e.key === 'Enter' || e.key === ' ') && !uploading()) {
-                        e.preventDefault()
-                        fileInput?.click()
-                      }
-                    }}
-                  >
-                    <IconUpload />
-                    <span>{items().length ? $('addFiles') : $('dropHint')}</span>
-                  </li>
-                </ul>
+                  <FileCardAdd
+                    icon={<IconUpload />}
+                    disabled={uploading()}
+                    onClick={() => fileInput?.click()}
+                    label={
+                      presetName()
+                        ? $('presetHint', { filename: presetName() })
+                        : items().length
+                          ? $('addFiles')
+                          : $('dropHint')
+                    }
+                  />
+                </FileGrid>
               </section>
               <section class="ipe-quick-upload__editor">
                 <Editor />
@@ -1154,9 +1100,9 @@ export class QuickUploadUIService extends Service {
                 <Show when={!recent().loading && !recent().error && !recent().files.length}>
                   <p class="ipe-quick-upload__hint">{$('recent.empty')}</p>
                 </Show>
-                <ul class="ipe-quick-upload__grid">
+                <FileGrid>
                   <For each={recent().files}>{(file) => <RecentCard file={file} />}</For>
-                </ul>
+                </FileGrid>
                 <Show when={recent().loading}>
                   <ProgressBar />
                 </Show>
@@ -1243,6 +1189,8 @@ export class QuickUploadUIService extends Service {
       .catch((e) => this.ctx.logger('QUICK_UPLOAD_UI').warn('Failed to fetch upload licenses', e))
 
     if (options.files?.length) addFiles(options.files)
+    // A preset name waits for its file: open the picker (browsers may block it without a click)
+    else if (options.filename) fileInput?.click()
     this.ctx.emit('quick-upload-ui/opened', view)
     return view
   }

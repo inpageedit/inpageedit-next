@@ -14,6 +14,7 @@ title: 使用情况 Quick Usage
 
 - `templates(target)`：页面嵌入的模板，返回 `{ ns, title }[]`。
 - `images(target)`：页面使用的文件，返回 `{ ns, title }[]`。
+- `files(target)`：页面使用的文件及其信息，按标题排序，返回 `{ title, filename, missing, fileUrl?, thumbUrl?, mime? }[]`。`missing` 表示本站和共享文件仓库都没有这个文件。
 
 ## `quickUsageUI`（core，界面）
 

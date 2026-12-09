@@ -20,7 +20,10 @@ export function setupMockWiki() {
     wiki.pages.get('Example')!.revisions.at(-1)!.content + '{{Notice}}\n[[File:Example.png]]\n'
   )
   wiki.write('Template:Notice', "'''Notice'''")
-  wiki.usage.set('Example', { templates: ['Template:Notice'], images: ['File:Example.png'] })
+  wiki.usage.set('Example', {
+    templates: ['Template:Notice'],
+    images: ['File:Sample 1.svg', 'File:Sample 2.svg', 'File:Missing photo.jpg', 'File:Manual.pdf'],
+  })
   const latest = wiki.pages.get('Example')!.revisions.at(-1)!.revid
   const origin = location.origin
   MOCK_SITE_INFO.general.server = origin

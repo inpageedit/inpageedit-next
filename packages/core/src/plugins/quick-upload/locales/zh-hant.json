@@ -92,7 +92,7 @@
   },
   "links": {
     "insert": "插入到游標處",
-    "copy": "複製：",
+    "copy": "複製為",
     "filename": "檔名",
     "copied": "已複製",
     "copyFailed": "複製失敗",
@@ -101,5 +101,6 @@
       "title": "編輯視窗已關閉",
       "content": "開啟這次上傳的編輯視窗已經關閉了。"
     }
-  }
+  },
+  "presetHint": "選擇要上傳為 {filename} 的檔案"
 }

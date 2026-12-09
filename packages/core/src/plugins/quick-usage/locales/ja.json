@@ -1,10 +1,26 @@
 {
   "templates": "使用されているテンプレート",
   "images": "使用された画像",
-  "preview": "プレビュー",
   "empty": "ありません。",
   "tab": {
     "templates": "テンプレート",
     "images": "画像"
-  }
+  },
+  "missing": "見つかりません",
+  "openFilePage": "ファイルページを開く",
+  "copyLink": "[[File:…]] をコピー",
+  "upload": "アップロード",
+  "overwrite": "新しい版をアップロード",
+  "copied": "コピーしました",
+  "copyFailed": "コピーに失敗しました",
+  "insert": "カーソル位置に挿入",
+  "copyLabel": "コピー",
+  "filename": "ファイル名",
+  "inserted": "編集欄に挿入しました",
+  "info": {
+    "size": "サイズ",
+    "dimensions": "寸法",
+    "type": "形式"
+  },
+  "enlarge": "拡大表示"
 }
