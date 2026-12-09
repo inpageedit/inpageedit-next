@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Context } from '@cordisjs/core'
 import { bootEngine } from './utils/boot.js'
 import type { InPageEdit } from '../InPageEdit.js'
+import { resolveLocaleChain } from '../services/i18n/index.js'
 
 describe('i18n', () => {
   it('相对 key 解析到调用方命名空间，绝对 key 不受影响', async () => {
@@ -58,6 +59,54 @@ describe('i18n', () => {
     await ipe.i18n.setLanguage('en')
     expect(ctx.$('.n', { count: 1 })).toBe('1 byte')
     expect(ctx.$('.n', { count: 3 })).toBe('3 bytes')
+  })
+
+  it('BCP 47 语言码沿用 MediaWiki 对应内部码的回退链', () => {
+    for (const [code, internal] of [
+      ['zh-Hant-HK', 'zh-hk'],
+      ['zh-Hant-TW', 'zh-tw'],
+      ['zh-Hans-SG', 'zh-sg'],
+      ['sr-Latn', 'sr-el'],
+      ['de-x-formal', 'de-formal'],
+      ['en-simple', 'simple'],
+    ]) {
+      expect(resolveLocaleChain(code)[0]).toBe(internal)
+      expect(resolveLocaleChain(code)).toEqual(resolveLocaleChain(internal))
+    }
+    expect(resolveLocaleChain('ja-JP')).toEqual(['ja-jp', 'ja', 'en'])
+  })
+
+  it('透过任一语言码注册词条和覆盖层，都按同一回退链查找', async () => {
+    const { ipe } = await bootEngine()
+    ipe.plugin((ctx: Context) => {
+      void (ctx as InPageEdit).i18n.define('variants', {
+        'zh-Hant-HK': { regional: 'HK' },
+        'zh-tw': { regional: 'TW' },
+        'zh-hant': { regional: 'Hant', common: '繁體' },
+        'zh-hans': { onlyHans: '简体' },
+        en: { onlyEn: 'EN' },
+      })
+    })
+
+    await ipe.i18n.setLanguage('zh-Hant-HK')
+    expect(ipe.i18n.localeChain).toEqual(['zh-hk', 'zh-hant', 'zh-hans', 'zh', 'en'])
+    expect(ipe.$('variants.regional')).toBe('HK')
+    expect(ipe.$('variants.common')).toBe('繁體')
+    expect(ipe.$('variants.onlyHans')).toBe('简体')
+    expect(ipe.$('variants.onlyEn')).toBe('EN')
+
+    await ipe.i18n.setLanguage('zh-Hant-TW')
+    expect(ipe.i18n.localeChain).toEqual(['zh-tw', 'zh-hant', 'zh-hans', 'zh', 'en'])
+    expect(ipe.$('variants.regional')).toBe('TW')
+    expect(ipe.$('variants.common')).toBe('繁體')
+
+    const fork = ipe.plugin((ctx: Context) => {
+      void (ctx as InPageEdit).i18n.define('$zh-Hant-TW', { 'variants.regional': 'override' })
+    })
+    await ipe.i18n.setLanguage('zh-tw')
+    expect(ipe.$('variants.regional')).toBe('override')
+    fork.dispose()
+    expect(ipe.$('variants.regional')).toBe('TW')
   })
 
   it('Intl 不认识的 MediaWiki 语言代码（zh-classical）带 count 翻译时不抛错', async () => {

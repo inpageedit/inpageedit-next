@@ -5,6 +5,7 @@ import { renderTemplate } from '../../template/index.js'
 import { flattenMessages, isPlainObject } from '../../utils/object.js'
 import { scopeChain } from '../../utils/caller.js'
 import stdEn from './locales/en.json'
+import { toMediaWikiLanguageCode } from './mediawiki-language-code.js'
 
 export type Messages = Record<string, unknown>
 /** Messages, or a lazy loader (e.g. `() => import('./locales/ja.json')`) */
@@ -51,7 +52,7 @@ const LOCALE_FALLBACKS: Record<string, string[]> = {
 }
 
 export function resolveLocaleChain(language: string): string[] {
-  const lang = language.toLowerCase()
+  const lang = toMediaWikiLanguageCode(language)
   const chain = [lang, ...(LOCALE_FALLBACKS[lang] ?? [])]
   const base = lang.split('-')[0]
   if (base !== lang) chain.push(base, ...(LOCALE_FALLBACKS[base] ?? []))
@@ -176,7 +177,7 @@ export class I18nService extends Service {
       throw new Error(`[InPageEdit] Invalid i18n namespace "${namespace}"`)
     }
     const map = new Map<string, MessageSource>()
-    for (const [locale, source] of Object.entries(sources)) map.set(locale.toLowerCase(), source)
+    for (const [locale, source] of Object.entries(sources)) map.set(toMediaWikiLanguageCode(locale), source)
     if (!internal) this.scopeNamespaces.set(this.ctx.scope, namespace)
     this.ctx.effect(() => {
       this.sources.set(namespace, map)
@@ -198,7 +199,7 @@ export class I18nService extends Service {
 
   private defineOverride(locale: string, messages: Messages) {
     const flat = flattenMessages(messages)
-    const layer = locale.toLowerCase()
+    const layer = '$' + toMediaWikiLanguageCode(locale.slice(1))
     this.ctx.effect(() => {
       const dict = this.dict(layer)
       const previous = new Map<string, string | undefined>()
