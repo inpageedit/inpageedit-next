@@ -26,13 +26,24 @@ function CopyButton(props: { value: string }) {
   )
 }
 
-/** Theme switch and the hostile-skin test: both act on the real InPageEdit instance. */
+/** Vector 2022's theme classes on <html>, one per switch value */
+const SKIN_THEME_CLASSES: Record<Theme, string> = {
+  auto: 'skin-theme-clientpref-os',
+  light: 'skin-theme-clientpref-day',
+  dark: 'skin-theme-clientpref-night',
+}
+
+/**
+ * The fake skin's theme switch (the page, not IPE: IPE follows it only when its own theme is
+ * "follow site skin") and the hostile-skin test.
+ */
 function Toolbar() {
   const [theme, setTheme] = createSignal<Theme>('auto')
   const [hostile, setHostile] = createSignal(false)
   const applyTheme = (value: Theme) => {
     setTheme(value)
-    void (window as any).ipe?.preferences.set('theme', 'theme', value)
+    document.documentElement.classList.remove(...Object.values(SKIN_THEME_CLASSES))
+    document.documentElement.classList.add(SKIN_THEME_CLASSES[value])
   }
   const toggleHostile = () => {
     const on = !hostile()
@@ -48,7 +59,7 @@ function Toolbar() {
   return (
     <div class="dev-toolbar">
       <a href="/ui.html">UI gallery</a>
-      <div class="dev-segmented" role="radiogroup" aria-label="Theme">
+      <div class="dev-segmented" role="radiogroup" aria-label="Skin theme" title="Skin theme">
         <For each={['auto', 'light', 'dark'] as Theme[]}>
           {(value) => (
             <button

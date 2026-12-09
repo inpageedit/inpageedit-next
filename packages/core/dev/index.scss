@@ -10,7 +10,9 @@
   --dev-soft: #e8f1ff;
   --dev-display: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', system-ui, sans-serif;
 }
-[data-ipe-theme='dark'] {
+// The page plays a Vector 2022 skin with its own day/night/os theme, independent of IPE's: set
+// IPE's theme to "follow site skin" to test the site adapter against it
+@mixin dev-dark {
   --dev-bg: #14161b;
   --dev-card: #1d2027;
   --dev-line: #363b47;
@@ -19,6 +21,14 @@
   --dev-blue: #6ea2ff;
   --dev-soft: #1d2d52;
   color-scheme: dark;
+}
+.skin-theme-clientpref-night {
+  @include dev-dark;
+}
+@media (prefers-color-scheme: dark) {
+  .skin-theme-clientpref-os {
+    @include dev-dark;
+  }
 }
 
 * {
