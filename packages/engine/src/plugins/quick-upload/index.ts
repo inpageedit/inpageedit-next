@@ -31,6 +31,28 @@ export interface QuickUploadLicenses {
   header: string
 }
 
+/** A file the user uploaded, as listed by `getRecentUploads`. */
+export interface QuickUploadRecentFile {
+  /** File name without namespace */
+  filename: string
+  /** Direct URL of the file */
+  fileUrl: string
+  /** Scaled preview for images; undefined for files without one */
+  thumbUrl?: string
+  /** URL of the file page on this wiki */
+  pageUrl: string
+  /** ISO 8601 time of the upload */
+  timestamp: string
+  size: number
+  mime: string
+}
+
+export interface QuickUploadRecentUploads {
+  files: QuickUploadRecentFile[]
+  /** Pass to `getRecentUploads` for the next page; undefined on the last page */
+  continue?: Record<string, string>
+}
+
 export interface QuickUploadRequest {
   /** Target file name, without namespace */
   filename: string
@@ -244,6 +266,46 @@ export class QuickUploadService extends Service {
       if (typeof m.content === 'string') msgs[m.name] = m.content
     }
     return { options: parseLicenses(msgs.licenses), header: msgs['license-header'] ?? '' }
+  }
+
+  /**
+   * The current user's uploads to the target repo, newest first. Lists only files whose latest
+   * version is the user's (`list=allimages` with `aiuser`).
+   */
+  async getRecentUploads(
+    options: { continue?: Record<string, string>; limit?: number } = {}
+  ): Promise<QuickUploadRecentUploads> {
+    const target = await this.getTarget()
+    const { data } = await target.client.get({
+      action: 'query',
+      generator: 'allimages',
+      gaiuser: this.ctx.wiki.userInfo.name,
+      gaisort: 'timestamp',
+      gaidir: 'older',
+      gailimit: options.limit ?? 30,
+      prop: 'imageinfo',
+      iiprop: 'url|timestamp|size|mime',
+      iiurlwidth: 320,
+      ...options.continue,
+    })
+    const files: QuickUploadRecentFile[] = []
+    for (const page of data?.query?.pages ?? []) {
+      const info = page.imageinfo?.[0]
+      if (!info) continue
+      const filename = String(page.title).replace(/^[^:]+:/, '')
+      files.push({
+        filename,
+        fileUrl: info.url,
+        thumbUrl: info.thumburl,
+        pageUrl: this.ctx.wiki.getUrl(`File:${filename}`),
+        timestamp: info.timestamp,
+        size: info.size,
+        mime: info.mime,
+      })
+    }
+    // A generator returns pages in no particular order
+    files.sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+    return { files, continue: data?.continue }
   }
 
   /** Build the API parameters for a request (exposed for previews and other hosts). */
