@@ -18,9 +18,9 @@ import { CheckBox, Field } from '../../ui/form'
 import { Segmented } from '../../ui/Segmented'
 import './style.scss'
 import { IconEdit, IconQuickEdit } from '../../ui/icons'
-import { onKeyCombo } from '../../utils/key-combo'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
+import { bindSaveShortcuts } from './save-shortcuts'
 
 export type QuickEditOpenOptions = QuickEditLoadOptions & {
   /**
@@ -113,6 +113,7 @@ const Preferences = Schema.object({
   outSideClose: Schema.boolean().default(true),
   editFont: Schema.string().default('preferences'),
   keyshortcutSave: Schema.string().default('ctrl-s'),
+  keyshortcutSaveMinor: Schema.string().default(''),
 })
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -197,6 +198,7 @@ export class QuickEditUIService extends Service {
             },
           },
           { key: 'keyshortcutSave', type: 'keyshortcut', label: '.prefs.keyshortcutSave' },
+          { key: 'keyshortcutSaveMinor', type: 'keyshortcut', label: '.prefs.keyshortcutSaveMinor' },
         ],
       },
     })
@@ -641,7 +643,7 @@ export class QuickEditUIService extends Service {
     modal.setContent(content)
 
     let saving = false
-    const submit = async () => {
+    const submit = async (asMinor = false) => {
       // The shortcut still works while the form is disabled for saving
       if (saving) return
       saving = true
@@ -650,7 +652,7 @@ export class QuickEditUIService extends Service {
         await this.ctx.quickEdit.submit(session, {
           text: view.getText(),
           summary: summary(),
-          minor: minor(),
+          minor: asMinor || minor(),
           watchlist: watchlist(),
         })
       } catch (error) {
@@ -711,16 +713,17 @@ export class QuickEditUIService extends Service {
         // Red when the wiki says the user cannot edit: saving will most likely be refused
         className: `${session.wikiPage.userCan('edit') ? 'ipe-is-primary' : 'ipe-is-danger'} ipe-quick-edit__submit`,
         label: this.ctx.$('std.submit'),
-        method: submit,
+        method: () => void submit(),
       },
       0
     )
     // Not the button's `keyPress`: that fires only for the top window, and several quick-edit
     // windows can be open, the one being typed in not always on top.
-    const offSaveKey = onKeyCombo(
+    const offSaveKeys = bindSaveShortcuts(
       modal.get$window(),
       this.prefs.get('keyshortcutSave'),
-      () => void submit()
+      this.prefs.get('keyshortcutSaveMinor'),
+      (asMinor) => void submit(asMinor)
     )
 
     const isDirty = () => view.getText() !== session.originalText
@@ -759,7 +762,7 @@ export class QuickEditUIService extends Service {
     window.addEventListener('beforeunload', beforeUnload)
     // Destroy, not Close: disposing the plugin destroys the window without closing it
     modal.on(modal.Event.Destroy, () => {
-      offSaveKey()
+      offSaveKeys()
       this.views.delete(view)
       for (const panel of panels.values()) panel.cleanup?.()
       window.removeEventListener('beforeunload', beforeUnload)

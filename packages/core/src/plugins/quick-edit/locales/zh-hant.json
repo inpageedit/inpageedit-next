@@ -42,7 +42,8 @@
     },
     "title": "快速編輯視窗",
     "editFontHelp": "選擇預設字型，或填寫任意 CSS font-family。",
-    "keyshortcutSave": "儲存按鈕快速鍵（留空則停用）"
+    "keyshortcutSave": "儲存按鈕快速鍵（留空則停用）",
+    "keyshortcutSaveMinor": "作為小編輯儲存的快速鍵（留空則停用）"
   },
   "loading": "載入中",
   "revision": "修訂版本 {id}",

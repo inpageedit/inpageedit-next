@@ -50,7 +50,8 @@
       "sans-serif": "Sans-serif",
       "serif": "Serif"
     },
-    "keyshortcutSave": "Save button key shortcut (blank to disable)"
+    "keyshortcutSave": "Save button key shortcut (blank to disable)",
+    "keyshortcutSaveMinor": "Save as a minor edit key shortcut (blank to disable)"
   },
   "tab": {
     "edit": "Edit"
