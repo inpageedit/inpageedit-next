@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
+import { onKeyCombo } from '../../utils/key-combo'
 import { bindSaveShortcuts } from './save-shortcuts'
 
 function press(target: HTMLElement, shiftKey = false) {
@@ -49,5 +50,28 @@ describe('quick edit save shortcuts', () => {
     press(editor)
     press(editor, true)
     expect(submit.mock.calls).toEqual([[false], [true]])
+  })
+
+  it('does not submit when preview or diff claims the key, even if attached later', () => {
+    for (const [key, shortcut] of [
+      ['i', 'ctrl-i'],
+      ['d', 'ctrl-d'],
+    ]) {
+      const editor = document.createElement('textarea')
+      const submit = vi.fn()
+      const switchTab = vi.fn()
+      bindSaveShortcuts(editor, 'ctrl-s', shortcut, submit)
+      const unbindTab = onKeyCombo(editor, shortcut, switchTab)
+      const pressTabKey = () =>
+        editor.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, cancelable: true }))
+
+      pressTabKey()
+      expect(switchTab).toHaveBeenCalledOnce()
+      expect(submit).not.toHaveBeenCalled()
+
+      unbindTab()
+      pressTabKey()
+      expect(submit).toHaveBeenCalledExactlyOnceWith(true)
+    }
   })
 })
