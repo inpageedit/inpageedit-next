@@ -26,7 +26,7 @@ describe('quick edit save shortcuts', () => {
     expect(submit.mock.calls).toEqual([[false]])
   })
 
-  it('marks just the matching submission as minor in its own window', () => {
+  it('routes the minor shortcut only within its own window', () => {
     const dialog = document.createElement('section')
     const editor = dialog.appendChild(document.createElement('textarea'))
     const outside = document.createElement('textarea')

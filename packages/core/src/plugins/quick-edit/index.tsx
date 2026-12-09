@@ -198,7 +198,11 @@ export class QuickEditUIService extends Service {
             },
           },
           { key: 'keyshortcutSave', type: 'keyshortcut', label: '.prefs.keyshortcutSave' },
-          { key: 'keyshortcutSaveMinor', type: 'keyshortcut', label: '.prefs.keyshortcutSaveMinor' },
+          {
+            key: 'keyshortcutSaveMinor',
+            type: 'keyshortcut',
+            label: '.prefs.keyshortcutSaveMinor',
+          },
         ],
       },
     })
@@ -646,13 +650,14 @@ export class QuickEditUIService extends Service {
     const submit = async (asMinor = false) => {
       // The shortcut still works while the form is disabled for saving
       if (saving) return
+      if (asMinor) setMinor(true)
       saving = true
       modal.setLoadingState(true)
       try {
         await this.ctx.quickEdit.submit(session, {
           text: view.getText(),
           summary: summary(),
-          minor: asMinor || minor(),
+          minor: minor(),
           watchlist: watchlist(),
         })
       } catch (error) {
