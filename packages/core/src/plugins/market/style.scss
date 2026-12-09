@@ -2,7 +2,8 @@
 // #ipe-plugin-store-app id and the ipeps-* classes are hooks kept from 0.19 for user styles, not
 // a place for private button or tag styles. Plugins and registries are rows split by hairlines:
 // the modal is already the card, so no boxes inside it.
-#ipe-plugin-store-app {
+#ipe-plugin-store-app,
+#ipe-features-app {
   color: var(--ipe-color-text);
 
   .ipeps-divider-wrapper {
@@ -315,6 +316,9 @@
   .ipeps-builtin-note {
     margin-top: 4px;
     font-size: 13px;
+  }
+  .ipeps-problem {
+    color: var(--ipe-color-warning);
   }
   .ipeps-advanced-note {
     margin: 0 0 12px;

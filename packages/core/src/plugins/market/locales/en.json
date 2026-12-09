@@ -145,5 +145,11 @@
       "title": "Debug",
       "description": "Development tools"
     }
+  },
+  "featuresTab": {
+    "title": "Features",
+    "plugins": "Installed plugins",
+    "pluginsHint": "A plugin turned off stays installed and keeps its settings; turn it back on any time. To uninstall one, go to the Plugin Market.",
+    "noPlugins": "No plugins installed. Find some in the Plugin Market."
   }
 }

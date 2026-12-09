@@ -31,7 +31,7 @@ title: 同步 Pref Sync
 
 ### 在个人 JS 中锁定
 
-「生成锁定代码」会生成一段放进个人 common.js 的代码，把你改过的设置（与默认值不同、且在设置面板中可见的项，以及插件市场中的功能与插件开关）锁定为当前值。锁定后这些项在设置面板中显示为不可修改，导入时也会跳过；删除这段代码即可解锁。生成的代码本身就是一个名为 `PluginLockMyPreferences` 的插件（在 InPageEdit 中万物皆插件），所以设置面板会提示「已被插件 PluginLockMyPreferences 锁定」，凭这个名字就能在 common.js 里找到它。对话框下方有指向你的 common.js 的链接。
+「生成锁定代码」会生成一段放进个人 common.js 的代码，把你改过的设置（与默认值不同、且在设置面板中可见的项，以及「功能」分页中的功能与插件开关）锁定为当前值。锁定后这些项在设置面板中显示为不可修改，导入时也会跳过；删除这段代码即可解锁。生成的代码本身就是一个名为 `PluginLockMyPreferences` 的插件（在 InPageEdit 中万物皆插件），所以设置面板会提示「已被插件 PluginLockMyPreferences 锁定」，凭这个名字就能在 common.js 里找到它。对话框下方有指向你的 common.js 的链接。
 
 ## 设置
 

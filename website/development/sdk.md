@@ -1,6 +1,6 @@
 # SDK 模式
 
-一般用户加载的 `dist/index.js` 是**自动加载器**：它创建 IPE 实例，登记全部内置功能的开关，装上插件市场，再处理 `__IPE_MODULES__`。在这种模式下，大多数内置功能可以在插件市场中[逐个关闭](/plugins/official/features)，但工具盒和设置面板不能关闭。
+一般用户加载的 `dist/index.js` 是**自动加载器**：它创建 IPE 实例，登记全部内置功能的开关，装上插件市场，再处理 `__IPE_MODULES__`。在这种模式下，大多数内置功能可以在设置面板的「功能」分页中[逐个关闭](/plugins/official/features)，但工具盒和设置面板不能关闭。
 
 想完全决定加载什么时，用 SDK 模式：不加载自动加载器，从 `@inpageedit/core/browser` 导入各个部件，自己组装一个 IPE。适用于：
 

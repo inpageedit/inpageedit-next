@@ -29,6 +29,7 @@ import {
   type MarketRegistry,
 } from './schema'
 import { renderMarket } from './ui'
+import { renderFeatures } from './features'
 import en from './locales/en.json'
 
 export * from './schema'
@@ -269,6 +270,13 @@ export class MarketService extends Service {
     this.npmCache = ctx.storage.createDatabase('market-npm', { scope: 'global' })
     this.flags = ctx.storage.createDatabase('market', { scope: 'global' })
     ctx.inject(['preferencesUI', 'modal'], (ctx) => {
+      // The features tab lives here so the feature titles stay out of the startup bundle
+      ctx.preferencesUI.defineCategory({
+        name: 'features',
+        label: 'market.featuresTab.title',
+        index: 80,
+        render: (container) => renderFeatures(ctx, this, container),
+      })
       ctx.preferencesUI.defineCategory({
         name: 'market',
         label: 'market.title',
