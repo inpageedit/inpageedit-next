@@ -1,0 +1,32 @@
+// The window disappears: only the picture shows, over the backdrop
+.ipe-modal-modal__window.ipe-lightbox {
+  max-width: 94vw;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+
+  .ipe-modal-modal__header,
+  .ipe-modal-modal__footer {
+    display: none;
+  }
+
+  .ipe-modal-modal__content {
+    cursor: zoom-out;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    overflow: visible;
+  }
+
+  img {
+    display: block;
+    max-width: 94vw;
+    max-height: 90vh;
+    object-fit: contain;
+    border-radius: var(--ipe-radius);
+    // Checkerboard behind transparent pictures
+    background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.45);
+    cursor: zoom-out;
+  }
+}

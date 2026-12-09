@@ -1,0 +1,58 @@
+.ipe-file-links {
+  display: grid;
+  gap: 10px;
+
+  > .ipe-modal-btn {
+    width: 100%;
+  }
+
+  &__copy {
+    display: grid;
+    gap: 6px;
+  }
+
+  &__label {
+    color: var(--ipe-color-muted);
+    font-size: 0.8em;
+    font-weight: 600;
+  }
+
+  // One pill split into segments, like `Segmented`
+  &__group {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--ipe-radius-round);
+    background: var(--ipe-color-bg);
+    box-shadow: inset 0 0 0 1px var(--ipe-color-border);
+
+    button {
+      flex: 1;
+      min-width: 0;
+      padding: 5px 8px;
+      border: 0;
+      border-radius: var(--ipe-radius-round);
+      background: transparent;
+      color: var(--ipe-color-text);
+      font: inherit;
+      font-size: 0.85em;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+
+      &:hover {
+        background: color-mix(in srgb, var(--ipe-color-primary) 14%, transparent);
+        color: var(--ipe-color-primary);
+      }
+      &:active {
+        background: color-mix(in srgb, var(--ipe-color-primary) 24%, transparent);
+      }
+    }
+    code {
+      padding: 0;
+      background: none;
+      color: inherit;
+      font-size: 1em;
+    }
+  }
+}
