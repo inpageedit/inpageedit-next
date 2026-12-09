@@ -47,12 +47,38 @@ describe('preview link behavior', () => {
     (behavior) => {
       const { root, link, click } = setup(behavior, '#%E8%84%9A%E6%B3%A8')
       const scroll = vi.fn()
-      root.querySelector('p')!.scrollIntoView = scroll
-      expect(click()).toBe(false)
-      expect(scroll).toHaveBeenCalledOnce()
-      expect(link.target).toBe('')
+      const anchor = root.querySelector('p')!
+      anchor.scrollIntoView = scroll
+      document.body.append(root)
+      try {
+        link.focus()
+        expect(click()).toBe(false)
+        expect(scroll).toHaveBeenCalledOnce()
+        expect(document.activeElement).toBe(anchor)
+        expect(anchor.getAttribute('tabindex')).toBe('-1')
+        link.focus()
+        expect(anchor.hasAttribute('tabindex')).toBe(false)
+        expect(link.target).toBe('')
+      } finally {
+        root.remove()
+      }
     }
   )
+
+  it('preserves a fragment target’s existing tabindex', () => {
+    const { root, link, click } = setup('block', '#%E8%84%9A%E6%B3%A8')
+    const anchor = root.querySelector('p')!
+    anchor.tabIndex = -1
+    document.body.append(root)
+    try {
+      expect(click()).toBe(false)
+      expect(document.activeElement).toBe(anchor)
+      link.focus()
+      expect(anchor.getAttribute('tabindex')).toBe('-1')
+    } finally {
+      root.remove()
+    }
+  })
 
   it('does not fall through to a fragment outside the preview or override a handled click', () => {
     expect(setup('block', '#missing').click()).toBe(false)

@@ -33,6 +33,7 @@ export function handlePreviewLinkClick(event: MouseEvent, behavior: 'block' | 'n
     )
     if (anchor) {
       event.preventDefault()
+      if (anchor instanceof HTMLElement) focusFragment(anchor)
       anchor.scrollIntoView({ block: 'nearest' })
       return
     }
@@ -44,5 +45,23 @@ export function handlePreviewLinkClick(event: MouseEvent, behavior: 'block' | 'n
     // Keep native link activation instead of opening a scripted popup.
     link.target = '_blank'
     link.relList.add('noopener')
+  }
+}
+
+function focusFragment(anchor: HTMLElement): void {
+  // A heading or footnote is usually not focusable. Make it focusable without
+  // adding it to the tab order, then let Tab continue from the destination.
+  const temporaryTabIndex = anchor.tabIndex < 0 && !anchor.hasAttribute('tabindex')
+  if (temporaryTabIndex) anchor.tabIndex = -1
+  anchor.focus({ preventScroll: true })
+  if (!temporaryTabIndex) return
+
+  const cleanup = () => {
+    if (anchor.getAttribute('tabindex') === '-1') anchor.removeAttribute('tabindex')
+  }
+  if (anchor.matches(':focus')) {
+    anchor.addEventListener('blur', cleanup, { once: true })
+  } else {
+    cleanup()
   }
 }
