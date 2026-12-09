@@ -660,7 +660,7 @@ https://cdn.jsdelivr.net/npm/@inpageedit/core@canary/dist/index.js
 | IPE 加载后对 `window.__IPE_MODULES__` 重新赋值会覆盖队列 | 赋值和 `push` 都会安装模块，加载前后均可 | |
 | `mw.hook('InPageEdit.ready').add((ipe) => ...)`：在模块执行**之前**触发 | 仍然可用，在 `__IPE_MODULES__` 中的模块安装**之后**触发，参数仍是根实例 | 新代码请用 `__IPE_MODULES__`。在回调里用 `ipe.plugin(...)` 包住你的代码，副作用才能被回收 |
 | `ipe.preferences.set('quickEdit.editSummary', '...')`：写进用户自己的设置，用户改不回来 | `ctx.preferences.setDefaults('quickEdit', { summary: '...' })` | 站点默认值：用户仍可在面板中修改，没改过的用户跟随站点 |
-| 无 | `ctx.preferences.lock('quickEdit', { summary: '...' })` | 锁定：面板中这一项被禁用并显示模块名。通常只写在用户自己的 common.js 中 |
+| 无 | `ctx.preferences.lock('quickEdit', { summary: '...' })` | 锁定：面板中这一项被禁用并注明来源（有名字的插件显示插件名，`window.ipe` 或未命名的 `__IPE_MODULES__` 显示为脚本）。通常只写在用户自己的 common.js 中 |
 | 无法关闭部分功能 | `ctx.preferences.setDefaults('preset', { name: 'minimal' })`；或 `ctx.preset.use('minimal')`（等价于锁定 `preset.name`） | |
 | `ipe.on('quick-edit/wiki-page', ({ modal }) => modal.get$content()...)` | `ctx.on('quick-edit-ui/opened', (view) => ctx.mount(view.slots.notices, el))` | 需要 `inject: ['quickEditUI']`。slots 是唯一承诺稳定的界面契约，见[事件系统：slots](./plugins-101/2.event.md#扩展界面-slots) |
 | 修改界面文字：无正式方式 | `ctx.i18n.define('$zh-hans', { 'quickEditUI.quickEdit': '...' })` | `$<语言>` 覆盖层优先级最高，见[国际化：覆盖词条](./plugins-101/6.i18n.md#覆盖词条) |

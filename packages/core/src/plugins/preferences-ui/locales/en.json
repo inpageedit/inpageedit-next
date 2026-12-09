@@ -9,7 +9,11 @@
     "title": "Preferences Saved",
     "content": "Some settings may take effect after reloading the page."
   },
-  "lockedBy": "Set by code ({source}); change it there.",
+  "lockedBy": "Locked by the plugin {source}; it cannot be changed here.",
+  "lockedByScript": "Locked by a script, likely your personal JS or the wiki's JS; it cannot be changed here.",
+  "disabledWhenOn": "Unavailable while “{label}” is on",
+  "disabledWhenOff": "Unavailable while “{label}” is off",
+  "disabledWhenValue": "Unavailable while “{label}” is “{value}”",
   "resetToDefault": "Reset to default",
   "preview": "Preview:",
   "custom": "Custom…",

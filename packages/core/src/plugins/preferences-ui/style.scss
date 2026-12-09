@@ -80,6 +80,14 @@
   }
 }
 
+// Sync tab: each section ends in a row of buttons sized to their labels
+.ipe-pref-sync__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 .ipe-pref-field {
   .ipe-input-box__help,
   .ipe-input-box__locked,
@@ -137,6 +145,10 @@
 
 .ipe-pref-syntax {
   font-size: 12px;
+}
+// Folded help: the syntax reference of a template field, or a panel's long description
+.ipe-pref-syntax,
+.ipe-pref-more {
   > summary {
     width: fit-content;
     color: var(--ipe-color-primary);
@@ -167,6 +179,10 @@
   > label {
     cursor: pointer;
   }
+  > input:disabled + label {
+    color: var(--ipe-color-muted);
+    cursor: not-allowed;
+  }
   > .ipe-input-box__help,
   > .ipe-input-box__locked {
     grid-column: 2;
@@ -177,6 +193,10 @@
   width: 1em;
   height: 1em;
   vertical-align: -0.125em;
+}
+
+.ipe-pref-disabled {
+  white-space: pre-line;
 }
 
 .ipe-pref-reset {

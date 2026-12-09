@@ -11,7 +11,7 @@ title: 设置面板 Preferences UI
 - `open(category?)`：打开设置面板，可指定初始分页（如 `'plugin-store'`）；已打开时把窗口提到最前。返回窗口。
 - `openPlugin(name, namespaces)`：在单独的窗口中打开这几个命名空间的设置，不分页。插件商店的齿轮按钮用它打开插件自己的设置。返回窗口。
 - `defineCategory({ name, label, index?, render? })`：添加一个分页；由插件商店安装的插件添加时，分页名旁显示拼图图标。`render(container)` 自行渲染分页内容，可返回清理函数；不写 `render` 时分页只显示 `form.category` 为 `name` 的标准表单。随调用方插件卸载自动移除。
-- `customPanel(namespace, render)`：在某个命名空间的标准表单下方渲染额外内容，用于表单表达不了的界面。随调用方插件卸载自动移除。
+- `customPanel(namespace, render)`：在某个命名空间的标准表单下方渲染额外内容，用于表单表达不了的界面。`render(container, form)` 中的 `form.get(key)` 返回字段在表单里的当前值（含未保存的修改，Solid 中响应式）。随调用方插件卸载自动移除。
 - `saveOpenForm()`：保存已打开面板中尚未保存的改动；校验失败时返回 `false`。导出类功能在读取已存储的设置之前调用它。
 
 内置分页的 `name` 和 `index`：`general`（0）、`editor`（10）、`in-article-links`（20）、`plugin-store`（90）、`pref-sync`（98）、`about`（99）。

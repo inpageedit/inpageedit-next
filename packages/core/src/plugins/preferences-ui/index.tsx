@@ -31,8 +31,18 @@ interface RegisteredCategory extends PreferencesCategory {
   scopes: object[]
 }
 
+/** The form a custom panel sits under */
+export interface CustomPanelForm {
+  /** Value of a field of the panel's namespace as the form shows it, unsaved edits included.
+   * Reactive inside Solid, so a demo can follow the switches before the user saves. */
+  get(key: string): unknown
+}
+
 /** Extra UI below a namespace's standard form, for what the form data cannot express */
-export type CustomPanelRenderer = (container: HTMLElement) => void | (() => void)
+export type CustomPanelRenderer = (
+  container: HTMLElement,
+  form: CustomPanelForm
+) => void | (() => void)
 
 declare module '@inpageedit/engine' {
   interface InPageEdit {
@@ -329,8 +339,9 @@ export class PreferencesUIService extends Service {
       const d = draft()
       return `${ns}.${key}` in d ? d[`${ns}.${key}`] : prefs.get(ns, key)
     }
-    const visible = (ns: string, field: PreferenceField) =>
-      !field.when || Object.entries(field.when).every(([k, v]) => deepEqual(valueOf(ns, k), v))
+    const holds = (ns: string, values: Record<string, unknown>) =>
+      Object.entries(values).every(([k, v]) => deepEqual(valueOf(ns, k), v))
+    const visible = (ns: string, field: PreferenceField) => !field.when || holds(ns, field.when)
 
     props.bindSave(async () => {
       const changes = draft()
@@ -380,6 +391,26 @@ export class PreferencesUIService extends Service {
         setErrors(({ [`${ns}.${field.key}`]: _, ...rest }) => rest)
       },
       lock: () => (version(), prefs.getLock(ns, field.key)),
+      disabledReason: () => {
+        const when = field.disabledWhen
+        if (!when || !holds(ns, when)) return
+        const fields = prefs.getDefinition(ns)?.form?.fields
+        const label = (s: string) => ctx.i18n.text(s, undefined, ns)
+        return Object.entries(when)
+          .map(([key, value]) => {
+            const other = fields?.find((f) => f.key === key)
+            const name = other ? label(other.label) : key
+            if (typeof value === 'boolean') {
+              return ctx.$(`preferencesUI.disabledWhen${value ? 'On' : 'Off'}`, { label: name })
+            }
+            const option = other?.options?.()[String(value)] ?? other?.optionLabels?.[String(value)]
+            return ctx.$('preferencesUI.disabledWhenValue', {
+              label: name,
+              value: option ? label(option) : String(value),
+            })
+          })
+          .join('\n')
+      },
       defaultValue: () => (version(), prefs.getEffectiveDefault(ns, field.key)),
       error: () => errors()[`${ns}.${field.key}`],
     })
@@ -461,7 +492,14 @@ export class PreferencesUIService extends Service {
                   )}
                 </For>
                 <For each={this.panels[0]().filter((p) => p.namespace === def.namespace)}>
-                  {(panel) => <CustomMount class="ipe-preferences__panel" render={panel.render} />}
+                  {(panel) => (
+                    <CustomMount
+                      class="ipe-preferences__panel"
+                      render={(el) =>
+                        panel.render(el, { get: (key) => valueOf(def.namespace, key) })
+                      }
+                    />
+                  )}
                 </For>
               </section>
             )}

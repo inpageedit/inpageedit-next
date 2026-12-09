@@ -11,7 +11,7 @@ import type { JSX } from '@solidjs/web'
 import { CheckBox, Field } from '../../ui/form'
 import { Segmented } from '../../ui/Segmented'
 import { KeyCombo } from '../../ui/KeyCombo'
-import { IconLock } from '../../ui/icons'
+import { IconBan, IconLock } from '../../ui/icons'
 
 /** Values a select or multiselect offers: a union of constants, or an array of one. */
 export function enumOptions(schema: Schema | undefined): string[] {
@@ -49,6 +49,8 @@ export interface FieldModel {
   value: () => unknown
   setValue: (value: unknown) => void
   lock: () => { value: unknown; source: string } | undefined
+  /** Why `disabledWhen` holds, one line per condition; undefined while the field is usable */
+  disabledReason: () => string | undefined
   defaultValue: () => unknown
   error: () => string | undefined
 }
@@ -75,28 +77,53 @@ function helpText(text: string): JSX.Element {
     .map((part, i) => (i % 2 ? <code class="ipe-pref-help-code">{part}</code> : part))
 }
 
+/**
+ * Whether a lock comes from user or site code rather than a named plugin: the global `ipe`
+ * (`root`), an unnamed `__IPE_MODULES__` entry, or a scope with no name at all.
+ */
+const fromScript = (source: string) =>
+  source === 'root' || source === 'anonymous' || /^__IPE_MODULES__#\d+$/.test(source)
+
 export function PreferenceFieldView(props: { model: FieldModel }) {
   const m = props.model
   const t = (text: string | undefined, params?: Record<string, unknown>) =>
     text ? m.ctx.i18n.text(text, params, m.namespace) : ''
   const id = `ipe-pref-${m.namespace}-${m.field.key}`
   const locked = () => !!m.lock()
+  const off = () => locked() || !!m.disabledReason()
+  const help = () => {
+    const h = m.field.help
+    return typeof h === 'string' ? h : h?.[String(m.value())]
+  }
   const options = m.field.options ? Object.keys(m.field.options()) : enumOptions(m.schema)
   const optionLabel = (value: string) =>
     t(m.field.options?.()[value] ?? m.field.optionLabels?.[value]) || value
   const isDefault = createMemo(() => deepEqual(m.value(), m.defaultValue()))
 
+  /** Why the field cannot be changed: a lock from code, else `disabledWhen`. Always shown as
+   * text, since phones have no hover to reveal a tooltip. */
   const lockNote = () => {
     const lock = m.lock()
-    return lock ? (
-      <span class="ipe-pref-locked">
-        <IconLock class="ipe-icon" /> {m.ctx.$('preferencesUI.lockedBy', { source: lock.source })}
+    if (lock) {
+      return (
+        <span class="ipe-pref-locked">
+          <IconLock class="ipe-icon" />{' '}
+          {fromScript(lock.source)
+            ? m.ctx.$('preferencesUI.lockedByScript')
+            : m.ctx.$('preferencesUI.lockedBy', { source: lock.source })}
+        </span>
+      )
+    }
+    const reason = m.disabledReason()
+    return reason ? (
+      <span class="ipe-pref-locked ipe-pref-disabled">
+        <IconBan class="ipe-icon" /> {reason}
       </span>
     ) : undefined
   }
 
   const resetButton = () => (
-    <Show when={!locked() && !isDefault()}>
+    <Show when={!off() && !isDefault()}>
       <button
         type="button"
         class="ipe-pref-reset"
@@ -117,18 +144,18 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
           role="switch"
           class="ipe-switch"
           checked={!!m.value()}
-          disabled={locked()}
+          disabled={off()}
           onChange={(e) => m.setValue(e.currentTarget.checked)}
         />
         <label for={id}>
           {t(m.field.label)}
           {resetButton()}
         </label>
-        <Show when={m.lock()}>
+        <Show when={off()}>
           <div class="ipe-input-box__locked">{lockNote()}</div>
         </Show>
-        <Show when={m.field.help}>
-          <div class="ipe-input-box__help">{helpText(t(m.field.help))}</div>
+        <Show when={help()}>
+          <div class="ipe-input-box__help">{helpText(t(help()))}</div>
         </Show>
       </div>
     )
@@ -141,9 +168,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
       for={id}
       help={
         // A template's help is syntax reference; it folds away under the editor instead
-        m.field.help && m.field.type !== 'template' ? (
-          <span>{helpText(t(m.field.help))}</span>
-        ) : undefined
+        help() && m.field.type !== 'template' ? <span>{helpText(t(help()))}</span> : undefined
       }
       error={m.error()}
       locked={lockNote()}
@@ -155,7 +180,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             type={m.field.type === 'secret' ? 'password' : 'text'}
             value={String(m.value() ?? '')}
             placeholder={t(m.field.placeholder)}
-            disabled={locked()}
+            disabled={off()}
             style={{ width: '100%' }}
             onInput={(e) => m.setValue(e.currentTarget.value)}
           />
@@ -172,7 +197,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
               >
                 <select
                   id={id}
-                  disabled={locked()}
+                  disabled={off()}
                   onChange={(e) =>
                     m.setValue(e.currentTarget.value === '__custom__' ? '' : e.currentTarget.value)
                   }
@@ -191,7 +216,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
                 <Show when={isCustom()}>
                   <input
                     value={String(m.value() ?? '')}
-                    disabled={locked()}
+                    disabled={off()}
                     placeholder={t(m.field.placeholder)}
                     style={{ flex: '1' }}
                     onInput={(e) => m.setValue(e.currentTarget.value)}
@@ -206,7 +231,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             id={id}
             value={String(m.value() ?? '')}
             placeholder={t(m.field.placeholder)}
-            disabled={locked()}
+            disabled={off()}
             rows={m.field.type === 'template' ? 2 : 4}
             style={{ width: '100%' }}
             onInput={(e) => m.setValue(e.currentTarget.value)}
@@ -224,10 +249,10 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
               </code>
             </div>
           </Show>
-          <Show when={m.field.type === 'template' && m.field.help}>
+          <Show when={m.field.type === 'template' && help()}>
             <details class="ipe-pref-syntax">
               <summary>{m.ctx.$('preferencesUI.syntax')}</summary>
-              <div class="ipe-input-box__help">{helpText(t(m.field.help))}</div>
+              <div class="ipe-input-box__help">{helpText(t(help()))}</div>
             </details>
           </Show>
         </Match>
@@ -238,7 +263,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             ref={numberValue(m.value)}
             min={m.schema?.meta.min}
             max={m.schema?.meta.max}
-            disabled={locked()}
+            disabled={off()}
             onInput={(e) =>
               m.setValue(e.currentTarget.value === '' ? undefined : e.currentTarget.valueAsNumber)
             }
@@ -250,12 +275,12 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             name={id}
             value={String(m.value() ?? '')}
             options={options.map((option) => ({ value: option, label: optionLabel(option) }))}
-            disabled={locked()}
+            disabled={off()}
             onChange={(v) => m.setValue(v)}
           />
         </Match>
         <Match when={m.field.type === 'select'}>
-          <select id={id} disabled={locked()} onChange={(e) => m.setValue(e.currentTarget.value)}>
+          <select id={id} disabled={off()} onChange={(e) => m.setValue(e.currentTarget.value)}>
             <For each={options}>
               {(option) => (
                 <option value={option} selected={m.value() === option}>
@@ -273,7 +298,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
                 return (
                   <CheckBox
                     checked={checked()}
-                    disabled={locked()}
+                    disabled={off()}
                     onChange={(on) => {
                       const current = ((m.value() as string[] | undefined) ?? []).filter(
                         (v) => v !== option
@@ -292,7 +317,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
           <textarea
             id={id}
             value={((m.value() as string[] | undefined) ?? []).join('\n')}
-            disabled={locked()}
+            disabled={off()}
             rows={4}
             style={{ width: '100%' }}
             onInput={(e) =>
@@ -309,7 +334,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
           <KeyCombo
             id={id}
             value={String(m.value() ?? '')}
-            disabled={locked()}
+            disabled={off()}
             onChange={(v) => m.setValue(v)}
             labels={{
               idle: m.ctx.$('preferencesUI.keyCombo.idle'),

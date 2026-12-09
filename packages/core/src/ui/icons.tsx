@@ -71,6 +71,7 @@ export const IconLock = tabler('lock', [
   'M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0',
   'M8 11v-4a4 4 0 1 1 8 0v4',
 ])
+export const IconBan = tabler('ban', ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0', 'M5.7 5.7l12.6 12.6'])
 export const IconInfoCircle = tabler('info-circle', [
   'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0',
   'M12 9h.01',
