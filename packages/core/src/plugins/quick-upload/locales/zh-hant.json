@@ -1,79 +1,80 @@
 {
   "quickUpload": "快速上傳",
-  "files": "檔案",
-  "selectedCount": "（已選擇 {count} 個）",
-  "noFiles": "尚未選擇檔案。",
-  "dropHint": "可以將檔案拖放到此視窗",
-  "noPreview": "無法預覽",
+  "addFiles": "加入檔案",
+  "dropHint": "把檔案拖到這裡，或點擊加入",
+  "selectAll": "全選",
+  "selectNone": "取消選取",
+  "selection": "已選 {selected} / {count}",
+  "noSelection": "選取檔案即可編輯。Ctrl/⌘ 點擊加選，Shift 點擊選取一段。",
+  "editing": "正在編輯 {count} 個檔案",
+  "multipleValues": "多個值",
+  "remove": "移除",
   "unknownType": "未知類型",
-  "openFileUrl": "開啟檔案網址",
+  "openFileUrl": "開啟檔案",
   "openFilePage": "開啟檔案頁面",
-  "targetFilename": "目標檔案名稱",
+  "targetFilename": "檔案名稱",
+  "renamePattern": "依模式重新命名",
+  "renamePatternHelp": "\\{name}：原檔名，\\{n}：序號，\\{ext}：副檔名",
+  "apply": "套用",
   "description": "檔案描述",
   "descriptionPlaceholder": "這個檔案用於……\n[[Category:XXX]]",
   "licensing": "授權條款",
   "noLicense": "未選擇",
   "summary": "摘要（套用於所有檔案）",
-  "ignoreWarnings": "忽略警告並上傳",
+  "duplicateName": "這一批裡有另一個檔案用了相同的檔名",
   "status": {
-    "queued": "排隊中",
+    "queued": "待上傳",
     "uploading": "上傳中",
     "success": "已上傳",
     "warning": "警告",
     "error": "失敗",
-    "paused": "已暫停"
+    "paused": "已暫停",
+    "pending": "待處理"
+  },
+  "warning": {
+    "title": "MediaWiki 對這個檔案有警告",
+    "duplicate": "與以下檔案重複：{files}",
+    "exists": "已存在同名檔案。",
+    "other": "{code}：{value}",
+    "uploadAnyway": "仍然上傳",
+    "uploadRenamed": "用新檔名上傳"
+  },
+  "error": {
+    "tooLarge": "檔案過大：上限為 {limit}。",
+    "network": "網路問題",
+    "unknown": "上傳失敗，原因不明。"
   },
   "button": {
     "upload": "上傳",
-    "reset": "重設",
+    "upload_other": "上傳 {count} 個",
     "pause": "目前檔案完成後暫停",
     "pausing": "正在暫停……",
-    "resume": "繼續",
-    "retry": "重試失敗/警告項"
+    "clear": "清空"
   },
   "pausedByUser": "已由使用者暫停",
   "loadFailed": "無法準備上傳",
   "rejected": {
     "title": "不允許的檔案類型",
-    "content_one": "已略過 1 個檔案！此 wiki 只允許 {accept}。",
     "content_other": "已略過 {count} 個檔案！此 wiki 只允許 {accept}。"
   },
   "inProgress": {
     "title": "正在上傳",
     "content": "請暫停或等待上傳完成。"
   },
-  "nothingSelected": {
-    "title": "尚未選擇檔案",
-    "content": "請選擇一個或多個檔案。"
-  },
-  "nothingToRetry": {
-    "title": "沒有可重試的項目",
-    "content": "沒有可以重試的失敗或警告項。"
-  },
-  "nothingToResume": {
-    "title": "沒有可繼續的項目",
-    "content": "沒有排隊中或已暫停的項目可以繼續。"
+  "nothingToUpload": {
+    "title": "沒有可上傳的檔案",
+    "content": "請先加入檔案，或處理警告和檔名重複的檔案。"
   },
   "confirmBulk": {
     "title": "確認批次上傳",
     "content": "即將一次上傳 {count} 個檔案，確定嗎？"
   },
-  "warning": {
-    "duplicate": "與以下檔案重複：{files}",
-    "exists": "已存在同名檔案。",
-    "other": "{code}：{value}"
-  },
-  "error": {
-    "tooLarge": "檔案過大",
-    "network": "網路問題",
-    "unknown": "上傳失敗，原因不明。"
-  },
   "report": {
     "completed": "上傳完成",
     "completedWithIssues": "上傳完成，但有問題",
     "paused": "上傳已暫停",
-    "allSucceeded": "所有檔案皆已成功上傳。",
     "uploaded": "已上傳：{count}",
+    "pending": "待處理：{count}",
     "warnings": "警告：{count}",
     "errors": "錯誤：{count}",
     "pausedCount": "已暫停：{count}"

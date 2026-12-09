@@ -1,79 +1,80 @@
 {
   "quickUpload": "クイックアップロード",
-  "files": "ファイル",
-  "selectedCount": "（{count} 件選択中）",
-  "noFiles": "ファイルが選択されていません。",
-  "dropHint": "このウィンドウにファイルをドラッグ＆ドロップできます",
-  "noPreview": "プレビューできません",
+  "addFiles": "ファイルを追加",
+  "dropHint": "ここにファイルをドロップ、またはクリックして追加",
+  "selectAll": "すべて選択",
+  "selectNone": "選択解除",
+  "selection": "{count} 件中 {selected} 件を選択",
+  "noSelection": "ファイルを選択すると編集できます。Ctrl/⌘ クリックで追加選択、Shift クリックで範囲選択。",
+  "editing": "{count} 件のファイルを編集中",
+  "multipleValues": "複数の値",
+  "remove": "削除",
   "unknownType": "不明な形式",
-  "openFileUrl": "ファイルの URL を開く",
+  "openFileUrl": "ファイルを開く",
   "openFilePage": "ファイルページを開く",
-  "targetFilename": "アップロード先のファイル名",
+  "targetFilename": "ファイル名",
+  "renamePattern": "パターンで名前を変更",
+  "renamePatternHelp": "\\{name}：元の名前、\\{n}：番号、\\{ext}：拡張子",
+  "apply": "適用",
   "description": "ファイルの説明",
   "descriptionPlaceholder": "このファイルは……\n[[Category:XXX]]",
   "licensing": "ライセンス",
-  "noLicense": "選択なし",
+  "noLicense": "未選択",
   "summary": "要約（すべてのファイルに適用）",
-  "ignoreWarnings": "警告を無視してとにかくアップロードする",
+  "duplicateName": "このバッチ内に同じ名前のファイルがあります",
   "status": {
     "queued": "待機中",
     "uploading": "アップロード中",
     "success": "アップロード済み",
     "warning": "警告",
     "error": "失敗",
-    "paused": "一時停止"
+    "paused": "一時停止",
+    "pending": "保留中"
+  },
+  "warning": {
+    "title": "MediaWiki がこのファイルについて警告しています",
+    "duplicate": "次のファイルと重複：{files}",
+    "exists": "同じ名前のファイルが既に存在します。",
+    "other": "{code}：{value}",
+    "uploadAnyway": "それでもアップロード",
+    "uploadRenamed": "新しい名前でアップロード"
+  },
+  "error": {
+    "tooLarge": "ファイルが大きすぎます：上限は {limit} です。",
+    "network": "ネットワークの問題",
+    "unknown": "不明なエラーでアップロードに失敗しました。"
   },
   "button": {
     "upload": "アップロード",
-    "reset": "リセット",
+    "upload_other": "{count} 件をアップロード",
     "pause": "現在のファイルの後で一時停止",
     "pausing": "一時停止中……",
-    "resume": "再開",
-    "retry": "失敗・警告を再試行"
+    "clear": "クリア"
   },
   "pausedByUser": "ユーザーにより一時停止",
   "loadFailed": "アップロードの準備に失敗しました",
   "rejected": {
     "title": "許可されていないファイル形式",
-    "content_one": "1 件のファイルをスキップしました！このウィキでは {accept} のみ許可されています。",
-    "content_other": "{count} 件のファイルをスキップしました！このウィキでは {accept} のみ許可されています。"
+    "content_other": "{count} 件のファイルをスキップしました！この wiki で許可されているのは {accept} のみです。"
   },
   "inProgress": {
     "title": "アップロード中",
-    "content": "一時停止するか、完了するまでお待ちください。"
+    "content": "一時停止するか、完了までお待ちください。"
   },
-  "nothingSelected": {
-    "title": "ファイルが選択されていません",
-    "content": "1 つ以上のファイルを選択してください。"
-  },
-  "nothingToRetry": {
-    "title": "再試行する項目がありません",
-    "content": "再試行できる失敗・警告の項目はありません。"
-  },
-  "nothingToResume": {
-    "title": "再開する項目がありません",
-    "content": "再開できる待機中・一時停止の項目はありません。"
+  "nothingToUpload": {
+    "title": "アップロードするファイルがありません",
+    "content": "ファイルを追加するか、警告と名前の重複を解決してください。"
   },
   "confirmBulk": {
     "title": "一括アップロードの確認",
-    "content": "{count} 件のファイルを一度にアップロードしようとしています。よろしいですか？"
-  },
-  "warning": {
-    "duplicate": "次のファイルと重複しています：{files}",
-    "exists": "同じ名前のファイルがすでに存在します。",
-    "other": "{code}：{value}"
-  },
-  "error": {
-    "tooLarge": "ファイルが大きすぎます",
-    "network": "ネットワークの問題",
-    "unknown": "不明なエラーでアップロードに失敗しました。"
+    "content": "{count} 件のファイルを一度にアップロードします。よろしいですか？"
   },
   "report": {
     "completed": "アップロード完了",
     "completedWithIssues": "アップロード完了（問題あり）",
     "paused": "アップロードを一時停止しました",
-    "allSucceeded": "すべてのファイルが正常にアップロードされました。",
     "uploaded": "アップロード済み：{count}",
+    "pending": "保留中：{count}",
     "warnings": "警告：{count}",
     "errors": "エラー：{count}",
     "pausedCount": "一時停止：{count}"

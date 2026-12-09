@@ -1,79 +1,80 @@
 {
   "quickUpload": "快速上传",
-  "files": "文件",
-  "selectedCount": "（已选择 {count} 个）",
-  "noFiles": "尚未选择文件。",
-  "dropHint": "可以将文件拖放到此窗口",
-  "noPreview": "无法预览",
+  "addFiles": "添加文件",
+  "dropHint": "把文件拖到这里，或点击添加",
+  "selectAll": "全选",
+  "selectNone": "取消选择",
+  "selection": "已选 {selected} / {count}",
+  "noSelection": "选中文件即可编辑。Ctrl/⌘ 单击加选，Shift 单击选中一段。",
+  "editing": "正在编辑 {count} 个文件",
+  "multipleValues": "多个值",
+  "remove": "移除",
   "unknownType": "未知类型",
-  "openFileUrl": "打开文件地址",
+  "openFileUrl": "打开文件",
   "openFilePage": "打开文件页面",
-  "targetFilename": "目标文件名",
+  "targetFilename": "文件名",
+  "renamePattern": "按模式重命名",
+  "renamePatternHelp": "\\{name}：原文件名，\\{n}：序号，\\{ext}：扩展名",
+  "apply": "应用",
   "description": "文件描述",
   "descriptionPlaceholder": "这个文件用于……\n[[Category:XXX]]",
   "licensing": "许可协议",
   "noLicense": "未选择",
   "summary": "摘要（应用于所有文件）",
-  "ignoreWarnings": "忽略警告并上传",
+  "duplicateName": "这一批里有另一个文件用了相同的文件名",
   "status": {
-    "queued": "排队中",
+    "queued": "待上传",
     "uploading": "上传中",
     "success": "已上传",
     "warning": "警告",
     "error": "失败",
-    "paused": "已暂停"
+    "paused": "已暂停",
+    "pending": "待处理"
+  },
+  "warning": {
+    "title": "MediaWiki 对这个文件有警告",
+    "duplicate": "与以下文件重复：{files}",
+    "exists": "已存在同名文件。",
+    "other": "{code}：{value}",
+    "uploadAnyway": "仍然上传",
+    "uploadRenamed": "用新文件名上传"
+  },
+  "error": {
+    "tooLarge": "文件过大：上限为 {limit}。",
+    "network": "网络问题",
+    "unknown": "上传失败，原因未知。"
   },
   "button": {
     "upload": "上传",
-    "reset": "重置",
+    "upload_other": "上传 {count} 个",
     "pause": "当前文件完成后暂停",
     "pausing": "正在暂停……",
-    "resume": "继续",
-    "retry": "重试失败/警告项"
+    "clear": "清空"
   },
   "pausedByUser": "已由用户暂停",
   "loadFailed": "无法准备上传",
   "rejected": {
-    "title": "文件类型不允许",
-    "content_one": "已跳过 1 个文件！此 wiki 只允许 {accept}。",
+    "title": "文件类型不被允许",
     "content_other": "已跳过 {count} 个文件！此 wiki 只允许 {accept}。"
   },
   "inProgress": {
     "title": "正在上传",
     "content": "请暂停或等待上传完成。"
   },
-  "nothingSelected": {
-    "title": "尚未选择文件",
-    "content": "请选择一个或多个文件。"
-  },
-  "nothingToRetry": {
-    "title": "没有可重试的项目",
-    "content": "没有可以重试的失败或警告项。"
-  },
-  "nothingToResume": {
-    "title": "没有可继续的项目",
-    "content": "没有排队中或已暂停的项目可以继续。"
+  "nothingToUpload": {
+    "title": "没有可上传的文件",
+    "content": "请先添加文件，或处理警告和重名的文件。"
   },
   "confirmBulk": {
     "title": "确认批量上传",
     "content": "即将一次上传 {count} 个文件，确定吗？"
   },
-  "warning": {
-    "duplicate": "与以下文件重复：{files}",
-    "exists": "已存在同名文件。",
-    "other": "{code}：{value}"
-  },
-  "error": {
-    "tooLarge": "文件过大",
-    "network": "网络问题",
-    "unknown": "上传失败，原因未知。"
-  },
   "report": {
     "completed": "上传完成",
     "completedWithIssues": "上传完成，但有问题",
     "paused": "上传已暂停",
-    "allSucceeded": "所有文件均已上传成功。",
     "uploaded": "已上传：{count}",
+    "pending": "待处理：{count}",
     "warnings": "警告：{count}",
     "errors": "错误：{count}",
     "pausedCount": "已暂停：{count}"

@@ -1,25 +1,20 @@
 import {
   classifyUploadError,
+  fileTitleKey,
   isExtensionAllowed,
   QuickUploadAbortError,
+  renameByPattern,
   Service,
   type InPageEdit,
   type LicenseOption,
   type QuickUploadRequest,
   type QuickUploadTarget,
 } from '@inpageedit/engine'
-import {
-  createSignal,
-  createUniqueId,
-  flush,
-  For,
-  Show,
-  type Accessor,
-  type Setter,
-} from 'solid-js'
+import { createMemo, createSignal, createUniqueId, flush, For, Show, type Accessor } from 'solid-js'
 import type { CustomIPEModal } from '../../services/modal'
+import { Alert } from '../../ui/Alert'
 import { ProgressBar } from '../../ui/ProgressBar'
-import { CheckBox } from '../../ui/form'
+import { Field } from '../../ui/form'
 import { IconUpload, IconUploadFilled } from '../../ui/icons'
 import { createSlots, modalNode } from '../../ui/modal-content'
 import { withLocales } from '../../utils/locales'
@@ -33,6 +28,8 @@ export type QuickUploadItemStatus =
   | 'warning'
   | 'error'
   | 'paused'
+  /** Accepted by the wiki but not published yet (a `quick-upload/upload-result` listener said so) */
+  | 'pending'
 
 interface ItemState {
   filename: string
@@ -44,8 +41,10 @@ interface ItemState {
   retryable: boolean
   fileUrl?: string
   pageUrl?: string
-  /** Stashed upload from a warning; retrying sends it instead of the file */
+  /** Stashed upload from a warning; uploading again sends it instead of the file */
   filekey?: string
+  /** The name the warning was about; a different name may upload without it */
+  warnedFilename?: string
 }
 
 /** One file in the upload queue. */
@@ -53,6 +52,7 @@ export interface QuickUploadItem {
   readonly id: string
   readonly file: File
   state: Accessor<ItemState>
+  /** Applied at once: callers may read the state back right after updating */
   update(patch: Partial<ItemState>): void
 }
 
@@ -60,7 +60,7 @@ export interface QuickUploadItem {
 export interface QuickUploadSlots {
   /** Top of the window */
   notices: HTMLElement
-  /** Below the fields of the selected file */
+  /** Below the fields of the editor */
   fileFields: HTMLElement
   /** End of the shared options */
   footer: HTMLElement
@@ -126,7 +126,7 @@ function previewKind(file: File): PreviewKind {
   return 'none'
 }
 
-const IconFileUnknown = () => (
+const IconFile = () => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     width="24"
@@ -135,8 +135,7 @@ const IconFileUnknown = () => (
     fill="currentColor"
     class="ipe-icon"
   >
-    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-    <path d="M12 2l.117 .007a1 1 0 0 1 .876 .876l.007 .117v4l.005 .15a2 2 0 0 0 1.838 1.844l.157 .006h4l.117 .007a1 1 0 0 1 .876 .876l.007 .117v9a3 3 0 0 1 -2.824 2.995l-.176 .005h-10a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-14a3 3 0 0 1 2.824 -2.995l.176 -.005zm0 15a1 1 0 0 0 -.993 .883l-.007 .127a1 1 0 0 0 1.993 .117l.007 -.127a1 1 0 0 0 -1 -1m1.136 -5.727a2.5 2.5 0 0 0 -3.037 .604a1 1 0 0 0 1.434 1.389l.088 -.09a.5 .5 0 1 1 .379 .824a1 1 0 0 0 -.002 2a2.5 2.5 0 0 0 1.137 -4.727" />
+    <path d="M12 2l.117 .007a1 1 0 0 1 .876 .876l.007 .117v4l.005 .15a2 2 0 0 0 1.838 1.844l.157 .006h4l.117 .007a1 1 0 0 1 .876 .876l.007 .117v9a3 3 0 0 1 -2.824 2.995l-.176 .005h-10a3 3 0 0 1 -2.995 -2.824l-.005 -.176v-14a3 3 0 0 1 2.824 -2.995l.176 -.005h5z" />
     <path d="M19 7h-4l-.001 -4.001z" />
   </svg>
 )
@@ -193,8 +192,8 @@ export class QuickUploadUIService extends Service {
   async open(options: QuickUploadOpenOptions = {}): Promise<QuickUploadView | undefined> {
     const $ = this.$.bind(this)
     const modal = this.ctx.modal.show({
-      className: 'ipe-quick-upload ipe-modal-compact-buttons',
-      sizeClass: 'mediumToLarge',
+      className: 'ipe-quick-upload',
+      sizeClass: 'large',
       center: false,
       narrowFullscreen: true,
       outSideClose: false,
@@ -237,15 +236,16 @@ export class QuickUploadUIService extends Service {
     const defaultSummary = () => this.ctx.quickUpload.prefs.get('summary')
 
     const [items, setItems] = createSignal<QuickUploadItem[]>([])
-    const [selectedId, setSelectedId] = createSignal<string | null>(null)
+    const [selection, setSelection] = createSignal<ReadonlySet<string>>(new Set())
+    let anchorId: string | null = null
     const [summary, setSummary] = createSignal(defaultSummary())
-    const [ignoreWarnings, setIgnoreWarnings] = createSignal(false)
     const [uploading, setUploading] = createSignal(false)
     const [pauseRequested, setPauseRequested] = createSignal(false)
     const [progress, setProgress] = createSignal({ done: 0, total: 0 })
     const [licenses, setLicenses] = createSignal<LicenseOption[]>([])
     const [dragover, setDragover] = createSignal(false)
 
+    // ----- Object URLs for previews, released with their file -----
     const objectUrls = new Map<string, string>()
     const objectUrl = (item: QuickUploadItem) => {
       let url = objectUrls.get(item.id)
@@ -258,24 +258,43 @@ export class QuickUploadUIService extends Service {
       objectUrls.delete(id)
     }
 
-    const selected = () => items().find((x) => x.id === selectedId()) ?? null
-    const idleProgress = () => {
-      if (!uploading()) setProgress({ done: 0, total: items().length })
+    // ----- Derived state: everything below follows `items` -----
+    const selectedItems = createMemo(() => items().filter((it) => selection().has(it.id)))
+    /** Items whose target name another item in the batch also uses */
+    const clashing = createMemo(() => {
+      const byKey = new Map<string, string[]>()
+      for (const it of items()) {
+        const key = fileTitleKey(it.state().filename)
+        byKey.set(key, [...(byKey.get(key) ?? []), it.id])
+      }
+      return new Set([...byKey.values()].filter((ids) => ids.length > 1).flat())
+    })
+    const isUploadable = (it: QuickUploadItem) => {
+      const { status, retryable } = it.state()
+      if (clashing().has(it.id)) return false
+      return status === 'queued' || status === 'paused' || (status === 'error' && retryable)
     }
+    const uploadableCount = createMemo(() => items().filter(isUploadable).length)
+    /** Uploaded and pending files are done: their fields are read-only */
+    const isLocked = (it: QuickUploadItem) =>
+      ['success', 'pending', 'uploading'].includes(it.state().status)
 
     const createItem = (file: File): QuickUploadItem => {
+      const tooLarge = target.maxUploadSize !== undefined && file.size > target.maxUploadSize
       const [state, setState] = createSignal<ItemState>({
         filename: file.name,
         description: this.ctx.quickUpload.prefs.get('defaultDescription'),
         license: '',
-        status: 'queued',
-        retryable: true,
-      }) as [Accessor<ItemState>, Setter<ItemState>]
+        status: tooLarge ? 'error' : 'queued',
+        retryable: !tooLarge,
+        message: tooLarge
+          ? $('error.tooLarge', { limit: formatFileSize(target.maxUploadSize) })
+          : undefined,
+      })
       return {
         id: `qu_${nextItemId++}`,
         file,
         state,
-        // Flushed at once: callers read the state back right after updating
         update: (patch) => {
           setState((s) => ({ ...s, ...patch }))
           flush()
@@ -283,6 +302,7 @@ export class QuickUploadUIService extends Service {
       }
     }
 
+    // ----- Files -----
     const addFiles = (files: File[]) => {
       const accepted = files.filter((f) => isExtensionAllowed(f.name, target.extensions))
       const rejected = files.length - accepted.length
@@ -293,47 +313,75 @@ export class QuickUploadUIService extends Service {
         this.notify('warning', $('rejected.title'), content)
       }
       if (!accepted.length) return
-      setItems((list) => [...list, ...accepted.map(createItem)])
-      flush()
-      if (!selectedId()) setSelectedId(items()[0]?.id ?? null)
-      idleProgress()
-      flush()
-      updateButtons()
+      const added = accepted.map(createItem)
+      setItems((list) => [...list, ...added])
+      if (!selection().size) {
+        setSelection(new Set([added[0].id]))
+        anchorId = added[0].id
+      }
     }
 
     const removeItem = (id: string) => {
       setItems((list) => list.filter((x) => x.id !== id))
-      flush()
+      setSelection((s) => new Set([...s].filter((x) => x !== id)))
       revoke(id)
-      if (selectedId() === id) setSelectedId(items()[0]?.id ?? null)
-      idleProgress()
-      flush()
-      updateButtons()
     }
 
-    const resetAll = () => {
-      for (const id of objectUrls.keys()) revoke(id)
+    const clearAll = () => {
+      for (const id of [...objectUrls.keys()]) revoke(id)
       setItems([])
-      setSelectedId(null)
+      setSelection(new Set<string>())
+      anchorId = null
       setSummary(defaultSummary())
-      setIgnoreWarnings(false)
       setProgress({ done: 0, total: 0 })
-      flush()
-      updateButtons()
     }
 
-    const countByStatus = () => {
-      const out = { ok: 0, warn: 0, err: 0, paused: 0 }
-      for (const it of items()) {
-        const { status } = it.state()
-        if (status === 'success') out.ok++
-        else if (status === 'warning') out.warn++
-        else if (status === 'error') out.err++
-        else if (status === 'paused') out.paused++
+    // ----- Selection: click selects one, Ctrl/⌘ toggles, Shift selects a range -----
+    const toggle = (id: string) => {
+      setSelection((s) => {
+        const next = new Set(s)
+        if (!next.delete(id)) next.add(id)
+        return next
+      })
+      anchorId = id
+    }
+    const onCardClick = (e: MouseEvent, item: QuickUploadItem) => {
+      if (e.shiftKey && anchorId) {
+        const ids = items().map((x) => x.id)
+        const [a, b] = [ids.indexOf(anchorId), ids.indexOf(item.id)].sort((x, y) => x - y)
+        if (a >= 0) return void setSelection(new Set(ids.slice(a, b + 1)))
       }
-      return out
+      if (e.ctrlKey || e.metaKey) return toggle(item.id)
+      setSelection(new Set([item.id]))
+      anchorId = item.id
+    }
+    const allSelected = () => items().length > 0 && selection().size === items().length
+    const toggleAll = () => setSelection(new Set(allSelected() ? [] : items().map((x) => x.id)))
+
+    // ----- Batch editing: the editor writes to every selected, unlocked file -----
+    const editable = createMemo(() => selectedItems().filter((it) => !isLocked(it)))
+    /** The shared value of a field, or `null` when the selected files differ */
+    const shared = (key: 'license' | 'description') => {
+      const values = new Set(selectedItems().map((it) => it.state()[key]))
+      return values.size === 1 ? [...values][0] : null
+    }
+    const setField = (key: 'license' | 'description', value: string) => {
+      for (const it of editable()) it.update({ [key]: value })
     }
 
+    const [pattern, setPattern] = createSignal('{name}.{ext}')
+    const patternPreview = createMemo(() =>
+      renameByPattern(
+        pattern(),
+        editable().map((it) => it.file.name)
+      )
+    )
+    const applyPattern = () => {
+      const names = patternPreview()
+      editable().forEach((it, i) => it.update({ filename: names[i] }))
+    }
+
+    // ----- Uploading -----
     const describeWarnings = (warnings: Record<string, unknown>) => {
       const lines: string[] = []
       for (const [code, value] of Object.entries(warnings)) {
@@ -352,12 +400,15 @@ export class QuickUploadUIService extends Service {
     const describeError = (error: unknown) => {
       const info = classifyUploadError(error)
       const lines = info.reasons.length ? [...info.reasons] : [$('error.unknown')]
-      if (info.kind === 'tooLarge') lines.unshift($('error.tooLarge'))
+      if (info.kind === 'tooLarge') {
+        const limit = target.maxUploadSize ? formatFileSize(target.maxUploadSize) : '?'
+        lines.unshift($('error.tooLarge', { limit }))
+      }
       if (info.kind === 'network') lines.unshift($('error.network'))
       return { message: lines.join('\n'), retryable: info.retryable }
     }
 
-    const uploadOne = async (item: QuickUploadItem) => {
+    const uploadOne = async (item: QuickUploadItem, ignoreWarnings = false) => {
       item.update({ status: 'uploading', message: undefined })
       const state = item.state()
       const base: QuickUploadRequest = {
@@ -365,7 +416,7 @@ export class QuickUploadUIService extends Service {
         description: state.description,
         license: state.license,
         summary: summary().trim(),
-        ignoreWarnings: ignoreWarnings(),
+        ignoreWarnings,
       }
       const send = (useStash: boolean) =>
         this.ctx.quickUpload.upload(
@@ -384,17 +435,19 @@ export class QuickUploadUIService extends Service {
         if (result.result === 'Success') {
           item.update({
             status: 'success',
+            filename: result.filename,
             fileUrl: result.fileUrl,
             pageUrl: result.pageUrl,
             filekey: undefined,
-            retryable: true,
           })
+        } else if (result.result === 'Pending') {
+          item.update({ status: 'pending', message: result.message, filekey: undefined })
         } else {
           item.update({
             status: 'warning',
             message: describeWarnings(result.warnings),
             filekey: result.filekey,
-            retryable: true,
+            warnedFilename: base.filename,
           })
         }
       } catch (error) {
@@ -406,237 +459,331 @@ export class QuickUploadUIService extends Service {
       }
     }
 
-    type UploadMode = 'all' | 'confirmed' | 'resume' | 'retry'
-
-    const candidatesFor = (mode: UploadMode) =>
-      items().filter((it) => {
-        const { status, retryable } = it.state()
-        if (mode === 'retry') return status === 'warning' || (status === 'error' && retryable)
-        if (mode === 'resume') return (status === 'queued' || status === 'paused') && retryable
-        return status === 'queued' || status === 'paused'
-      })
-
-    const uploadAll = async (mode: UploadMode = 'all') => {
+    const run = async (confirmed = false) => {
       if (uploading()) return
-      const candidates = candidatesFor(mode)
-
-      if (mode === 'retry' && !candidates.length) {
-        return this.notify('warning', $('nothingToRetry.title'), $('nothingToRetry.content'))
+      const candidates = items().filter(isUploadable)
+      if (!candidates.length) {
+        return this.notify('warning', $('nothingToUpload.title'), $('nothingToUpload.content'))
       }
-      if (mode === 'resume' && !candidates.length) {
-        return this.notify('warning', $('nothingToResume.title'), $('nothingToResume.content'))
-      }
-      if (mode === 'all' || mode === 'confirmed') {
-        // Items that already succeeded are not sent again
-        if (!candidates.length) {
-          return this.notify('warning', $('nothingSelected.title'), $('nothingSelected.content'))
-        }
-        if (mode === 'all' && candidates.length > BULK_CONFIRM_THRESHOLD) {
-          this.ctx.modal.confirm(
-            {
-              title: $('confirmBulk.title'),
-              content: $('confirmBulk.content', { count: candidates.length }),
-              center: true,
-              okBtn: { label: $('button.upload'), className: 'ipe-is-primary ipe-is-ghost' },
-              cancelBtn: {
-                label: this.ctx.$('std.cancel'),
-                className: 'ipe-is-danger ipe-is-ghost',
-              },
-            },
-            (confirmed: boolean) => {
-              if (confirmed) void uploadAll('confirmed')
-              return true
-            }
-          )
-          return
-        }
-      }
-      if (mode === 'retry') {
-        for (const it of candidates) it.update({ status: 'queued', message: undefined })
+      if (!confirmed && candidates.length > BULK_CONFIRM_THRESHOLD) {
+        this.ctx.modal.confirm(
+          {
+            title: $('confirmBulk.title'),
+            content: $('confirmBulk.content', { count: candidates.length }),
+            center: true,
+            okBtn: { label: $('button.upload'), className: 'ipe-is-primary ipe-is-ghost' },
+            cancelBtn: { label: this.ctx.$('std.cancel'), className: 'ipe-is-danger ipe-is-ghost' },
+          },
+          (ok: boolean) => {
+            if (ok) void run(true)
+            return true
+          }
+        )
+        return
       }
 
       setUploading(true)
       setPauseRequested(false)
-      flush()
-      updateButtons()
-
+      setProgress({ done: 0, total: candidates.length })
       try {
-        const total = candidates.length
         let done = 0
-        setProgress({ done, total })
         for (const item of candidates) {
           if (pauseRequested()) {
             for (const rest of candidates.slice(done)) {
-              if (rest.state().status === 'queued') {
+              if (isUploadable(rest)) {
                 rest.update({ status: 'paused', message: $('pausedByUser'), retryable: true })
               }
             }
             break
           }
+          // Removed from the list while waiting its turn
           if (items().includes(item)) await uploadOne(item)
-          done++
-          setProgress({ done, total })
-          flush()
+          setProgress({ done: ++done, total: candidates.length })
         }
       } finally {
         setUploading(false)
         setPauseRequested(false)
-        flush()
-        updateButtons()
       }
       report()
     }
 
+    const resolveWarning = async (item: QuickUploadItem, ignoreWarnings: boolean) => {
+      if (uploading()) return
+      setUploading(true)
+      try {
+        await uploadOne(item, ignoreWarnings)
+      } finally {
+        setUploading(false)
+      }
+    }
+
     const report = () => {
-      const { ok, warn, err, paused } = countByStatus()
+      const count = (status: QuickUploadItemStatus) =>
+        items().filter((it) => it.state().status === status).length
+      const [ok, pending, warn, err, paused] = (
+        ['success', 'pending', 'warning', 'error', 'paused'] as const
+      ).map(count)
       const lines = (rows: (string | false)[]) => {
         const el = document.createElement('div')
-        for (const row of rows) {
-          if (!row) continue
-          const div = document.createElement('div')
-          div.textContent = row
-          el.append(div)
-        }
+        el.style.whiteSpace = 'pre-line'
+        el.textContent = rows.filter(Boolean).join('\n')
         return el
       }
-      if (paused > 0) {
-        this.notify(
-          'warning',
-          $('report.paused'),
-          lines([
-            $('report.uploaded', { count: ok }),
-            $('report.warnings', { count: warn }),
-            $('report.errors', { count: err }),
-            $('report.pausedCount', { count: paused }),
-          ])
-        )
-      } else if (err === 0 && warn === 0) {
-        this.notify(
-          'success',
-          $('report.completed'),
-          lines([$('report.allSucceeded'), $('report.uploaded', { count: ok })])
-        )
-      } else {
-        this.notify(
-          'warning',
-          $('report.completedWithIssues'),
-          lines([
-            $('report.uploaded', { count: ok }),
-            !!warn && $('report.warnings', { count: warn }),
-            !!err && $('report.errors', { count: err }),
-          ])
-        )
-      }
+      const rows = [
+        $('report.uploaded', { count: ok }),
+        !!pending && $('report.pending', { count: pending }),
+        !!warn && $('report.warnings', { count: warn }),
+        !!err && $('report.errors', { count: err }),
+        !!paused && $('report.pausedCount', { count: paused }),
+      ]
+      if (paused) this.notify('warning', $('report.paused'), lines(rows))
+      else if (!warn && !err) this.notify('success', $('report.completed'), lines(rows))
+      else this.notify('warning', $('report.completedWithIssues'), lines(rows))
     }
 
-    const updateButtons = () => {
-      const { warn, err, paused } = countByStatus()
-      let label = $('button.upload')
-      let action = () => void uploadAll('all')
-      if (uploading()) {
-        label = pauseRequested() ? $('button.pausing') : $('button.pause')
-        action = () => {
-          setPauseRequested(true)
-          flush()
-          updateButtons()
-        }
-      } else if (paused > 0) {
-        label = $('button.resume')
-        action = () => void uploadAll('resume')
-      } else if (err > 0 || warn > 0) {
-        label = $('button.retry')
-        action = () => void uploadAll('retry')
-      }
-      modal.setButtons([
-        {
-          label: this.ctx.$('std.cancel'),
-          className: 'ipe-is-danger ipe-is-text',
-          method: () => modal.close(),
-        },
-        {
-          label: $('button.reset'),
-          className: 'ipe-is-text',
-          method: () => {
-            if (!uploading()) resetAll()
-          },
-        },
-        { label, className: 'ipe-is-primary ipe-is-text', method: action },
-      ])
-    }
-
+    // ----- View -----
     const slots: QuickUploadSlots = createSlots('ipe-quick-upload', [
       'notices',
       'fileFields',
       'footer',
     ])
     const idPrefix = `ipe-quick-upload-${createUniqueId()}`
-
     let fileInput: HTMLInputElement | undefined
     let root!: HTMLElement
 
-    const Preview = (props: { item: QuickUploadItem }) => {
+    const statusLabel = (it: QuickUploadItem) => $(`status.${it.state().status}`)
+
+    /** Files whose image the browser could not decode show the file icon instead */
+    const [undecodable, setUndecodable] = createSignal<ReadonlySet<string>>(new Set())
+    const markUndecodable = (id: string) => setUndecodable((s) => new Set(s).add(id))
+    const showsImage = (item: QuickUploadItem) =>
+      previewKind(item.file) === 'image' && !undecodable().has(item.id)
+
+    const FileIcon = (props: { item: QuickUploadItem }) => (
+      <span class="ipe-quick-upload__thumb-icon">
+        <IconFile />
+        <small>{props.item.file.name.split('.').pop()?.toUpperCase() ?? ''}</small>
+      </span>
+    )
+
+    const Thumb = (props: { item: QuickUploadItem }) => (
+      <Show when={showsImage(props.item)} fallback={<FileIcon item={props.item} />}>
+        <img
+          src={objectUrl(props.item)}
+          alt=""
+          loading="lazy"
+          draggable={false}
+          onError={() => markUndecodable(props.item.id)}
+        />
+      </Show>
+    )
+
+    const Card = (props: { item: QuickUploadItem }) => {
       const item = props.item
       const s = item.state
-      const locked = () => s().status === 'success'
-      const fieldClass = () => ['ipe-input-box', { 'ipe-is-locked': locked() }]
+      return (
+        <li
+          class={[
+            'ipe-quick-upload__card',
+            {
+              'ipe-is-selected': selection().has(item.id),
+              'ipe-is-clashing': clashing().has(item.id),
+            },
+          ]}
+          data-status={s().status}
+          title={s().filename}
+          onClick={(e) => onCardClick(e, item)}
+        >
+          <div class="ipe-quick-upload__thumb">
+            <Thumb item={item} />
+          </div>
+          <input
+            type="checkbox"
+            class="ipe-quick-upload__card-check"
+            checked={selection().has(item.id)}
+            aria-label={s().filename}
+            onClick={(e) => {
+              e.stopPropagation()
+              toggle(item.id)
+            }}
+          />
+          <button
+            type="button"
+            class="ipe-quick-upload__card-remove"
+            title={$('remove')}
+            aria-label={$('remove')}
+            disabled={s().status === 'uploading'}
+            onClick={(e) => {
+              e.stopPropagation()
+              removeItem(item.id)
+            }}
+          >
+            ×
+          </button>
+          <div class="ipe-quick-upload__card-name">{s().filename}</div>
+          <span class="ipe-quick-upload__badge" data-status={s().status}>
+            {clashing().has(item.id) && s().status === 'queued'
+              ? $('status.warning')
+              : statusLabel(item)}
+          </span>
+        </li>
+      )
+    }
+
+    const Preview = (props: { item: QuickUploadItem }) => {
+      const item = props.item
       const kind = previewKind(item.file)
       return (
+        <div class="ipe-quick-upload__preview">
+          {kind === 'image' ? (
+            <Thumb item={item} />
+          ) : kind === 'video' ? (
+            <video src={objectUrl(item)} controls aria-label={item.file.name} />
+          ) : kind === 'audio' ? (
+            <audio src={objectUrl(item)} controls aria-label={item.file.name} />
+          ) : kind === 'pdf' ? (
+            <embed type="application/pdf" src={objectUrl(item)} aria-label={item.file.name} />
+          ) : (
+            <FileIcon item={item} />
+          )}
+        </div>
+      )
+    }
+
+    /** Status, links and warning actions of a single selected file */
+    const SingleInfo = (props: { item: QuickUploadItem }) => {
+      const item = props.item
+      const s = item.state
+      return (
         <>
-          <section class="ipe-quick-upload__preview-header">
-            <div class="ipe-quick-upload__preview-title">
-              <strong>{item.file.name}</strong>
-              <span class="ipe-quick-upload__muted">{formatFileSize(item.file.size)}</span>
-            </div>
-            <div class="ipe-quick-upload__preview-meta">
-              <span class="ipe-quick-upload__muted">{item.file.type || $('unknownType')}</span>
-              <Show when={s().fileUrl}>
-                <a href={s().fileUrl} target="_blank" rel="noopener noreferrer">
-                  {$('openFileUrl')}
-                </a>
-                <a href={s().pageUrl} target="_blank" rel="noopener noreferrer">
-                  {$('openFilePage')}
-                </a>
-              </Show>
-            </div>
-          </section>
-          <div class="ipe-quick-upload__preview-content">
-            {kind === 'image' ? (
-              <img src={objectUrl(item)} alt={item.file.name} />
-            ) : kind === 'video' ? (
-              <video src={objectUrl(item)} controls aria-label={item.file.name} />
-            ) : kind === 'audio' ? (
-              <audio src={objectUrl(item)} controls aria-label={item.file.name} />
-            ) : kind === 'pdf' ? (
-              <embed type="application/pdf" src={objectUrl(item)} aria-label={item.file.name} />
-            ) : (
-              <div class="ipe-quick-upload__preview-placeholder ipe-is-na">
-                <span>
-                  <IconFileUnknown />
-                  <p>{$('noPreview')}</p>
-                </span>
+          <Preview item={item} />
+          <div class="ipe-quick-upload__meta">
+            <span>{formatFileSize(item.file.size)}</span>
+            <span>{item.file.type || $('unknownType')}</span>
+            <Show when={s().fileUrl}>
+              <a href={s().fileUrl} target="_blank" rel="noopener noreferrer">
+                {$('openFileUrl')}
+              </a>
+              <a href={s().pageUrl} target="_blank" rel="noopener noreferrer">
+                {$('openFilePage')}
+              </a>
+            </Show>
+          </div>
+          <Show when={clashing().has(item.id)}>
+            <Alert type="warning">{$('duplicateName')}</Alert>
+          </Show>
+          <Show when={s().status === 'warning'}>
+            <Alert type="warning" title={$('warning.title')}>
+              <p class="ipe-quick-upload__message">{s().message}</p>
+              <div class="ipe-quick-upload__warning-actions">
+                <button
+                  type="button"
+                  class="ipe-modal-btn ipe-is-danger"
+                  disabled={uploading()}
+                  onClick={() => void resolveWarning(item, true)}
+                >
+                  {$('warning.uploadAnyway')}
+                </button>
+                <button
+                  type="button"
+                  class="ipe-modal-btn ipe-is-primary"
+                  disabled={
+                    uploading() ||
+                    clashing().has(item.id) ||
+                    fileTitleKey(s().filename) === fileTitleKey(s().warnedFilename ?? '')
+                  }
+                  onClick={() => void resolveWarning(item, false)}
+                >
+                  {$('warning.uploadRenamed')}
+                </button>
               </div>
+            </Alert>
+          </Show>
+          <Show when={s().status !== 'warning' && s().message}>
+            <Alert type={s().status === 'error' ? 'error' : 'info'} title={statusLabel(item)}>
+              <p class="ipe-quick-upload__message">{s().message}</p>
+            </Alert>
+          </Show>
+        </>
+      )
+    }
+
+    const Editor = () => {
+      const locked = () => editable().length === 0
+      const disabled = () => uploading() || locked()
+      return (
+        <Show
+          when={selectedItems().length > 0}
+          fallback={<p class="ipe-quick-upload__hint">{$('noSelection')}</p>}
+        >
+          <Show
+            when={selectedItems().length === 1 ? selectedItems()[0] : undefined}
+            keyed
+            fallback={
+              <h4 class="ipe-quick-upload__editing">
+                {$('editing', { count: selectedItems().length })}
+              </h4>
+            }
+          >
+            {(item: QuickUploadItem) => (
+              <>
+                <SingleInfo item={item} />
+                <Field label={$('targetFilename')} for={`${idPrefix}-filename`}>
+                  <input
+                    id={`${idPrefix}-filename`}
+                    type="text"
+                    value={item.state().filename}
+                    disabled={uploading() || isLocked(item)}
+                    onInput={(e) => item.update({ filename: e.currentTarget.value })}
+                  />
+                </Field>
+              </>
             )}
-          </div>
-          <div class={fieldClass()}>
-            <label for={`${idPrefix}-filename`}>{$('targetFilename')}</label>
-            <input
-              id={`${idPrefix}-filename`}
-              name="filename"
-              type="text"
-              value={s().filename}
-              disabled={uploading() || locked()}
-              onInput={(e) => item.update({ filename: e.currentTarget.value })}
-            />
-          </div>
+          </Show>
+          <Show when={selectedItems().length > 1}>
+            <Field
+              label={$('renamePattern')}
+              for={`${idPrefix}-pattern`}
+              help={$('renamePatternHelp')}
+            >
+              <div class="ipe-quick-upload__pattern">
+                <input
+                  id={`${idPrefix}-pattern`}
+                  type="text"
+                  value={pattern()}
+                  disabled={disabled()}
+                  onInput={(e) => setPattern(e.currentTarget.value)}
+                />
+                <button
+                  type="button"
+                  class="ipe-modal-btn"
+                  disabled={disabled()}
+                  onClick={applyPattern}
+                >
+                  {$('apply')}
+                </button>
+              </div>
+              <ol class="ipe-quick-upload__pattern-preview">
+                <For each={patternPreview().slice(0, 5)}>{(name) => <li>{name}</li>}</For>
+                <Show when={patternPreview().length > 5}>
+                  <li class="ipe-quick-upload__more">…</li>
+                </Show>
+              </ol>
+            </Field>
+          </Show>
           <Show when={licenses().length > 0}>
-            <div class={fieldClass()}>
-              <label for={`${idPrefix}-license`}>{$('licensing')}</label>
+            <Field label={$('licensing')} for={`${idPrefix}-license`}>
               <select
                 id={`${idPrefix}-license`}
-                disabled={uploading() || locked()}
-                onChange={(e) => item.update({ license: e.currentTarget.value })}
+                disabled={disabled()}
+                onChange={(e) => setField('license', e.currentTarget.value)}
               >
-                <option value="" selected={!s().license}>
+                <Show when={shared('license') === null}>
+                  <option value="" disabled hidden selected>
+                    {$('multipleValues')}
+                  </option>
+                </Show>
+                <option value="" selected={shared('license') === ''}>
                   {$('noLicense')}
                 </option>
                 <For each={licenses()}>
@@ -644,34 +791,29 @@ export class QuickUploadUIService extends Service {
                     <option
                       value={opt.value}
                       disabled={opt.disabled}
-                      selected={!opt.disabled && s().license === opt.value}
+                      selected={!opt.disabled && shared('license') === opt.value}
                     >
-                      {' '.repeat(opt.depth * 2)}
+                      {' '.repeat(opt.depth * 2)}
                       {opt.label}
                     </option>
                   )}
                 </For>
               </select>
-            </div>
+            </Field>
           </Show>
-          <div class={fieldClass()}>
-            <label for={`${idPrefix}-description`}>{$('description')}</label>
+          <Field label={$('description')} for={`${idPrefix}-description`}>
             <textarea
               id={`${idPrefix}-description`}
-              name="text"
-              placeholder={$('descriptionPlaceholder')}
-              disabled={uploading() || locked()}
-              value={s().description}
-              onInput={(e) => item.update({ description: e.currentTarget.value })}
+              placeholder={
+                shared('description') === null ? $('multipleValues') : $('descriptionPlaceholder')
+              }
+              disabled={disabled()}
+              value={shared('description') ?? ''}
+              onInput={(e) => setField('description', e.currentTarget.value)}
             />
-          </div>
-        </>
+          </Field>
+        </Show>
       )
-    }
-
-    const pct = () => {
-      const { done, total } = progress()
-      return total > 0 ? Math.floor((done / total) * 100) : 0
     }
 
     const isInside = (e: DragEvent) =>
@@ -699,146 +841,72 @@ export class QuickUploadUIService extends Service {
           }}
         >
           {slots.notices}
-          <div class="ipe-quick-upload__progress">
-            <div class="ipe-quick-upload__progress-track">
-              <div class="ipe-quick-upload__progress-fill" style={{ width: `${pct()}%` }} />
-            </div>
-            <div class="ipe-quick-upload__progress-meta">
-              <div class="ipe-quick-upload__muted">
-                {progress().done}/{progress().total} ({pct()}%)
-              </div>
-            </div>
-          </div>
+          <input
+            type="file"
+            multiple
+            hidden
+            accept={accept}
+            ref={(el) => (fileInput = el)}
+            onChange={(e) => {
+              addFiles(Array.from(e.currentTarget.files || []))
+              e.currentTarget.value = ''
+            }}
+          />
           <div class="ipe-quick-upload__layout">
-            <section class="ipe-quick-upload__panel">
-              <div class="ipe-input-box">
-                <label for={`${idPrefix}-files`}>
-                  {$('files')}{' '}
-                  <Show when={items().length > 0}>
-                    <span class="ipe-quick-upload__count">
-                      {$('selectedCount', { count: items().length })}
-                    </span>
-                  </Show>
-                </label>
-                <input
-                  id={`${idPrefix}-files`}
-                  type="file"
-                  multiple
-                  accept={accept}
-                  disabled={uploading()}
-                  ref={(el) => (fileInput = el)}
-                  onChange={(e) => {
-                    addFiles(Array.from(e.currentTarget.files || []))
-                    e.currentTarget.value = ''
+            <section class="ipe-quick-upload__files">
+              <Show when={items().length > 0}>
+                <div class="ipe-quick-upload__toolbar">
+                  <button type="button" class="ipe-modal-btn ipe-is-text" onClick={toggleAll}>
+                    {allSelected() ? $('selectNone') : $('selectAll')}
+                  </button>
+                  <span class="ipe-quick-upload__muted">
+                    {$('selection', { selected: selection().size, count: items().length })}
+                  </span>
+                </div>
+              </Show>
+              <ul class="ipe-quick-upload__grid">
+                <For each={items()}>{(item) => <Card item={item} />}</For>
+                <li
+                  class="ipe-quick-upload__card ipe-quick-upload__add"
+                  role="button"
+                  tabindex={uploading() ? -1 : 0}
+                  aria-disabled={String(uploading()) as 'true' | 'false'}
+                  onClick={() => !uploading() && fileInput?.click()}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !uploading()) {
+                      e.preventDefault()
+                      fileInput?.click()
+                    }
                   }}
-                />
-              </div>
-              <div>
-                <Show
-                  when={items().length > 0}
-                  fallback={
-                    <div class="ipe-quick-upload__list-empty">
-                      <p>{$('noFiles')}</p>
-                    </div>
-                  }
                 >
-                  <ul class="ipe-quick-upload__list">
-                    <For each={items()}>
-                      {(item) => (
-                        <li
-                          class={[
-                            'ipe-quick-upload__item',
-                            { 'ipe-is-active': item.id === selectedId() },
-                          ]}
-                          data-status={item.state().status}
-                          onClick={() => setSelectedId(item.id)}
-                        >
-                          <div class="ipe-quick-upload__item-row">
-                            <div class="ipe-quick-upload__item-main">
-                              <div class="ipe-quick-upload__item-name">
-                                <strong>{item.state().filename}</strong>
-                              </div>
-                              <div class="ipe-quick-upload__item-status">
-                                {$(`status.${item.state().status}`)}
-                              </div>
-                            </div>
-                            <div class="ipe-quick-upload__item-actions">
-                              <button
-                                type="button"
-                                class="ipe-modal-btn ipe-is-text"
-                                title={this.ctx.$('std.remove')}
-                                disabled={uploading() && item.state().status === 'uploading'}
-                                onClick={(e) => {
-                                  e.preventDefault()
-                                  e.stopPropagation()
-                                  removeItem(item.id)
-                                }}
-                              >
-                                ×
-                              </button>
-                            </div>
-                          </div>
-                          <Show when={item.state().message}>
-                            <div class="ipe-quick-upload__item-message ipe-quick-upload__muted">
-                              {item.state().message}
-                            </div>
-                          </Show>
-                        </li>
-                      )}
-                    </For>
-                  </ul>
-                </Show>
-              </div>
+                  <IconUpload />
+                  <span>{items().length ? $('addFiles') : $('dropHint')}</span>
+                </li>
+              </ul>
             </section>
-            <section class="ipe-quick-upload__panel">
-              <div
-                class="ipe-quick-upload__preview"
-                onClick={(e) => {
-                  const el = e.target as HTMLElement
-                  if (
-                    el?.closest?.('img, .ipe-quick-upload__preview-placeholder:not(.ipe-is-na)')
-                  ) {
-                    e.preventDefault()
-                    if (!uploading()) fileInput?.click()
-                  }
-                }}
-              >
-                <Show
-                  when={selected()}
-                  keyed
-                  fallback={
-                    <div class="ipe-quick-upload__preview-placeholder">
-                      <span>
-                        <IconUpload />
-                        <p>{$('dropHint')}</p>
-                      </span>
-                    </div>
-                  }
-                >
-                  {(item: QuickUploadItem) => <Preview item={item} />}
-                </Show>
-                {slots.fileFields}
-              </div>
+            <section class="ipe-quick-upload__editor">
+              <Editor />
+              {slots.fileFields}
             </section>
           </div>
           <div class="ipe-quick-upload__footer">
-            <div class="ipe-input-box">
-              <label for={`${idPrefix}-summary`}>{$('summary')}</label>
-              <textarea
+            <Field label={$('summary')} for={`${idPrefix}-summary`}>
+              <input
                 id={`${idPrefix}-summary`}
+                type="text"
                 disabled={uploading()}
                 value={summary()}
                 onInput={(e) => setSummary(e.currentTarget.value)}
               />
-            </div>
-            <CheckBox
-              name="ignorewarnings"
-              checked={ignoreWarnings()}
-              disabled={uploading()}
-              onChange={setIgnoreWarnings}
-            >
-              {$('ignoreWarnings')}
-            </CheckBox>
+            </Field>
+            <Show when={progress().total > 0}>
+              <div class="ipe-quick-upload__progress">
+                <ProgressBar progress={(progress().done / progress().total) * 100} />
+                <span class="ipe-quick-upload__muted">
+                  {progress().done}/{progress().total}
+                </span>
+              </div>
+            </Show>
             {slots.footer}
           </div>
         </section>
@@ -846,7 +914,47 @@ export class QuickUploadUIService extends Service {
       modal
     )
 
+    const mainLabel = modalNode(
+      () => (
+        <>
+          {uploading()
+            ? pauseRequested()
+              ? $('button.pausing')
+              : $('button.pause')
+            : uploadableCount()
+              ? $('button.upload', { count: uploadableCount() })
+              : $('button.upload')}
+        </>
+      ),
+      modal
+    )
+
     modal.setContent(content)
+    // Like Quick Edit: the actions on the left, cancel on the right
+    modal.setButtons([
+      {
+        label: mainLabel,
+        className: 'ipe-is-primary',
+        side: 'left',
+        method: () => {
+          if (uploading()) setPauseRequested(true)
+          else void run()
+        },
+      },
+      {
+        label: $('button.clear'),
+        side: 'left',
+        method: () => {
+          if (!uploading()) clearAll()
+        },
+      },
+      {
+        label: this.ctx.$('std.cancel'),
+        className: 'ipe-is-danger ipe-is-text',
+        side: 'right',
+        method: () => modal.close(),
+      },
+    ])
     modal.setOptions({
       beforeClose: () => {
         if (!uploading()) return true
@@ -854,7 +962,6 @@ export class QuickUploadUIService extends Service {
         return false
       },
     })
-    updateButtons()
 
     const view: QuickUploadView = { modal, target, root, slots, items, addFiles }
     // Destroy, not Close: disposing the plugin destroys the window without closing it
