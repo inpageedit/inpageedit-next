@@ -25,7 +25,8 @@
   "leaveWarning": "You have unsaved changes. Are you sure you want to leave?",
   "saved": {
     "title": "Submission Successful",
-    "content": "Your changes have been saved."
+    "content": "Your changes have been saved.",
+    "notReloaded": "Your changes have been saved. The page was not reloaded, since other quick edit windows are still open."
   },
   "error": {
     "title": "Submission Error"
@@ -36,7 +37,10 @@
   },
   "prefs": {
     "title": "Quick edit window",
-    "outSideClose": "Close editor modal by clicking outside",
+    "floatingWindow": "Open quick edit in floating windows",
+    "floatingWindowOn": "Drag them around, keep several open. Does not apply on narrow screens.",
+    "floatingWindowOff": "Focus on one page, behind a backdrop.",
+    "outSideClose": "Close the editor window by clicking the backdrop",
     "editFont": "Font to use in quick edit's textarea",
     "editFontHelp": "Choose a preset, or enter any CSS font-family.",
     "editFontOptions": {

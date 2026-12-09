@@ -21,13 +21,17 @@
   },
   "saved": {
     "title": "送信成功",
-    "content": "変更を保存しました。"
+    "content": "変更を保存しました。",
+    "notReloaded": "変更を保存しました。ほかのクイック編集ウィンドウが開いているため、ページは再読み込みしていません。"
   },
   "error": {
     "title": "送信エラー"
   },
   "prefs": {
-    "outSideClose": "外部をクリックしてエディタモーダルを閉じる",
+    "floatingWindow": "クイック編集をフローティングウィンドウで開く",
+    "floatingWindowOn": "ドラッグで移動でき、複数同時に開けます。狭い画面には適用されません。",
+    "floatingWindowOff": "背景を暗くして、一つのページの編集に集中します。",
+    "outSideClose": "背景をクリックしてエディタウィンドウを閉じる",
     "editFont": "クイック編集のテキストエリアで使用するフォント",
     "editFontOptions": {
       "preferences": "MediaWiki 設定に従う",

@@ -12,7 +12,7 @@
     "noRight": "你可能沒有編輯此頁面的權限（頁面可能受到保護），儲存很可能會失敗。"
   },
   "sectionTitlePlaceholder": "新章節主題，這將是 h2 標題",
-  "reloadAfterSave": "儲存後重新載入",
+  "reloadAfterSave": "儲存後重新載入網頁",
   "confirmClose": {
     "title": "未儲存的變更",
     "content": "所有編輯內容在關閉後將遺失。您確定要關閉嗎？",
@@ -21,13 +21,17 @@
   },
   "saved": {
     "title": "提交成功",
-    "content": "您的變更已儲存。"
+    "content": "您的變更已儲存。",
+    "notReloaded": "您的變更已儲存。還有其他快速編輯視窗開著，因此沒有重新載入網頁。"
   },
   "error": {
     "title": "提交錯誤"
   },
   "prefs": {
-    "outSideClose": "點擊外部關閉編輯器模態框",
+    "floatingWindow": "以浮動視窗開啟快速編輯",
+    "floatingWindowOn": "可拖曳、可多開，不適用於窄螢幕。",
+    "floatingWindowOff": "專注編輯一個頁面，帶背景遮罩。",
+    "outSideClose": "點擊遮罩關閉編輯器視窗",
     "editFont": "快速編輯文字區域使用的字型",
     "editFontOptions": {
       "preferences": "遵循 MediaWiki 偏好設定",

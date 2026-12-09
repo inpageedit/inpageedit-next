@@ -12,7 +12,7 @@
     "noRight": "你可能没有编辑此页面的权限（页面可能受到保护），保存很可能会失败。"
   },
   "sectionTitlePlaceholder": "新章节的主题，这将作为二级标题",
-  "reloadAfterSave": "保存后刷新页面",
+  "reloadAfterSave": "保存后刷新网页",
   "confirmClose": {
     "title": "未保存的更改",
     "content": "所有编辑内容在关闭后将丢失。您确定要关闭吗？",
@@ -21,13 +21,17 @@
   },
   "saved": {
     "title": "提交成功",
-    "content": "您的更改已保存。"
+    "content": "您的更改已保存。",
+    "notReloaded": "您的更改已保存。还有其他快速编辑窗口开着，因此没有刷新网页。"
   },
   "error": {
     "title": "提交失败"
   },
   "prefs": {
-    "outSideClose": "点击外部关闭编辑器弹窗",
+    "floatingWindow": "以浮动窗口打开快速编辑",
+    "floatingWindowOn": "可拖动、可多开，不适用于窄屏。",
+    "floatingWindowOff": "专注编辑一个页面，带背景遮罩。",
+    "outSideClose": "点击遮罩关闭编辑器窗口",
     "editFont": "快速编辑框使用的字体",
     "editFontOptions": {
       "preferences": "遵循 MW 首选项",

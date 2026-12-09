@@ -22,8 +22,8 @@ title: 快速编辑 Quick Edit
 
 ## `quickEditUI`（core，界面）
 
-- `open(options?)`：打开编辑窗口，返回 `QuickEditView`；加载失败或用户在加载完成前关闭窗口时返回 `undefined`。不传目标时编辑当前页面。`options` 与 `quickEdit.load()` 相同，另加 `reloadAfterSave`（默认 `true`）。
-  桌面端的窗口没有遮罩、可以拖动，可以同时打开多个；窄屏上是带遮罩的全屏窗口。同一页面、同一段落、同一修订已经打开时不新开窗口，而是把已有窗口提到最前并闪一下，返回它的 `QuickEditView`；按页面 ID 或修订打开时，加载完成后才能判断。
+- `open(options?)`：打开编辑窗口，返回 `QuickEditView`；加载失败或用户在加载完成前关闭窗口时返回 `undefined`。不传目标时编辑当前页面。`options` 与 `quickEdit.load()` 相同，另加 `reloadAfterSave`：不传时，若当前正在阅读（`action=view` 且不是差异）的就是所编辑的页面则为 `true`，否则为 `false`；保存时还有其他快速编辑窗口开着则不刷新。
+  桌面端的窗口默认没有遮罩、可以拖动，可以同时打开多个（偏好项 `quickEditUI.floatingWindow` 关闭后带遮罩）；窄屏上是带遮罩的全屏窗口。同一页面、同一段落、同一修订已经打开时不新开窗口，而是把已有窗口提到最前并闪一下，返回它的 `QuickEditView`；按页面 ID 或修订打开时，加载完成后才能判断。
 - `createLink(target, { label?, icon? })`：生成一个点击后打开快速编辑的链接，用于放进页面内容。
 - `editFont()`：按偏好计算编辑框字体的 class 和 `font-family`。
 - `prefs`：`quickEditUI` 命名空间的偏好句柄。
@@ -37,6 +37,7 @@ title: 快速编辑 Quick Edit
 | Slot | 位置 |
 | --- | --- |
 | `notices` | 编辑框上方的提示区 |
+| `tabActions` | 选项卡栏右端，放针对这个窗口的图标按钮（加 class `ipe-quick-edit__tab-action` 即得统一样式）；有内容时即使只有「编辑」一个选项卡也显示选项卡栏 |
 | `toolbar` | 编辑框正上方，放编辑工具栏 |
 | `afterEditor` | 编辑框下方 |
 | `options` | 保存选项旁 |

@@ -23,7 +23,10 @@ import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 
 export type QuickEditOpenOptions = QuickEditLoadOptions & {
-  /** Reload the page after saving. Default: true */
+  /**
+   * Reload the page after saving. Default: on when the page on screen is the one being edited
+   * and it is being read (not a diff, history or other action); off otherwise.
+   */
   reloadAfterSave?: boolean
 }
 
@@ -31,6 +34,11 @@ export type QuickEditOpenOptions = QuickEditLoadOptions & {
 export interface QuickEditSlots {
   /** Above the editor: notices, warnings */
   notices: HTMLElement
+  /**
+   * Right end of the tab bar: icon buttons for actions on this window (class
+   * `ipe-quick-edit__tab-action`). The tab bar shows while it holds anything.
+   */
+  tabActions: HTMLElement
   /** Directly above the textarea: editor toolbars */
   toolbar: HTMLElement
   /** Below the textarea: usage links, counters */
@@ -101,6 +109,7 @@ declare module '@inpageedit/engine' {
 const EDIT_FONTS = ['preferences', 'monospace', 'sans-serif', 'serif']
 
 const Preferences = Schema.object({
+  floatingWindow: Schema.boolean().default(true),
   outSideClose: Schema.boolean().default(true),
   editFont: Schema.string().default('preferences'),
   keyshortcutSave: Schema.string().default('ctrl-s'),
@@ -163,7 +172,18 @@ export class QuickEditUIService extends Service {
         index: 1,
         title: '.prefs.title',
         fields: [
-          { key: 'outSideClose', type: 'boolean', label: '.prefs.outSideClose' },
+          {
+            key: 'floatingWindow',
+            type: 'boolean',
+            label: '.prefs.floatingWindow',
+            help: { true: '.prefs.floatingWindowOn', false: '.prefs.floatingWindowOff' },
+          },
+          {
+            key: 'outSideClose',
+            type: 'boolean',
+            label: '.prefs.outSideClose',
+            disabledWhen: { floatingWindow: true },
+          },
           {
             key: 'editFont',
             type: 'text',
@@ -238,17 +258,19 @@ export class QuickEditUIService extends Service {
       return 'modal' in open ? open : undefined
     }
 
-    // Floating windows on desktop, so several can be open side by side. Phones get one
-    // full-screen window with a backdrop: dragging makes no sense there.
-    const narrow = window.matchMedia('(max-width: 600px)').matches
+    // Floating windows can be open side by side; the preference turns them off for people who
+    // edit one page at a time behind a backdrop. Phones always get a full-screen window with a
+    // backdrop: dragging makes no sense there.
+    const floating =
+      this.prefs.get('floatingWindow') && !window.matchMedia('(max-width: 600px)').matches
     const modal = this.ctx.modal
       .createObject({
         className: 'ipe-quick-edit',
         sizeClass: 'large',
         center: false,
         narrowFullscreen: true,
-        backdrop: narrow,
-        draggable: !narrow,
+        backdrop: !floating,
+        draggable: floating,
         outSideClose: this.prefs.get('outSideClose'),
       })
       .init()
@@ -286,7 +308,7 @@ export class QuickEditUIService extends Service {
     })
     const others = this.views.size + this.loading.size
     modal.show()
-    if (!narrow && others) {
+    if (floating && others) {
       // Cascade, so a new window does not hide the one below it exactly
       const $modal = modal.get$modal()
       const shift = 32 * Math.min(others, 8)
@@ -304,7 +326,7 @@ export class QuickEditUIService extends Service {
     let cancelled = false
     modal.on(modal.Event.Close, () => void (cancelled = true))
 
-    const { reloadAfterSave = true, ...target } = options
+    const { reloadAfterSave, ...target } = options
     let session: QuickEditSession
     try {
       session = await this.ctx.quickEdit.load(target)
@@ -326,11 +348,26 @@ export class QuickEditUIService extends Service {
       twin.modal.bringToFront().flash()
       return twin
     }
-    return this.renderForm(modal, session, reloadAfterSave)
+    return this.renderForm(modal, session, reloadAfterSave ?? this.reloadsByDefault(session))
   }
 
   private findView(key: string) {
     for (const view of this.views) if (viewKey(view.session) === key) return view
+  }
+
+  /**
+   * Reloading shows the saved text only on the page that was edited, and only while reading it:
+   * a diff, the history, another page or a special page would come back unchanged.
+   */
+  private reloadsByDefault(session: QuickEditSession) {
+    const page = this.ctx.currentPage
+    const title = page.wikiTitle?.getPrefixedText()
+    return (
+      page.action === 'view' &&
+      !page.params.has('diff') &&
+      !!title &&
+      normalizeTitle(title) === normalizeTitle(session.page.title)
+    )
   }
 
   private renderForm(
@@ -419,6 +456,7 @@ export class QuickEditUIService extends Service {
 
     const slots: QuickEditSlots = createSlots('ipe-quick-edit', [
       'notices',
+      'tabActions',
       'toolbar',
       'afterEditor',
       'options',
@@ -452,7 +490,8 @@ export class QuickEditUIService extends Service {
             </Show>
             {slots.notices}
           </div>
-          <Show when={tabs().length > 1}>
+          {/* Hidden by CSS while it has one tab and no actions */}
+          <div class="ipe-quick-edit__tabbar">
             <div class="ipe-quick-edit__tabs" role="tablist">
               <For each={tabs()}>
                 {(tab) => (
@@ -472,7 +511,8 @@ export class QuickEditUIService extends Service {
                 )}
               </For>
             </div>
-          </Show>
+            {slots.tabActions}
+          </div>
           <div class="ipe-quick-edit__panels" ref={(el) => (panelHost = el)} hidden />
           <div class="ipe-quick-edit__content" ref={(el) => (editRegion = el)}>
             <Show when={isNewSection}>
@@ -640,12 +680,19 @@ export class QuickEditUIService extends Service {
         })
         return
       }
+      // Reloading would throw away the other windows, edits and all
+      const othersOpen = [...this.views].some((v) => v !== view) || this.loading.size > 0
       modal.setOptions({ beforeClose: () => true })
       modal.close()
-      this.ctx.modal.notify('success', { title: $('saved.title'), content: $('saved.content') })
-      if (reloadAfterSave()) {
+      this.ctx.modal.notify('success', {
+        title: $('saved.title'),
+        content: reloadAfterSave() && othersOpen ? $('saved.notReloaded') : $('saved.content'),
+      })
+      if (reloadAfterSave() && !othersOpen) {
         await sleep(500)
-        location.reload()
+        // An old revision (?oldid=) would reload as itself: open the latest instead
+        if (this.ctx.currentPage.oldRevisionId) location.assign(this.ctx.getUrl(session.page.title))
+        else location.reload()
       }
     }
 
