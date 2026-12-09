@@ -49,5 +49,6 @@
     "editorClosed": {
       "content": "開啟這次上載的編輯視窗已經關閉了。"
     }
-  }
+  },
+  "presetHint": "選擇要上載為 {filename} 的檔案"
 }

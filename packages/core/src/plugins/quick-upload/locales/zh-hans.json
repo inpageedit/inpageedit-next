@@ -92,7 +92,7 @@
   },
   "links": {
     "insert": "插入到光标处",
-    "copy": "复制：",
+    "copy": "复制为",
     "filename": "文件名",
     "copied": "已复制",
     "copyFailed": "复制失败",
@@ -101,5 +101,6 @@
       "title": "编辑窗口已关闭",
       "content": "打开这次上传的编辑窗口已经关闭了。"
     }
-  }
+  },
+  "presetHint": "选择要上传为 {filename} 的文件"
 }

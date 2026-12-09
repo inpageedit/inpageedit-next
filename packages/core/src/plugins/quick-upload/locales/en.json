@@ -95,7 +95,7 @@
   },
   "links": {
     "insert": "Insert at cursor",
-    "copy": "Copy:",
+    "copy": "Copy as",
     "filename": "File name",
     "copied": "Copied",
     "copyFailed": "Copy failed",
@@ -104,5 +104,6 @@
       "title": "Editor closed",
       "content": "The edit window this upload was opened from has been closed."
     }
-  }
+  },
+  "presetHint": "Choose the file to upload as {filename}"
 }
