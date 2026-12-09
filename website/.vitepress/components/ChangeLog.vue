@@ -26,7 +26,7 @@
           Git Diff
         </a>
         <a
-          :href="`https://github.com/inpageedit/inpageedit-next/issues/new?template=bug_report.md&ipe_version=${version}`"
+          :href="`https://github.com/inpageedit/inpageedit-next/issues/new?template=bug_report.yml&version=${version}`"
           target="_blank"
           rel="noopener noreferrer"
         >
