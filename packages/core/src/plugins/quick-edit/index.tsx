@@ -699,6 +699,7 @@ export class QuickEditUIService extends Service {
       // Reloading would throw away the other windows, edits and all
       const othersOpen = [...this.views].some((v) => v !== view) || this.loading.size > 0
       modal.setOptions({ beforeClose: () => true })
+      modal.setLoadingState(false)
       modal.close()
       this.ctx.modal.notify('success', {
         title: $('saved.title'),
