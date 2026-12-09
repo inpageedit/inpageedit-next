@@ -16,6 +16,9 @@
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./testing": {
+      "source": "./src/__test__/utils/index.ts"
     }
   },
   "sideEffects": false,

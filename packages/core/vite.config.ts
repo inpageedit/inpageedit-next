@@ -25,6 +25,8 @@ export default defineConfig(({ command }) => {
         '@': r('src'),
         // Workspace sources: edits in engine/logger hot-reload without a build step.
         // The modal package is consumed from its build (it is compiled with jsx-dom, not Solid).
+        // Before '@inpageedit/engine': a string alias also matches its subpaths
+        '@inpageedit/engine/testing': r('../engine/src/__test__/utils/index.ts'),
         '@inpageedit/engine': r('../engine/src/index.ts'),
         '@inpageedit/logger': r('../logger/src/index.ts'),
         'idb-plus': r('../idb-plus/src/index.ts'),
