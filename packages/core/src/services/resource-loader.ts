@@ -16,6 +16,20 @@ function applyAttrs(el: Element, attrs?: Attrs) {
 }
 
 /**
+ * IPE's style slot is everything before this marker, at the top of <head>: stylesheets go in in
+ * load order (core's own first, then market plugins'), and site CSS after the slot beats them all.
+ */
+export function styleSlotAnchor(): Element {
+  let meta = document.querySelector('meta[name="ipe-styles"]')
+  if (!meta) {
+    meta = document.createElement('meta')
+    meta.setAttribute('name', 'ipe-styles')
+    document.head.prepend(meta)
+  }
+  return meta
+}
+
+/**
  * Loads scripts and stylesheets for the calling plugin. A stylesheet is removed when the last
  * plugin that loaded it is disposed; plugins do not unload resources themselves.
  */
@@ -26,16 +40,6 @@ export class ResourceLoaderService extends Service {
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'resourceLoader', true)
-  }
-
-  private anchor() {
-    let meta = document.querySelector('meta[name="ipe-styles"]')
-    if (!meta) {
-      meta = document.createElement('meta')
-      meta.setAttribute('name', 'ipe-styles')
-      document.head.prepend(meta)
-    }
-    return meta
   }
 
   private track(key: string, el: Element) {
@@ -67,7 +71,7 @@ export class ResourceLoaderService extends Service {
           el.onerror = (e) => reject(e)
         })
       )
-      this.anchor().before(el)
+      styleSlotAnchor().before(el)
     }
     this.track(key, link)
     // No entry: the element came from an earlier IPE instance and has loaded long ago

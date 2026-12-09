@@ -88,10 +88,12 @@ async function autoload() {
 
   const ipe = createBrowserInPageEdit({ page, previousVersion: readLastVersion() })
   window.ipe = ipe
-  ipe.plugin(OfficialFeatures)
-  ipe.plugin(Market)
+  // Before the market: core's stylesheet must enter the style slot ahead of any plugin's, so a
+  // plugin wins ties with core
   if (STYLE_URL)
     ipe.inject(['resourceLoader'], (ctx) => void ctx.resourceLoader.loadStyle(STYLE_URL))
+  ipe.plugin(OfficialFeatures)
+  ipe.plugin(Market)
   // Always present: plugin authors hot-reload their plugin on a live wiki running a release
   installHmrRuntime(ipe)
 

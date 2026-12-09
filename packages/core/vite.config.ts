@@ -19,6 +19,7 @@ export default defineConfig(({ command }) => {
       isServe &&
         ipeHmr({ include: /\/packages\/(core|engine)\/src\/plugins\/[^/]+\/index\.tsx?$/ }),
       isServe && mockNpmRegistry(),
+      isServe && devStyleSlot(),
     ],
     resolve: {
       alias: {
@@ -92,6 +93,24 @@ export default defineConfig(({ command }) => {
  * `<name>.json`. Packument URLs have no extension, which Vite would otherwise transform as a JS
  * module or answer with index.html.
  */
+/**
+ * Run dev/style-slot.ts before the autoloader, so core's styles sit in IPE's style slot as in a
+ * release. A transform rather than an import in src/index.ts: the autoloader is the SDK example
+ * and imports only from browser.ts; this also covers the loader pasted into a real wiki.
+ */
+function devStyleSlot(): Plugin {
+  const entry = r('src/index.ts')
+  return {
+    name: 'ipe:dev-style-slot',
+    apply: 'serve',
+    transform(code, id) {
+      if (id.split('?')[0] !== entry) return
+      // Same line: every line keeps its number, so the entry's source map still lines up
+      return { code: `import '/dev/style-slot.ts';${code}`, map: null }
+    },
+  }
+}
+
 function mockNpmRegistry(): Plugin {
   return {
     name: 'ipe:mock-npm-registry',
