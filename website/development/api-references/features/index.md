@@ -6,7 +6,7 @@
 | --- | --- |
 | 使用统计 Analytics | [analytics](/development/api-references/features/analytics) |
 | 页内链 In-Article Links | [in-article-links](/development/api-references/features/in-article-links) |
-| 插件商店 Plugin Store | [plugin-store](/development/api-references/features/plugin-store) |
+| 插件市场 Plugin Market | [market](/development/api-references/features/market) |
 | 同步 Pref Sync | [pref-sync](/development/api-references/features/pref-sync) |
 | 设置面板 Preferences UI | [preferences](/development/api-references/features/preferences) |
 | 快速差异 Quick Diff | [quick-diff](/development/api-references/features/quick-diff) |

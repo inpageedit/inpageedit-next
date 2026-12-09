@@ -5,10 +5,6 @@
     "editor": "編輯器",
     "about": "關於"
   },
-  "saved": {
-    "title": "偏好設定已儲存",
-    "content": "部分設定可能需要重新載入頁面後才會生效。"
-  },
   "about": {
     "intro": "適用於 MediaWiki 的模組化、可擴充的超級外掛。",
     "website": "官方網站",
@@ -79,5 +75,11 @@
   },
   "syntax": "語法說明",
   "pluginSettings": "{name} 設定",
-  "fromPlugin": "來自外掛 {name}"
+  "fromPlugin": "來自外掛 {name}",
+  "languageConfirm": {
+    "title": "保留這個語言嗎？",
+    "content": "{seconds} 秒後自動換回原來的語言。",
+    "keep": "保留",
+    "revert": "換回去"
+  }
 }

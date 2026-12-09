@@ -5,10 +5,6 @@
     "editor": "Editor",
     "about": "About"
   },
-  "saved": {
-    "title": "Preferences Saved",
-    "content": "Some settings may take effect after reloading the page."
-  },
   "lockedBy": "Locked by the plugin {source}; it cannot be changed here.",
   "lockedByScript": "Locked by a script, likely your personal JS or the wiki's JS; it cannot be changed here.",
   "disabledWhenOn": "Unavailable while “{label}” is on",
@@ -79,5 +75,11 @@
   },
   "syntax": "Syntax",
   "pluginSettings": "{name} settings",
-  "fromPlugin": "From the plugin {name}"
+  "fromPlugin": "From the plugin {name}",
+  "languageConfirm": {
+    "title": "Keep this language?",
+    "content": "Switching back in {seconds} s unless you keep it.",
+    "keep": "Keep",
+    "revert": "Switch back"
+  }
 }

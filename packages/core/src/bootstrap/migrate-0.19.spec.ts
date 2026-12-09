@@ -32,9 +32,9 @@ describe('0.19 偏好迁移', () => {
         { source: 'online_manifest', registry: 'https://zh.example.org/registry.v1.json', id: 'x' },
       ],
     })
-    expect(out['pluginStore.registries']).toEqual(['https://registry.ipe.wiki/registry.v2.json'])
-    expect(out['pluginStore.legacyRegistries']).toEqual(['https://zh.example.org/registry.v1.json'])
-    expect(out['pluginStore.plugins']).toEqual([
+    expect(out['market.registries']).toEqual(['https://registry.ipe.wiki/registry.v2.json'])
+    expect(out['market.legacyRegistries']).toEqual(['https://zh.example.org/registry.v1.json'])
+    expect(out['market.plugins']).toEqual([
       { registry: 'https://registry.ipe.wiki/registry.v2.json', id: 'quick-cat' },
       { registry: 'https://zh.example.org/registry.v1.json', id: 'x' },
     ])
@@ -52,9 +52,9 @@ describe('0.19 偏好迁移', () => {
         { registry: jsd, id: 'b' },
       ],
     })
-    expect(out['pluginStore.registries']).toEqual([v2])
-    expect(out['pluginStore.legacyRegistries']).toBeUndefined()
-    expect(out['pluginStore.plugins']).toEqual([
+    expect(out['market.registries']).toEqual([v2])
+    expect(out['market.legacyRegistries']).toBeUndefined()
+    expect(out['market.plugins']).toEqual([
       { registry: v2, id: 'a' },
       { registry: v2, id: 'b' },
     ])

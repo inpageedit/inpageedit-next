@@ -2,12 +2,20 @@
  * Autoloader: the file one-click users load from their common.js / gadget.
  * Keep its path (dist/index.js) and its side effects stable.
  */
-import { Endpoints } from './constants/endpoints'
-import { createBrowserInPageEdit, InPageEdit } from './browser'
-import { readPageContext, apiEndpointOf } from './bootstrap/page-context'
-import { installModuleQueue } from './bootstrap/modules'
-import { installHmrRuntime } from './bootstrap/hmr'
-import { compareVersions, parseVersion } from './plugins/plugin-store/peer-deps'
+// Only the SDK's public API: this file is also the complete example the SDK guide points to
+import {
+  apiEndpointOf,
+  compareVersions,
+  createBrowserInPageEdit,
+  Endpoints,
+  InPageEdit,
+  installHmrRuntime,
+  installModuleQueue,
+  OfficialFeatures,
+  parseVersion,
+  Market,
+  readPageContext,
+} from './browser'
 
 export * from './browser'
 
@@ -80,6 +88,8 @@ async function autoload() {
 
   const ipe = createBrowserInPageEdit({ page, previousVersion: readLastVersion() })
   window.ipe = ipe
+  ipe.plugin(OfficialFeatures)
+  ipe.plugin(Market)
   if (STYLE_URL)
     ipe.inject(['resourceLoader'], (ctx) => void ctx.resourceLoader.loadStyle(STYLE_URL))
   // Always present: plugin authors hot-reload their plugin on a live wiki running a release

@@ -12,7 +12,7 @@
 | `ctx.wikiFile` | engine | 文件仓库、文件地址与上传 | [wikiFile](./wikiFile) |
 | `ctx.preferences` | engine | 偏好设置 | [preferences](./preferences) |
 | `ctx.i18n` / `ctx.$` | engine | 国际化 | [i18n](./i18n) |
-| `ctx.preset` | engine | 功能组合 (preset) | [preset](./preset) |
+| `ctx.loader` | engine | 插件加载器：内置功能与市场插件的开关 | [loader](./loader) |
 | `ctx.currentPage` | core | 浏览器正在显示的页面 | [currentPage](./currentPage) |
 | `ctx.modal` | core | 弹窗与通知 | [modal](./modal) |
 | `ctx.dom` / `ctx.mount` | core | 挂载 DOM，插件卸载时自动移除 | [dom](./dom) |

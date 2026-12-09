@@ -1,13 +1,13 @@
 // UI gallery: every IPE surface and control, light and dark side by side, for visual review.
 // Shared components render for real; plugin surfaces (modal shell, toast, settings tabs,
-// plugin-store rows, diff) reuse the markup and classes their plugins output.
+// market rows, diff) reuse the markup and classes their plugins output.
 import { render } from '@solidjs/web'
 import { createSignal, For } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import '@inpageedit/modal/style.css'
 import '../src/styles/index.scss'
 import '../src/plugins/preferences-ui/style.scss'
-import '../src/plugins/plugin-store/style.scss'
+import '../src/plugins/market/style.scss'
 import '../src/plugins/quick-diff/components/style.scss'
 import { CheckBox, Field, RadioBox } from '../src/ui/form'
 import { Alert } from '../src/ui/Alert'
@@ -363,7 +363,7 @@ function App() {
           )}
         </Specimen>
 
-        <Specimen title="Plugin store row" note="ipeps-* classes">
+        <Specimen title="Market row" note="ipeps-* classes">
           {() => (
             <div id="ipe-plugin-store-app">
               <div class="ipeps-list">

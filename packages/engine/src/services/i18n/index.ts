@@ -137,7 +137,8 @@ export class I18nService extends Service {
   async setLanguage(language: string) {
     this.language = language
     this.chain = resolveLocaleChain(language)
-    await Promise.all([...this.sources.keys()].map((ns) => this.loadNamespace(ns)))
+    // One event once every namespace has loaded: listeners may read any of them
+    await Promise.all([...this.sources.keys()].map((ns) => this.loadNamespace(ns, false)))
     this.ctx.emit('i18n/changed', { language })
   }
 
@@ -222,7 +223,7 @@ export class I18nService extends Service {
     return dict
   }
 
-  private async loadNamespace(namespace: string) {
+  private async loadNamespace(namespace: string, announce = true) {
     const sources = this.sources.get(namespace)
     if (!sources) return
     let lazyLoaded = false
@@ -253,7 +254,7 @@ export class I18nService extends Service {
       })
     )
     // UI rendered with the fallback text before an async locale arrived must re-render
-    if (lazyLoaded) this.ctx.emit('i18n/changed', { language: this.language })
+    if (lazyLoaded && announce) this.ctx.emit('i18n/changed', { language: this.language })
   }
 
   // ====== translate ======

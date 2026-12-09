@@ -5,25 +5,25 @@ import { createMemo, createSignal, For, onCleanup, onSettled, Show, untrack } fr
 import { render, type JSX } from '@solidjs/web'
 import { Endpoints } from '../../constants/endpoints'
 import { httpUrl, trustedHomepage } from './guards'
-import { NPM_SOURCE, type PluginStoreService } from './index'
+import { NPM_SOURCE, type MarketService } from './index'
 import type { PeerProblem } from './peer-deps'
-import type { PluginStorePackage, PluginStoreRegistry } from './schema'
+import type { MarketPackage, MarketRegistry } from './schema'
 import './style.scss'
 
 type Filter = 'all' | 'installed' | 'available'
 
 interface RegistryView {
   url: string
-  registry?: PluginStoreRegistry
+  registry?: MarketRegistry
   error?: string
 }
 
 interface Row {
   key: string
   registryUrl: string
-  registry?: PluginStoreRegistry
+  registry?: MarketRegistry
   id: string
-  pkg?: PluginStorePackage
+  pkg?: MarketPackage
 }
 
 const hostname = (url: string) => {
@@ -36,19 +36,15 @@ const hostname = (url: string) => {
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-/** Render the plugin store into a settings tab; returns the cleanup. */
-export function renderPluginStore(
-  ctx: InPageEdit,
-  store: PluginStoreService,
-  container: HTMLElement
-) {
-  return render(() => <PluginStoreApp ctx={ctx} store={store} />, container)
+/** Render the market into a settings tab; returns the cleanup. */
+export function renderMarket(ctx: InPageEdit, store: MarketService, container: HTMLElement) {
+  return render(() => <MarketApp ctx={ctx} store={store} />, container)
 }
 
-function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
+function MarketApp(props: { ctx: InPageEdit; store: MarketService }) {
   const ctx = props.ctx
   const store = props.store
-  const $ = (key: string, params?: Record<string, unknown>) => ctx.$(`pluginStore.${key}`, params)
+  const $ = (key: string, params?: Record<string, unknown>) => ctx.$(`market.${key}`, params)
 
   const [registries, setRegistries] = createSignal<RegistryView[]>([])
   const [loaded, setLoaded] = createSignal(false)
@@ -75,7 +71,8 @@ function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
     void store.recheckLegacyRegistries()
     const offs = [
       ctx.on('preferences/changed', ({ namespace, key }) => {
-        if (namespace !== 'pluginStore') return
+        // A plugin's switch is its loader preference
+        if (namespace !== 'market' && namespace !== 'loader') return
         setTick((v) => v + 1)
         if (key === 'registries') void load()
       }),
@@ -131,7 +128,7 @@ function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
 
 function PluginList(props: {
   ctx: InPageEdit
-  store: PluginStoreService
+  store: MarketService
   registries: RegistryView[]
   loaded: boolean
   refreshing: boolean
@@ -142,7 +139,7 @@ function PluginList(props: {
   const store = props.store
   const $ = (key: string, params?: Record<string, unknown>) => (
     props.tick,
-    ctx.$(`pluginStore.${key}`, params)
+    ctx.$(`market.${key}`, params)
   )
   const std = (key: string) => (props.tick, ctx.$(`std.${key}`))
 
@@ -193,7 +190,10 @@ function PluginList(props: {
     }
     const isInstalled = (row: Row) => {
       if (!seen.has(row.key)) {
-        seen.set(row.key, untrack(() => store.isInstalled(row.registryUrl, row.id)))
+        seen.set(
+          row.key,
+          untrack(() => store.isInstalled(row.registryUrl, row.id))
+        )
       }
       return seen.get(row.key)!
     }
@@ -274,18 +274,16 @@ function PluginList(props: {
     const row = itemProps.row
     const state = () => store.getState(row.registryUrl, row.id)
     const installed = () => (props.tick, store.isInstalled(row.registryUrl, row.id))
-    const enabled = () =>
-      store.installed.find((p) => p.registry === row.registryUrl && p.id === row.id)?.enabled
     const incompatible = () =>
       !installed() && row.pkg ? store.checkPackage(row.registryUrl, row.pkg) : []
     const isBusy = () => busy().has(row.key)
     /** Namespaces this plugin defined settings for; it registers them once it has loaded */
     const settings = () => (defsVersion(), store.settingsOf(row.registryUrl, row.id))
-    /** A badge for states the switch does not show: loading, problems, incompatibility */
+    /** A badge for every state but running; the switch is in the features tab */
     const status = (): string | undefined => {
       if (installed()) {
         const s = state()?.status ?? 'loading'
-        return s === 'active' || s === 'disabled' ? undefined : s
+        return s === 'active' ? undefined : s
       }
       if (incompatible().length) return 'incompatible'
     }
@@ -441,18 +439,6 @@ function PluginList(props: {
                 </button>
               )}
             </Show>
-            <input
-              type="checkbox"
-              role="switch"
-              class="ipe-switch"
-              title={enabled() ? std('disable') : std('enable')}
-              aria-label={enabled() ? std('disable') : std('enable')}
-              checked={enabled()}
-              disabled={isBusy()}
-              onChange={() =>
-                run(row.key, () => store.setEnabled(row.registryUrl, row.id, !enabled()))
-              }
-            />
             <button
               type="button"
               class="ipe-modal-btn ipe-is-small ipe-is-ghost ipe-is-danger ipeps-button ipeps-icon-button"
@@ -539,7 +525,7 @@ function PluginList(props: {
 
 function RegistryManager(props: {
   ctx: InPageEdit
-  store: PluginStoreService
+  store: MarketService
   registries: RegistryView[]
   loaded: boolean
   tick: number
@@ -548,7 +534,7 @@ function RegistryManager(props: {
   const store = props.store
   const $ = (key: string, params?: Record<string, unknown>) => (
     props.tick,
-    ctx.$(`pluginStore.${key}`, params)
+    ctx.$(`market.${key}`, params)
   )
   const std = (key: string) => (props.tick, ctx.$(`std.${key}`))
 

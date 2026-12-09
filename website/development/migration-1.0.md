@@ -4,13 +4,13 @@
 
 1.0 是一次不向后兼容的重构：
 
-- **分层**：原来的 `@inpageedit/core` 拆成两层。环境无关的 **`@inpageedit/engine`** 负责上下文、偏好、i18n、存储和各功能的逻辑服务（`quickEdit`、`quickDiff`……）；**`@inpageedit/core`** 是浏览器层兼发行版，负责工具盒、弹窗、设置面板、插件商店和各功能的界面服务（`quickEditUI`、`quickDiffUI`……），并把 engine 打包在内。详见[开发者指南](./index.md#重新认识-inpageedit)。
+- **分层**：原来的 `@inpageedit/core` 拆成两层。环境无关的 **`@inpageedit/engine`** 负责上下文、偏好、i18n、存储和各功能的逻辑服务（`quickEdit`、`quickDiff`……）；**`@inpageedit/core`** 是浏览器层兼发行版，负责工具盒、弹窗、设置面板、插件市场和各功能的界面服务（`quickEditUI`、`quickDiffUI`……），并把 engine 打包在内。详见[开发者指南](./index.md#重新认识-inpageedit)。
 - **插件写法**：删除 `BasePlugin` 和所有装饰器，只用 Cordis 原生的函数、对象、类三种写法。副作用由 IPE 自动回收，不再手写 `on('dispose')`。
 - **偏好**：仍用 Schemastery，改由 `ctx.Schema` 提供；偏好按命名空间声明，有站点默认值（`setDefaults`）和代码锁定（`lock`）两层。
 - **i18n**：显式 key，词条随插件打包；模板语法永远不执行代码。
 - **代码配置**：唯一入口是 `window.__IPE_MODULES__`，每个模块都按插件加载。
 - **UI**：内部从 Vue / jsx-dom 迁移到 Solid；对外的扩展点是事件加 slots。
-- **插件分发**：插件可以在自己的仓库里用 `@inpageedit/vite-plugin` 开发，发布到 npm；插件商店改读 registry v2。
+- **插件分发**：插件可以在自己的仓库里用 `@inpageedit/vite-plugin` 开发，发布到 npm；插件商店更名为插件市场，改读 registry v2。
 
 按你的身份跳到对应章节：
 
@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | 普通用户 | 基本不用做什么，设置会自动迁移 | [1.0 迁移指南（用户）](../guide/migration-1.0.md) |
 | 插件作者 | 按清单改写插件，可选发布到 npm | [插件作者](#plugin-authors) |
-| 插件市场维护者 | 把插件移植到 1.0，把 v1 注册表迁移到 v2 | [插件市场维护者](#registry-maintainers) |
+| 注册表维护者 | 把插件移植到 1.0，把 v1 注册表迁移到 v2 | [注册表维护者](#registry-maintainers) |
 | 站点管理员（common.js、gadget） | 加载地址不变；改写 `__IPE_MODULES__` 和 `mw.hook` 里的代码 | [站点管理员](#site-admins) |
 
 ::: tip 写给 AI agent
@@ -27,7 +27,7 @@
 
 ## 普通用户 {#users}
 
-普通用户需要了解的变化（设置自动迁移、编辑摘要、「过期」的插件市场、新界面）已移到[1.0 迁移指南（用户）](../guide/migration-1.0.md)。其中的[设置项对照表](../guide/migration-1.0.md#设置会自动迁移)也适用于在代码中读写 0.19 设置项的站点管理员和插件作者。
+普通用户需要了解的变化（设置自动迁移、编辑摘要、「过期」的注册表、新界面）已移到[1.0 迁移指南（用户）](../guide/migration-1.0.md)。其中的[设置项对照表](../guide/migration-1.0.md#设置会自动迁移)也适用于在代码中读写 0.19 设置项的站点管理员和插件作者。
 
 ## 插件作者 {#plugin-authors}
 
@@ -38,7 +38,7 @@
 1. [ ] **入口**：确认插件入口 `export default` 一个插件（函数、`{ name, inject, apply }` 对象或类）。registry 仓库中 `defineIPEPlugin({...})` 包裹的对象可以直接 `export default`。
 2. [ ] **BasePlugin**：搜索 `BasePlugin`。改成普通类（`constructor(ctx, config)`，依赖写在 `static inject`）或对象插件；`start()` 的内容移进 constructor / `apply`；`stop()` 里撤销 IPE API 副作用的代码删除，撤销自己副作用的代码改用 `ctx.effect()`；`this.logger` 改为 `ctx.logger('名称')`。
 3. [ ] **装饰器**：搜索 `@Inject(`，改成 `static inject = [...]`（类）或 `inject: [...]`（对象）。搜索 `@RegisterPreferences(`、`PreferencesSchema`，按第 5 条改写。删除 `experimentalDecorators` 之类的编译选项。
-4. [ ] **依赖名**：在 `inject` 列表和代码中，把 0.19 服务名换成 1.0 服务名：`quickEdit` → `quickEditUI`（打开窗口）或 `quickEdit`（只用逻辑），`quickPreview` → `quickPreviewUI`，`quickDiff` → `quickDiffUI`，`quickMove` → `quickMoveUI`，`quickRedirect` → `quickRedirectUI`，`quickUpload` → `quickUploadUI`，`quickUsage` → `quickUsageUI`，`store` → `pluginStore`。从 `inject` 中删除 `$`、`$$`、`prefs`（不再存在）。内置服务（`api`、`wiki`、`preferences`、`i18n`、`storage`、`modal`、`resourceLoader`、`currentPage` 等）可以不写进 `inject`。
+4. [ ] **依赖名**：在 `inject` 列表和代码中，把 0.19 服务名换成 1.0 服务名：`quickEdit` → `quickEditUI`（打开窗口）或 `quickEdit`（只用逻辑），`quickPreview` → `quickPreviewUI`，`quickDiff` → `quickDiffUI`，`quickMove` → `quickMoveUI`，`quickRedirect` → `quickRedirectUI`，`quickUpload` → `quickUploadUI`，`quickUsage` → `quickUsageUI`，`store` → `market`。从 `inject` 中删除 `$`、`$$`、`prefs`（不再存在）。内置服务（`api`、`wiki`、`preferences`、`i18n`、`storage`、`modal`、`resourceLoader`、`currentPage` 等）可以不写进 `inject`。
 5. [ ] **偏好**：搜索 `Schema.`、`schemastery`、`ctx.schema`、`registerCustomConfig(`、`PreferencesMap`。每个插件改为在 `apply` 中调用一次 `ctx.preferences.define('<命名空间>', { schema: ctx.Schema.object({...}), form })`（`Schema` 取自 `ctx.Schema`，不要自己导入 schemastery），键名去掉命名空间前缀（`'myPlugin.foo'` → `foo`）。删除 `PreferencesMap` 的类型扩展，类型由返回的句柄推导。
 6. [ ] **读写偏好**：搜索 `preferences.get(`、`preferences.set(`、`preferences.setMany(`、`prefs.`。`await ctx.preferences.get('ns.key')` 改为 `prefs.get('key')`（同步）；`set` 改为 `prefs.set('key', value)`。搜索 `'preferences/changed'`，能用 `prefs.watch('key', cb)` 的改用它。
 7. [ ] **i18n**：搜索 `` $` ``、`` $$` ``、`$raw`、`$$raw`、<code v-pre>{{</code>。在插件目录建 `locales/en.json`（以及其他语言），用 `ctx.i18n.define('<命名空间>', { en, ... })` 注册；`` $`Some text` `` 改为 `ctx.$('.someKey')`；词条里的 <code v-pre>{{ $1 }}</code> / <code v-pre>{{ expr }}</code> 改为命名参数 `{name}`，并在调用处传 `ctx.$('.key', { name })`。
@@ -132,8 +132,8 @@
 | `ctx.quickRedirect.showModal(options)` | `ctx.quickRedirectUI.open(options)` | 无界面：`ctx.quickRedirect.create(...)` |
 | `ctx.quickUpload.showModal()` | `ctx.quickUploadUI.open()` | |
 | `ctx.quickUsage` | `ctx.quickUsageUI.show(kind, target)` | 数据：`ctx.quickUsage.templates(target)` / `images(target)` |
-| `ctx.store`（插件商店） | `ctx.pluginStore` | `install(registry, id)`、`uninstall(registry, id)` |
-| `ctx.store.showModal()` | `ctx.preferencesUI.open('plugin-store')` | |
+| `ctx.store`（插件商店） | `ctx.market`（插件市场） | `install(registry, id)`、`uninstall(registry, id)` |
+| `ctx.store.showModal()` | `ctx.preferencesUI.open('market')` | |
 | `ctx.preferencesUI.showModal()` | `ctx.preferencesUI.open(category?)` | |
 
 #### 页面、站点与存储
@@ -230,7 +230,8 @@
 | `plugin-store/registry-not-found`、`plugin-store/registry-removed` | 无 | |
 | `current-page/popstate` | `current-page/changed` | |
 | `current-page/resolve-title`、`current-page/resolve-action`、`current-page/resolve-main-page` | 无 | 当前页面以 `mw.config` 为准，不可覆盖 |
-| `toolbox/toggle`、`toolbox/button-clicked`、`theme/changed`、`analytics/event`、`in-article-links/*`、`plugin-store/registry-fetched`、`plugin-store/plugin-installed`、`plugin-store/plugin-uninstalled` | 同名 | 参数不再带 `ctx` |
+| `toolbox/toggle`、`toolbox/button-clicked`、`theme/changed`、`analytics/event`、`in-article-links/*` | 同名 | 参数不再带 `ctx` |
+| `plugin-store/registry-fetched`、`plugin-store/plugin-installed`、`plugin-store/plugin-uninstalled` | `market/registry-fetched`、`market/plugin-installed`、`market/plugin-uninstalled` | 参数不再带 `ctx` |
 
 完整的事件列表见 API 参考中的[内置功能](./api-references/features/)与[内置服务](./api-references/services/)。
 
@@ -443,7 +444,7 @@ export default {
 
 ### 用 `@inpageedit/vite-plugin` 开发并发布到 npm {#vite-plugin}
 
-插件可以放在自己的仓库里开发，以 npm 包发布，再列进你自己的插件市场（[registry v2](#registry-v2-fields) 可以直接列出 npm 包）：用户添加你的市场后，在插件商店中安装。会写代码的用户也可以按包名安装或直接载入，见[在代码中安装或载入插件](#code-only-install)。官方索引只收录官方插件，不收录第三方 npm 包。
+插件可以放在自己的仓库里开发，以 npm 包发布，再列进你自己的插件市场（[registry v2](#registry-v2-fields) 可以直接列出 npm 包）：用户添加你的市场后，在插件市场中安装。会写代码的用户也可以按包名安装或直接载入，见[在代码中安装或载入插件](#code-only-install)。官方索引只收录官方插件，不收录第三方 npm 包。
 
 #### 1. 初始化项目
 
@@ -513,7 +514,7 @@ import("http://localhost:5173/src/index.ts").then((m) => (window.__IPE_MODULES__
 
 - **`$ipe.entry`**：构建产物中的 ESM 入口，默认导出插件。这里是 npm 包的 `$ipe` 格式；registry monorepo 中自托管插件的写法见[registry v2 字段参考](#registry-v2-fields)。
 - **`$ipe.styles`**：随插件加载的样式表；插件没有 CSS 时省略这个字段。
-- **展示信息**：商店显示 `name`、`description`、`author`、`repository`、`homepage`，`$ipe` 中不需要重复。
+- **展示信息**：插件市场显示 `name`、`description`、`author`、`repository`、`homepage`，`$ipe` 中不需要重复。
 - **`peerDependencies`**：`@inpageedit/core` / `@inpageedit/engine` 与用户正在运行的 IPE 版本比较，其他包名与已安装插件的包名比较。规则见[声明兼容的版本](../plugins/thirdparty/contributing.md#声明兼容的版本)。注意 `^1.0.0` 不匹配 `1.0.0-alpha.0` 这样的预发布版本。
 - **命名**：包名建议用 `ipe-plugin-*`，`keywords` 中包含 `ipe-plugin`，方便在 npm 上被找到。
 
@@ -526,7 +527,7 @@ npm publish
 
 `vite build` 以库模式输出 `dist/index.js` 和一个 `dist/style.css`，并检查 `$ipe` 指向的文件确实是本次构建的产物：缺少 `$ipe.entry`、文件名对不上、或者构建出的 CSS 没有列进 `$ipe.styles` 时，构建会失败，并打印应该填写的 `$ipe` 值。
 
-用户安装时记录版本范围 `^<安装的版本>`：同一大版本内的新版本在下次刷新页面时自动生效，跨大版本的更新需要用户在商店中确认。
+用户安装时记录版本范围 `^<安装的版本>`：同一大版本内的新版本在下次刷新页面时自动生效，跨大版本的更新需要用户在插件市场中确认。
 
 #### 已知限制 {#known-limitations}
 
@@ -540,23 +541,23 @@ npm publish
 
 ### 在代码中安装或载入插件 {#code-only-install}
 
-插件商店的界面只从已添加的市场安装插件，不提供按 npm 包名安装的入口。会写代码的用户（例如在自己的 common.js 中）可以调用下面三个方法，它们都需要 `inject: ['pluginStore']`：
+插件市场的界面只从已添加的注册表安装插件，不提供按 npm 包名安装的入口。会写代码的用户（例如在自己的 common.js 中）可以调用下面三个方法，它们都需要 `inject: ['market']`：
 
 | 方法 | 作用 |
 | --- | --- |
-| `ctx.pluginStore.inspectNpm(spec)` | 查看安装 `spec`（`name` 或 `name@range`）会得到什么，不安装也不执行插件代码。返回 `{ info, pkg, range, problems }`：解析出的版本信息、商店格式的条目、将要跟随的版本范围（默认 `^<最新版本>`），以及 `peerDependencies` 不满足的问题列表 |
-| `ctx.pluginStore.installNpm(spec)` | 从 npm 安装并写入偏好，以后每次启动都会加载，并跟随同一大版本的更新；`problems` 非空时以 `PluginPeerError` 拒绝。安装后的插件出现在商店的插件列表中（来源显示为 npm），可以在那里卸载，或调用 `ctx.pluginStore.uninstall('npm:', name)` |
-| `ctx.pluginStore.loadPackage(url)` | 读取任意地址的 `package.json`，按其中的 `$ipe` 把插件载入当前页面，返回 `Promise<ForkScope>`。`entry` 和 `styles` 相对 `package.json` 的地址解析；`peerDependencies` 不满足时以 `PluginPeerError` 拒绝；同一个包已由商店安装时拒绝。它**不写入偏好**，商店也不列出它：每次加载页面都要由你的代码再调用一次，卸载时调用返回的 fork 的 `dispose()` |
+| `ctx.market.inspectNpm(spec)` | 查看安装 `spec`（`name` 或 `name@range`）会得到什么，不安装也不执行插件代码。返回 `{ info, pkg, range, problems }`：解析出的版本信息、注册表格式的条目、将要跟随的版本范围（默认 `^<最新版本>`），以及 `peerDependencies` 不满足的问题列表 |
+| `ctx.market.installNpm(spec)` | 从 npm 安装并写入偏好，以后每次启动都会加载，并跟随同一大版本的更新；`problems` 非空时以 `PluginPeerError` 拒绝。安装后的插件出现在插件市场的插件列表中（来源显示为 npm），可以在那里卸载，或调用 `ctx.market.uninstall('npm:', name)` |
+| `ctx.market.loadPackage(url)` | 读取任意地址的 `package.json`，按其中的 `$ipe` 把插件载入当前页面，返回 `Promise<ForkScope>`。`entry` 和 `styles` 相对 `package.json` 的地址解析；`peerDependencies` 不满足时以 `PluginPeerError` 拒绝；同一个包已由插件市场安装时拒绝。它**不写入偏好**，插件市场也不列出它：每次加载页面都要由你的代码再调用一次，卸载时调用返回的 fork 的 `dispose()` |
 
-同一个 npm 包只能装一份：已经从某个来源（市场或 npm）装过时，从另一个来源再装会被拒绝。
+同一个 npm 包只能装一份：已经从某个来源（注册表或 npm）装过时，从另一个来源再装会被拒绝。
 
 ```js twoslash [Special:MyPage/common.js]
 ;(window.__IPE_MODULES__ ||= []).push({
   name: 'my-plugins',
-  inject: ['pluginStore'],
+  inject: ['market'],
   apply(ctx) {
     // Load a package straight from a CDN on every page view; nothing is saved
-    ctx.pluginStore
+    ctx.market
       .loadPackage('https://cdn.jsdelivr.net/npm/ipe-plugin-example@1/package.json')
       .catch((error) => console.error('[my-plugins]', error))
   },
@@ -565,40 +566,40 @@ npm publish
 
 插件代码以当前账号的权限运行。只载入你信任的包。
 
-## 插件市场维护者 {#registry-maintainers}
+## 注册表维护者 {#registry-maintainers}
 
 ### 检查清单
 
 - [ ] 保持 v1 注册表文件可访问：仍在 0.19 上的用户（1.0 正式发布前是大多数用户）读取它。不要修改 v1 文件的格式，v1 的 schema 禁止未知字段，加字段会让 0.19 报错。
 - [ ] 按本页[插件作者](#plugin-authors)的清单，把仓库中的每个插件改写到 1.0 API，并在各自 `package.json` 中写 `peerDependencies`（`"@inpageedit/core": "^1.0.0-alpha.0"`）。
 - [ ] 用生成脚本从 monorepo 产出 v2 索引，发布为 v1 文件**同一目录**下的 `registry.v2.json`；不要覆盖 v1 文件。
-- [ ] 确认迁移效果：用户升级到 1.0 后，你的 v1 地址在插件商店中显示为「过期」；每次打开商店时，1.0 会重新检查过期地址本身和它同目录的 `registry.v2.json`，任一返回 v2 索引时，自动把市场移回正常列表，从它安装的插件也改记到新地址下。用户不需要手动添加新地址。
+- [ ] 确认迁移效果：用户升级到 1.0 后，你的 v1 地址在插件市场中显示为「过期」；每次打开插件市场时，1.0 会重新检查过期地址本身和它同目录的 `registry.v2.json`，任一返回 v2 索引时，自动把市场移回正常列表，从它安装的插件也改记到新地址下。用户不需要手动添加新地址。
 - [ ] （可选）把部分插件改为发布 npm 包，并在索引中用 npm 条目替换对应的自托管条目。
 
 ### 迁移步骤
 
 1. **冻结 v1**。0.19 的插件商店读取 v1 地址；1.0 只读 v2。官方 v1 注册表同样已冻结：文件保持可访问，不再更新。
 2. **改写插件**。v1 上的插件按 0.19 API 编写，在 1.0 上基本无法运行。先迁移插件，再发布 v2 索引。
-3. **生成 v2 索引**。v2 是官方索引和第三方市场共用的格式。条目有两种来源：
+3. **生成 v2 索引**。v2 是官方索引和第三方注册表共用的格式。条目有两种来源：
    - **自托管文件**：沿用 v1 的 loader，从 monorepo 中构建出的文件加载。生成时从插件目录的 `package.json` 读取 `name` 和 `peerDependencies`。
    - **npm 包**：包名加版本范围，以及生成时快照的 `$ipe`、展示信息和 `peerDependencies`。
 
    **你可以只维护 monorepo 中的自托管插件，不必把每个插件发成 npm 包。** 官方索引也是这样做的：它只由官方仓库构建出的自托管插件组成；某个官方插件改发 npm 后，用 npm 条目替换它的自托管条目。
-4. **把 v2 放在 v1 旁边**。1.0 迁移用户设置时，官方 v1 地址换成官方 v2 索引；第三方 v1 地址移到「过期」列表，并在用户每次打开商店时重查：原地址或同目录的 `registry.v2.json` 返回 v2 索引时自动恢复（[用户看到的说明](../guide/migration-1.0.md#expired-registries)）。原地址直接改成 v2 也能恢复，但仍在 0.19 上的用户会读不了你的市场，所以推荐同目录的 `registry.v2.json`。
-5. **标记**。每个条目可以带 `verified`、`insecure`、`deprecated`、`category`，由市场维护者写进索引（字段见[下表](#registry-v2-fields)）。`insecure` 的插件在商店中显示红色警告，安装前要求用户确认：插件代码以当前用户账号的权限运行。`verified` 的认证标记只在官方索引中显示。
+4. **把 v2 放在 v1 旁边**。1.0 迁移用户设置时，官方 v1 地址换成官方 v2 索引；第三方 v1 地址移到「过期」列表，并在用户每次打开插件市场时重查：原地址或同目录的 `registry.v2.json` 返回 v2 索引时自动恢复（[用户看到的说明](../guide/migration-1.0.md#expired-registries)）。原地址直接改成 v2 也能恢复，但仍在 0.19 上的用户会读不了你的注册表，所以推荐同目录的 `registry.v2.json`。
+5. **标记**。每个条目可以带 `verified`、`insecure`、`deprecated`、`category`，由注册表维护者写进索引（字段见[下表](#registry-v2-fields)）。`insecure` 的插件在插件市场中显示红色警告，安装前要求用户确认：插件代码以当前用户账号的权限运行。`verified` 的认证标记只在官方索引中显示。
 
 ### registry v2 字段参考 {#registry-v2-fields}
 
-与 v1 的区别只有两处：`manifest_version` 是 `2`；每个包的加载方式从顶层的 `loader` 移到 `source` 中，并新增 npm 来源。其余字段沿用 v1。商店用 Schemastery 校验整个文件，可选字段写 `null` 和省略等价；校验失败的注册表整个不会加载。
+与 v1 的区别只有两处：`manifest_version` 是 `2`；每个包的加载方式从顶层的 `loader` 移到 `source` 中，并新增 npm 来源。其余字段沿用 v1。插件市场用 Schemastery 校验整个文件，可选字段写 `null` 和省略等价；校验失败的注册表整个不会加载。
 
 **注册表**
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `manifest_version` | `2` | 必填，固定为 `2` |
-| `name` | string | 必填，市场的显示名称 |
+| `name` | string | 必填，注册表的显示名称 |
 | `base_url` | string | `files` 来源的基础地址，相对注册表文件的地址解析，默认 `./` |
-| `homepage` | string? | 市场主页。与注册表文件不同源时商店会显示警告 |
+| `homepage` | string? | 注册表主页。与注册表文件不同源时插件市场会显示警告 |
 | `generated_at` | string? | 生成时间 |
 | `maintainers` | `{ name, email?, url? }[]`? | 维护者 |
 | `repository` | `{ type, url }`? | 源码仓库 |
@@ -608,7 +609,7 @@ npm publish
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `id` | string | 必填，在本市场内唯一。已安装的插件以“市场地址 + id”记录，发布后不要改 |
+| `id` | string | 必填，在本注册表内唯一。已安装的插件以“注册表地址 + id”记录，发布后不要改 |
 | `name` | string | 必填，显示名称 |
 | `version` | string | 必填 |
 | `description`、`author`、`license`、`homepage`、`repository`、`category` | string? | 展示用 |
@@ -617,7 +618,7 @@ npm publish
 | `deprecated` | boolean? | 已弃用 |
 | `downloads` | number? | npm 近一个月下载量 |
 | `package_name` | string? | npm 包名，其他插件在 `peer_dependencies` 中用它引用本插件 |
-| `peer_dependencies` | `Record<string, string>`? | 对 `@inpageedit/core`、`@inpageedit/engine` 和其他插件包的版本要求；不满足时商店拒绝安装和升级 |
+| `peer_dependencies` | `Record<string, string>`? | 对 `@inpageedit/core`、`@inpageedit/engine` 和其他插件包的版本要求；不满足时插件市场拒绝安装和升级 |
 | `source` | 见下表 | 必填 |
 
 **`source`**
@@ -636,10 +637,10 @@ v1 包改写成 v2：把顶层的 `loader` 移进 `"source": { "type": "files", 
 - [ ] 加载 IPE 的代码**不需要改**：`https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js`（以及 `lib/` 下的捆绑包）的路径保持不变。
 - [ ] 在站点的 `MediaWiki:*.js` 和你的 `Special:MyPage/common.js` 中搜索 `__IPE_MODULES__`、`InPageEdit.ready`、`window.ipe`、`ipe.`，逐处按下面的对照表改写。
 - [ ] 搜索 `preferences.set(`、`preferences.setMany(`、`localStorage`：0.19 中常见的“在 gadget 里写用户偏好”改成 `ctx.preferences.setDefaults(...)`（用户仍可修改）或 `ctx.preferences.lock(...)`（强制）。不要写用户已保存的偏好，也不要直接读写 IPE 的存储。见[反例](#site-admins-example)。
-- [ ] 搜索 `registry.v1.json`、`i18n.index_url`：访问不到 ipe.wiki 的站点改用 `ctx.preferences.setDefaults('pluginStore', { registryMirror: '...' })`；`i18n.index_url` 已删除。
+- [ ] 搜索 `registry.v1.json`、`i18n.index_url`：访问不到 ipe.wiki 的站点改用 `ctx.preferences.setDefaults('market', { registryMirror: '...' })`；`i18n.index_url` 已删除。
 - [ ] 搜索 `quick-edit/wiki-page`、`quick-edit/show-modal`、`get$content`、`MutationObserver`：往快速编辑窗口里插内容的代码改成监听 `quick-edit-ui/opened` 并挂到 `view.slots` 上；只是想预填上传描述的，改用 `quickUpload.defaultDescription` 的站点默认值。
 - [ ] 在站点 CSS 和脚本中搜索 `ipe`、`btn-tip`、`toolbox-toggler`、`is-primary`、`icon-tabler`：IPE 的类名有改动，按[样式类名对照](#css-classes)改写。
-- [ ] 想要精简功能时，用 `ctx.preferences.setDefaults('preset', { name: 'minimal' })`。
+- [ ] 想要默认关闭部分功能时，用 `ctx.preferences.setDefaults('loader', { quickMove: false })`，见[内置功能开关](../plugins/official/features.md)。
 - [ ] 在页面中确认控制台没有 `[InPageEdit]` 报错。
 
 ### 加载与版本
@@ -661,7 +662,7 @@ https://cdn.jsdelivr.net/npm/@inpageedit/core@canary/dist/index.js
 | `mw.hook('InPageEdit.ready').add((ipe) => ...)`：在模块执行**之前**触发 | 仍然可用，在 `__IPE_MODULES__` 中的模块安装**之后**触发，参数仍是根实例 | 新代码请用 `__IPE_MODULES__`。在回调里用 `ipe.plugin(...)` 包住你的代码，副作用才能被回收 |
 | `ipe.preferences.set('quickEdit.editSummary', '...')`：写进用户自己的设置，用户改不回来 | `ctx.preferences.setDefaults('quickEdit', { summary: '...' })` | 站点默认值：用户仍可在面板中修改，没改过的用户跟随站点 |
 | 无 | `ctx.preferences.lock('quickEdit', { summary: '...' })` | 锁定：面板中这一项被禁用并注明来源（有名字的插件显示插件名，`window.ipe` 或未命名的 `__IPE_MODULES__` 显示为脚本）。通常只写在用户自己的 common.js 中 |
-| 无法关闭部分功能 | `ctx.preferences.setDefaults('preset', { name: 'minimal' })`；或 `ctx.preset.use('minimal')`（等价于锁定 `preset.name`） | |
+| 无法关闭部分功能 | `ctx.preferences.setDefaults('loader', { quickMove: false })`；强制关闭用 `ctx.preferences.lock('loader', { … })` | 工具盒和设置面板不能关闭；需要完全自定义时用 [SDK 模式](./sdk.md) |
 | `ipe.on('quick-edit/wiki-page', ({ modal }) => modal.get$content()...)` | `ctx.on('quick-edit-ui/opened', (view) => ctx.mount(view.slots.notices, el))` | 需要 `inject: ['quickEditUI']`。slots 是唯一承诺稳定的界面契约，见[事件系统：slots](./plugins-101/2.event.md#扩展界面-slots) |
 | 修改界面文字：无正式方式 | `ctx.i18n.define('$zh-hans', { 'quickEditUI.quickEdit': '...' })` | `$<语言>` 覆盖层优先级最高，见[国际化：覆盖词条](./plugins-101/6.i18n.md#覆盖词条) |
 | `ipe.quickEdit({ title })` | `ctx.quickEditUI.open({ title })` | 需要 `inject: ['quickEditUI']`。其他功能见[插件作者对照表](#api-mapping) |
@@ -809,10 +810,10 @@ mw.hook('InPageEdit.ready').add(() => {
 
 - **加载地址**：这一行不用改。不带版本号的地址在 1.0 正式发布时会自动指向 1.0，所以其余代码要在那之前改好。
 - **① 写用户设置**：
-  - 1.0 的 `preferences.get` 和 `setMany` 都要先传命名空间（`get('pluginStore', 'registries')`、`setMany('pluginStore', {...})`）。旧的单参数 `get` 读不到值，随后展开 `registries` 时抛错；错误被 `catch` 吞掉，标记不会写入，于是每次加载页面都重试一次。
+  - 1.0 的 `preferences.get` 和 `setMany` 都要先传命名空间（`get('market', 'registries')`、`setMany('market', {...})`；0.19 的 `pluginStore` 在 1.0 中叫 `market`）。旧的单参数 `get` 读不到值，随后展开 `registries` 时抛错；错误被 `catch` 吞掉，标记不会写入，于是每次加载页面都重试一次。
   - 即使调用成功，写进用户设置也是错的：站点的选择变成了用户自己的选择，用户看不出它来自站点，也无法“恢复默认”；站点以后改主意，已经被写过的用户不会跟随。`localStorage` 标记还只按浏览器记录，换浏览器或换账号的结果各不相同。站点要的是**站点默认值**：`ctx.preferences.setDefaults()`。
   - `i18n.index_url` 在 1.0 中已删除，界面文字随 IPE 打包。
-  - 追加 jsDelivr 上的官方 v1 注册表，是为了在访问不到 ipe.wiki 的站点上使用官方插件。1.0 不读取 v1；应当设置官方索引的镜像 `pluginStore.registryMirror`。镜像只改变下载索引的地址，用户已安装的插件和自己添加的市场都不受影响。
+  - 追加 jsDelivr 上的官方 v1 注册表，是为了在访问不到 ipe.wiki 的站点上使用官方插件。1.0 不读取 v1；应当设置官方索引的镜像 `market.registryMirror`。镜像只改变下载索引的地址，用户已安装的插件和自己添加的注册表都不受影响。
   - 0.19 时已经写进用户设置的值，会在迁移时成为这些用户自己的设置；其中 jsDelivr 上的官方 v1 地址会被换成官方 v2 索引。
 - **② MutationObserver**：它在每个页面上监视整个 `body` 的所有变化，开销不小；而且 1.0 的上传窗口没有 `.ipe-quickUpload` 类，也没有 `#mu_text` 这个 id，这段代码会静默失效。1.0 提供了设置项 `quickUpload.defaultDescription`（上传描述的默认内容），站点用 `setDefaults` 设置即可，用户仍可在设置面板中修改。
 - **③ 给链接加样式**：
@@ -829,7 +830,7 @@ mw.hook('InPageEdit.ready').add(() => {
     // Site defaults: users can still change them in the settings panel
     ctx.preferences.setDefaults('theme', { theme: 'site' })
     // This wiki cannot reach ipe.wiki: fetch the official index from jsDelivr
-    ctx.preferences.setDefaults('pluginStore', {
+    ctx.preferences.setDefaults('market', {
       registryMirror:
         'https://cdn.jsdelivr.net/gh/inpageedit/plugin-registry@dist/registry.v2.json',
     })

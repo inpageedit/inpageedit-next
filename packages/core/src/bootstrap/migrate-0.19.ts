@@ -19,6 +19,9 @@ export const LEGACY_KEY_MAP: Record<string, string> = {
   'inArticleLinks.quickEdit.redlinks': 'inArticleLinks.redlinks',
 }
 
+/** The plugin store of 0.19 is the market in 1.0 */
+const LEGACY_STORE_PREFIX = 'pluginStore.'
+
 /** 0.19 keys with no 1.0 counterpart */
 const DROPPED_KEYS = new Set(['pluginStore.cdnForNpm', 'i18n.index_url'])
 
@@ -44,7 +47,9 @@ export function mapLegacyPreferences(record: Record<string, unknown>): Record<st
         for (const k of SUMMARY_KEYS) out[k] = escapeTemplate(value)
       continue
     }
-    const mapped = LEGACY_KEY_MAP[key] ?? key
+    let mapped = LEGACY_KEY_MAP[key] ?? key
+    if (mapped.startsWith(LEGACY_STORE_PREFIX))
+      mapped = 'market.' + mapped.slice(LEGACY_STORE_PREFIX.length)
     if (!mapped.includes('.')) continue
     out[mapped] = value
   }
@@ -59,22 +64,22 @@ const OFFICIAL_V1 = new Set<unknown>([
 
 /**
  * 0.19 registries are all v1, which 1.0 does not read. The official one (on ipe.wiki or jsDelivr)
- * becomes the official identity; the others move to `pluginStore.legacyRegistries`, where the
- * store says they do not support 1.0 and checks them again for a v2 index.
+ * becomes the official identity; the others move to `market.legacyRegistries`, where the
+ * market says they do not support 1.0 and checks them again for a v2 index.
  */
 function migrateRegistries(out: Record<string, unknown>) {
   const toV2 = (url: unknown) => (OFFICIAL_V1.has(url) ? Endpoints.PLUGIN_REGISTRY_URL : url)
-  const registries = out['pluginStore.registries']
+  const registries = out['market.registries']
   if (Array.isArray(registries)) {
     const official = registries.some((url) => OFFICIAL_V1.has(url))
     const legacy = registries.filter((url) => !OFFICIAL_V1.has(url))
-    out['pluginStore.registries'] = official ? [Endpoints.PLUGIN_REGISTRY_URL] : []
-    if (legacy.length) out['pluginStore.legacyRegistries'] = legacy
+    out['market.registries'] = official ? [Endpoints.PLUGIN_REGISTRY_URL] : []
+    if (legacy.length) out['market.legacyRegistries'] = legacy
   }
-  const plugins = out['pluginStore.plugins']
+  const plugins = out['market.plugins']
   if (Array.isArray(plugins)) {
     const seen = new Set<string>()
-    out['pluginStore.plugins'] = plugins
+    out['market.plugins'] = plugins
       .map((p: { registry?: unknown; id?: unknown }) => ({ registry: toV2(p.registry), id: p.id }))
       .filter((p) => {
         const key = `${p.registry}\n${p.id}`

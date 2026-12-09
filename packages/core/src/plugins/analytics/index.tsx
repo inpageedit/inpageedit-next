@@ -1,4 +1,5 @@
 import { Service, Schema, type Database, type InPageEdit } from '@inpageedit/engine'
+import { createSignal } from 'solid-js'
 import { render } from '@solidjs/web'
 import { Endpoints } from '../../constants/endpoints'
 import { withLocales } from '../../utils/locales'
@@ -78,6 +79,7 @@ export class AnalyticsService extends Service {
     this.prefs.watch('enabled', (enabled) => {
       if (!enabled) this.queue = []
     })
+    ctx.on('i18n/changed', () => this.language[1]((v) => v + 1))
     this.listen()
     this.setupFlush()
   }
@@ -136,10 +138,11 @@ export class AnalyticsService extends Service {
         action.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
       )
     })
-    ctx.on('plugin-store/plugin-installed', ({ registry, pkg }) => {
+    // The event category stays "plugin-store": the analytics server groups past data by it
+    ctx.on('market/plugin-installed', ({ registry, pkg }) => {
       this.addEvent('plugin-store', 'plugin-installed', `${pkg.id}@${registry?.name ?? 'npm'}`)
     })
-    ctx.on('plugin-store/plugin-uninstalled', ({ url, id, registry }) => {
+    ctx.on('market/plugin-uninstalled', ({ url, id, registry }) => {
       this.addEvent('plugin-store', 'plugin-uninstalled', `${id}@${registry?.name ?? url}`)
     })
   }
@@ -199,7 +202,11 @@ export class AnalyticsService extends Service {
     }
   }
 
+  /** Bumped on language change; reading it makes `$` reactive in the panels */
+  private readonly language = createSignal(0)
+
   private $(key: string) {
+    this.language[0]()
     return this.ctx.$(`analytics.${key}`)
   }
 

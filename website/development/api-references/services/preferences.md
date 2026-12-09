@@ -55,7 +55,7 @@ const dispose = ctx.preferences.watch('quickEdit', 'minor', (value) => {
 
 | 方法 | 说明 |
 | --- | --- |
-| `setDefaults(namespace, values, priority = DEFAULTS_PRIORITY.site): () => void` | 站点默认值，用户仍然可以修改。preset 的默认值使用 `DEFAULTS_PRIORITY.preset`（低于站点）。随调用方卸载而移除 |
+| `setDefaults(namespace, values): () => void` | 站点默认值，用户仍然可以修改。多处设置同一字段时，后设置的生效。随调用方卸载而移除 |
 | `lock(namespace, values): () => void` | 锁定值：设置面板中禁用该字段并显示来源。随调用方卸载而移除 |
 | `getLock(namespace, key): PreferenceLock \| undefined` | 锁定信息 `{ value, source }`，`source` 是锁定它的插件名 |
 

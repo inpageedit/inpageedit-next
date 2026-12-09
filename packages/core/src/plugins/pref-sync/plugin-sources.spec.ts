@@ -7,9 +7,9 @@ describe('withoutNewPluginSources', () => {
   it('导入不能加入市场、换镜像，也不能装来自未添加市场或 npm 的插件', () => {
     const { record, skipped } = withoutNewPluginSources(
       {
-        'pluginStore.registries': [OFFICIAL, 'https://evil.example/registry.v2.json'],
-        'pluginStore.npmCdn': 'https://evil.example/{name}@{version}/{path}',
-        'pluginStore.plugins': [
+        'market.registries': [OFFICIAL, 'https://evil.example/registry.v2.json'],
+        'market.npmCdn': 'https://evil.example/{name}@{version}/{path}',
+        'market.plugins': [
           { registry: OFFICIAL, id: 'a' },
           { registry: 'npm:', id: 'evil' },
           { registry: 'https://evil.example/registry.v2.json', id: 'b' },
@@ -19,20 +19,20 @@ describe('withoutNewPluginSources', () => {
       { registries: [OFFICIAL], plugins: [] }
     )
     expect(record).toEqual({
-      'pluginStore.plugins': [{ registry: OFFICIAL, id: 'a' }],
+      'market.plugins': [{ registry: OFFICIAL, id: 'a' }],
       'quickEdit.minor': true,
     })
     expect(skipped).toEqual([
-      'pluginStore.registries',
-      'pluginStore.npmCdn',
-      'pluginStore.plugins: npm: evil',
-      'pluginStore.plugins: https://evil.example/registry.v2.json b',
+      'market.registries',
+      'market.npmCdn',
+      'market.plugins: npm: evil',
+      'market.plugins: https://evil.example/registry.v2.json b',
     ])
   })
 
   it('本机从其他来源装的插件在导入后保留', () => {
     const { record } = withoutNewPluginSources(
-      { 'pluginStore.plugins': [{ registry: OFFICIAL, id: 'a' }] },
+      { 'market.plugins': [{ registry: OFFICIAL, id: 'a' }] },
       {
         registries: [OFFICIAL],
         plugins: [
@@ -41,7 +41,7 @@ describe('withoutNewPluginSources', () => {
         ],
       }
     )
-    expect(record['pluginStore.plugins']).toEqual([
+    expect(record['market.plugins']).toEqual([
       { registry: 'npm:', id: 'mine' },
       { registry: OFFICIAL, id: 'a' },
     ])

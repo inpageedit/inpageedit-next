@@ -44,10 +44,5 @@
     "help": "Pick a language, or choose Custom and enter a language code.",
     "user": "Follow my wiki interface language",
     "site": "Follow the wiki content language"
-  },
-  "preset": {
-    "title": "Feature set",
-    "label": "Preset",
-    "help": "Which bundle of official features to load. Plugins installed from the plugin store are loaded on top of it."
   }
 }
