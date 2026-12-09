@@ -124,6 +124,7 @@ export class QuickUploadService extends Service {
       en,
       'zh-hans': () => import('./locales/zh-hans.json'),
       'zh-hant': () => import('./locales/zh-hant.json'),
+      'zh-hk': () => import('./locales/zh-hk.json'),
       ja: () => import('./locales/ja.json'),
     })
     this.prefs = ctx.preferences.define('quickUpload', {
