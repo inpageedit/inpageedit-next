@@ -7,6 +7,7 @@ import {
 } from '@inpageedit/engine'
 import type { IPEModalOptions } from '@inpageedit/modal'
 import { render } from '@solidjs/web'
+import { createSignal, Show } from 'solid-js'
 import type { CustomIPEModal } from '../../services/modal'
 import type { QuickEditView } from '../quick-edit'
 import { Alert } from '../../ui/Alert'
@@ -229,28 +230,103 @@ export class QuickDiffUIService extends Service {
   }
 
   /** Diff button and shortcut in the quick-edit window: saved text ⇔ text being edited */
+  /** "Diff" tab of a quick-edit window (saved text ⇔ text being edited), button and shortcut */
   private attachToQuickEdit(ctx: InPageEdit, view: QuickEditView) {
     const { session } = view
     // Nothing to compare against when creating a page or appending a section
     if (session.page.isNew || session.target.section === 'new') return
     const dispose = ctx.effect(() => {
-      let diffModal: CustomIPEModal | undefined
-      const diff = () => {
-        const fromtext = view.session.originalText
-        const totext = view.getText()
-        if (fromtext === totext) {
-          this.ctx.modal.notify('info', {
-            title: this.$('quickDiff'),
-            content: this.$('noChanges'),
-          })
-          return
-        }
-        const title = view.session.page.title
-        diffModal = this.open(
-          { fromtitle: title, fromtext, totitle: title, totext, topst: true },
-          { modal: diffModal, modalOptions: { backdrop: false, draggable: true } }
-        )
-      }
+      type State =
+        | { status: 'loading' | 'same' }
+        | { status: 'done'; compare: Partial<CompareOptions>; data: CompareResult }
+        | { status: 'failed'; error: unknown }
+      let setState!: (state: State) => void
+      /** Texts of the diff shown or loading; the same pair is not compared again */
+      let shown: string | undefined
+      let request = {}
+      const quickEditUI = this.ctx.get('quickEditUI')
+
+      const removeTab = view.addTab({
+        name: 'diff',
+        label: () => this.$('diff'),
+        index: 20,
+        render: (container) =>
+          render(() => {
+            const [state, set] = createSignal<State>({ status: 'loading' })
+            setState = set
+            return (
+              <section class="ipe-quick-diff__tab">
+                <Show when={state().status === 'loading'}>
+                  <ProgressBar />
+                </Show>
+                <Show when={state().status === 'same'}>
+                  <p class="ipe-quick-diff__same">{this.$('noChanges')}</p>
+                </Show>
+                <Show
+                  when={
+                    state().status === 'done' &&
+                    (state() as { compare: Partial<CompareOptions>; data: CompareResult })
+                  }
+                >
+                  {(done) => (
+                    <DiffTable
+                      ctx={this.ctx}
+                      data={done().data}
+                      fromIsText
+                      toIsText
+                      font={quickEditUI?.editFont()}
+                      onNavigate={(fromrev, torev) => this.open({ fromrev, torev })}
+                      onEdit={
+                        quickEditUI && ((revid) => void quickEditUI.open({ revision: revid }))
+                      }
+                    />
+                  )}
+                </Show>
+                <Show when={state().status === 'failed' && (state() as { error: unknown })}>
+                  {(failed) => (
+                    <Alert title={this.$('failed')} type="error">
+                      <pre>
+                        {failed().error instanceof Error
+                          ? (failed().error as Error).message
+                          : String(failed().error)}
+                      </pre>
+                    </Alert>
+                  )}
+                </Show>
+              </section>
+            )
+          }, container),
+        onActivate: () => {
+          const fromtext = view.session.originalText
+          const totext = view.getText()
+          const pair = `${fromtext}\u0000${totext}`
+          if (pair === shown) return
+          shown = pair
+          if (fromtext === totext) return setState({ status: 'same' })
+          const current = (request = {})
+          setState({ status: 'loading' })
+          void this.loadDiffStyles()
+          const title = view.session.page.title
+          const compare = { fromtitle: title, fromtext, totitle: title, totext, topst: true }
+          this.ctx.quickDiff
+            .compare(compare)
+            .then((data) => {
+              if (current !== request) return
+              setState({ status: 'done', compare, data })
+              this.ctx.emit('quick-diff-ui/loaded', {
+                modal: view.modal,
+                options: compare,
+                compare: data,
+              })
+            })
+            .catch((error) => {
+              if (current !== request) return
+              shown = undefined
+              setState({ status: 'failed', error })
+            })
+        },
+      })
+      const diff = () => view.activateTab('diff')
       const buttonId = `ipe-quick-diff__quick-edit-button-${++buttonSerial}`
       view.modal.addButton({
         id: buttonId,
@@ -263,7 +339,7 @@ export class QuickDiffUIService extends Service {
       return () => {
         offKey()
         view.modal.removeButton(buttonId)
-        diffModal?.destroy()
+        removeTab()
       }
     })
     view.modal.on(view.modal.Event.Destroy, () => void dispose())

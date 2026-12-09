@@ -6,6 +6,7 @@
     "restore": "復元"
   },
   "importExport": "設定のインポートとエクスポート",
+  "importExportDescription": "設定を別のブラウザーや端末に移したり、共有された設定ファイルを読み込んだりします。",
   "importFromFile": "ファイルからインポート",
   "importFromUrl": "URLからインポート",
   "urlLabel": "設定JSONファイルのURLを入力:",
@@ -19,5 +20,13 @@
   "importedTitle": "設定をインポートしました",
   "imported": "{count}件の設定をインポートしました:",
   "skipped": "無効またはロックされた{count}件の設定をスキップしました:",
-  "failed": "操作に失敗しました"
+  "failed": "操作に失敗しました",
+  "lockCode": {
+    "section": "個人用 JS でロック",
+    "description": "変更した設定を現在の値でロックする common.js 用のコードを生成します。ロック後はここやインポートで変更できなくなります。",
+    "button": "ロック用コードを生成",
+    "title": "ロック用コード",
+    "hint": "このコードを common.js に貼り付けてください。削除するとロックが解除されます。",
+    "nothing": "既定値から変更した設定はありません。"
+  }
 }

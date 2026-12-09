@@ -223,13 +223,14 @@ export class AnalyticsService extends Service {
       mwUserId: String(this.ctx.wiki.userInfo.id),
     })}`
     return (
-      <section class="ipe-prose ipe-analytics-intro">
-        <p>{this.$('intro')}</p>
-        <h4>{this.$('data.title')}</h4>
+      // Folded: the settings list stays scannable, and the details are one click away
+      <details class="ipe-pref-more ipe-prose ipe-analytics-intro">
+        <summary>{this.$('data.title')}</summary>
         <this.DataList />
         <p>
           <strong>{this.$('noSensitive')}</strong>
         </p>
+        <p>{this.$('intro')}</p>
         <div style={{ display: 'grid', gap: '0.5rem' }}>
           <a
             href={DASH_URL}
@@ -250,7 +251,7 @@ export class AnalyticsService extends Service {
             {this.$('myData')}
           </a>
         </div>
-      </section>
+      </details>
     )
   }
 
@@ -293,7 +294,15 @@ export class AnalyticsService extends Service {
         })
       }
     )
-    modal.on(modal.Event.Destroy, () => void dispose())
+    // Answered elsewhere: a lock from a common.js that loaded late, the settings panel, another
+    // tab. The buttons would do nothing now, so the toast goes away.
+    const off = this.prefs.watch('enabled', () => {
+      if (this.enabled || this.ctx.preferences.getLock('analytics', 'enabled')) modal.close()
+    })
+    modal.on(modal.Event.Destroy, () => {
+      off()
+      dispose()
+    })
   }
 }
 

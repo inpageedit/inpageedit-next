@@ -27,4 +27,4 @@ title: 快速差异 Quick Diff
 | --- | --- | --- |
 | `quick-diff/before-compare` | `{ options }` | 可拦截。调用 API 之前，可原地修改 `options`；返回值表示中止原因 |
 | `quick-diff/compared` | `{ options, compare }` | 对比完成 |
-| `quick-diff-ui/loaded` | `{ modal, options, compare }` | 差异窗口显示了对比结果 |
+| `quick-diff-ui/loaded` | `{ modal, options, compare }` | 显示了对比结果；来自快速编辑的「差异」选项卡时，`modal` 是快速编辑窗口 |

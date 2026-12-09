@@ -3,5 +3,8 @@
   "images": "Images Used",
   "preview": "Preview",
   "empty": "None.",
-  "quickUpload": "Quick Upload"
+  "tab": {
+    "templates": "Templates",
+    "images": "Images"
+  }
 }

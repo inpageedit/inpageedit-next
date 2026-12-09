@@ -3,5 +3,8 @@
   "images": "使用的檔案",
   "preview": "預覽",
   "empty": "無。",
-  "quickUpload": "快速上傳"
+  "tab": {
+    "templates": "模板",
+    "images": "檔案"
+  }
 }

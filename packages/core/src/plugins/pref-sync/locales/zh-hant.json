@@ -6,6 +6,7 @@
     "restore": "還原"
   },
   "importExport": "匯入與匯出偏好設定",
+  "importExportDescription": "把設定轉移到其他瀏覽器或裝置，或匯入別人分享的設定檔。",
   "importFromFile": "從檔案匯入",
   "importFromUrl": "從網址匯入",
   "urlLabel": "請輸入偏好設定 JSON 檔案的網址：",
@@ -19,5 +20,13 @@
   "importedTitle": "偏好設定已匯入",
   "imported": "已匯入 {count} 項設定：",
   "skipped": "已略過 {count} 項無效或被鎖定的設定：",
-  "failed": "操作失敗"
+  "failed": "操作失敗",
+  "lockCode": {
+    "section": "在個人 JS 中鎖定",
+    "description": "產生一段放進 common.js 的程式碼，把你改過的設定鎖定為目前的值，之後在這裡或透過匯入都無法修改。",
+    "button": "產生鎖定程式碼",
+    "title": "鎖定程式碼",
+    "hint": "把下面的程式碼貼到你的 common.js 中。刪除這段程式碼即可解鎖。",
+    "nothing": "你的設定都還是預設值，沒有需要鎖定的項目。"
+  }
 }

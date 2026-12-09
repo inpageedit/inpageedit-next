@@ -567,9 +567,7 @@ export class IPEModal {
         if (e.target !== $backdrop) return
         if (this.options.outSideClose) return void this.close()
         // Locked backdrop: a quick pulse says "answer the window first"
-        clearTimeout(this.staticPulse)
-        $window.classList.add('ipe-is-static')
-        this.staticPulse = setTimeout(() => $window.classList.remove('ipe-is-static'), 150)
+        this.flash()
       })
     }
 
@@ -1106,6 +1104,16 @@ export class IPEModal {
     // ensure modal is above its backdrop
     if (this.$backdrop) this.$backdrop.style.zIndex = String(z)
     if (this.$modal) this.$modal.style.zIndex = String(z + 1)
+  }
+
+  /** A quick pulse of the window, to point the user at it. */
+  flash(): this {
+    const $window = this.$window
+    if (!$window) return this
+    clearTimeout(this.staticPulse)
+    $window.classList.add('ipe-is-static')
+    this.staticPulse = setTimeout(() => $window.classList.remove('ipe-is-static'), 150)
+    return this
   }
 
   /** Bring this modal to the top of the stack. */

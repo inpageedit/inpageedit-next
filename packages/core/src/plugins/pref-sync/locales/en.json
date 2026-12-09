@@ -6,6 +6,7 @@
     "restore": "Restore"
   },
   "importExport": "Import and export preferences",
+  "importExportDescription": "Move your settings to another browser or device, or load a file someone shared.",
   "importFromFile": "Import from file",
   "importFromUrl": "Import from URL",
   "urlLabel": "Enter the URL of the preferences JSON file:",
@@ -21,5 +22,13 @@
   "imported": "Imported {count} settings:",
   "skipped_one": "Skipped {count} invalid or locked setting:",
   "skipped": "Skipped {count} invalid or locked settings:",
-  "failed": "Operation failed"
+  "failed": "Operation failed",
+  "lockCode": {
+    "section": "Lock in your personal JS",
+    "description": "Generate code for your common.js that locks the settings you changed to their current values, so they cannot be changed here or by an import.",
+    "button": "Generate lock code",
+    "title": "Lock code",
+    "hint": "Paste this into your common.js. Remove it to unlock the settings.",
+    "nothing": "None of your settings differ from the defaults."
+  }
 }

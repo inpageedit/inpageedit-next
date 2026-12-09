@@ -52,7 +52,11 @@
       "confirm": "IPE 将清除缓存的站点和用户信息，并刷新本页面。本页面上未保存的编辑会丢失。"
     }
   },
-  "lockedBy": "已由代码设置（{source}），请在那里修改。",
+  "lockedBy": "已被插件 {source} 锁定，无法在此修改。",
+  "lockedByScript": "已被脚本锁定（可能来自个人 JS 或站点的 JS），无法在此修改。",
+  "disabledWhenOn": "「{label}」开启时不可用",
+  "disabledWhenOff": "「{label}」关闭时不可用",
+  "disabledWhenValue": "「{label}」为「{value}」时不可用",
   "resetToDefault": "恢复默认值",
   "preview": "预览：",
   "custom": "自定义……",

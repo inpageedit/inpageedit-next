@@ -8,7 +8,7 @@ import {
   type QuickEditLoadOptions,
   type QuickEditSession,
 } from '@inpageedit/engine'
-import { createSignal, createUniqueId, flush, Show } from 'solid-js'
+import { createSignal, createUniqueId, flush, For, Show } from 'solid-js'
 import { render } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import { Alert } from '../../ui/Alert'
@@ -23,7 +23,10 @@ import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 
 export type QuickEditOpenOptions = QuickEditLoadOptions & {
-  /** Reload the page after saving. Default: true */
+  /**
+   * Reload the page after saving. Default: on when the page on screen is the one being edited
+   * and it is being read (not a diff, history or other action); off otherwise.
+   */
   reloadAfterSave?: boolean
 }
 
@@ -31,6 +34,11 @@ export type QuickEditOpenOptions = QuickEditLoadOptions & {
 export interface QuickEditSlots {
   /** Above the editor: notices, warnings */
   notices: HTMLElement
+  /**
+   * Right end of the tab bar: icon buttons for actions on this window (class
+   * `ipe-quick-edit__tab-action`). The tab bar shows while it holds anything.
+   */
+  tabActions: HTMLElement
   /** Directly above the textarea: editor toolbars */
   toolbar: HTMLElement
   /** Below the textarea: usage links, counters */
@@ -39,6 +47,20 @@ export interface QuickEditSlots {
   options: HTMLElement
   /** End of the form */
   footer: HTMLElement
+}
+
+/** A tab next to "Edit" in a quick-edit window, added with `view.addTab`. */
+export interface QuickEditTab {
+  /** Unique within the window; "edit" is the built-in editor */
+  name: string
+  /** Text, or a function read again when the language changes */
+  label: string | (() => string)
+  /** Position among the tabs; "edit" is 0. Default 50. */
+  index?: number
+  /** Fill the tab when it is first shown; may return a cleanup function */
+  render(container: HTMLElement): void | (() => void)
+  /** Called every time the tab is shown, the first time included */
+  onActivate?(): void
 }
 
 /** One open quick-edit window. */
@@ -58,6 +80,15 @@ export interface QuickEditView {
   /** Summary, or the heading when creating a new section */
   getSummary(): string
   setSummary(text: string): void
+  /**
+   * Add a tab; returns a function that removes it. Call it inside `ctx.effect` from a
+   * `quick-edit-ui/opened` listener, so the tab goes with the plugin that added it.
+   */
+  addTab(tab: QuickEditTab): () => void
+  /** Show a tab; showing the active one again calls its `onActivate` again. */
+  activateTab(name: string): void
+  /** Name of the tab shown */
+  activeTab(): string
 }
 
 declare module '@inpageedit/engine' {
@@ -78,6 +109,7 @@ declare module '@inpageedit/engine' {
 const EDIT_FONTS = ['preferences', 'monospace', 'sans-serif', 'serif']
 
 const Preferences = Schema.object({
+  floatingWindow: Schema.boolean().default(true),
   outSideClose: Schema.boolean().default(true),
   editFont: Schema.string().default('preferences'),
   keyshortcutSave: Schema.string().default('ctrl-s'),
@@ -85,10 +117,44 @@ const Preferences = Schema.object({
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+const normalizeTitle = (title: string) => {
+  const t = title.replace(/_/g, ' ').trim()
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+/**
+ * Key of the text a window edits: page, section and revision. New sections never collide.
+ * `loadingKey` is known before loading only for a title with the latest revision; other
+ * targets are compared once loaded, with `sameText`.
+ */
+const textKey = (title: string, section: number | undefined, revision: number | 'latest') =>
+  `${normalizeTitle(title)}\n${section ?? ''}\n${revision}`
+
+function loadingKey(options: QuickEditOpenOptions) {
+  if (!options.title || options.pageId || options.revision || options.section === 'new') return
+  return textKey(options.title, options.section, 'latest')
+}
+
+function viewKey(session: QuickEditSession) {
+  if (session.target.section === 'new') return
+  const revision = session.revision && session.revision.isOld ? session.revision.id : 'latest'
+  return textKey(session.page.title, session.target.section, revision)
+}
+
+function sameText(a: QuickEditSession, b: QuickEditSession) {
+  const key = viewKey(a)
+  if (!key || key !== viewKey(b)) return false
+  return a.revision?.id === b.revision?.id
+}
+
 export class QuickEditUIService extends Service {
   static inject = ['quickEdit', 'modal', 'currentPage', 'wiki', 'dom', 'preferences', 'i18n']
 
   readonly prefs
+  /** Open windows, for finding a second one of the same text */
+  private readonly views = new Set<QuickEditView>()
+  /** Windows still loading, by `loadingKey` */
+  private readonly loading = new Map<string, CustomIPEModal>()
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickEditUI', true)
@@ -106,7 +172,18 @@ export class QuickEditUIService extends Service {
         index: 1,
         title: '.prefs.title',
         fields: [
-          { key: 'outSideClose', type: 'boolean', label: '.prefs.outSideClose' },
+          {
+            key: 'floatingWindow',
+            type: 'boolean',
+            label: '.prefs.floatingWindow',
+            help: { true: '.prefs.floatingWindowOn', false: '.prefs.floatingWindowOff' },
+          },
+          {
+            key: 'outSideClose',
+            type: 'boolean',
+            label: '.prefs.outSideClose',
+            disabledWhen: { floatingWindow: true },
+          },
           {
             key: 'editFont',
             type: 'text',
@@ -172,12 +249,28 @@ export class QuickEditUIService extends Service {
       }
     }
 
+    // The same text open twice would be saved twice, one save overwriting the other
+    const key = loadingKey(options)
+    const open = key && (this.findView(key) ?? this.loading.get(key))
+    if (open) {
+      const modal = 'modal' in open ? open.modal : open
+      modal.bringToFront().flash()
+      return 'modal' in open ? open : undefined
+    }
+
+    // Floating windows can be open side by side; the preference turns them off for people who
+    // edit one page at a time behind a backdrop. Phones always get a full-screen window with a
+    // backdrop: dragging makes no sense there.
+    const floating =
+      this.prefs.get('floatingWindow') && !window.matchMedia('(max-width: 600px)').matches
     const modal = this.ctx.modal
       .createObject({
         className: 'ipe-quick-edit',
         sizeClass: 'large',
         center: false,
         narrowFullscreen: true,
+        backdrop: !floating,
+        draggable: floating,
         outSideClose: this.prefs.get('outSideClose'),
       })
       .init()
@@ -213,13 +306,27 @@ export class QuickEditUIService extends Service {
       label: this.ctx.$('std.cancel'),
       method: () => modal.close(),
     })
+    const others = this.views.size + this.loading.size
     modal.show()
+    if (floating && others) {
+      // Cascade, so a new window does not hide the one below it exactly
+      const $modal = modal.get$modal()
+      const shift = 32 * Math.min(others, 8)
+      $modal.style.top = `${parseFloat($modal.style.top) + shift}px`
+      $modal.style.left = `${parseFloat($modal.style.left) + shift}px`
+    }
+    if (key) {
+      this.loading.set(key, modal)
+      modal.on(modal.Event.Destroy, () => {
+        if (this.loading.get(key) === modal) this.loading.delete(key)
+      })
+    }
     this.ctx.emit('quick-edit-ui/loading', { options, modal })
     // Close fires when the user cancels; a disposed plugin destroys the window without it
     let cancelled = false
     modal.on(modal.Event.Close, () => void (cancelled = true))
 
-    const { reloadAfterSave = true, ...target } = options
+    const { reloadAfterSave, ...target } = options
     let session: QuickEditSession
     try {
       session = await this.ctx.quickEdit.load(target)
@@ -232,7 +339,35 @@ export class QuickEditUIService extends Service {
       return
     }
     if (cancelled || modal.isDestroyed) return
-    return this.renderForm(modal, session, reloadAfterSave)
+    if (key) this.loading.delete(key)
+    // Opened by page id or by the current revision's id: the same text may be open already
+    const twin = [...this.views].find((view) => sameText(view.session, session))
+    if (twin) {
+      modal.setOptions({ beforeClose: () => true })
+      modal.close()
+      twin.modal.bringToFront().flash()
+      return twin
+    }
+    return this.renderForm(modal, session, reloadAfterSave ?? this.reloadsByDefault(session))
+  }
+
+  private findView(key: string) {
+    for (const view of this.views) if (viewKey(view.session) === key) return view
+  }
+
+  /**
+   * Reloading shows the saved text only on the page that was edited, and only while reading it:
+   * a diff, the history, another page or a special page would come back unchanged.
+   */
+  private reloadsByDefault(session: QuickEditSession) {
+    const page = this.ctx.currentPage
+    const title = page.wikiTitle?.getPrefixedText()
+    return (
+      page.action === 'view' &&
+      !page.params.has('diff') &&
+      !!title &&
+      normalizeTitle(title) === normalizeTitle(session.page.title)
+    )
   }
 
   private renderForm(
@@ -256,8 +391,72 @@ export class QuickEditUIService extends Service {
     // textarea gets none rather than a duplicate.
     const textareaId = document.getElementById('wpTextbox1') ? undefined : 'wpTextbox1'
 
+    const EDIT_TAB: QuickEditTab = {
+      name: 'edit',
+      label: () => $('tab.edit'),
+      index: 0,
+      render() {},
+    }
+    const [tabs, setTabs] = createSignal<QuickEditTab[]>([EDIT_TAB])
+    const [activeTab, setActiveTab] = createSignal('edit')
+    /** Containers of the tabs shown at least once, with their cleanup */
+    const panels = new Map<string, { el: HTMLElement; cleanup?: () => void }>()
+    let editRegion!: HTMLDivElement
+    let panelHost!: HTMLDivElement
+    const labelOf = (tab: QuickEditTab) =>
+      typeof tab.label === 'function' ? tab.label() : tab.label
+
+    const activateTab = (name: string) => {
+      const tab = tabs().find((t) => t.name === name)
+      if (!tab) return
+      if (activeTab() === 'edit' && name !== 'edit') {
+        // Panels take the editor's height, so switching does not make the window jump
+        panelHost.style.minHeight = `${editRegion.offsetHeight}px`
+      }
+      setActiveTab(name)
+      flush()
+      editRegion.hidden = name !== 'edit'
+      panelHost.hidden = name === 'edit'
+      for (const [n, panel] of panels) panel.el.hidden = n !== name
+      if (name === 'edit') {
+        textarea.focus()
+        return
+      }
+      let panel = panels.get(name)
+      if (!panel) {
+        const el = document.createElement('div')
+        el.className = `ipe-quick-edit__panel ipe-quick-edit__panel--${name}`
+        el.setAttribute('role', 'tabpanel')
+        panelHost.append(el)
+        panel = { el }
+        panels.set(name, panel)
+        const cleanup = tab.render(el)
+        if (cleanup) panel.cleanup = cleanup
+      }
+      tab.onActivate?.()
+    }
+
+    const addTab = (tab: QuickEditTab) => {
+      if (tabs().some((t) => t.name === tab.name)) {
+        throw new Error(`[InPageEdit] Quick edit already has a tab "${tab.name}"`)
+      }
+      setTabs((list) => [...list, tab].sort((a, b) => (a.index ?? 50) - (b.index ?? 50)))
+      flush()
+      return () => {
+        if (!tabs().includes(tab)) return
+        if (activeTab() === tab.name) activateTab('edit')
+        const panel = panels.get(tab.name)
+        panel?.cleanup?.()
+        panel?.el.remove()
+        panels.delete(tab.name)
+        setTabs((list) => list.filter((t) => t !== tab))
+        flush()
+      }
+    }
+
     const slots: QuickEditSlots = createSlots('ipe-quick-edit', [
       'notices',
+      'tabActions',
       'toolbar',
       'afterEditor',
       'options',
@@ -291,7 +490,31 @@ export class QuickEditUIService extends Service {
             </Show>
             {slots.notices}
           </div>
-          <div class="ipe-quick-edit__content">
+          {/* Hidden by CSS while it has one tab and no actions */}
+          <div class="ipe-quick-edit__tabbar">
+            <div class="ipe-quick-edit__tabs" role="tablist">
+              <For each={tabs()}>
+                {(tab) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    class={{
+                      'ipe-quick-edit__tab': true,
+                      'ipe-is-active': activeTab() === tab.name,
+                    }}
+                    aria-selected={activeTab() === tab.name ? 'true' : 'false'}
+                    data-tab={tab.name}
+                    onClick={() => activateTab(tab.name)}
+                  >
+                    {labelOf(tab)}
+                  </button>
+                )}
+              </For>
+            </div>
+            {slots.tabActions}
+          </div>
+          <div class="ipe-quick-edit__panels" ref={(el) => (panelHost = el)} hidden />
+          <div class="ipe-quick-edit__content" ref={(el) => (editRegion = el)}>
             <Show when={isNewSection}>
               <Field label={$('sectionTitle')} for={summaryId}>
                 <input
@@ -384,7 +607,11 @@ export class QuickEditUIService extends Service {
         setSummary(text)
         flush()
       },
+      addTab,
+      activateTab,
+      activeTab,
     }
+    this.views.add(view)
 
     modal.setTitle(
       modalNode(() => {
@@ -453,12 +680,19 @@ export class QuickEditUIService extends Service {
         })
         return
       }
+      // Reloading would throw away the other windows, edits and all
+      const othersOpen = [...this.views].some((v) => v !== view) || this.loading.size > 0
       modal.setOptions({ beforeClose: () => true })
       modal.close()
-      this.ctx.modal.notify('success', { title: $('saved.title'), content: $('saved.content') })
-      if (reloadAfterSave()) {
+      this.ctx.modal.notify('success', {
+        title: $('saved.title'),
+        content: reloadAfterSave() && othersOpen ? $('saved.notReloaded') : $('saved.content'),
+      })
+      if (reloadAfterSave() && !othersOpen) {
         await sleep(500)
-        location.reload()
+        // An old revision (?oldid=) would reload as itself: open the latest instead
+        if (this.ctx.currentPage.oldRevisionId) location.assign(this.ctx.getUrl(session.page.title))
+        else location.reload()
       }
     }
 
@@ -472,8 +706,8 @@ export class QuickEditUIService extends Service {
       },
       0
     )
-    // Not the button's `keyPress`: that fires only while this window is the top one, and the
-    // preview or diff windows opened from it stay on top.
+    // Not the button's `keyPress`: that fires only for the top window, and several quick-edit
+    // windows can be open, the one being typed in not always on top.
     const offSaveKey = onKeyCombo(
       modal.get$window(),
       this.prefs.get('keyshortcutSave'),
@@ -517,6 +751,8 @@ export class QuickEditUIService extends Service {
     // Destroy, not Close: disposing the plugin destroys the window without closing it
     modal.on(modal.Event.Destroy, () => {
       offSaveKey()
+      this.views.delete(view)
+      for (const panel of panels.values()) panel.cleanup?.()
       window.removeEventListener('beforeunload', beforeUnload)
       this.ctx.emit('quick-edit-ui/closed', view)
     })

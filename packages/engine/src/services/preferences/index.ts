@@ -21,10 +21,13 @@ export interface PreferenceField {
     | 'template'
   /** An i18n key (resolved in the form's namespace) or literal text */
   label: string
-  help?: string
+  /** Text under the field; a record gives one per value, keyed by `String(value)` */
+  help?: string | Record<string, string>
   placeholder?: string
   /** Shown only while every named field (same namespace) holds the given value */
   when?: Record<string, unknown>
+  /** Shown but disabled while every named field (same namespace) holds the given value */
+  disabledWhen?: Record<string, unknown>
   /** `select` / `multiselect`: text shown for an option value (i18n key or literal) */
   optionLabels?: Record<string, string>
   /** `select`: choices when the schema is not an enum (value → label); may change at runtime */

@@ -52,7 +52,11 @@
       "confirm": "キャッシュされたサイトとユーザーの情報を消去し、このページを再読み込みします。このページの未保存の編集は失われます。"
     }
   },
-  "lockedBy": "コードで設定されています（{source}）。変更はそちらで行ってください。",
+  "lockedBy": "プラグイン {source} によってロックされているため、ここでは変更できません。",
+  "lockedByScript": "スクリプト（個人用 JS またはサイトの JS など）によってロックされているため、ここでは変更できません。",
+  "disabledWhenOn": "「{label}」がオンのときは使用できません",
+  "disabledWhenOff": "「{label}」がオフのときは使用できません",
+  "disabledWhenValue": "「{label}」が「{value}」のときは使用できません",
   "resetToDefault": "既定値に戻す",
   "preview": "プレビュー：",
   "custom": "カスタム…",

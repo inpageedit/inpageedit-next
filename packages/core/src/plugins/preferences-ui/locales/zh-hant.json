@@ -52,7 +52,11 @@
       "confirm": "IPE 將清除快取的站點與使用者資訊，並重新整理本頁面。本頁面上未儲存的編輯將會遺失。"
     }
   },
-  "lockedBy": "已由程式碼設定（{source}），請在那裡修改。",
+  "lockedBy": "已被外掛 {source} 鎖定，無法在此修改。",
+  "lockedByScript": "已被腳本鎖定（可能來自個人 JS 或站點的 JS），無法在此修改。",
+  "disabledWhenOn": "「{label}」開啟時無法使用",
+  "disabledWhenOff": "「{label}」關閉時無法使用",
+  "disabledWhenValue": "「{label}」為「{value}」時無法使用",
   "resetToDefault": "恢復預設值",
   "preview": "預覽：",
   "custom": "自訂……",

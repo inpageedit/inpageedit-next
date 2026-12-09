@@ -163,6 +163,22 @@ export class QuickUploadUIService extends Service {
         onClick: () => void this.open(),
       })
     })
+    ctx.inject(['quickEditUI'], (ctx) => {
+      ctx.on('quick-edit-ui/opened', (view) => {
+        const unmount = ctx.mount(view.slots.tabActions, () => (
+          <button
+            type="button"
+            class="ipe-quick-edit__tab-action"
+            title={this.$('quickUpload')}
+            aria-label={this.$('quickUpload')}
+            onClick={() => void this.open()}
+          >
+            <IconUpload />
+          </button>
+        ))
+        view.modal.on(view.modal.Event.Destroy, () => unmount())
+      })
+    })
   }
 
   private $(key: string, params?: Record<string, unknown>) {
