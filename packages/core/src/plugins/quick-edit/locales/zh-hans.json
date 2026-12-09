@@ -42,7 +42,8 @@
     },
     "title": "快速编辑窗口",
     "editFontHelp": "选择预设字体，或填写任意 CSS font-family。",
-    "keyshortcutSave": "保存按钮快捷键（留空则禁用）"
+    "keyshortcutSave": "保存按钮快捷键（留空则禁用）",
+    "keyshortcutSaveMinor": "作为小编辑保存的快捷键（留空则禁用）"
   },
   "loading": "加载中",
   "revision": "修订版本 {id}",
