@@ -47,7 +47,7 @@ title: 1.0 迁移指南（用户）
 | `inArticleLinks.quickEdit.redlinks` | `inArticleLinks.redlinks` | |
 | `analytics.enabled` | `analytics.enabled` | 不变 |
 | `pluginStore.registries` | `market.registries` / `market.legacyRegistries` | 官方 v1 地址（ipe.wiki 和 jsDelivr 上的）换成官方 v2 索引；第三方 v1 地址移到「过期」列表，见[「过期」的注册表](#expired-registries) |
-| `pluginStore.plugins` | `market.plugins` | 从官方注册表安装的插件随地址一起换到官方 v2 索引；从第三方注册表安装的插件保留在设置中，等注册表恢复 |
+| `pluginStore.plugins` | `marketPlugins.<注册表地址>#<插件 id>`，每个插件一项 | 从官方注册表安装的插件随地址一起换到官方 v2 索引；从第三方注册表安装的插件保留在设置中，等注册表恢复 |
 
 以下 0.19 设置项被丢弃：
 

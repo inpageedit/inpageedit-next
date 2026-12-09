@@ -43,9 +43,38 @@ title: 插件市场 Plugin Market
 | `registries` | `['https://registry.ipe.wiki/registry.v2.json']` | 注册表列表 |
 | `registryMirror` | `https://registry.ipe.wiki/registry.v2.json` | 获取官方索引（及其自托管的插件文件）的地址 |
 | `legacyRegistries` | `[]` | 从 0.19 迁移来的 v1 注册表，1.0 不读取 |
-| `plugins` | `[]` | 已安装的插件：`{ registry, id, range? }`，`range` 是 npm 插件跟随的版本范围。是否启用不在这里，而是开关 `loader['market:<registry>#<id>']` |
 | `npmRegistry` | `https://registry.npmjs.org` | npm 版本查询地址，可以换成 `https://registry.npmmirror.com` 等镜像 |
 | `npmCdn` | `https://cdn.jsdelivr.net/npm/{name}@{version}/{path}` | npm 插件文件的加载地址，`{name}`、`{version}`、`{path}` 会被替换 |
+
+已安装的插件在单独的命名空间 `marketPlugins` 中，每个插件一个键 `<注册表地址>#<插件 id>`（从 npm 安装的为 `npm:#<包名>`）：
+
+- 值 `{}` 表示已安装；npm 插件为 `{ range: '^1.2.0' }`，`range` 是跟随的版本范围。
+- 值 `false` 表示用户卸载了站点预装的插件。
+- 是否启用不在这里，而是开关 `loader['market:<注册表地址>#<插件 id>']`。
+
+站点可以给所有人预装插件，用户仍可以自行卸载；用 `lock` 代替 `setDefaults` 则固定为已安装，市场中不能卸载：
+
+```js twoslash
+;(window.__IPE_MODULES__ ||= []).push(function SitePlugins(ctx) {
+  ctx.preferences.setDefaults('marketPlugins', {
+    'https://registry.ipe.wiki/registry.v2.json#some-plugin': {},
+  })
+})
+```
+
+## 愚人节彩蛋
+
+每年 4 月 1 日（按你的本地日期），IPE 会从官方注册表载入当年的愚人节插件，只运行这一天，不会安装。它出现在插件市场的已安装列表中，点「今天不再加载」可以立即关掉，今年不再出现。
+
+站点不想要这个彩蛋，可以为所有人关闭；个人也可以在自己的 common.js 中用 `lock` 关闭：
+
+```js twoslash
+;(window.__IPE_MODULES__ ||= []).push(function NoSeasonal(ctx) {
+  ctx.preferences.setDefaults('loader', { seasonal: false })
+})
+```
+
+## 镜像
 
 访问不到 ipe.wiki 的站点可以为所有人设置镜像：
 

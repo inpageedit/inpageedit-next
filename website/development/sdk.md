@@ -81,7 +81,7 @@ import {
   const ipe = createBrowserInPageEdit({ page: readPageContext() })
   // 把全部官方功能登记为可开关的条目，开着的立即安装
   ipe.plugin(OfficialFeatures)
-  // 插件市场，按需下载
+  // 插件市场：设置分页立即可用，市场本体在需要时才下载
   ipe.plugin(Market)
   await ipe.start()
 })

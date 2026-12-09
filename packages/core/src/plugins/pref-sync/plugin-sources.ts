@@ -1,3 +1,5 @@
+import { parsePluginKey, pluginKey, PLUGINS_NAMESPACE } from '../market/prefs'
+
 /** Preferences that choose where plugin code comes from. An import never writes them. */
 const SOURCE_KEYS = [
   'market.registries',
@@ -7,20 +9,17 @@ const SOURCE_KEYS = [
   'market.npmCdn',
 ]
 
-export interface PluginEntry {
-  registry: string
-  id: string
-}
+const PREFIX = `${PLUGINS_NAMESPACE}.`
 
 /**
  * Keep an imported record from adding plugin sources: the JSON may come from a link someone
  * shared, and installed plugins run with the user's rights. Source preferences are dropped, and
- * only plugins from registries the user already has are taken. Local plugins from other sources
- * (npm, or a registry since removed) stay. Dropped keys and plugins are returned as `skipped`.
+ * only plugins from registries the user already has are taken; plugins installed here stay as
+ * they are. Dropped keys are returned as `skipped`.
  */
 export function withoutNewPluginSources(
   record: Record<string, unknown>,
-  local: { registries: string[]; plugins: PluginEntry[] }
+  local: { registries: string[] }
 ): { record: Record<string, unknown>; skipped: string[] } {
   const out = { ...record }
   const skipped: string[] = []
@@ -30,15 +29,23 @@ export function withoutNewPluginSources(
       skipped.push(key)
     }
   }
-  const imported = out['market.plugins']
-  if (Array.isArray(imported)) {
-    const known = new Set(local.registries)
-    const taken = imported.filter((p: PluginEntry) => known.has(p?.registry))
-    for (const p of imported) {
-      if (!taken.includes(p)) skipped.push(`market.plugins: ${p?.registry} ${p?.id}`)
+  // Backups of the 1.0 alphas list the installed plugins in one array
+  const legacy = out['market.plugins']
+  delete out['market.plugins']
+  if (Array.isArray(legacy)) {
+    for (const p of legacy) {
+      if (typeof p?.registry !== 'string' || typeof p?.id !== 'string') continue
+      out[PREFIX + pluginKey(p.registry, p.id)] ??= p.range ? { range: p.range } : {}
     }
-    const kept = local.plugins.filter((p) => !known.has(p.registry))
-    out['market.plugins'] = [...kept, ...taken]
+  }
+  const known = new Set(local.registries)
+  for (const key of Object.keys(out)) {
+    if (!key.startsWith(PREFIX)) continue
+    const where = parsePluginKey(key.slice(PREFIX.length))
+    if (!where || !known.has(where.registry)) {
+      delete out[key]
+      skipped.push(key)
+    }
   }
   return { record: out, skipped }
 }

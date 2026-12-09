@@ -3,7 +3,9 @@
   "category": {
     "general": "一般設定",
     "editor": "編輯器",
-    "about": "關於"
+    "about": "關於",
+    "features": "功能",
+    "market": "外掛市集"
   },
   "about": {
     "intro": "適用於 MediaWiki 的模組化、可擴充的超級外掛。",

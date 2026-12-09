@@ -3,7 +3,9 @@
   "category": {
     "general": "一般",
     "editor": "エディタ",
-    "about": "概要"
+    "about": "概要",
+    "features": "機能",
+    "market": "プラグインマーケット"
   },
   "about": {
     "intro": "MediaWiki のためのモジュラー式で拡張可能な強化プラグイン。",
