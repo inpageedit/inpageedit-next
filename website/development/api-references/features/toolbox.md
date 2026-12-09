@@ -45,6 +45,14 @@ interface ToolboxButton {
 })
 ```
 
+按钮的颜色用 CSS 变量 `--ipe-toolbox-btn-color` 设置（不要直接设 `background`），按钮下方立体边缘的深色由它算出。按钮元素的 id 是 `ipe-toolbox__<id>-btn`：
+
+```css
+#ipe-edit-toolbox #ipe-toolbox__my-button-btn {
+  --ipe-toolbox-btn-color: #8e24aa;
+}
+```
+
 ## 事件
 
 | 事件 | 参数 | 说明 |
