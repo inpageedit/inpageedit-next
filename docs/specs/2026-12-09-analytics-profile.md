@@ -22,7 +22,7 @@
    - Why：IPE 手上只有 siteApi 和 MediaWiki 用户 ID；现有的查询接口没有跨域头，而且只认 analytics 内部的用户 ID。
 
 2. **KV 增量快照**：每个用户一份快照，键为 `ipea:profile:<内部 userId>`，内容为：
-   - `lastId`、`lastAt`：已统计到的最后一条事件的 ID 和时间；
+   - `lastId`：已统计到的最大事件 ID；
    - `checkedAt`：上次查询 D1 的时间；
    - `firstAt`、`total`；
    - `features`：功能 → 次数；
@@ -31,10 +31,10 @@
 
    读取规则：
    - `checkedAt` 在 10 分钟以内，直接返回快照，不查 D1；
-   - 否则只查 `userId = ? AND createdAt >= lastAt AND id > lastId` 的新事件，并进快照后写回 KV，只在有新事件或 `checkedAt` 变化时写；
+   - 否则只查 `userId = ? AND createdAt >= checkedAt - 2h AND id > lastId` 的新事件，在 SQL 里按（功能、页面、UTC 小时）分组聚合，并进快照后写回 KV；
    - 没有快照时，扫一遍该用户的全部事件。
 
-   Why：D1 按扫描行数计费。用户第一次查看要付一次全量扫描，之后每次只读新增的行，靠 `(userId, createdAt)` 索引走范围扫描；不改表结构，也不给每次上报增加写入。
+   Why：D1 按扫描行数计费。上报接口存的是客户端时间，最多比写入早 1 小时，所以 ID 大于 `lastId` 的事件，`createdAt` 一定不早于 `checkedAt - 1h`；多留 1 小时应对时钟误差。用户第一次查看要付一次全量扫描，之后每次只读新增的行，靠 `(userId, createdAt)` 索引走范围扫描；不改表结构，也不给每次上报增加写入。
    Rejected：写入时累加计数——每次上报多一次 D1 写入（写比读贵），还要迁移表结构、回填历史数据。
 
 3. **(siteApi, mwUserId) → 内部 userId 的映射**缓存在 KV 的 `ipea:profile-user:<siteApi>:<mwUserId>`，有效期 30 天，只缓存查到的结果。

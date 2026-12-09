@@ -1,7 +1,8 @@
 {
   "prefs": {
     "title": "InPageEdit Analytics",
-    "enabled": "コミュニティと利用データを共有する"
+    "enabled": "コミュニティと利用データを共有する",
+    "category": "Analytics™"
   },
   "intro": "InPageEdit Analytics は InPageEdit NEXT プロジェクトに付随する分析プラットフォームです。世界中から利用データを収集・表示することで、開発者とコミュニティがツールの使用方法をよりよく理解し、機能設計を最適化し、ユーザー体験を向上させるのに役立ちます。",
   "data": {
@@ -19,5 +20,50 @@
   "ask": {
     "title": "分析を有効にする",
     "content": "利用データを共有して InPageEdit の改善にご協力ください。"
+  },
+  "profile": {
+    "off": "上のスイッチをオンにすると、InPageEdit の使い方が見られます：活動ヒートマップ、よく使う機能、忙しい時間帯。",
+    "loading": "データを集計しています…",
+    "empty": "まだデータがありません。しばらく IPE を使ってから、また見に来てください！",
+    "error": "データを読み込めませんでした。後でもう一度お試しください。",
+    "firstUse": "初めての利用",
+    "total": "累計利用",
+    "activeDays": "この一年の活動日数",
+    "streak": "最長連続",
+    "daysValue": "{n} 日",
+    "rank": "直近 30 日の全体順位",
+    "heatmap": "この一年の活動",
+    "less": "少",
+    "more": "多",
+    "dayTooltip": "{date}：{n} 回",
+    "features": "機能の割合",
+    "pages": "よく編集するページ",
+    "noPages": "ページの記録はまだありません。",
+    "hours": "活動時間帯",
+    "hourTooltip": "{hour} 時：{n} 回",
+    "updated": "{time} 更新、10 分ごとに更新されます。",
+    "title": {
+      "night": "🦉 夜ふかし",
+      "morning": "🐦 早起き",
+      "day": "☀️ 昼型",
+      "evening": "🌙 夜型"
+    },
+    "period": {
+      "night": "深夜 {from}–{to} 時",
+      "morning": "早朝 {from}–{to} 時",
+      "day": "日中 {from}–{to} 時",
+      "evening": "夜 {from}–{to} 時"
+    },
+    "feature": {
+      "quick-edit": "クイック編集",
+      "quick-preview": "クイックプレビュー",
+      "quick-diff": "クイック差分",
+      "toolbox": "ツールボックス",
+      "in-article-links": "記事内リンク",
+      "quick-move": "クイック移動",
+      "quick-redirect": "クイックリダイレクト",
+      "quick-upload": "クイックアップロード",
+      "other": "その他"
+    }
   }
 }

@@ -1,0 +1,290 @@
+// Personal stats in the Analytics tab. Categorical slots 1–8 are a palette validated for color
+// vision deficiency (adjacent pairs, light and dark steps chosen separately): keep the order,
+// since each feature owns its slot.
+.ipe-analytics-profile {
+  --ipe-viz-1: #257de0;
+  --ipe-viz-2: #f47230;
+  --ipe-viz-3: #00b894;
+  --ipe-viz-4: #f2a600;
+  --ipe-viz-5: #ee7fac;
+  --ipe-viz-6: #008a17;
+  --ipe-viz-7: #6a4ce2;
+  --ipe-viz-8: #ec4647;
+  --ipe-viz-other: #9aa3b0;
+  --ipe-viz-night: #6a4ce2;
+  --ipe-viz-morning: #f2a600;
+  --ipe-viz-day: #257de0;
+  --ipe-viz-evening: #ee7fac;
+  --ipe-viz-empty: color-mix(in srgb, var(--ipe-color-text) 8%, transparent);
+
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+[data-ipe-theme='dark'] .ipe-analytics-profile {
+  --ipe-viz-1: #338ced;
+  --ipe-viz-2: #e76624;
+  --ipe-viz-3: #00a888;
+  --ipe-viz-4: #d28e05;
+  --ipe-viz-5: #e24d8b;
+  --ipe-viz-6: #0aac23;
+  --ipe-viz-7: #9887ef;
+  --ipe-viz-8: #eb6263;
+  --ipe-viz-other: #6b7380;
+  --ipe-viz-night: #9887ef;
+  --ipe-viz-morning: #d28e05;
+  --ipe-viz-day: #338ced;
+  --ipe-viz-evening: #e24d8b;
+}
+
+.ipe-analytics-profile__note {
+  margin: 0;
+  color: var(--ipe-color-muted);
+  font-size: 12px;
+}
+.ipe-analytics-profile__skeleton {
+  padding: 48px 0;
+  border-radius: 14px;
+  background: var(--ipe-viz-empty);
+  color: var(--ipe-color-muted);
+  text-align: center;
+  animation: ipe-analytics-pulse 1.4s ease-in-out infinite;
+}
+@keyframes ipe-analytics-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.ipe-analytics-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+.ipe-analytics-tile {
+  position: relative;
+  overflow: hidden;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tile) 12%, transparent);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--tile);
+  }
+}
+.ipe-analytics-tile__value {
+  color: var(--ipe-color-text);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.ipe-analytics-tile__label {
+  color: var(--ipe-color-muted);
+  font-size: 12px;
+}
+
+.ipe-analytics-card {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ipe-color-border);
+  border-radius: 14px;
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+.ipe-analytics-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.ipe-analytics-axis {
+  fill: var(--ipe-color-muted);
+  font-size: 9px;
+}
+.ipe-analytics-baseline {
+  stroke: var(--ipe-color-border);
+}
+
+// One hue, light to dark: the share of the primary color grows with the level
+.ipe-analytics-heatmap {
+  svg {
+    display: block;
+  }
+}
+// Narrow windows scroll the year sideways instead of shrinking the cells; it opens on this week
+.ipe-analytics-heatmap__scroll {
+  overflow-x: auto;
+  > svg {
+    width: 100%;
+    min-width: 520px;
+    height: auto;
+  }
+}
+.ipe-analytics-heatmap {
+  .is-l0 {
+    fill: var(--ipe-viz-empty);
+  }
+  .is-l1 {
+    fill: color-mix(in srgb, var(--ipe-color-primary) 30%, var(--ipe-color-bg));
+  }
+  .is-l2 {
+    fill: color-mix(in srgb, var(--ipe-color-primary) 55%, var(--ipe-color-bg));
+  }
+  .is-l3 {
+    fill: color-mix(in srgb, var(--ipe-color-primary) 80%, var(--ipe-color-bg));
+  }
+  .is-l4 {
+    fill: var(--ipe-color-primary);
+  }
+  rect:hover {
+    stroke: var(--ipe-color-text);
+    stroke-width: 1;
+  }
+}
+.ipe-analytics-heatmap__legend {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  margin-top: 6px;
+  color: var(--ipe-color-muted);
+  font-size: 11px;
+  span {
+    margin: 0 4px;
+  }
+}
+
+.ipe-analytics-donut {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  > svg {
+    flex: none;
+    width: 130px;
+    height: 130px;
+  }
+  circle {
+    transition: stroke-width 0.15s;
+    &:hover {
+      stroke-width: 24;
+    }
+  }
+}
+.ipe-analytics-donut__value {
+  fill: var(--ipe-color-text);
+  font-size: 20px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.ipe-analytics-donut__label {
+  fill: var(--ipe-color-muted);
+  font-size: 10px;
+  text-anchor: middle;
+}
+
+.ipe-analytics-legend {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+  }
+  i {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+  span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  &.is-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 6px;
+    color: var(--ipe-color-muted);
+    span {
+      flex: none;
+    }
+  }
+}
+
+.ipe-analytics-pages {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  li {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    // The bar behind the row is the page's share of the top page
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--ipe-color-primary) 16%, transparent) var(--share),
+        transparent var(--share)
+      )
+      no-repeat;
+  }
+  a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ipe-analytics-hours {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+// Period colors: the bars, their legend and the title badge
+.ipe-analytics-profile {
+  @each $period in night, morning, day, evening {
+    .is-#{$period} {
+      fill: var(--ipe-viz-#{$period});
+      background: var(--ipe-viz-#{$period});
+    }
+  }
+}
+.ipe-analytics-badge {
+  padding: 1px 9px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}

@@ -1,7 +1,8 @@
 {
   "prefs": {
     "title": "InPageEdit Analytics",
-    "enabled": "Share my usage data with the community."
+    "enabled": "Share my usage data with the community.",
+    "category": "Analytics™"
   },
   "intro": "InPageEdit Analytics is the companion analytics platform for the InPageEdit NEXT project. By collecting and displaying usage data from around the world, it helps developers and the community better understand how the tool is used, optimize feature design, and enhance user experience.",
   "data": {
@@ -19,5 +20,50 @@
   "ask": {
     "title": "Enable Analytics",
     "content": "Help us improve InPageEdit by sharing your usage data with us."
+  },
+  "profile": {
+    "off": "Turn on sharing above to see how you use InPageEdit: your activity heatmap, favorite features and busiest hours.",
+    "loading": "Crunching your numbers…",
+    "empty": "No data yet. Use InPageEdit for a while, then come back!",
+    "error": "Could not load your stats. Try again later.",
+    "firstUse": "First used",
+    "total": "Total uses",
+    "activeDays": "Active days this year",
+    "streak": "Longest streak",
+    "daysValue": "{n} days",
+    "rank": "Global rank, last 30 days",
+    "heatmap": "Activity this year",
+    "less": "Less",
+    "more": "More",
+    "dayTooltip": "{date}: {n} uses",
+    "features": "Favorite features",
+    "pages": "Most edited pages",
+    "noPages": "No pages yet.",
+    "hours": "When you edit",
+    "hourTooltip": "{hour}:00 – {n} uses",
+    "updated": "Updated {time}; refreshes every 10 minutes.",
+    "title": {
+      "night": "🦉 Night owl",
+      "morning": "🐦 Early bird",
+      "day": "☀️ Daytime editor",
+      "evening": "🌙 Evening editor"
+    },
+    "period": {
+      "night": "Night {from}–{to}",
+      "morning": "Morning {from}–{to}",
+      "day": "Day {from}–{to}",
+      "evening": "Evening {from}–{to}"
+    },
+    "feature": {
+      "quick-edit": "Quick edit",
+      "quick-preview": "Quick preview",
+      "quick-diff": "Quick diff",
+      "toolbox": "Toolbox",
+      "in-article-links": "In-article links",
+      "quick-move": "Quick move",
+      "quick-redirect": "Quick redirect",
+      "quick-upload": "Quick upload",
+      "other": "Other"
+    }
   }
 }

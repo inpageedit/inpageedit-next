@@ -1,7 +1,8 @@
 {
   "prefs": {
     "title": "InPageEdit Analytics",
-    "enabled": "與社群分享我的使用資料。"
+    "enabled": "與社群分享我的使用資料。",
+    "category": "Analytics™"
   },
   "intro": "InPageEdit Analytics 是 InPageEdit NEXT 專案的配套分析平台。透過收集和顯示來自全球的使用資料，它有助於開發者和社群更好地了解工具的使用情況、最佳化功能設計並提升使用者體驗。",
   "data": {
@@ -19,5 +20,50 @@
   "ask": {
     "title": "啟用分析",
     "content": "透過與我們分享您的使用資料，幫助我們改進 InPageEdit。"
+  },
+  "profile": {
+    "off": "打開上面的開關，就能看到你是怎麼用 InPageEdit 的：活躍熱力圖、最愛的功能和最忙的時段。",
+    "loading": "正在統計你的資料……",
+    "empty": "還沒有資料。先用一陣 IPE，再回來看看吧！",
+    "error": "資料載入失敗，請稍後再試。",
+    "firstUse": "首次使用",
+    "total": "累計使用",
+    "activeDays": "近一年活躍天數",
+    "streak": "最長連續",
+    "daysValue": "{n} 天",
+    "rank": "近 30 天全站排名",
+    "heatmap": "近一年活躍",
+    "less": "少",
+    "more": "多",
+    "dayTooltip": "{date}：{n} 次",
+    "features": "功能佔比",
+    "pages": "常編輯的頁面",
+    "noPages": "還沒有頁面記錄。",
+    "hours": "活躍時段",
+    "hourTooltip": "{hour} 點：{n} 次",
+    "updated": "資料更新於 {time}，每 10 分鐘重新整理一次。",
+    "title": {
+      "night": "🦉 夜貓子",
+      "morning": "🐦 早起鳥",
+      "day": "☀️ 白天派",
+      "evening": "🌙 晚間編輯者"
+    },
+    "period": {
+      "night": "深夜 {from}–{to} 點",
+      "morning": "清晨 {from}–{to} 點",
+      "day": "白天 {from}–{to} 點",
+      "evening": "晚上 {from}–{to} 點"
+    },
+    "feature": {
+      "quick-edit": "快速編輯",
+      "quick-preview": "快速預覽",
+      "quick-diff": "快速差異",
+      "toolbox": "工具盒",
+      "in-article-links": "頁內連結",
+      "quick-move": "快速移動",
+      "quick-redirect": "快速重新導向",
+      "quick-upload": "快速上傳",
+      "other": "其他"
+    }
   }
 }
