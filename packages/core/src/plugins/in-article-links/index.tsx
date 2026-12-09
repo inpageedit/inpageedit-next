@@ -139,7 +139,7 @@ export class InArticleLinksService extends Service {
         style={{
           padding: '8px 12px',
           border: '1px dashed var(--ipe-color-border)',
-          'border-radius': '8px',
+          'border-radius': 'var(--ipe-radius)',
         }}
         // Capture, so the links' own handlers never open anything
         ref={(el) =>

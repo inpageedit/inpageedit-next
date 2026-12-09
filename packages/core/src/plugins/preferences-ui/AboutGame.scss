@@ -34,7 +34,7 @@
 .ipe-about-game__timer {
   height: 6px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--ipe-radius-round);
   background: var(--ipe-color-surface);
   span {
     display: block;
@@ -62,7 +62,7 @@
     color: var(--ipe-color-success);
   }
   .ipe-is-bad {
-    border-radius: 3px;
+    border-radius: calc(var(--ipe-radius) * 0.375);
     background: var(--ipe-color-danger-soft);
     color: var(--ipe-color-danger);
   }

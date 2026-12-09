@@ -3,7 +3,7 @@
     display: grid;
     gap: 12px;
     border: 2px dashed transparent;
-    border-radius: 0.5rem;
+    border-radius: var(--ipe-radius);
     padding: 0.75rem;
     transition:
       background-color 0.15s,
@@ -45,7 +45,7 @@
 
   &__progress-track {
     height: 8px;
-    border-radius: 999px;
+    border-radius: var(--ipe-radius-round);
     background: rgb(0 0 0 / 0.08);
     overflow: hidden;
   }
@@ -79,7 +79,7 @@
 
   &__item {
     border: 1px solid var(--ipe-color-border);
-    border-radius: 8px;
+    border-radius: var(--ipe-radius);
     padding: 8px;
     cursor: pointer;
     min-width: 0;
@@ -134,7 +134,7 @@
     text-align: center;
     margin-bottom: 1rem;
     border: 1px solid var(--ipe-color-border);
-    border-radius: 8px;
+    border-radius: var(--ipe-radius);
     padding: 10px;
     min-width: 0;
 
@@ -192,7 +192,7 @@
       max-width: 100%;
       aspect-ratio: 4 / 3;
       background-color: color-mix(in srgb, var(--ipe-color-muted) 10%, transparent);
-      border-radius: 0.5rem;
+      border-radius: var(--ipe-radius);
       cursor: pointer;
 
       span {

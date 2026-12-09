@@ -37,7 +37,7 @@
     place-items: center;
     width: 34px;
     height: 34px;
-    border-radius: 50%;
+    border-radius: var(--ipe-radius-round);
     border: 1px solid var(--ipe-color-border);
     background: var(--ipe-color-bg);
     color: var(--ipe-color-primary);

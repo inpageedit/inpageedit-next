@@ -54,7 +54,7 @@
     min-width: 1.6em;
     padding: 1px 7px;
     border: 1px solid var(--ipe-color-border);
-    border-radius: 6px;
+    border-radius: calc(var(--ipe-radius) * 0.75);
     background: var(--ipe-color-surface);
     box-shadow: 0 2px 0 var(--ipe-color-border);
     color: var(--ipe-color-text);
@@ -89,7 +89,7 @@
     width: 8px;
     height: 8px;
     margin-right: 2px;
-    border-radius: 50%;
+    border-radius: var(--ipe-radius-round);
     background: var(--ipe-color-danger);
     animation: ipe-key-combo-pulse 1.2s ease-in-out infinite;
   }
@@ -98,7 +98,7 @@
     place-items: center;
     width: 24px;
     height: 24px;
-    border-radius: 50%;
+    border-radius: var(--ipe-radius-round);
     color: var(--ipe-color-muted);
     font-size: 16px;
     line-height: 1;

@@ -203,8 +203,10 @@ Theme through the InPageEdit design tokens, set on `body` or under `[data-ipe-th
 - `--ipe-color-primary`, `--ipe-color-primary-strong`, `--ipe-color-primary-soft`, `--ipe-color-on-primary`, `--ipe-color-link`
 - `--ipe-color-bg`, `--ipe-color-surface`, `--ipe-color-border`, `--ipe-color-text`, `--ipe-color-muted`, `--ipe-color-backdrop`
 - `--ipe-color-success / warning / danger` and their `-soft` variants
-- `--ipe-radius`, `--ipe-radius-lg`, `--ipe-shadow`, `--ipe-shadow-stamp`
+- `--ipe-radius`, `--ipe-radius-lg`, `--ipe-radius-round` (pills and circles), `--ipe-shadow`, `--ipe-shadow-stamp`
 - `--ipe-font-body`, `--ipe-font-display`, `--ipe-font-code`
+
+Every corner in the InPageEdit UI is one of the three radius tokens or a multiple of `--ipe-radius` / `--ipe-radius-lg`, so setting all three to `0` squares the whole UI. Loading spinners are the exception and stay round.
 
 Toast containers sit in one of four corners with classes `ipe-modal-toast-container ipe-modal-toast-container--<top|bottom> ipe-modal-toast-container--<left|right>`. Individual toasts have `ipe-modal-plugin--toast` and an `ipe-modal-type--*` class (e.g. `ipe-modal-type--success`).
 

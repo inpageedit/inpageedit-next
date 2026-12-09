@@ -98,7 +98,7 @@
     margin-inline-end: 8px;
     padding: 4px 12px;
     border: 1px solid var(--ipe-color-border);
-    border-radius: 999px;
+    border-radius: var(--ipe-radius-round);
     background: var(--ipe-color-surface);
     color: var(--ipe-color-text);
     font: 700 13px var(--ipe-font-display);
@@ -137,7 +137,7 @@
     width: 36px;
     height: 20px;
     margin: 0;
-    border-radius: 999px;
+    border-radius: var(--ipe-radius-round);
     background: var(--ipe-color-border);
     cursor: pointer;
     transition: background-color 0.15s;
@@ -148,7 +148,7 @@
       left: 2px;
       width: 16px;
       height: 16px;
-      border-radius: 50%;
+      border-radius: var(--ipe-radius-round);
       background: #fff;
       box-shadow: 0 1px 2px rgba(16, 24, 40, 0.25);
       transition: transform 0.15s;
@@ -274,7 +274,7 @@
     flex: none;
     width: 22px;
     height: 22px;
-    border-radius: 50%;
+    border-radius: var(--ipe-radius-round);
     font-size: 16px;
     line-height: 1;
     color: var(--ipe-color-muted);
@@ -289,7 +289,7 @@
     align-items: center;
     gap: 4px;
     padding: 1px 8px;
-    border-radius: 999px;
+    border-radius: var(--ipe-radius-round);
     background: var(--ipe-color-surface);
     color: var(--ipe-color-muted);
     font-size: 12px;
@@ -409,7 +409,7 @@ a.ipe-page-link:not(#ipe-_) {
     font-family: var(--ipe-font-code);
     font-size: 0.875em;
     padding: 0.15em 0.4em;
-    border-radius: 6px;
+    border-radius: calc(var(--ipe-radius) * 0.75);
     background: var(--ipe-color-surface);
     color: var(--ipe-color-text);
   }
@@ -455,7 +455,7 @@ a.ipe-page-link:not(#ipe-_) {
     font-size: 0.85em;
     padding: 0.15em 0.45em;
     border: 1px solid var(--ipe-color-border);
-    border-radius: 6px;
+    border-radius: calc(var(--ipe-radius) * 0.75);
     background: var(--ipe-color-surface);
     box-shadow: 0 2px 0 var(--ipe-color-border);
     white-space: nowrap;
