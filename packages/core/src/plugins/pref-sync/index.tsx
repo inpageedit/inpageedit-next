@@ -72,7 +72,11 @@ export class PrefSyncService extends Service {
       const dot = storageKey.indexOf('.')
       const namespace = storageKey.slice(0, dot)
       const key = storageKey.slice(dot + 1)
-      if (!prefs.getDefinition(namespace)?.form?.fields.some((f) => f.key === key)) continue
+      // Feature switches have no form; the plugin store shows them
+      const shown =
+        prefs.getDefinition(namespace)?.form?.fields.some((f) => f.key === key) ||
+        (namespace === 'features' && !!this.ctx.features.get(key))
+      if (!shown) continue
       const values = byNamespace.get(namespace) ?? {}
       values[key] = value
       byNamespace.set(namespace, values)

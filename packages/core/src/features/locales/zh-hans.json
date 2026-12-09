@@ -1,0 +1,54 @@
+{
+  "toolbox": {
+    "title": "工具盒",
+    "description": "每个页面上打开各项工具的浮动按钮"
+  },
+  "preferencesUI": {
+    "title": "设置",
+    "description": "就是这个设置面板"
+  },
+  "quickEdit": {
+    "title": "快速编辑",
+    "description": "不离开当前页面，在窗口中编辑页面"
+  },
+  "quickPreview": {
+    "title": "快速预览",
+    "description": "编辑时预览更改"
+  },
+  "quickDiff": {
+    "title": "快速差异",
+    "description": "比较你的更改，或任意两个版本"
+  },
+  "quickMove": {
+    "title": "快速移动",
+    "description": "移动（重命名）页面"
+  },
+  "quickRedirect": {
+    "title": "快速重定向",
+    "description": "创建指向或来自某页面的重定向"
+  },
+  "quickUsage": {
+    "title": "模板与图片",
+    "description": "在快速编辑窗口中列出页面使用的模板和图片"
+  },
+  "quickUpload": {
+    "title": "快速上传",
+    "description": "上传文件"
+  },
+  "inArticleLinks": {
+    "title": "页内链",
+    "description": "在正文的编辑、差异链接旁添加快速编辑、快速差异按钮"
+  },
+  "prefSync": {
+    "title": "同步",
+    "description": "通过用户页备份和恢复设置"
+  },
+  "analytics": {
+    "title": "Analytics",
+    "description": "分享匿名使用数据，帮助改进 InPageEdit"
+  },
+  "debug": {
+    "title": "调试",
+    "description": "开发工具"
+  }
+}

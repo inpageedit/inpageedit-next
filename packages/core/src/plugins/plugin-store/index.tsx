@@ -208,7 +208,7 @@ function globalPath(path: string | null | undefined): Plugin | undefined {
 }
 
 /**
- * Installs plugins from registries and loads them on top of the preset. Each installed plugin
+ * Installs plugins from registries and loads them alongside the built-in features. Each installed plugin
  * is a fork of this service: uninstalling, disabling or a peer becoming unavailable disposes it.
  */
 export class PluginStoreService extends Service {

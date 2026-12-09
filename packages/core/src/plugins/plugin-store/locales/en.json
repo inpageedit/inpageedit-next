@@ -83,5 +83,13 @@
     "npmRegistry": "npm registry",
     "npmCdn": "File CDN ({name}, {version}, {path})"
   },
-  "settings": "Settings"
+  "settings": "Settings",
+  "builtin": {
+    "title": "Built-in features",
+    "count": "{enabled}/{total} on",
+    "description": "Turn off what you do not use: a feature that is off is not loaded at all.",
+    "required": "Always on: it is the way back to every other setting. To build InPageEdit entirely your own way, use the SDK.",
+    "sdkGuide": "SDK guide",
+    "loadedBy": "Turned off, but loaded by {names}."
+  }
 }

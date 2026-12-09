@@ -3,7 +3,7 @@
  * assembles them. `index.ts` (the autoloader) uses it; other hosts (userscripts, embedded
  * webviews) can assemble their own instance from these parts.
  */
-import { InPageEdit, LoggerLevel } from '@inpageedit/engine'
+import { InPageEdit, lazy, LoggerLevel } from '@inpageedit/engine'
 import { apiEndpointOf, bootstrapOf, type PageContext } from './bootstrap/page-context'
 import { legacyPreferencesMigration } from './bootstrap/migrate-0.19'
 import { browserApiClientProvider, createPageApiClient } from './providers/api'
@@ -13,14 +13,17 @@ import { ResourceLoaderService } from './services/resource-loader'
 import { ModalService } from './services/modal'
 import { ThemeService } from './services/theme'
 import { CurrentPageService } from './services/current-page'
-import { OFFICIAL_PRESETS } from './presets'
+import { debugFeature, features } from './features'
 import { withLocales } from './utils/locales'
-import presetsEn from './presets/locales/en.json'
+import featuresEn from './features/locales/en.json'
 import './styles/index.scss'
 
 export * from '@inpageedit/engine'
 export * from './bootstrap/page-context'
-export type { IPEModule } from './bootstrap/modules'
+export { installModuleQueue, type IPEModule } from './bootstrap/modules'
+export { installHmrRuntime } from './bootstrap/hmr'
+export { Endpoints } from './constants/endpoints'
+export { compareVersions, parseVersion } from './plugins/plugin-store/peer-deps'
 export * from './providers/api'
 export * from './providers/storage'
 export * from './services/mount'
@@ -28,7 +31,7 @@ export * from './services/resource-loader'
 export * from './services/modal'
 export * from './services/theme'
 export * from './services/current-page'
-export * from './presets'
+export * from './features'
 export { withLocales } from './utils/locales'
 export type * from './plugins/toolbox'
 export type * from './plugins/quick-edit'
@@ -52,6 +55,13 @@ export interface BrowserInPageEditOptions {
   logLevel?: LoggerLevel
   /** See {@link InPageEdit.previousVersion} */
   previousVersion?: string
+  /**
+   * Register the official features as switches, each installed while it is on. Default true.
+   * Pass false to install only the features you pick: `ipe.plugin(features.quickEdit)`.
+   */
+  features?: boolean
+  /** Install the plugin store. Default true. */
+  pluginStore?: boolean
 }
 
 export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPageEdit {
@@ -72,27 +82,25 @@ export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPa
   ipe.plugin(ThemeService)
   ipe.plugin(CurrentPageService, { page })
   ipe.markBuiltin(BROWSER_BUILTIN_SERVICES)
-  // Installed plugins stack on top of whichever preset is active, so the store is not part of one.
-  // Load it in its own scope: a failed import must not cancel the root, and nothing is installed
-  // once the instance is disposed.
-  ipe.inject([], (ctx) => {
-    ctx.scope.ensure(async () => {
-      const { default: pluginStore } = await import('./plugins/plugin-store')
-      if (ctx.scope.isActive) ctx.plugin(pluginStore)
-    })
-  })
+  // Its own scope: a failed import must not cancel the root
+  if (options.pluginStore !== false) ipe.plugin(lazy(() => import('./plugins/plugin-store')))
   ipe.inject(['preferences', 'storage', 'wiki'], legacyPreferencesMigration)
-  ipe.inject(['preset', 'i18n'], (ctx) => {
+  ipe.inject(['i18n'], (ctx) => {
     ctx.i18n.define(
-      'presets',
+      'features',
       withLocales(
-        presetsEn,
-        import.meta.glob(['./presets/locales/*.json', '!./presets/locales/en.json'], {
+        featuresEn,
+        import.meta.glob(['./features/locales/*.json', '!./features/locales/en.json'], {
           import: 'default',
         })
       )
     )
-    for (const preset of OFFICIAL_PRESETS) ctx.preset.register(preset)
   })
+  if (options.features !== false) {
+    ipe.inject(['features'], (ctx) => {
+      for (const feature of Object.values(features)) ctx.features.register(feature)
+      if (import.meta.env.DEV) ctx.features.register(debugFeature)
+    })
+  }
   return ipe
 }

@@ -1,5 +1,5 @@
 import type { InPageEdit } from '@inpageedit/engine'
-import { IconPlus, IconRefresh, IconSettings, IconTrash } from '../../ui/icons'
+import { IconLock, IconPlus, IconRefresh, IconSettings, IconTrash } from '../../ui/icons'
 import { Segmented } from '../../ui/Segmented'
 import { createMemo, createSignal, For, onCleanup, onSettled, Show, untrack } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
@@ -106,6 +106,7 @@ function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
 
   return (
     <div id="ipe-plugin-store-app">
+      <BuiltinFeatures ctx={ctx} tick={tick()} />
       <PluginList
         ctx={ctx}
         store={store}
@@ -127,6 +128,137 @@ function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
       />
     </div>
   ) as JSX.Element
+}
+
+/** Matches the lock notes of the settings form: code outside any named plugin reads as a script */
+const fromScript = (source: string) =>
+  source === 'root' || source === 'anonymous' || /^__IPE_MODULES__#\d+$/.test(source)
+
+/** The official features, one switch each; folded, since most people keep them all on */
+function BuiltinFeatures(props: { ctx: InPageEdit; tick: number }) {
+  const ctx = props.ctx
+  const $ = (key: string, params?: Record<string, unknown>) => (
+    props.tick,
+    ctx.$(`pluginStore.${key}`, params)
+  )
+  const std = (key: string) => (props.tick, ctx.$(`std.${key}`))
+  const [version, setVersion] = createSignal(0)
+  const bump = () => setVersion((v) => v + 1)
+  onCleanup(ctx.on('features/changed', bump))
+  onCleanup(ctx.on('preferences/definitions-changed', bump))
+  onCleanup(ctx.on('i18n/changed', bump))
+
+  const list = () => (version(), ctx.features.list())
+  const enabledCount = () => list().filter((f) => ctx.features.isEnabled(f.name)).length
+  const [busy, setBusy] = createSignal<string>()
+
+  const toggle = async (name: string, enabled: boolean) => {
+    setBusy(name)
+    try {
+      await ctx.features.setEnabled(name, enabled)
+    } catch (error) {
+      ctx.modal.notify('error', { content: errorText(error) })
+    } finally {
+      setBusy(undefined)
+    }
+  }
+
+  const Item = (itemProps: { name: string }) => {
+    const feature = () => (version(), ctx.features.get(itemProps.name)!)
+    const text = (key?: string) => (key ? (version(), props.tick, ctx.i18n.text(key)) : '')
+    const enabled = () => (version(), ctx.features.isEnabled(itemProps.name))
+    const lock = () => (version(), ctx.features.getLock(itemProps.name))
+    const packs = () => (version(), ctx.features.loadedBy(itemProps.name))
+    /** Settings forms defined by the feature's plugins, for the settings button */
+    const settings = () => {
+      version()
+      const runtime = ctx.registry.get(feature() as any)
+      if (!runtime) return []
+      return ctx.preferences
+        .getDefinitions()
+        .filter((d) => d.form && d.scopes.includes(runtime))
+        .map((d) => d.namespace)
+    }
+    const note = () => {
+      if (feature().required) return $('builtin.required')
+      const l = lock()
+      if (l) {
+        return fromScript(l.source)
+          ? ctx.$('preferencesUI.lockedByScript')
+          : ctx.$('preferencesUI.lockedBy', { source: l.source })
+      }
+    }
+    return (
+      <div class="ipeps-item" data-feature={itemProps.name}>
+        <div class="ipeps-plugin-info">
+          <div class="ipeps-plugin-header">
+            <div class="ipeps-item-name">{text(feature().title)}</div>
+          </div>
+          <Show when={feature().description}>
+            <div class="ipeps-plugin-desc">{text(feature().description)}</div>
+          </Show>
+          <Show when={note()}>
+            <div class="ipe-pref-locked ipeps-builtin-note">
+              <IconLock class="ipe-icon" /> {note()}
+              <Show when={feature().required}>
+                {' '}
+                <a href={Endpoints.SDK_GUIDE_URL} target="_blank">
+                  {$('builtin.sdkGuide')}
+                </a>
+              </Show>
+            </div>
+          </Show>
+          <Show when={!enabled() && packs().length}>
+            <div class="ipeps-plugin-desc ipeps-builtin-note">
+              {$('builtin.loadedBy', { names: packs().join(', ') })}
+            </div>
+          </Show>
+        </div>
+        <div class="ipeps-actions">
+          <Show when={settings().length ? ctx.get('preferencesUI') : undefined}>
+            {(prefsUI) => (
+              <button
+                type="button"
+                class="ipe-modal-btn ipe-is-small ipe-is-ghost ipeps-button ipeps-icon-button"
+                title={$('settings')}
+                aria-label={$('settings')}
+                onClick={() => prefsUI().openPlugin(text(feature().title), settings())}
+              >
+                <IconSettings />
+              </button>
+            )}
+          </Show>
+          <input
+            type="checkbox"
+            role="switch"
+            class="ipe-switch"
+            title={enabled() ? std('disable') : std('enable')}
+            aria-label={enabled() ? std('disable') : std('enable')}
+            checked={enabled()}
+            disabled={feature().required || !!lock() || busy() === itemProps.name}
+            onChange={(e) => toggle(itemProps.name, e.currentTarget.checked)}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <Show when={list().length}>
+      <details id="ipe-builtin-features" class="ipeps-advanced ipeps-builtin">
+        <summary>
+          {$('builtin.title')}
+          <span class="ipeps-builtin-count">
+            {$('builtin.count', { enabled: enabledCount(), total: list().length })}
+          </span>
+        </summary>
+        <p class="ipeps-builtin-intro">{$('builtin.description')}</p>
+        <div class="ipeps-list">
+          <For each={list().map((f) => f.name)}>{(name) => <Item name={name} />}</For>
+        </div>
+      </details>
+    </Show>
+  )
 }
 
 function PluginList(props: {
@@ -193,7 +325,10 @@ function PluginList(props: {
     }
     const isInstalled = (row: Row) => {
       if (!seen.has(row.key)) {
-        seen.set(row.key, untrack(() => store.isInstalled(row.registryUrl, row.id)))
+        seen.set(
+          row.key,
+          untrack(() => store.isInstalled(row.registryUrl, row.id))
+        )
       }
       return seen.get(row.key)!
     }

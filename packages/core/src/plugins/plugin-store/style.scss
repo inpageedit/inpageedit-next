@@ -299,6 +299,23 @@
       margin-bottom: 12px;
     }
   }
+  .ipeps-builtin {
+    margin-bottom: 24px;
+  }
+  .ipeps-builtin-count {
+    margin-left: 0.5em;
+    font-weight: 400;
+    font-size: 13px;
+  }
+  .ipeps-builtin-intro {
+    margin: 0 0 4px;
+    color: var(--ipe-color-muted);
+    font-size: 13px;
+  }
+  .ipeps-builtin-note {
+    margin-top: 4px;
+    font-size: 13px;
+  }
   .ipeps-advanced-note {
     margin: 0 0 12px;
     color: var(--ipe-color-warning);

@@ -80,5 +80,13 @@
     "npmRegistry": "npm レジストリ",
     "npmCdn": "ファイル CDN（{name}、{version}、{path}）"
   },
-  "settings": "設定"
+  "settings": "設定",
+  "builtin": {
+    "title": "組み込み機能",
+    "count": "{enabled}/{total} 有効",
+    "description": "使わない機能はオフにできます。オフの機能は一切読み込まれません。",
+    "required": "常に有効：ほかの設定に戻るための入口です。InPageEdit を完全に自分で組み立てたい場合は SDK モードを使ってください。",
+    "sdkGuide": "SDK ガイド",
+    "loadedBy": "オフですが、{names} によって読み込まれています。"
+  }
 }

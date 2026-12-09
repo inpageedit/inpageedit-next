@@ -13,7 +13,7 @@ import { WikiTitleService } from './services/wiki/title.js'
 import { WikiFileService } from './services/wiki/file.js'
 import { PreferencesService } from './services/preferences/index.js'
 import { I18nService } from './services/i18n/index.js'
-import { PresetService } from './services/preset/index.js'
+import { FeaturesService } from './services/features/index.js'
 import { Schema } from './schema.js'
 
 export interface InPageEditConfig {
@@ -38,7 +38,7 @@ export const BUILTIN_SERVICES = [
   'wikiFile',
   'preferences',
   'i18n',
-  'preset',
+  'features',
 ] as const
 
 /**
@@ -89,7 +89,7 @@ export class InPageEdit extends Context {
         this.plugin(WikiFileService),
         this.plugin(PreferencesService),
         this.plugin(I18nService),
-        this.plugin(PresetService),
+        this.plugin(FeaturesService),
       ].map((fork) => fork.runtime)
     )
     this.ready = new Promise((resolve, reject) => {

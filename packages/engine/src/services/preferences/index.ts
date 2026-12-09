@@ -76,12 +76,7 @@ interface Layer {
   namespace: string
   values: Record<string, unknown>
   source: string
-  /** Higher wins; among equal priorities the later layer wins */
-  priority: number
 }
-
-/** Default layers: preset defaults sit below site defaults set by gadgets / user code. */
-export const DEFAULTS_PRIORITY = { preset: 0, site: 1 } as const
 
 export interface PreferenceLock {
   value: unknown
@@ -213,12 +208,8 @@ export class PreferencesService extends Service {
    * Site-level defaults (e.g. from a gadget). Users can still change the value.
    * Removed with the caller.
    */
-  setDefaults(
-    namespace: string,
-    values: Record<string, unknown>,
-    priority: number = DEFAULTS_PRIORITY.site
-  ) {
-    return this.addLayer(this.defaultLayers, namespace, values, priority)
+  setDefaults(namespace: string, values: Record<string, unknown>) {
+    return this.addLayer(this.defaultLayers, namespace, values)
   }
 
   /**
@@ -229,18 +220,8 @@ export class PreferencesService extends Service {
     return this.addLayer(this.lockLayers, namespace, values)
   }
 
-  private addLayer(
-    layers: Layer[],
-    namespace: string,
-    values: Record<string, unknown>,
-    priority = 0
-  ) {
-    const layer: Layer = {
-      namespace,
-      values: { ...values },
-      source: callerName(this.ctx),
-      priority,
-    }
+  private addLayer(layers: Layer[], namespace: string, values: Record<string, unknown>) {
+    const layer: Layer = { namespace, values: { ...values }, source: callerName(this.ctx) }
     const notify = () => {
       for (const key of Object.keys(layer.values)) this.notify(namespace, key)
     }
@@ -255,19 +236,13 @@ export class PreferencesService extends Service {
     })
   }
 
+  /** The latest valid layer setting `namespace.key` */
   private fromLayers(layers: Layer[], namespace: string, key: string): Layer | undefined {
-    let found: Layer | undefined
-    for (const layer of layers) {
-      if (
-        layer.namespace === namespace &&
-        key in layer.values &&
-        (!found || layer.priority >= found.priority) &&
-        this.isValid(namespace, key, layer.values[key])
-      ) {
-        found = layer
-      }
+    for (let i = layers.length - 1; i >= 0; i--) {
+      const layer = layers[i]
+      if (layer.namespace !== namespace || !(key in layer.values)) continue
+      if (this.isValid(namespace, key, layer.values[key])) return layer
     }
-    return found
   }
 
   getLock(namespace: string, key: string): PreferenceLock | undefined {
