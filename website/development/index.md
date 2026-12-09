@@ -28,7 +28,7 @@ InPageEdit NEXT 最熟为人知的功能是“快速编辑”。
 IPE 分为两层：
 
 - **`@inpageedit/engine`**：与运行环境无关的编排层。它负责 `InPageEdit` 上下文、wiki 数据模型、`api`、`storage`、`preferences`、`i18n`、`features`（内置功能开关），以及每个功能的逻辑服务（`quickEdit`、`quickDiff`、`quickPreview`……）。engine 不接触 `window`、`document` 或 `mw`，因此也能在 Node.js 中运行。
-- **`@inpageedit/core`**：浏览器层兼发行版。它提供工具盒、模态框、主题、设置面板、插件商店，以及每个功能的 UI 服务（`quickEditUI`、`quickDiffUI`……），并把 engine 打包在一起。用户在 common.js 里加载的就是它。
+- **`@inpageedit/core`**：浏览器层兼发行版。它提供工具盒、模态框、主题、设置面板、插件市场，以及每个功能的 UI 服务（`quickEditUI`、`quickDiffUI`……），并把 engine 打包在一起。用户在 common.js 里加载的就是它。
 
 即便是核心功能“快速编辑”，也被拆成了两个插件：engine 中的 `quickEdit` 只负责加载页面、生成摘要、提交编辑；core 中的 `quickEditUI` 依赖它，负责显示编辑框。预览、差异对比则是另外的插件，它们通过事件和插槽把按钮挂进编辑框。
 

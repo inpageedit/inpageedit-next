@@ -32,7 +32,7 @@ InPageEdit 的设置保存在当前浏览器里。换了电脑、换了浏览器
       outSideClose: false,
     })
     // 内置功能：不需要的功能直接关掉
-    ctx.preferences.lock('features', {
+    ctx.preferences.lock('loader', {
       quickMove: false,
       analytics: false,
     })
@@ -42,7 +42,7 @@ InPageEdit 的设置保存在当前浏览器里。换了电脑、换了浏览器
 
 - 这段代码放在加载 InPageEdit 的代码前面或后面都可以。
 - 被锁定的设置在设置面板里显示为禁用，并注明来自脚本。想改的话，改 `common.js` 里的值；删掉整段代码即可解锁。
-- 每个设置的名称，可以在设置面板里先改好，再点**生成锁定代码**查看。
+- 每个设置的名称，可以在设置面板里先改好，再点**生成锁定代码**查看。在插件市场里改过的功能开关也会一并生成。
 
 ## 站点默认值（管理员）
 
@@ -51,6 +51,6 @@ InPageEdit 的设置保存在当前浏览器里。换了电脑、换了浏览器
 ```js [MediaWiki:Gadget-InPageEdit.js]
 ;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function SiteDefaults(ctx) {
   ctx.preferences.setDefaults('quickEdit', { summary: '[IPE-NEXT] 快速编辑' })
-  ctx.preferences.setDefaults('features', { analytics: false })
+  ctx.preferences.setDefaults('loader', { analytics: false })
 })
 ```

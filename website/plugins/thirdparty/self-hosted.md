@@ -65,7 +65,7 @@ title: 自建注册表
 | `manifest_version` | 固定为 `2`                                                |
 | `name`             | 注册表的显示名称                                          |
 | `base_url`         | 自托管文件的基础 URL，相对注册表文件的地址解析，默认 `./` |
-| `homepage`         | 可选。必须与注册表文件同源，否则插件商店会显示警告        |
+| `homepage`         | 可选。必须与注册表文件同源，否则插件市场会显示警告        |
 | `packages`         | 插件列表数组                                              |
 
 每个插件条目的 `source` 决定从哪里加载：
@@ -80,13 +80,13 @@ title: 自建注册表
 | `package_name`      | 插件的 npm 包名（`package.json` 的 `name`），其他插件在 `peer_dependencies` 中用它引用这个插件                |
 | `peer_dependencies` | 插件 `package.json` 的 `peerDependencies`：对 `@inpageedit/core`、`@inpageedit/engine` 及其他插件包的版本要求 |
 
-插件商店在安装和加载时检查 `peer_dependencies`，不满足时不加载该插件并显示原因。详见[声明兼容的版本](./contributing.md#声明兼容的版本)。
+插件市场在安装和加载时检查 `peer_dependencies`，不满足时不加载该插件并显示原因。详见[声明兼容的版本](./contributing.md#声明兼容的版本)。
 
 条目还可以带 `verified`（精选）、`insecure`（不安全，安装前要求确认）、`deprecated`、`category` 等标记。从 v1 注册表迁移，以及完整的字段说明，见开发者迁移指南的 [registry v2 字段参考](/development/migration-1.0#registry-v2-fields)。
 
 ## 使用自建注册表
 
-在插件商店底部展开「插件源（高级）」，添加你的注册表 JSON 地址即可。用户可以同时使用多个注册表。
+在插件市场底部展开「插件源（高级）」，添加你的注册表 JSON 地址即可。用户可以同时使用多个注册表。
 
 ## :warning: 安全警告
 

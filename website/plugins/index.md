@@ -14,7 +14,7 @@ InPageEdit NEXT 自带了一系列核心插件，覆盖编辑、差异对比、�
 
 ## 第三方插件
 
-社区开发者们贡献了许多实用的第三方插件，你可以通过内置的[插件商店](/plugins/official/plugin-store)直接安装使用。
+社区开发者们贡献了许多实用的第三方插件，你可以通过内置的[插件市场](/plugins/official/market)直接安装使用。
 
 - [官方第三方插件列表](/plugins/thirdparty/) — 浏览社区贡献的插件
 - [贡献你的插件](/plugins/thirdparty/contributing) — 将你的作品上架到官方注册表

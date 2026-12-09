@@ -4,7 +4,7 @@ title: 内置插件
 
 # 内置插件
 
-内置插件是 InPageEdit NEXT 自带的功能，默认全部开启。除工具盒和设置面板外，每个功能都可以在插件商店的「内置功能」中单独关闭，见[内置功能开关](./features.md)。
+内置插件是 InPageEdit NEXT 自带的功能，默认全部开启。除工具盒和设置面板外，每个功能都可以在插件市场的「内置功能」中单独关闭，见[内置功能开关](./features.md)。
 
 ## 编辑
 
@@ -29,7 +29,7 @@ title: 内置插件
 - [设置面板 Preferences UI](./preferences.md) — 所有设置项，以及语言、主题等通用设置
 - [内置功能开关](./features.md) — 逐个开关内置功能，以及插件包
 - [同步 Pref Sync](./pref-sync.md) — 备份、恢复、导入和导出设置
-- [插件商店 Plugin Store](./plugin-store.md) — 安装第三方插件
+- [插件市场 Plugin Market](./market.md) — 安装第三方插件
 - [使用统计 Analytics](./analytics.md) — 自愿分享的使用数据
 
 ## 给站点管理员
