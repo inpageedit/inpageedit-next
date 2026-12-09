@@ -1,7 +1,7 @@
-import type { PluginStorePackage, PluginStoreRegistry } from './schema'
+import type { MarketPackage, MarketRegistry } from './schema'
 
 /** The npm package a registry entry is, if any. */
-export const packageNameOf = (pkg: PluginStorePackage) =>
+export const packageNameOf = (pkg: MarketPackage) =>
   pkg.package_name ?? (pkg.source.type === 'npm' ? pkg.source.package : undefined)
 
 /**
@@ -24,7 +24,7 @@ export function httpUrl(url: string | null | undefined): string | undefined {
  * trusted.
  */
 export function trustedHomepage(
-  registry: PluginStoreRegistry | undefined,
+  registry: MarketRegistry | undefined,
   url: string
 ): string | undefined {
   const homepage = httpUrl(registry?.homepage)
@@ -42,7 +42,7 @@ export function trustedHomepage(
  * package loads once, so a second install of it from another source is refused.
  */
 export function findPackageOwner(
-  installed: Iterable<{ registry: string; id: string; pkg?: PluginStorePackage }>,
+  installed: Iterable<{ registry: string; id: string; pkg?: MarketPackage }>,
   registry: string,
   id: string,
   packageName: string | null | undefined

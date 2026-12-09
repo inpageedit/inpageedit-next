@@ -72,10 +72,10 @@ export class PrefSyncService extends Service {
       const dot = storageKey.indexOf('.')
       const namespace = storageKey.slice(0, dot)
       const key = storageKey.slice(dot + 1)
-      // Feature switches have no form; the plugin store shows them
+      // Loader switches have no form; the market shows them
       const shown =
         prefs.getDefinition(namespace)?.form?.fields.some((f) => f.key === key) ||
-        (namespace === 'features' && !!this.ctx.features.get(key))
+        namespace === 'loader'
       if (!shown) continue
       const values = byNamespace.get(namespace) ?? {}
       values[key] = value
@@ -133,8 +133,8 @@ export class PrefSyncService extends Service {
     }
     const prefs = this.ctx.preferences
     const { record, skipped: sources } = withoutNewPluginSources(mapLegacyPreferences(data), {
-      registries: (prefs.get('pluginStore', 'registries') as string[] | undefined) ?? [],
-      plugins: (prefs.get('pluginStore', 'plugins') as PluginEntry[] | undefined) ?? [],
+      registries: (prefs.get('market', 'registries') as string[] | undefined) ?? [],
+      plugins: (prefs.get('market', 'plugins') as PluginEntry[] | undefined) ?? [],
     })
     const { skipped } = await prefs.importStored(record)
     return {

@@ -42,7 +42,7 @@ export interface PreferenceField {
 
 export interface PreferencesForm {
   /**
-   * Settings tab, e.g. "general", "editor". Without one, a plugin-store plugin's form is only
+   * Settings tab, e.g. "general", "editor". Without one, a market plugin's form is only
    * reached from that plugin's settings button, and any other form goes to "general".
    */
   category?: string

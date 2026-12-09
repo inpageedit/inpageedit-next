@@ -68,10 +68,10 @@
     Why：用户记得的是自己装了哪个插件，不是它把设置塞进了哪个选项卡；第三方插件也不该悄悄混进官方设置。autoload 脚本自己注册、不在商店的作用域里，无法判定来源。
 14. 偏好有四层，优先级从低到高：schema 默认值 < `setDefaults`（站点）< 用户在面板里保存的值 < `lock`（用户代码）。被 `lock` 的字段在面板中按字段禁用，并标注锁定来源的模块。保存时，与"有效默认值"深比较相等的值不持久化，这样配置会跟随新版本或站点修改后的默认值。
     Why：如果代码配置只作为默认值，用户在面板里改过一次之后，再修改 common.js 就永远不会生效。v2 一检测到代码配置就锁住整个表单，体验很差。
-15. 不新增全局变量，代码配置唯一的入口是 `window.__IPE_MODULES__`。每个 module 都交给 `ipe.plugin()` 加载（支持函数、对象、类三种形式），因此可以追踪、可以卸载。入口通过 `Object.defineProperty` 改成 setter，同时兼容 push 和直接赋值，并尽早安装。engine 的核心服务（`api`、`preferences`、`i18n`、`storage`、`features`、`logger`）标记为 builtin，不需要 inject；功能服务必须通过 inject 声明。
+15. 不新增全局变量，代码配置唯一的入口是 `window.__IPE_MODULES__`。每个 module 都交给 `ipe.plugin()` 加载（支持函数、对象、类三种形式），因此可以追踪、可以卸载。入口通过 `Object.defineProperty` 改成 setter，同时兼容 push 和直接赋值，并尽早安装。engine 的核心服务（`api`、`preferences`、`i18n`、`storage`、`loader`、`logger`）标记为 builtin，不需要 inject；功能服务必须通过 inject 声明。
     Why：修复现有实现的问题：module 不经过 `ipe.plugin` 加载、对象和类形式被静默忽略、module 运行时核心插件可能还没注册（竞态）、启动后对全局变量赋值会覆盖掉 push 对象。`window.InPageEdit` 属于 IPE v2，不能使用。
 16. `mw.hook('InPageEdit.ready')` 保留以兼容现有用法，改为在 module 安装完成后触发，只存在于浏览器层的 autoload 中。
-17. 内置功能逐个开关，插件包是普通的母插件，见 `2026-12-09-builtin-features-and-plugin-packs.md`。plugin-store 安装的插件与内置功能并列加载。
+17. 内置功能与市场插件由 `ctx.loader` 按开关加载，插件包是普通的母插件，见 `2026-12-09-builtin-features-and-plugin-packs.md`。
 
 ### 页面上下文
 

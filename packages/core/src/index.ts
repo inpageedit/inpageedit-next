@@ -11,7 +11,9 @@ import {
   InPageEdit,
   installHmrRuntime,
   installModuleQueue,
+  OfficialFeatures,
   parseVersion,
+  Market,
   readPageContext,
 } from './browser'
 
@@ -86,6 +88,8 @@ async function autoload() {
 
   const ipe = createBrowserInPageEdit({ page, previousVersion: readLastVersion() })
   window.ipe = ipe
+  ipe.plugin(OfficialFeatures)
+  ipe.plugin(Market)
   if (STYLE_URL)
     ipe.inject(['resourceLoader'], (ctx) => void ctx.resourceLoader.loadStyle(STYLE_URL))
   // Always present: plugin authors hot-reload their plugin on a live wiki running a release

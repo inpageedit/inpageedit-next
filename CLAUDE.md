@@ -9,8 +9,8 @@ The architecture and the reason behind each decision are in `docs/specs/2026-12-
 <!-- prettier-ignore -->
 | Package | Role |
 | --- | --- |
-| `@inpageedit/engine` (`packages/engine`) | Environment-agnostic orchestration: the `InPageEdit` Cordis context, wiki models, `api`, `storage`, `preferences` (Schemastery), `i18n`, `features` (switchable built-in features), the template engine, and each feature's logic service (`quickEdit`, `quickDiff`, `quickUpload`…). |
-| `@inpageedit/core` (`packages/core`) | Browser layer and distribution: Solid 2 UI plugins (`xxxUI`), toolbox, modal, theme, plugin store, the official feature list, and the autoloader `src/index.ts` that one-click users load as `dist/index.js`. Bundles the engine. |
+| `@inpageedit/engine` (`packages/engine`) | Environment-agnostic orchestration: the `InPageEdit` Cordis context, wiki models, `api`, `storage`, `preferences` (Schemastery), `i18n`, `loader` (installs the plugins whose switch is on), the template engine, and each feature's logic service (`quickEdit`, `quickDiff`, `quickUpload`…). |
+| `@inpageedit/core` (`packages/core`) | Browser layer and distribution: Solid 2 UI plugins (`xxxUI`), toolbox, modal, theme, plugin market, the official features, and the autoloader `src/index.ts` that one-click users load as `dist/index.js`. Bundles the engine. |
 | `@inpageedit/vite-plugin` (`packages/vite-plugin`) | Third-party plugin dev and build: per-plugin HMR on any IPE page, store-ready output checked against `package.json#$ipe`. Core's dev server uses its `ipeHmr` from source. |
 | `@inpageedit/modal`, `logger`, `idb-plus` | Support packages. Core consumes modal from its built `dist`: run `pnpm --filter @inpageedit/modal build` after changing it. |
 | `@inpageedit/cli` (`packages/cli`) | Standalone MediaWiki CLI for AI agents; independent of engine and core. |
@@ -27,7 +27,7 @@ The engine is pure: no `window`, `document`, `mw`, IndexedDB or JSX, and only re
 - Cross-plugin UI goes through events and their `slots` (e.g. `quick-edit-ui/opened`), inside `ctx.inject([...])` for optional partners.
 - Preferences: `ctx.preferences.define(ns, { schema: Schema.object(...), form })`; use the same name for the preferences and i18n namespace, since form labels resolve relative to it. Use `Schema` from `@inpageedit/engine` (runtime-loaded plugins use `ctx.Schema`) and give every field a `.default(…)`: Schemastery fields are optional, so a field without one reads as `undefined`.
 - Strings: every plugin ships `locales/{en,zh-hans,zh-hant,ja}.json`; `en.json` is the source. Core loads the others with `import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })`. Templates use `{x}` / `{#x}…{/x}`; a literal brace is `\{`.
-- New official plugins join a feature in `packages/core/src/features/index.ts` (logic service plus `lazy()` UI, one switch) and get type exports in `packages/core/src/browser.ts`. The autoloader imports only from `browser.ts`: it doubles as the SDK's complete example.
+- New official plugins join a feature in `packages/core/src/features/index.ts` (logic service plus `lazy()` UI, one `#__PURE__` export so SDK bundles can drop it), are listed in `features/official.ts`, and get type exports in `packages/core/src/browser.ts`. `createBrowserInPageEdit` must not reference any feature or the market. The autoloader imports only from `browser.ts`: it doubles as the SDK's complete example.
 
 ## Solid 2 gotchas
 

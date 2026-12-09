@@ -1,10 +1,10 @@
 /** Preferences that choose where plugin code comes from. An import never writes them. */
 const SOURCE_KEYS = [
-  'pluginStore.registries',
-  'pluginStore.legacyRegistries',
-  'pluginStore.registryMirror',
-  'pluginStore.npmRegistry',
-  'pluginStore.npmCdn',
+  'market.registries',
+  'market.legacyRegistries',
+  'market.registryMirror',
+  'market.npmRegistry',
+  'market.npmCdn',
 ]
 
 export interface PluginEntry {
@@ -30,15 +30,15 @@ export function withoutNewPluginSources(
       skipped.push(key)
     }
   }
-  const imported = out['pluginStore.plugins']
+  const imported = out['market.plugins']
   if (Array.isArray(imported)) {
     const known = new Set(local.registries)
     const taken = imported.filter((p: PluginEntry) => known.has(p?.registry))
     for (const p of imported) {
-      if (!taken.includes(p)) skipped.push(`pluginStore.plugins: ${p?.registry} ${p?.id}`)
+      if (!taken.includes(p)) skipped.push(`market.plugins: ${p?.registry} ${p?.id}`)
     }
     const kept = local.plugins.filter((p) => !known.has(p.registry))
-    out['pluginStore.plugins'] = [...kept, ...taken]
+    out['market.plugins'] = [...kept, ...taken]
   }
   return { record: out, skipped }
 }

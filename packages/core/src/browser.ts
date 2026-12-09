@@ -13,9 +13,6 @@ import { ResourceLoaderService } from './services/resource-loader'
 import { ModalService } from './services/modal'
 import { ThemeService } from './services/theme'
 import { CurrentPageService } from './services/current-page'
-import { debugFeature, features } from './features'
-import { withLocales } from './utils/locales'
-import featuresEn from './features/locales/en.json'
 import './styles/index.scss'
 
 export * from '@inpageedit/engine'
@@ -23,7 +20,7 @@ export * from './bootstrap/page-context'
 export { installModuleQueue, type IPEModule } from './bootstrap/modules'
 export { installHmrRuntime } from './bootstrap/hmr'
 export { Endpoints } from './constants/endpoints'
-export { compareVersions, parseVersion } from './plugins/plugin-store/peer-deps'
+export { compareVersions, parseVersion } from './plugins/market/peer-deps'
 export * from './providers/api'
 export * from './providers/storage'
 export * from './services/mount'
@@ -32,6 +29,7 @@ export * from './services/modal'
 export * from './services/theme'
 export * from './services/current-page'
 export * from './features'
+export { OfficialFeatures } from './features/official'
 export { withLocales } from './utils/locales'
 export type * from './plugins/toolbox'
 export type * from './plugins/quick-edit'
@@ -42,7 +40,7 @@ export type * from './plugins/quick-move'
 export type * from './plugins/quick-redirect'
 export type * from './plugins/quick-usage'
 export type * from './plugins/quick-upload'
-export type * from './plugins/plugin-store'
+export type * from './plugins/market'
 export type * from './plugins/pref-sync'
 export type * from './plugins/analytics'
 // Type-only: a value export would pull the lazily loaded plugin into the main chunk
@@ -55,15 +53,15 @@ export interface BrowserInPageEditOptions {
   logLevel?: LoggerLevel
   /** See {@link InPageEdit.previousVersion} */
   previousVersion?: string
-  /**
-   * Register the official features as switches, each installed while it is on. Default true.
-   * Pass false to install only the features you pick: `ipe.plugin(features.quickEdit)`.
-   */
-  features?: boolean
-  /** Install the plugin store. Default true. */
-  pluginStore?: boolean
 }
 
+/** The market, loaded on demand: `ipe.plugin(Market)` */
+export const Market = /*#__PURE__*/ lazy(() => import('./plugins/market'))
+
+/**
+ * An instance with the browser services and nothing else. Install features and the store on it:
+ * the autoloader installs `OfficialFeatures` and `Market`.
+ */
 export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPageEdit {
   const { page } = options
   const ipe = new InPageEdit({
@@ -82,25 +80,6 @@ export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPa
   ipe.plugin(ThemeService)
   ipe.plugin(CurrentPageService, { page })
   ipe.markBuiltin(BROWSER_BUILTIN_SERVICES)
-  // Its own scope: a failed import must not cancel the root
-  if (options.pluginStore !== false) ipe.plugin(lazy(() => import('./plugins/plugin-store')))
   ipe.inject(['preferences', 'storage', 'wiki'], legacyPreferencesMigration)
-  ipe.inject(['i18n'], (ctx) => {
-    ctx.i18n.define(
-      'features',
-      withLocales(
-        featuresEn,
-        import.meta.glob(['./features/locales/*.json', '!./features/locales/en.json'], {
-          import: 'default',
-        })
-      )
-    )
-  })
-  if (options.features !== false) {
-    ipe.inject(['features'], (ctx) => {
-      for (const feature of Object.values(features)) ctx.features.register(feature)
-      if (import.meta.env.DEV) ctx.features.register(debugFeature)
-    })
-  }
   return ipe
 }

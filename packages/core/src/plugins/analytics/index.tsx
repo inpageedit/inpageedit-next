@@ -136,10 +136,11 @@ export class AnalyticsService extends Service {
         action.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
       )
     })
-    ctx.on('plugin-store/plugin-installed', ({ registry, pkg }) => {
+    // The event category stays "plugin-store": the analytics server groups past data by it
+    ctx.on('market/plugin-installed', ({ registry, pkg }) => {
       this.addEvent('plugin-store', 'plugin-installed', `${pkg.id}@${registry?.name ?? 'npm'}`)
     })
-    ctx.on('plugin-store/plugin-uninstalled', ({ url, id, registry }) => {
+    ctx.on('market/plugin-uninstalled', ({ url, id, registry }) => {
       this.addEvent('plugin-store', 'plugin-uninstalled', `${id}@${registry?.name ?? url}`)
     })
   }

@@ -13,7 +13,7 @@ import { WikiTitleService } from './services/wiki/title.js'
 import { WikiFileService } from './services/wiki/file.js'
 import { PreferencesService } from './services/preferences/index.js'
 import { I18nService } from './services/i18n/index.js'
-import { FeaturesService } from './services/features/index.js'
+import { LoaderService } from './services/loader/index.js'
 import { Schema } from './schema.js'
 
 export interface InPageEditConfig {
@@ -38,7 +38,7 @@ export const BUILTIN_SERVICES = [
   'wikiFile',
   'preferences',
   'i18n',
-  'features',
+  'loader',
 ] as const
 
 /**
@@ -53,7 +53,7 @@ export class InPageEdit extends Context {
   static readonly version: string = import.meta.env.__VERSION__ || '0.0.0'
   readonly version = InPageEdit.version
   /**
-   * The Schemastery that preferences are validated with. Plugins loaded at runtime (plugin store,
+   * The Schemastery that preferences are validated with. Plugins loaded at runtime (market,
    * CDN) use it instead of bundling their own copy:
    * `ctx.preferences.define('x', { schema: ctx.Schema.object(…) })`.
    */
@@ -89,7 +89,7 @@ export class InPageEdit extends Context {
         this.plugin(WikiFileService),
         this.plugin(PreferencesService),
         this.plugin(I18nService),
-        this.plugin(FeaturesService),
+        this.plugin(LoaderService),
       ].map((fork) => fork.runtime)
     )
     this.ready = new Promise((resolve, reject) => {

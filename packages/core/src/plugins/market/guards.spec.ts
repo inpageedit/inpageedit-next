@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { findPackageOwner, httpUrl, trustedHomepage } from './guards'
-import type { PluginStorePackage, PluginStoreRegistry } from './schema'
+import type { MarketPackage, MarketRegistry } from './schema'
 
-const registry = (homepage?: string) =>
-  ({ homepage, packages: [] }) as unknown as PluginStoreRegistry
+const registry = (homepage?: string) => ({ homepage, packages: [] }) as unknown as MarketRegistry
 
 describe('httpUrl', () => {
   it('只放行 http(s) 绝对地址', () => {
@@ -43,7 +42,7 @@ describe('trustedHomepage', () => {
 
 describe('findPackageOwner', () => {
   const npmPkg = (id: string, name: string) =>
-    ({ id, source: { type: 'npm', package: name } }) as unknown as PluginStorePackage
+    ({ id, source: { type: 'npm', package: name } }) as unknown as MarketPackage
   const installed = [
     { registry: 'https://a.example/registry.json', id: 'foo', pkg: npmPkg('foo', 'ipe-foo') },
     { registry: 'npm:', id: 'ipe-bar', pkg: npmPkg('ipe-bar', 'ipe-bar') },
@@ -69,7 +68,7 @@ describe('findPackageOwner', () => {
       id: 'self-hosted',
       package_name: 'ipe-qux',
       source: { type: 'files' },
-    } as unknown as PluginStorePackage
+    } as unknown as MarketPackage
     expect(
       findPackageOwner([{ registry: 'r', id: 'self-hosted', pkg }], 'npm:', 'ipe-qux', 'ipe-qux')
     ).toBe('r')

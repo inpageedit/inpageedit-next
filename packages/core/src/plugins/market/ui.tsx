@@ -5,25 +5,25 @@ import { createMemo, createSignal, For, onCleanup, onSettled, Show, untrack } fr
 import { render, type JSX } from '@solidjs/web'
 import { Endpoints } from '../../constants/endpoints'
 import { httpUrl, trustedHomepage } from './guards'
-import { NPM_SOURCE, type PluginStoreService } from './index'
+import { NPM_SOURCE, type MarketService } from './index'
 import type { PeerProblem } from './peer-deps'
-import type { PluginStorePackage, PluginStoreRegistry } from './schema'
+import type { MarketPackage, MarketRegistry } from './schema'
 import './style.scss'
 
 type Filter = 'all' | 'installed' | 'available'
 
 interface RegistryView {
   url: string
-  registry?: PluginStoreRegistry
+  registry?: MarketRegistry
   error?: string
 }
 
 interface Row {
   key: string
   registryUrl: string
-  registry?: PluginStoreRegistry
+  registry?: MarketRegistry
   id: string
-  pkg?: PluginStorePackage
+  pkg?: MarketPackage
 }
 
 const hostname = (url: string) => {
@@ -36,19 +36,15 @@ const hostname = (url: string) => {
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-/** Render the plugin store into a settings tab; returns the cleanup. */
-export function renderPluginStore(
-  ctx: InPageEdit,
-  store: PluginStoreService,
-  container: HTMLElement
-) {
-  return render(() => <PluginStoreApp ctx={ctx} store={store} />, container)
+/** Render the market into a settings tab; returns the cleanup. */
+export function renderMarket(ctx: InPageEdit, store: MarketService, container: HTMLElement) {
+  return render(() => <MarketApp ctx={ctx} store={store} />, container)
 }
 
-function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
+function MarketApp(props: { ctx: InPageEdit; store: MarketService }) {
   const ctx = props.ctx
   const store = props.store
-  const $ = (key: string, params?: Record<string, unknown>) => ctx.$(`pluginStore.${key}`, params)
+  const $ = (key: string, params?: Record<string, unknown>) => ctx.$(`market.${key}`, params)
 
   const [registries, setRegistries] = createSignal<RegistryView[]>([])
   const [loaded, setLoaded] = createSignal(false)
@@ -75,7 +71,8 @@ function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
     void store.recheckLegacyRegistries()
     const offs = [
       ctx.on('preferences/changed', ({ namespace, key }) => {
-        if (namespace !== 'pluginStore') return
+        // A plugin's switch is its loader preference
+        if (namespace !== 'market' && namespace !== 'loader') return
         setTick((v) => v + 1)
         if (key === 'registries') void load()
       }),
@@ -134,28 +131,28 @@ function PluginStoreApp(props: { ctx: InPageEdit; store: PluginStoreService }) {
 const fromScript = (source: string) =>
   source === 'root' || source === 'anonymous' || /^__IPE_MODULES__#\d+$/.test(source)
 
-/** The official features, one switch each; folded, since most people keep them all on */
+/** The built-in features (loader group "builtin"), one switch each; folded, since most people keep them all on */
 function BuiltinFeatures(props: { ctx: InPageEdit; tick: number }) {
   const ctx = props.ctx
   const $ = (key: string, params?: Record<string, unknown>) => (
     props.tick,
-    ctx.$(`pluginStore.${key}`, params)
+    ctx.$(`market.${key}`, params)
   )
   const std = (key: string) => (props.tick, ctx.$(`std.${key}`))
   const [version, setVersion] = createSignal(0)
   const bump = () => setVersion((v) => v + 1)
-  onCleanup(ctx.on('features/changed', bump))
+  onCleanup(ctx.on('loader/changed', bump))
   onCleanup(ctx.on('preferences/definitions-changed', bump))
   onCleanup(ctx.on('i18n/changed', bump))
 
-  const list = () => (version(), ctx.features.list())
-  const enabledCount = () => list().filter((f) => ctx.features.isEnabled(f.name)).length
+  const list = () => (version(), ctx.loader.list('builtin'))
+  const enabledCount = () => list().filter((e) => ctx.loader.isEnabled(e.id)).length
   const [busy, setBusy] = createSignal<string>()
 
   const toggle = async (name: string, enabled: boolean) => {
     setBusy(name)
     try {
-      await ctx.features.setEnabled(name, enabled)
+      await ctx.loader.setEnabled(name, enabled)
     } catch (error) {
       ctx.modal.notify('error', { content: errorText(error) })
     } finally {
@@ -164,15 +161,16 @@ function BuiltinFeatures(props: { ctx: InPageEdit; tick: number }) {
   }
 
   const Item = (itemProps: { name: string }) => {
-    const feature = () => (version(), ctx.features.get(itemProps.name)!)
+    const feature = () => (version(), ctx.loader.get(itemProps.name)!)
     const text = (key?: string) => (key ? (version(), props.tick, ctx.i18n.text(key)) : '')
-    const enabled = () => (version(), ctx.features.isEnabled(itemProps.name))
-    const lock = () => (version(), ctx.features.getLock(itemProps.name))
-    const packs = () => (version(), ctx.features.loadedBy(itemProps.name))
+    const enabled = () => (version(), ctx.loader.isEnabled(itemProps.name))
+    const lock = () => (version(), ctx.loader.getLock(itemProps.name))
+    const packs = () => (version(), ctx.loader.loadedBy(itemProps.name))
     /** Settings forms defined by the feature's plugins, for the settings button */
     const settings = () => {
       version()
-      const runtime = ctx.registry.get(feature() as any)
+      const plugin = feature().plugin
+      const runtime = plugin && ctx.registry.get(plugin as any)
       if (!runtime) return []
       return ctx.preferences
         .getDefinitions()
@@ -254,7 +252,7 @@ function BuiltinFeatures(props: { ctx: InPageEdit; tick: number }) {
         </summary>
         <p class="ipeps-builtin-intro">{$('builtin.description')}</p>
         <div class="ipeps-list">
-          <For each={list().map((f) => f.name)}>{(name) => <Item name={name} />}</For>
+          <For each={list().map((e) => e.id)}>{(name) => <Item name={name} />}</For>
         </div>
       </details>
     </Show>
@@ -263,7 +261,7 @@ function BuiltinFeatures(props: { ctx: InPageEdit; tick: number }) {
 
 function PluginList(props: {
   ctx: InPageEdit
-  store: PluginStoreService
+  store: MarketService
   registries: RegistryView[]
   loaded: boolean
   refreshing: boolean
@@ -274,7 +272,7 @@ function PluginList(props: {
   const store = props.store
   const $ = (key: string, params?: Record<string, unknown>) => (
     props.tick,
-    ctx.$(`pluginStore.${key}`, params)
+    ctx.$(`market.${key}`, params)
   )
   const std = (key: string) => (props.tick, ctx.$(`std.${key}`))
 
@@ -674,7 +672,7 @@ function PluginList(props: {
 
 function RegistryManager(props: {
   ctx: InPageEdit
-  store: PluginStoreService
+  store: MarketService
   registries: RegistryView[]
   loaded: boolean
   tick: number
@@ -683,7 +681,7 @@ function RegistryManager(props: {
   const store = props.store
   const $ = (key: string, params?: Record<string, unknown>) => (
     props.tick,
-    ctx.$(`pluginStore.${key}`, params)
+    ctx.$(`market.${key}`, params)
   )
   const std = (key: string) => (props.tick, ctx.$(`std.${key}`))
 

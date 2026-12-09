@@ -11,12 +11,12 @@ import type { CustomIPEModal } from '../../services/modal'
 import { Endpoints } from '../../constants/endpoints'
 import { IconPuzzle } from '../../ui/icons'
 import { withLocales } from '../../utils/locales'
-import { compareVersions, parseVersion } from '../plugin-store/peer-deps'
+import { compareVersions, parseVersion } from '../market/peer-deps'
 import { PreferenceFieldView, templateProblems, type FieldModel } from './fields'
 import en from './locales/en.json'
 import './style.scss'
 
-/** A settings tab that renders itself (plugin store, sync, about…) */
+/** A settings tab that renders itself (market, sync, about…) */
 export interface PreferencesCategory {
   name: string
   /** i18n key or literal text */
@@ -222,7 +222,7 @@ export class PreferencesUIService extends Service {
   }
 
   /**
-   * The settings of one plugin (`namespaces`), in a window of their own: the plugin store's
+   * The settings of one plugin (`namespaces`), in a window of their own: the market's
    * settings button opens it. Category does not matter here; every form is listed.
    */
   openPlugin(name: string, namespaces: string[]) {
@@ -302,14 +302,14 @@ export class PreferencesUIService extends Service {
     ]
     onCleanup(() => offs.forEach((off) => off()))
 
-    const store = ctx.get('pluginStore')
-    /** Name of the plugin-store plugin found in `scopes`, if one defined it */
+    const store = ctx.get('market')
+    /** Name of the market plugin found in `scopes`, if one defined it */
     const pluginName = (scopes: object[]) => {
       const owner = store?.pluginOf(scopes)
       return owner && (store!.getState(owner.registry, owner.id)?.pkg?.name ?? owner.id)
     }
     /**
-     * The tab of a form: its category; without one, "general", except for a plugin-store
+     * The tab of a form: its category; without one, "general", except for a market
      * plugin's form, which is only reached from that plugin's settings button (undefined).
      */
     const categoryOf = (d: { form?: { category?: string }; scopes: object[] }) =>

@@ -40,7 +40,7 @@
 
 4. **每个功能单独导出，SDK 只打包用到的功能。**
    - core 导出 `QuickEditFeature`、`ToolboxFeature` 等，每个都是单次 `#__PURE__` 调用的结果。
-   - `OfficialFeatures` 是一个普通插件，把全部官方功能作为 loader 条目加入（工具盒、设置面板为必需）。
+   - `OfficialFeatures` 是一个普通插件，把全部官方功能作为 loader 条目加入（工具盒、设置面板为必需）。功能的标题和说明放在插件市场的语言文件里：只有市场界面用到它们，不进启动时的主 chunk。
    - 插件市场也是一个普通插件 `Market`。
    - `createBrowserInPageEdit` 只装浏览器服务，不引用任何功能和市场；自动加载器自己 `ipe.plugin(OfficialFeatures)`、`ipe.plugin(Market)`。
    Why：对象字面量和函数里的静态引用都会让打包工具保留全部功能。tree-shaking 是这次重构的主要目的之一。
@@ -82,5 +82,5 @@
 - 关闭快速编辑后再安装包含它的插件包：快速编辑随包加载，开关仍显示为关闭，下方注明「已关闭，但被 xxx 加载」。
 - 用 esbuild 打包一个只 `ipe.plugin(QuickEditFeature)` 的 SDK 入口，静态代码中不包含其他功能的逻辑服务和插件市场。
 - 自动加载器的静态代码体积不大于 master。
-- 代码与文档中没有 `preset`、`pluginStore`、「插件商店」的残留（changelog 除外）。
+- 代码与文档中没有 `preset`、`pluginStore`、「插件商店」的残留。例外：changelog；0.19 迁移读取的旧键；`#ipe-plugin-store-app` 与 `ipeps-*` 这些沿用自 0.19、供用户样式使用的钩子；analytics 上报的事件类别 `plugin-store`（服务端按它归类历史数据）。
 - 官方 IIFE 只从 `./browser` 导入。
