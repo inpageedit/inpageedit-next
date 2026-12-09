@@ -639,7 +639,7 @@ v1 包改写成 v2：把顶层的 `loader` 移进 `"source": { "type": "files", 
 - [ ] 搜索 `registry.v1.json`、`i18n.index_url`：访问不到 ipe.wiki 的站点改用 `ctx.preferences.setDefaults('pluginStore', { registryMirror: '...' })`；`i18n.index_url` 已删除。
 - [ ] 搜索 `quick-edit/wiki-page`、`quick-edit/show-modal`、`get$content`、`MutationObserver`：往快速编辑窗口里插内容的代码改成监听 `quick-edit-ui/opened` 并挂到 `view.slots` 上；只是想预填上传描述的，改用 `quickUpload.defaultDescription` 的站点默认值。
 - [ ] 在站点 CSS 和脚本中搜索 `ipe`、`btn-tip`、`toolbox-toggler`、`is-primary`、`icon-tabler`：IPE 的类名有改动，按[样式类名对照](#css-classes)改写。
-- [ ] 想要精简功能时，用 `ctx.preferences.setDefaults('preset', { name: 'minimal' })`。
+- [ ] 想要默认关闭部分功能时，用 `ctx.preferences.setDefaults('features', { quickMove: false })`，见[内置功能开关](../plugins/official/features.md)。
 - [ ] 在页面中确认控制台没有 `[InPageEdit]` 报错。
 
 ### 加载与版本
@@ -661,7 +661,7 @@ https://cdn.jsdelivr.net/npm/@inpageedit/core@canary/dist/index.js
 | `mw.hook('InPageEdit.ready').add((ipe) => ...)`：在模块执行**之前**触发 | 仍然可用，在 `__IPE_MODULES__` 中的模块安装**之后**触发，参数仍是根实例 | 新代码请用 `__IPE_MODULES__`。在回调里用 `ipe.plugin(...)` 包住你的代码，副作用才能被回收 |
 | `ipe.preferences.set('quickEdit.editSummary', '...')`：写进用户自己的设置，用户改不回来 | `ctx.preferences.setDefaults('quickEdit', { summary: '...' })` | 站点默认值：用户仍可在面板中修改，没改过的用户跟随站点 |
 | 无 | `ctx.preferences.lock('quickEdit', { summary: '...' })` | 锁定：面板中这一项被禁用并注明来源（有名字的插件显示插件名，`window.ipe` 或未命名的 `__IPE_MODULES__` 显示为脚本）。通常只写在用户自己的 common.js 中 |
-| 无法关闭部分功能 | `ctx.preferences.setDefaults('preset', { name: 'minimal' })`；或 `ctx.preset.use('minimal')`（等价于锁定 `preset.name`） | |
+| 无法关闭部分功能 | `ctx.preferences.setDefaults('features', { quickMove: false })`；强制关闭用 `ctx.preferences.lock('features', { … })` | 工具盒和设置面板不能关闭；需要完全自定义时用 [SDK 模式](./sdk.md) |
 | `ipe.on('quick-edit/wiki-page', ({ modal }) => modal.get$content()...)` | `ctx.on('quick-edit-ui/opened', (view) => ctx.mount(view.slots.notices, el))` | 需要 `inject: ['quickEditUI']`。slots 是唯一承诺稳定的界面契约，见[事件系统：slots](./plugins-101/2.event.md#扩展界面-slots) |
 | 修改界面文字：无正式方式 | `ctx.i18n.define('$zh-hans', { 'quickEditUI.quickEdit': '...' })` | `$<语言>` 覆盖层优先级最高，见[国际化：覆盖词条](./plugins-101/6.i18n.md#覆盖词条) |
 | `ipe.quickEdit({ title })` | `ctx.quickEditUI.open({ title })` | 需要 `inject: ['quickEditUI']`。其他功能见[插件作者对照表](#api-mapping) |

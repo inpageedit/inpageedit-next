@@ -1,0 +1,56 @@
+---
+title: 设置持久化
+---
+
+# 设置持久化
+
+InPageEdit 的设置保存在当前浏览器里。换了电脑、换了浏览器，或者清理了浏览器数据，设置就会回到默认值。下面三种办法可以把设置留住，按需选用。
+
+## 备份到用户页
+
+打开设置面板的「同步」分页，点「通过用户页面备份您的首选项」下的**备份**，设置会保存到你的一个用户子页面。在新设备上打开同一分页，点**恢复**即可。
+
+想在不同 wiki 之间搬设置，用同一分页的**保存为文件**，再到另一个 wiki 上**从文件导入**。
+
+## 写进个人 JS，固定下来
+
+在「同步」分页点**生成锁定代码**，把弹出的代码粘贴到你的 `Special:MyPage/common.js`。之后在任何设备上打开这个 wiki，这些设置都会是同一个值。
+
+生成的代码大致是这样，也可以照着手写：
+
+```js [Special:MyPage/common.js]
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(
+  function PluginLockMyPreferences(ctx) {
+    // 快速编辑：默认摘要、默认勾选小编辑
+    ctx.preferences.lock('quickEdit', {
+      summary: '[IPE-NEXT] 修正笔误',
+      minor: true,
+    })
+    // 快速编辑窗口：关闭浮动窗口，点击遮罩不关闭
+    ctx.preferences.lock('quickEditUI', {
+      floatingWindow: false,
+      outSideClose: false,
+    })
+    // 内置功能：不需要的功能直接关掉
+    ctx.preferences.lock('features', {
+      quickMove: false,
+      analytics: false,
+    })
+  }
+)
+```
+
+- 这段代码放在加载 InPageEdit 的代码前面或后面都可以。
+- 被锁定的设置在设置面板里显示为禁用，并注明来自脚本。想改的话，改 `common.js` 里的值；删掉整段代码即可解锁。
+- 每个设置的名称，可以在设置面板里先改好，再点**生成锁定代码**查看。
+
+## 站点默认值（管理员）
+
+站点管理员可以在小工具里为所有用户设定默认值。和锁定不同，用户仍然可以在设置面板里改成自己喜欢的值：
+
+```js [MediaWiki:Gadget-InPageEdit.js]
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function SiteDefaults(ctx) {
+  ctx.preferences.setDefaults('quickEdit', { summary: '[IPE-NEXT] 快速编辑' })
+  ctx.preferences.setDefaults('features', { analytics: false })
+})
+```

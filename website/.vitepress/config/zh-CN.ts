@@ -13,6 +13,8 @@ export default defineConfig({
           { text: '安装方法', link: '/guide/installation' },
           { text: '1.0 预告', link: '/guide/v1' },
           { text: '1.0 迁移指南（用户）', link: '/guide/migration-1.0' },
+          { text: '设置持久化', link: '/guide/persist-preferences' },
+          { text: '自定义显示文本', link: '/guide/custom-text' },
         ],
       },
       {
@@ -79,13 +81,20 @@ function section(dir: string, title: string, priority: string[]) {
 
 function sidebarByNav(): DefaultTheme.SidebarMulti {
   const generated = generateSidebar([
-    section('guide', '用户指南', ['index.md', 'installation.md', 'v1.md']),
+    section('guide', '用户指南', [
+      'index.md',
+      'installation.md',
+      'persist-preferences.md',
+      'custom-text.md',
+      'v1.md',
+    ]),
     section('plugins', '插件', ['index.md', 'official', 'thirdparty']),
     section('development', '开发', [
       'index.md',
       'plugins-101',
       'contribute-to-core',
       'api-references',
+      'sdk.md',
     ]),
     section('about', '关于', ['index.md']),
     {
