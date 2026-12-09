@@ -207,6 +207,34 @@ body.ipe-modal-no-scroll {
   overflow: visible;
 }
 
+/* Draggable windows: a grab cursor on the header and a handle centred on its top edge */
+.ipe-modal-modal.ipe-is-draggable .ipe-modal-modal__header {
+  position: relative;
+  cursor: grab;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    translate: -50% 0;
+    border-radius: var(--ipe-radius-round);
+    background: var(--ipe-color-border);
+    transition:
+      background-color 0.15s,
+      width 0.15s;
+    pointer-events: none;
+  }
+  &:hover::before {
+    background: var(--ipe-color-muted);
+  }
+}
+.ipe-modal-modal.ipe-is-dragging .ipe-modal-modal__header::before {
+  width: 48px;
+  background: var(--ipe-color-primary);
+}
+
 /* 拖动状态：禁用过渡/动画，提高跟手性 */
 .ipe-modal-modal.ipe-is-dragging {
   transition: none;
