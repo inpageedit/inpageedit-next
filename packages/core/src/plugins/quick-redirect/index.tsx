@@ -116,6 +116,7 @@ export class QuickRedirectUIService extends Service {
           reason: reason(),
           overwrite: overwrite(),
         })
+        modal.setLoadingState(false)
         modal.close()
         this.ctx.modal.notify('success', {
           title: this.ctx.$('std.success'),

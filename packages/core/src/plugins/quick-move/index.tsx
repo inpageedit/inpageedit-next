@@ -134,6 +134,7 @@ export class QuickMoveUIService extends Service {
           location.href = this.ctx.wikiTitle.newTitle(result.to).getURL().toString()
           return
         }
+        modal.setLoadingState(false)
         modal.close()
         this.ctx.modal.notify('success', {
           title: this.ctx.$('std.success'),

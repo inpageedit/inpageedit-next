@@ -24,6 +24,16 @@ export class CustomIPEModal extends IPEModal {
     el: HTMLElement
   }
 
+  /**
+   * While loading, close() is refused (Esc, the close button, clicks outside, closeAll): the
+   * request is already sent and its effect cannot be undone by closing. Turn loading off before
+   * closing on success. destroy() still works, for disposal.
+   */
+  close(): this {
+    if (this.loading) return this
+    return super.close()
+  }
+
   /** Cover the whole window (header and footer included) with a progress bar and disable its controls. */
   setLoadingState(state: boolean) {
     this.get$window().classList.toggle('ipe-is-loading', state)
