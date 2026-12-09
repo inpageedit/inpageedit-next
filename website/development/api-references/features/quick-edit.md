@@ -28,7 +28,7 @@ title: 快速编辑 Quick Edit
 - `editFont()`：按偏好计算编辑框字体的 class 和 `font-family`。
 - `prefs`：`quickEditUI` 命名空间的偏好句柄。
 
-`QuickEditView` 包含 `session`、`modal`、`textarea`、`getText()` / `setText()`、`getSummary()` / `setSummary()`、`slots`，以及选项卡的 `addTab()`、`activateTab(name)`、`activeTab()`。`root` 是表单元素，其内部结构不是稳定接口。
+`QuickEditView` 包含 `session`、`modal`、`textarea`、`getText()` / `setText()`、`insertText(text)`（替换选区并把光标放到插入内容之后；替换掉 textarea 的编辑器可以覆盖这个方法）、`getSummary()` / `setSummary()`、`slots`，以及选项卡的 `addTab()`、`activateTab(name)`、`activeTab()`。`root` 是表单元素，其内部结构不是稳定接口。
 
 ## Slots
 

@@ -31,6 +31,28 @@ export interface QuickUploadLicenses {
   header: string
 }
 
+/** A file the user uploaded, as listed by `getRecentUploads`. */
+export interface QuickUploadRecentFile {
+  /** File name without namespace */
+  filename: string
+  /** Direct URL of the file */
+  fileUrl: string
+  /** Scaled preview for images; undefined for files without one */
+  thumbUrl?: string
+  /** URL of the file page on this wiki */
+  pageUrl: string
+  /** ISO 8601 time of the upload */
+  timestamp: string
+  size: number
+  mime: string
+}
+
+export interface QuickUploadRecentUploads {
+  files: QuickUploadRecentFile[]
+  /** Pass to `getRecentUploads` for the next page; undefined on the last page */
+  continue?: Record<string, string>
+}
+
 export interface QuickUploadRequest {
   /** Target file name, without namespace */
   filename: string
@@ -69,6 +91,16 @@ export type QuickUploadResult =
       /** Stashed upload; pass as `filekey` to retry without sending the file again */
       filekey?: string
     }
+  | {
+      /**
+       * Accepted by the wiki but not published yet, e.g. queued for moderation. Never produced
+       * by IPE itself: a `quick-upload/upload-result` listener returns it.
+       */
+      result: 'Pending'
+      filename: string
+      /** Shown to the user */
+      message: string
+    }
 
 export class QuickUploadAbortError extends Error {
   readonly name = 'QuickUploadAbortError'
@@ -87,7 +119,17 @@ declare module '@inpageedit/engine' {
       request: QuickUploadRequest
       target: QuickUploadTarget
     }): unknown
-    /** The file was uploaded (not emitted for warnings or errors) */
+    /**
+     * After the API answered: `result` for a success or a warning, `error` for an API or network
+     * error. Return a result to replace it (an error then is not thrown), or nothing to keep it.
+     */
+    'quick-upload/upload-result'(payload: {
+      request: QuickUploadRequest
+      target: QuickUploadTarget
+      result?: QuickUploadResult
+      error?: unknown
+    }): QuickUploadResult | void | Promise<QuickUploadResult | void>
+    /** The file was uploaded (not emitted for warnings, pending uploads or errors) */
     'quick-upload/uploaded'(
       request: QuickUploadRequest,
       result: Extract<QuickUploadResult, { result: 'Success' }>
@@ -226,6 +268,46 @@ export class QuickUploadService extends Service {
     return { options: parseLicenses(msgs.licenses), header: msgs['license-header'] ?? '' }
   }
 
+  /**
+   * The current user's uploads to the target repo, newest first. Lists only files whose latest
+   * version is the user's (`list=allimages` with `aiuser`).
+   */
+  async getRecentUploads(
+    options: { continue?: Record<string, string>; limit?: number } = {}
+  ): Promise<QuickUploadRecentUploads> {
+    const target = await this.getTarget()
+    const { data } = await target.client.get({
+      action: 'query',
+      generator: 'allimages',
+      gaiuser: this.ctx.wiki.userInfo.name,
+      gaisort: 'timestamp',
+      gaidir: 'older',
+      gailimit: options.limit ?? 30,
+      prop: 'imageinfo',
+      iiprop: 'url|timestamp|size|mime',
+      iiurlwidth: 320,
+      ...options.continue,
+    })
+    const files: QuickUploadRecentFile[] = []
+    for (const page of data?.query?.pages ?? []) {
+      const info = page.imageinfo?.[0]
+      if (!info) continue
+      const filename = String(page.title).replace(/^[^:]+:/, '')
+      files.push({
+        filename,
+        fileUrl: info.url,
+        thumbUrl: info.thumburl,
+        pageUrl: this.ctx.wiki.getUrl(`File:${filename}`),
+        timestamp: info.timestamp,
+        size: info.size,
+        mime: info.mime,
+      })
+    }
+    // A generator returns pages in no particular order
+    files.sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+    return { files, continue: data?.continue }
+  }
+
   /** Build the API parameters for a request (exposed for previews and other hosts). */
   async buildParams(request: QuickUploadRequest): Promise<Partial<UploadFileParams>> {
     const header = request.license ? (await this.getLicenses()).header : ''
@@ -242,9 +324,10 @@ export class QuickUploadService extends Service {
   }
 
   /**
-   * Upload one file. Resolves with `Success`, or `Warning` when MediaWiki wants a confirmation
-   * (retry with `ignoreWarnings`); throws on API and network errors
-   * (see `classifyUploadError`) and {@link QuickUploadAbortError} when a listener aborts.
+   * Upload one file. Resolves with `Success`, `Warning` when MediaWiki wants a confirmation
+   * (retry with `ignoreWarnings`), or whatever a `quick-upload/upload-result` listener returns
+   * (e.g. `Pending`); throws on API and network errors (see `classifyUploadError`) and
+   * {@link QuickUploadAbortError} when a listener aborts.
    */
   async upload(input: QuickUploadRequest): Promise<QuickUploadResult> {
     if (!input.file && !input.url && !input.filekey) {
@@ -260,25 +343,42 @@ export class QuickUploadService extends Service {
     const { request } = payload
 
     const params = await this.buildParams(request)
-    const { data } = await this.ctx.wikiFile.upload(params, target.repo)
+    let outcome: { result: QuickUploadResult } | { error: unknown }
+    try {
+      const { data } = await this.ctx.wikiFile.upload(params, target.repo)
+      outcome = { result: this.toResult(data, params.filename!, target) }
+    } catch (error) {
+      outcome = { error }
+    }
+    const rewritten = await this.ctx.serial('quick-upload/upload-result', {
+      request,
+      target,
+      ...outcome,
+    })
+    if (rewritten) outcome = { result: rewritten }
+    if ('error' in outcome) throw outcome.error
+
+    const { result } = outcome
+    if (result.result === 'Success') this.ctx.emit('quick-upload/uploaded', request, result)
+    return result
+  }
+
+  private toResult(data: any, filename: string, target: QuickUploadTarget): QuickUploadResult {
     const upload = data?.upload
     if (upload?.result === 'Success') {
-      const filename = upload.filename || params.filename!
-      const result = {
-        result: 'Success' as const,
-        filename,
-        fileUrl:
-          upload.imageinfo?.url || this.ctx.wikiFile.getFileUrl(`File:${filename}`, target.repo),
-        pageUrl: this.ctx.wiki.getUrl(`File:${filename}`),
+      const name: string = upload.filename || filename
+      return {
+        result: 'Success',
+        filename: name,
+        fileUrl: upload.imageinfo?.url || this.ctx.wikiFile.getFileUrl(`File:${name}`, target.repo),
+        pageUrl: this.ctx.wiki.getUrl(`File:${name}`),
         imageinfo: upload.imageinfo,
       }
-      this.ctx.emit('quick-upload/uploaded', request, result)
-      return result
     }
     if (upload?.result === 'Warning') {
       return {
         result: 'Warning',
-        filename: params.filename!,
+        filename,
         warnings: { ...upload.warnings },
         filekey: upload.filekey || upload.sessionkey,
       }

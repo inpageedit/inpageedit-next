@@ -1,12 +1,21 @@
 {
   "quickUpload": "快速上載",
-  "ignoreWarnings": "忽略警告並上載",
   "status": {
+    "queued": "待上載",
     "uploading": "上載中",
     "success": "已上載"
   },
+  "warning": {
+    "uploadAnyway": "仍然上載",
+    "uploadRenamed": "用新檔名上載"
+  },
+  "error": {
+    "network": "網絡問題",
+    "unknown": "上載失敗，原因不明。"
+  },
   "button": {
-    "upload": "上載"
+    "upload": "上載",
+    "upload_other": "上載 {count} 個"
   },
   "pausedByUser": "已由用戶暫停",
   "loadFailed": "無法準備上載",
@@ -14,19 +23,31 @@
     "title": "正在上載",
     "content": "請暫停或等待上載完成。"
   },
+  "nothingToUpload": {
+    "title": "沒有可上載的檔案",
+    "content": "請先加入檔案，或處理警告和檔名重複的檔案。"
+  },
   "confirmBulk": {
     "title": "確認批次上載",
     "content": "即將一次上載 {count} 個檔案，確定嗎？"
-  },
-  "error": {
-    "network": "網絡問題",
-    "unknown": "上載失敗，原因不明。"
   },
   "report": {
     "completed": "上載完成",
     "completedWithIssues": "上載完成，但有問題",
     "paused": "上載已暫停",
-    "allSucceeded": "所有檔案皆已成功上載。",
     "uploaded": "已上載：{count}"
+  },
+  "view": {
+    "upload": "上載",
+    "recent": "我的最近上載"
+  },
+  "recent": {
+    "empty": "你還沒有上載過檔案。",
+    "failed": "無法載入你的上載"
+  },
+  "links": {
+    "editorClosed": {
+      "content": "開啟這次上載的編輯視窗已經關閉了。"
+    }
   }
 }

@@ -3,8 +3,10 @@ import { MediaWikiApiError } from 'wiki-saikou/core'
 import {
   buildFilePageText,
   classifyUploadError,
+  fileTitleKey,
   isExtensionAllowed,
   parseLicenses,
+  renameByPattern,
   sanitizeFilename,
 } from './utils.js'
 
@@ -93,5 +95,27 @@ describe('classifyUploadError', () => {
       reasons: ['boom'],
       retryable: true,
     })
+  })
+})
+
+describe('fileTitleKey', () => {
+  it('treats underscores, spacing and first-letter case as the same title', () => {
+    expect(fileTitleKey(' foo_bar  baz.png')).toBe('Foo bar baz.png')
+    expect(fileTitleKey('Foo bar baz.png')).toBe(fileTitleKey('foo_bar_baz.png'))
+    expect(fileTitleKey('Foo.PNG')).not.toBe(fileTitleKey('Foo.png'))
+  })
+})
+
+describe('renameByPattern', () => {
+  it('fills name, extension and a number padded to the batch size', () => {
+    const names = Array.from({ length: 10 }, (_, i) => `IMG_${i}.jpg`)
+    const out = renameByPattern('Event {n}.{ext}', names)
+    expect(out[0]).toBe('Event 01.jpg')
+    expect(out[9]).toBe('Event 10.jpg')
+    expect(renameByPattern('{name} (trip).{ext}', ['a.b.png'])).toEqual(['a.b (trip).png'])
+  })
+
+  it('keeps names without an extension and unknown placeholders as typed', () => {
+    expect(renameByPattern('{name}-{ext}-{x}', ['README'])).toEqual(['README--{x}'])
   })
 })

@@ -1,35 +1,57 @@
 {
   "quickUpload": "Quick Upload",
-  "files": "Files",
-  "selectedCount": "({count} selected)",
-  "noFiles": "No files selected.",
-  "dropHint": "You can drag & drop files to this modal",
-  "noPreview": "No preview available",
+  "addFiles": "Add files",
+  "dropHint": "Drop files here, or click to add",
+  "selectAll": "Select all",
+  "selectNone": "Select none",
+  "selection": "{selected} of {count} selected",
+  "noSelection": "Select files to edit them. Ctrl/⌘-click adds to the selection, Shift-click selects a range.",
+  "editing_one": "Editing {count} file",
+  "editing_other": "Editing {count} files",
+  "multipleValues": "Multiple values",
+  "remove": "Remove",
   "unknownType": "Unknown type",
-  "openFileUrl": "Open file URL",
+  "openFileUrl": "Open file",
   "openFilePage": "Open file page",
-  "targetFilename": "Target filename",
-  "description": "File description",
+  "targetFilename": "File name",
+  "renamePattern": "Rename by pattern",
+  "renamePatternHelp": "\\{name}: original name, \\{n}: number, \\{ext}: extension",
+  "apply": "Apply",
+  "description": "Description",
   "descriptionPlaceholder": "This file is for...\n[[Category:XXX]]",
   "licensing": "Licensing",
   "noLicense": "None selected",
   "summary": "Summary (applies to all files)",
-  "ignoreWarnings": "Ignore warnings and upload anyway",
+  "duplicateName": "Another file in this batch has the same name",
   "status": {
-    "queued": "Queued",
+    "queued": "Ready",
     "uploading": "Uploading",
     "success": "Uploaded",
     "warning": "Warning",
     "error": "Failed",
-    "paused": "Paused"
+    "paused": "Paused",
+    "pending": "Pending"
+  },
+  "warning": {
+    "title": "MediaWiki warns about this file",
+    "duplicate": "Duplicate of: {files}",
+    "exists": "A file with the same name already exists.",
+    "other": "{code}: {value}",
+    "uploadAnyway": "Upload anyway",
+    "uploadRenamed": "Upload with the new name"
+  },
+  "error": {
+    "tooLarge": "File too large: the limit is {limit}.",
+    "network": "Network issue",
+    "unknown": "Upload failed with unknown error."
   },
   "button": {
     "upload": "Upload",
-    "reset": "Reset",
+    "upload_one": "Upload {count} file",
+    "upload_other": "Upload {count} files",
     "pause": "Pause after current",
     "pausing": "Pausing...",
-    "resume": "Resume",
-    "retry": "Retry failed/warnings"
+    "clear": "Clear"
   },
   "pausedByUser": "Paused by user",
   "loadFailed": "Failed to prepare the upload",
@@ -42,40 +64,45 @@
     "title": "Upload in progress",
     "content": "Please pause or wait for it to finish."
   },
-  "nothingSelected": {
-    "title": "No files selected",
-    "content": "Please select one or more files."
-  },
-  "nothingToRetry": {
-    "title": "Nothing to retry",
-    "content": "There are no retryable failed/warning items."
-  },
-  "nothingToResume": {
-    "title": "Nothing to resume",
-    "content": "There are no queued paused items to continue."
+  "nothingToUpload": {
+    "title": "Nothing to upload",
+    "content": "Add files, or resolve the warnings and name clashes first."
   },
   "confirmBulk": {
     "title": "Confirm bulk upload",
     "content": "You are about to upload {count} files at once. Are you sure?"
   },
-  "warning": {
-    "duplicate": "Duplicate of: {files}",
-    "exists": "A file with the same name already exists.",
-    "other": "{code}: {value}"
-  },
-  "error": {
-    "tooLarge": "File too large",
-    "network": "Network issue",
-    "unknown": "Upload failed with unknown error."
-  },
   "report": {
     "completed": "Upload completed",
     "completedWithIssues": "Upload completed with issues",
     "paused": "Upload paused",
-    "allSucceeded": "All files uploaded successfully.",
     "uploaded": "Uploaded: {count}",
+    "pending": "Pending: {count}",
     "warnings": "Warnings: {count}",
     "errors": "Errors: {count}",
     "pausedCount": "Paused: {count}"
+  },
+  "view": {
+    "upload": "Upload",
+    "recent": "My recent uploads"
+  },
+  "recent": {
+    "hint": "Select a file to copy or insert a link to it.",
+    "empty": "You have not uploaded any files yet.",
+    "loadMore": "Load more",
+    "failed": "Failed to load your uploads",
+    "refresh": "Refresh"
+  },
+  "links": {
+    "insert": "Insert at cursor",
+    "copy": "Copy:",
+    "filename": "File name",
+    "copied": "Copied",
+    "copyFailed": "Copy failed",
+    "inserted": "Inserted into the editor",
+    "editorClosed": {
+      "title": "Editor closed",
+      "content": "The edit window this upload was opened from has been closed."
+    }
   }
 }

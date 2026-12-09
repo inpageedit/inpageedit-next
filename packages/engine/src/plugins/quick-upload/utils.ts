@@ -108,3 +108,32 @@ export function classifyUploadError(error: unknown): UploadErrorInfo {
   }
   return { kind: 'other', reasons: unique, retryable: true }
 }
+
+/**
+ * The key MediaWiki compares file names by: spaces for underscores, whitespace collapsed, first
+ * letter upper-cased (file titles are first-letter case-insensitive on every wiki).
+ */
+export function fileTitleKey(name: string): string {
+  const s = sanitizeFilename((name || '').replace(/_/g, ' '))
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+/**
+ * Names for a batch from a pattern: `{name}` is the original name without its extension, `{ext}`
+ * the original extension (no dot), `{n}` the 1-based position, zero-padded to the batch size's
+ * digits. Unknown placeholders are kept as typed.
+ */
+export function renameByPattern(pattern: string, names: string[]): string[] {
+  const width = String(names.length).length
+  return names.map((original, i) => {
+    const dot = original.lastIndexOf('.')
+    const base = dot > 0 ? original.slice(0, dot) : original
+    const ext = dot > 0 ? original.slice(dot + 1) : ''
+    const n = String(i + 1).padStart(width, '0')
+    return sanitizeFilename(
+      pattern.replace(/\{(name|ext|n)\}/g, (_, key: string) =>
+        key === 'name' ? base : key === 'ext' ? ext : n
+      )
+    )
+  })
+}
