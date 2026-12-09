@@ -12,7 +12,7 @@ title: 快速上传 Quick Upload
 
 - `getTarget()`：文件上传到的仓库及其限制（`extensions`、`maxUploadSize`、`language`、是否本站仓库），结果会缓存。
 - `getLicenses()`：目标仓库 wiki 的许可协议选项和章节标题（`MediaWiki:Licenses`、`MediaWiki:License-header`），结果会缓存。
-- `upload(request)`：上传一个文件。`request` 含 `filename`，以及 `file`、`url`、`filekey` 三者之一，可选 `description`、`license`、`summary`（默认取偏好）、`ignoreWarnings`。返回 `{ result: 'Success', filename, fileUrl, pageUrl }`，或需要确认时返回 `{ result: 'Warning', warnings, filekey }`；API 和网络错误会抛出，被事件监听器中止时抛出 `QuickUploadAbortError`。
+- `upload(request)`：上传一个文件。`request` 含 `filename`，以及 `file`、`url`、`filekey` 三者之一，可选 `description`、`license`、`summary`（默认取偏好）、`ignoreWarnings`。返回 `{ result: 'Success', filename, fileUrl, pageUrl }`，需要确认时返回 `{ result: 'Warning', warnings, filekey }`，或由 `quick-upload/upload-result` 监听器给出 `{ result: 'Pending', filename, message? }`（文件已提交但尚未公开，例如在审核中）；API 和网络错误会抛出，被事件监听器中止时抛出 `QuickUploadAbortError`。
 - `buildParams(request)`：生成上传 API 的参数，不实际上传。
 - `prefs`：`quickUpload` 命名空间的偏好句柄。
 
@@ -35,6 +35,24 @@ title: 快速上传 Quick Upload
 | 事件 | 参数 | 说明 |
 | --- | --- | --- |
 | `quick-upload/before-upload` | `{ request, target }` | 可拦截。上传之前，可原地修改 `request`；返回值表示中止原因 |
-| `quick-upload/uploaded` | `request, result` | 上传成功（警告和失败不触发） |
+| `quick-upload/upload-result` | `{ request, target, result?, error? }` | 可拦截。上传请求返回后，`result` 与 `error` 二者有其一；返回一个结果即取代它 |
+| `quick-upload/uploaded` | `request, result` | 上传成功（警告、待处理和失败不触发） |
 | `quick-upload-ui/opened` | `view` | 上传窗口已显示 |
 | `quick-upload-ui/closed` | `view` | 上传窗口已关闭 |
+
+### 改写上传结果
+
+有的 wiki 对上传另有流程，API 会返回一个错误，但文件其实已被接受。例如萌娘百科的上传要经过审核，API 返回错误 `ModerationPending`。站点可以在全站脚本里把它改写为「待处理」，窗口就会显示为待处理而不是失败：
+
+```js twoslash
+;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+  ctx.on('quick-upload/upload-result', ({ request, error }) => {
+    const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
+    if (code === 'ModerationPending') {
+      return { result: 'Pending', filename: request.filename, message: '已提交，等待审核' }
+    }
+  })
+})
+```
+
+返回 `{ result: 'Success', … }` 也可以，此时 `quick-upload/uploaded` 照常触发。不返回任何值则保留原结果。API 错误是 wiki-saikou 的 `MediaWikiApiError`，错误代码在 `error.code`。
