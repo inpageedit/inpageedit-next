@@ -47,7 +47,10 @@ export interface FieldModel {
   schema: Schema | undefined
   /** Current (draft or stored) value */
   value: () => unknown
-  setValue: (value: unknown) => void
+  /** Store a value; `pending` keeps typed text unsaved until `commit` */
+  setValue: (value: unknown, pending?: boolean) => void
+  /** Store the pending value; text fields call it on change (blur or Enter) */
+  commit: () => void
   lock: () => { value: unknown; source: string } | undefined
   /** Why `disabledWhen` holds, one line per condition; undefined while the field is usable */
   disabledReason: () => string | undefined
@@ -182,7 +185,8 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             placeholder={t(m.field.placeholder)}
             disabled={off()}
             style={{ width: '100%' }}
-            onInput={(e) => m.setValue(e.currentTarget.value)}
+            onInput={(e) => m.setValue(e.currentTarget.value, true)}
+            onChange={() => m.commit()}
           />
         }
       >
@@ -199,7 +203,9 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
                   id={id}
                   disabled={off()}
                   onChange={(e) =>
-                    m.setValue(e.currentTarget.value === '__custom__' ? '' : e.currentTarget.value)
+                    e.currentTarget.value === '__custom__'
+                      ? m.setValue('', true)
+                      : m.setValue(e.currentTarget.value)
                   }
                 >
                   <For each={presets}>
@@ -219,7 +225,8 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
                     disabled={off()}
                     placeholder={t(m.field.placeholder)}
                     style={{ flex: '1' }}
-                    onInput={(e) => m.setValue(e.currentTarget.value)}
+                    onInput={(e) => m.setValue(e.currentTarget.value, true)}
+                    onChange={() => m.commit()}
                   />
                 </Show>
               </div>
@@ -234,7 +241,8 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             disabled={off()}
             rows={m.field.type === 'template' ? 2 : 4}
             style={{ width: '100%' }}
-            onInput={(e) => m.setValue(e.currentTarget.value)}
+            onInput={(e) => m.setValue(e.currentTarget.value, true)}
+            onChange={() => m.commit()}
           />
           <Show when={m.field.type === 'template'}>
             <div class="ipe-pref-template-preview">
@@ -265,8 +273,12 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             max={m.schema?.meta.max}
             disabled={off()}
             onInput={(e) =>
-              m.setValue(e.currentTarget.value === '' ? undefined : e.currentTarget.valueAsNumber)
+              m.setValue(
+                e.currentTarget.value === '' ? undefined : e.currentTarget.valueAsNumber,
+                true
+              )
             }
+            onChange={() => m.commit()}
           />
         </Match>
         <Match when={m.field.type === 'select' && options.length <= 4}>
@@ -325,9 +337,11 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
                 e.currentTarget.value
                   .split('\n')
                   .map((line) => line.trim())
-                  .filter(Boolean)
+                  .filter(Boolean),
+                true
               )
             }
+            onChange={() => m.commit()}
           />
         </Match>
         <Match when={m.field.type === 'keyshortcut'}>

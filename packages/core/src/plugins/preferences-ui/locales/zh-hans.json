@@ -5,10 +5,6 @@
     "editor": "编辑器",
     "about": "关于"
   },
-  "saved": {
-    "title": "首选项已保存",
-    "content": "部分设置可能需要重新加载页面后生效。"
-  },
   "about": {
     "intro": "模块化、可扩展的 MediaWiki 超级增强插件。",
     "website": "官方网站 & 文档",
@@ -79,5 +75,11 @@
   },
   "syntax": "语法说明",
   "pluginSettings": "{name} 设置",
-  "fromPlugin": "来自插件 {name}"
+  "fromPlugin": "来自插件 {name}",
+  "languageConfirm": {
+    "title": "保留这个语言吗？",
+    "content": "{seconds} 秒后自动换回原来的语言。",
+    "keep": "保留",
+    "revert": "换回去"
+  }
 }

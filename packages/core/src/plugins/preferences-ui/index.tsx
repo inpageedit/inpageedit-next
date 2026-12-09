@@ -54,6 +54,10 @@ declare module '@inpageedit/engine' {
   }
 }
 
+/** Changing it asks for confirmation, with a countdown back */
+const LANGUAGE_KEY = 'i18n.language'
+const LANGUAGE_CONFIRM_SECONDS = 15
+
 const BUILTIN_CATEGORIES: PreferencesCategory[] = [
   { name: 'general', label: 'preferencesUI.category.general', index: 0 },
   { name: 'editor', label: 'preferencesUI.category.editor', index: 10 },
@@ -195,8 +199,8 @@ export class PreferencesUIService extends Service {
   }
 
   /**
-   * Save the edits pending in the open panel, so actions that read stored preferences
-   * (export, backup) include them. Resolves false when validation rejects the form.
+   * Save the text a field of the open panel still holds unsaved, so actions that read stored
+   * preferences (export, backup) include it. Resolves false when validation rejects it.
    */
   async saveOpenForm(): Promise<boolean> {
     return this.saveForm ? this.saveForm() : true
@@ -213,12 +217,74 @@ export class PreferencesUIService extends Service {
       initial: category,
     })
     this.modal = modal
+    // The modal takes its title as a string: follow language changes by hand
+    const offLanguage = this.ctx.on('i18n/changed', () =>
+      modal.setTitle(`${$('title')} (${this.ctx.version})`)
+    )
     modal.on(modal.Event.Destroy, () => {
+      offLanguage()
       this.modal = undefined
       this.saveForm = undefined
     })
     this.ctx.emit('preferences-ui/opened', { modal, root })
     return modal
+  }
+
+  /**
+   * Switch the language and ask, in both languages, whether to keep it: without an answer
+   * within the countdown it switches back, so a language the user cannot read is no trap.
+   */
+  private async switchLanguage(value: unknown) {
+    const prefs = this.ctx.preferences
+    const i18n = this.ctx.i18n
+    const previous = prefs.get('i18n', 'language')
+    const before = i18n.language
+    const $ = (key: string, params?: Record<string, unknown>) =>
+      this.ctx.$(`preferencesUI.languageConfirm.${key}`, params)
+    // Taken now: once the language changes, `$` speaks the new one
+    const SECONDS = '\u0000'
+    const old = { title: $('title'), content: $('content', { seconds: SECONDS }), keep: $('keep') }
+    const revert = $('revert')
+    // Fires once every namespace of the new language has loaded
+    const changed = new Promise<boolean>((resolve) => {
+      const off = this.ctx.on('i18n/changed', ({ language }) => {
+        if (language !== before) (off(), resolve(true))
+      })
+      setTimeout(() => (off(), resolve(false)), 5000)
+    })
+    await prefs.set('i18n', 'language', value)
+    if (!(await changed)) return
+
+    const both = (a: string, b: string, sep: string) => (a === b ? a : `${a}${sep}${b}`)
+    let seconds = LANGUAGE_CONFIRM_SECONDS
+    /** One paragraph per language */
+    const content = () => {
+      const lines = [$('content', { seconds }), old.content.replace(SECONDS, String(seconds))]
+      const box = document.createElement('div')
+      for (const line of new Set(lines))
+        box.append(Object.assign(document.createElement('p'), { textContent: line }))
+      return box
+    }
+    const dialog = this.ctx.modal.confirm(
+      {
+        title: both($('title'), old.title, ' '),
+        content: content(),
+        okBtn: {
+          label: both($('keep'), old.keep, ' / '),
+          className: 'ipe-is-primary ipe-is-ghost',
+        },
+        cancelBtn: { label: both($('revert'), revert, ' / '), className: 'ipe-is-ghost' },
+      },
+      (keep) => {
+        clearInterval(timer)
+        if (!keep) void prefs.set('i18n', 'language', previous)
+      }
+    )
+    const timer = setInterval(() => {
+      seconds--
+      if (seconds <= 0) dialog.close()
+      else dialog.setContent(content())
+    }, 1000)
   }
 
   /**
@@ -232,8 +298,6 @@ export class PreferencesUIService extends Service {
   }
 
   private window(title: string, view: { initial?: string; namespaces?: string[] }) {
-    const $ = (key: string, params?: Record<string, unknown>) =>
-      this.ctx.$(`preferencesUI.${key}`, params)
     const modal = this.ctx.modal
       .createObject({
         className: 'ipe-preference ipe-modal-compact-buttons',
@@ -247,7 +311,7 @@ export class PreferencesUIService extends Service {
 
     const root = document.createElement('div')
     root.id = view.namespaces ? '' : 'ipe-preferences-app'
-    let save!: () => Promise<boolean>
+    let save: () => Promise<boolean> = async () => true
     const dispose = render(
       () => (
         <this.App
@@ -260,19 +324,16 @@ export class PreferencesUIService extends Service {
     )
     if (!view.namespaces) this.saveForm = () => save()
     modal.setContent(root)
-    modal.setButtons([
-      { label: this.ctx.$('std.close'), className: 'ipe-is-ghost', method: () => modal.close() },
-      {
-        label: this.ctx.$('std.save'),
-        className: 'ipe-is-primary ipe-is-ghost',
-        method: async () => {
-          if (!(await save())) return
-          modal.close()
-          this.ctx.modal.notify('success', { title: $('saved.title'), content: $('saved.content') })
-        },
-      },
-    ])
-    modal.on(modal.Event.Destroy, () => dispose())
+    // The modal takes its button labels as strings: set them again when the language changes
+    const buttons = () =>
+      modal.setButtons([
+        { label: this.ctx.$('std.close'), className: 'ipe-is-ghost', method: () => modal.close() },
+      ])
+    buttons()
+    const offLanguage = this.ctx.on('i18n/changed', buttons)
+    modal.on(modal.Event.Destroy, offLanguage)
+    // Text still being typed is saved on the way out; an invalid value is dropped
+    modal.on(modal.Event.Destroy, () => void save().finally(dispose))
     modal.show()
     return { modal, root }
   }
@@ -287,12 +348,15 @@ export class PreferencesUIService extends Service {
     const prefs = ctx.preferences
     const [version, setVersion] = createSignal(0)
     const bump = () => setVersion((v) => v + 1)
-    /** Unsaved edits, "namespace.key" → value. `valueOf` prefers them over stored values. */
+    /**
+     * Text being typed, "namespace.key" → value, saved on change (blur or Enter); values that
+     * failed validation also wait here. `valueOf` prefers them over stored values.
+     */
     const [draft, setDraft] = createSignal<Record<string, unknown>>({})
     const [errors, setErrors] = createSignal<Record<string, string>>({})
     const offs = [
-      // A value stored from elsewhere (restore, sync) replaces the unsaved edit of that field;
-      // a kept edit would hide it and the next Save would write the edit back over it
+      // A value stored from elsewhere (restore, sync) replaces the unsaved text of that field;
+      // kept, it would hide the new value and be written back over it on the next change
       ctx.on('preferences/changed', ({ namespace, key }) => {
         setDraft(({ [`${namespace}.${key}`]: _, ...rest }) => rest)
         bump()
@@ -343,8 +407,13 @@ export class PreferencesUIService extends Service {
       Object.entries(values).every(([k, v]) => deepEqual(valueOf(ns, k), v))
     const visible = (ns: string, field: PreferenceField) => !field.when || holds(ns, field.when)
 
-    props.bindSave(async () => {
-      const changes = draft()
+    /** Validate and store pending values (all, or `only`); false when any is rejected */
+    const commit = async (only?: string) => {
+      // Solid batches setters: without a flush, the value just set is not in the draft yet
+      flush()
+      const changes = Object.fromEntries(
+        Object.entries(draft()).filter(([k]) => !only || k === only)
+      )
       const found: Record<string, string> = {}
       for (const [storageKey, value] of Object.entries(changes)) {
         const dot = storageKey.indexOf('.')
@@ -360,25 +429,25 @@ export class PreferencesUIService extends Service {
         const problem = field && templateProblems(ctx, field, value)
         if (problem) found[storageKey] = problem
       }
-      setErrors(found)
-      flush()
-      if (Object.keys(found).length) {
-        const first = Object.keys(found)[0]
-        const ns = first.slice(0, first.indexOf('.'))
-        const def = prefs.getDefinition(ns)
-        const tab = def && categoryOf(def)
-        if (tab) setActive(tab)
-        return false
-      }
-      for (const [storageKey, value] of Object.entries(changes)) {
+      setErrors((e) => ({ ...e, ...found }))
+      const valid = Object.entries(changes).filter(([k]) => !(k in found))
+      setDraft((d) => {
+        const rest = { ...d }
+        for (const [k] of valid) delete rest[k]
+        return rest
+      })
+      for (const [storageKey, value] of valid) {
         const dot = storageKey.indexOf('.')
-        if (prefs.getLock(storageKey.slice(0, dot), storageKey.slice(dot + 1))) continue
-        await prefs.set(storageKey.slice(0, dot), storageKey.slice(dot + 1), value)
+        const ns = storageKey.slice(0, dot)
+        const key = storageKey.slice(dot + 1)
+        if (prefs.getLock(ns, key) || deepEqual(prefs.get(ns, key), value)) continue
+        if (storageKey === LANGUAGE_KEY) await this.switchLanguage(value)
+        else await prefs.set(ns, key, value)
       }
-      setDraft({})
-      ctx.emit('preferences-ui/saved', { changes })
-      return true
-    })
+      if (valid.length) ctx.emit('preferences-ui/saved', { changes: Object.fromEntries(valid) })
+      return !Object.keys(found).length
+    }
+    props.bindSave(() => commit())
 
     const model = (ns: string, field: PreferenceField): FieldModel => ({
       ctx,
@@ -386,10 +455,12 @@ export class PreferencesUIService extends Service {
       field,
       schema: prefs.getDefinition(ns)?.schema.dict?.[field.key],
       value: () => valueOf(ns, field.key),
-      setValue: (value) => {
+      setValue: (value, pending) => {
         setDraft((d) => ({ ...d, [`${ns}.${field.key}`]: value }))
         setErrors(({ [`${ns}.${field.key}`]: _, ...rest }) => rest)
+        if (!pending) void commit(`${ns}.${field.key}`)
       },
+      commit: () => void commit(`${ns}.${field.key}`),
       lock: () => (version(), prefs.getLock(ns, field.key)),
       disabledReason: () => {
         const when = field.disabledWhen

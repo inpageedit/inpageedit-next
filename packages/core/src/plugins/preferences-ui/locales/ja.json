@@ -5,10 +5,6 @@
     "editor": "エディタ",
     "about": "概要"
   },
-  "saved": {
-    "title": "設定を保存しました",
-    "content": "一部の設定はページを再読み込み後に有効になる場合があります。"
-  },
   "about": {
     "intro": "MediaWiki のためのモジュラー式で拡張可能な強化プラグイン。",
     "website": "公式ウェブサイト",
@@ -79,5 +75,11 @@
   },
   "syntax": "書式の説明",
   "pluginSettings": "{name} の設定",
-  "fromPlugin": "プラグイン {name} より"
+  "fromPlugin": "プラグイン {name} より",
+  "languageConfirm": {
+    "title": "この言語のままにしますか？",
+    "content": "{seconds} 秒後に元の言語に戻ります。",
+    "keep": "このままにする",
+    "revert": "元に戻す"
+  }
 }

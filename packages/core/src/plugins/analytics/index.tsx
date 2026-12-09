@@ -1,4 +1,5 @@
 import { Service, Schema, type Database, type InPageEdit } from '@inpageedit/engine'
+import { createSignal } from 'solid-js'
 import { render } from '@solidjs/web'
 import { Endpoints } from '../../constants/endpoints'
 import { withLocales } from '../../utils/locales'
@@ -78,6 +79,7 @@ export class AnalyticsService extends Service {
     this.prefs.watch('enabled', (enabled) => {
       if (!enabled) this.queue = []
     })
+    ctx.on('i18n/changed', () => this.language[1]((v) => v + 1))
     this.listen()
     this.setupFlush()
   }
@@ -200,7 +202,11 @@ export class AnalyticsService extends Service {
     }
   }
 
+  /** Bumped on language change; reading it makes `$` reactive in the panels */
+  private readonly language = createSignal(0)
+
   private $(key: string) {
+    this.language[0]()
     return this.ctx.$(`analytics.${key}`)
   }
 
