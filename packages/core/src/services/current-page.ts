@@ -97,15 +97,17 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
     this.navigated = true
     const request = (this.titleRequest = {})
     const link = this.ctx.wikiTitle.parseWikiLink(next)
-    this.wikiTitle = link?.title ?? null
+    // A bare numeric diff identifies the page by its right-hand revision, not the script path.
+    const bareDiffId = revisionOnlyLink ? revisionId(next.searchParams.get('diff')) : undefined
+    this.wikiTitle = bareDiffId ? null : (link?.title ?? null)
     this.ctx.emit('current-page/changed')
 
-    if (!this.wikiTitle && link) {
+    if (!this.wikiTitle && (bareDiffId || link)) {
       const { wikiTitle } = this.ctx
-      const id = revisionId(next.searchParams.get('diff')) ?? link.revId
+      const id = revisionId(next.searchParams.get('diff')) ?? link?.revId
       const title = id
         ? wikiTitle.newTitleFromRevision(id)
-        : link.pageId
+        : link?.pageId
           ? wikiTitle.newTitleFromPageId(link.pageId)
           : undefined
       void title?.then(
@@ -158,7 +160,7 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
     // With a direction override the URL's oldid may not be the comparison base.
     const oldid = this.params.get('direction') ? undefined : revisionId(this.params.get('oldid'))
     if (diff === 'prev' && oldid) return oldid
-    if (diff === 'cur') return undefined
+    if (diff === 'cur' || diff === '0') return undefined
     if (diff === 'next' && oldid) {
       const { data } = await this.ctx.api.get<{ compare?: { torevid?: number } }>({
         action: 'compare',
@@ -171,7 +173,7 @@ export class CurrentPageService extends Service<{ page: PageContext }> {
       if (compared) return compared
     }
     // Do not silently open the latest revision if the right side cannot be identified.
-    throw new Error('Could not determine the revision on the right side of this diff.')
+    throw new Error(this.ctx.$('quickEditUI.unresolvedDiffRevision'))
   }
 
   get isMainPage(): boolean {

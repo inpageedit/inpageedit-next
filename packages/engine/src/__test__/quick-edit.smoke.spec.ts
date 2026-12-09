@@ -74,6 +74,42 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     )
   })
 
+  it('does not open a blank editor or fall back when a requested revision is unavailable', async () => {
+    const wiki = new MockWiki()
+    const page = wiki.write('Foo', 'hidden text')
+    const oldRev = page.revisions[0].revid
+    wiki.write('Foo', 'public latest')
+    const fetch = wiki.fetch
+    wiki.fetch = (input, init) => {
+      const request = new Request(input, init)
+      const revid = new URL(request.url).searchParams.get('revids')
+      if (revid === String(oldRev)) {
+        return Promise.resolve(
+          Response.json({
+            query: {
+              pages: [
+                {
+                  title: 'Foo',
+                  pageid: page.pageid,
+                  revisions: [{ revid: oldRev, slots: { main: { texthidden: true } } }],
+                },
+              ],
+            },
+          })
+        )
+      }
+      return fetch(request)
+    }
+    const { ipe } = await boot(wiki)
+    await expect(ipe.quickEdit.load({ title: 'Foo', revision: oldRev })).rejects.toThrow(
+      ipe.$('quickEdit.error.revisionUnavailable')
+    )
+    await expect(ipe.quickEdit.load({ title: 'Foo', revision: 9999 })).rejects.toThrow()
+    const emptyRev = wiki.write('Empty', '').revisions[0].revid
+    expect((await ipe.quickEdit.load({ revision: emptyRev })).originalText).toBe('')
+    await ipe.stop()
+  })
+
   it('他人抢先保存时报告冲突、原地刷新，再次提交覆盖最新版本', async () => {
     const wiki = new MockWiki()
     wiki.write('Foo', 'base')

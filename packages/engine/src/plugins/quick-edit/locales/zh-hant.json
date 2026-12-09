@@ -7,6 +7,7 @@
     "summaryOldRevision": "編輯歷史版本時的預設編輯摘要"
   },
   "error": {
+    "revisionUnavailable": "無法讀取指定版本的內容。",
     "special": "特殊頁面不可編輯。",
     "noTarget": "沒有要編輯的頁面：請提供標題、頁面 ID 或修訂版本號。"
   }

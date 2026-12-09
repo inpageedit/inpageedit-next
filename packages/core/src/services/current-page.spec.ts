@@ -36,6 +36,8 @@ describe('current-page quick-edit target', () => {
     ['diff=101&diffonly=1', { wgRevisionId: 0 }, 101],
     ['oldid=101&diff=prev', {}, 101],
     ['oldid=101&diff=cur', {}, undefined],
+    ['oldid=101&diff=0', {}, undefined],
+    ['oldid=100&direction=next&diff=103', {}, 103],
   ] as const)('resolves %s without a canonical link', async (query, facts, expected) => {
     const ipe = await mount(query, facts)
     expect(ipe.currentPage.isEditable).toBe(true)
@@ -94,6 +96,29 @@ describe('current-page quick-edit target', () => {
     expect(ipe.currentPage.isEditable).toBe(true)
     expect(await ipe.currentPage.resolveEditRevision()).toBe(106)
   })
+
+  it.each(['/', '/w/index.php'])(
+    'resolves a bare numeric diff at %s with the real parser',
+    async (path) => {
+      const ipe = await mount('', {})
+      vi.spyOn(ipe.wiki, 'baseUrl', 'get').mockReturnValue(location.origin)
+      vi.spyOn(ipe.wiki, 'landingPageUrl', 'get').mockReturnValue(location.origin + '/')
+      vi.spyOn(ipe.wiki, 'articlePath', 'get').mockReturnValue('/wiki/$1')
+      vi.spyOn(ipe.wiki, 'scriptPath', 'get').mockReturnValue('/w')
+      const lookup = vi
+        .spyOn(ipe.wikiTitle, 'newTitleFromRevision')
+        .mockResolvedValue(ipe.wikiTitle.newTitle('Other'))
+
+      history.pushState(null, '', path + '?diff=106&diffonly=1')
+      expect(ipe.currentPage.isEditable).toBe(false)
+      expect(lookup).toHaveBeenCalledWith(106)
+      await vi.waitFor(() => expect(ipe.currentPage.wikiTitle?.getPrefixedText()).toBe('Other'))
+      expect(await ipe.currentPage.resolveEditRevision()).toBe(106)
+
+      history.replaceState(null, '', '/?title=Other&oldid=100&diff=0')
+      expect(await ipe.currentPage.resolveEditRevision()).toBeUndefined()
+    }
+  )
 
   it('does not fall back to latest for an unresolved diff', async () => {
     const ipe = await mount('oldid=101&diff=next', {})

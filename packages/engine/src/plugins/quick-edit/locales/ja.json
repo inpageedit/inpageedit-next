@@ -7,6 +7,7 @@
     "summaryOldRevision": "過去の版を編集するときの既定の編集要約"
   },
   "error": {
+    "revisionUnavailable": "指定した版の内容を取得できません。",
     "special": "特別ページは編集できません。",
     "noTarget": "編集するページがありません。タイトル、ページ ID、または版 ID を指定してください。"
   }
