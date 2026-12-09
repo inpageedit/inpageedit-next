@@ -11,6 +11,7 @@ import { createSlots, modalNode } from '../../ui/modal-content'
 import { TwinSwapInput } from '../../ui/TwinSwapInput'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
+import { IconRedirectFilled } from '../../ui/icons'
 
 export type QuickRedirectOpenOptions = Partial<QuickRedirectOptions>
 
@@ -40,27 +41,6 @@ declare module '@inpageedit/engine' {
 }
 
 /** tabler "file-symlink" */
-const IconRedirect = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    class="ipe-icon"
-  >
-    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-    <path d="M4 21v-4a3 3 0 0 1 3 -3h5" />
-    <path d="M9 17l3 -3l-3 -3" />
-    <path d="M14 3v4a1 1 0 0 0 1 1h4" />
-    <path d="M5 11v-6a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2h-9.5" />
-  </svg>
-)
-
 export class QuickRedirectUIService extends Service {
   static inject = ['quickRedirect', 'modal', 'currentPage', 'i18n']
 
@@ -78,7 +58,7 @@ export class QuickRedirectUIService extends Service {
         id: 'quick-redirect',
         group: 'group1',
         index: 2,
-        icon: () => <IconRedirect />,
+        icon: () => <IconRedirectFilled />,
         tooltip: () => ctx.$('quickRedirectUI.quickRedirect'),
         onClick: () => this.open(),
       })

@@ -56,6 +56,10 @@
     height: 1em;
     vertical-align: middle;
   }
+  // Icons sit pressed into the brick, like its studs
+  &:not(.ipe-toolbox__toggler) > svg {
+    filter: drop-shadow(0 1.5px 0 color-mix(in srgb, var(--ipe-toolbox-btn-color) 55%, black));
+  }
   &:focus-visible {
     outline: 2px solid var(--ipe-color-primary);
     outline-offset: 2px;
