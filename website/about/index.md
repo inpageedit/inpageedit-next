@@ -30,7 +30,7 @@ const contributors = [
     title: '开源贡献者',
   },
   {
-    avatar: 'https://www.github.com/AlPha5130.png',
+    avatar: 'https://www.github.com/NekoCharm01.png',
     name: 'NekoCharm',
     title: '插件开发者',
   },
