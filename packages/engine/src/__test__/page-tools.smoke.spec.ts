@@ -83,6 +83,22 @@ describe('quick-redirect（Node + mock wiki）', () => {
     await ipe.quickRedirect.create({ from: 'Alias', to: 'Bar', overwrite: true, reason: 'r' })
     expect(wiki.pages.get('Alias')!.revisions.at(-1)!.content).toBe('#REDIRECT [[:Bar]]')
   })
+
+  it('reports the actual source when a before-submit listener changes it', async () => {
+    const { ipe, wiki } = await boot()
+    wiki.write('Real source', 'original')
+    ipe.on('quick-redirect/before-submit', (options) => {
+      options.from = 'Real source'
+    })
+    await expect(
+      ipe.quickRedirect.create({ from: 'Initial source', to: 'Target' })
+    ).rejects.toMatchObject({
+      code: 'articleexists',
+      options: { from: 'Real source', to: 'Target', overwrite: false },
+    })
+    expect(wiki.pages.get('Real source')?.revisions.at(-1)?.content).toBe('original')
+    expect(wiki.pages.has('Initial source')).toBe(false)
+  })
 })
 
 describe('quick-usage（Node + mock wiki）', () => {

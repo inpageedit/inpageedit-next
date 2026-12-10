@@ -1,12 +1,13 @@
 import {
   QuickRedirectAbortError,
+  QuickRedirectSourceExistsError,
   Service,
   type InPageEdit,
   type QuickRedirectOptions,
 } from '@inpageedit/engine'
 import { createSignal, createUniqueId } from 'solid-js'
 import type { CustomIPEModal } from '../../services/modal'
-import { CheckBox, Field } from '../../ui/form'
+import { Field } from '../../ui/form'
 import { createSlots, modalNode } from '../../ui/modal-content'
 import { TwinSwapInput } from '../../ui/TwinSwapInput'
 import { withLocales } from '../../utils/locales'
@@ -42,7 +43,16 @@ declare module '@inpageedit/engine' {
 
 /** tabler "file-symlink" */
 export class QuickRedirectUIService extends Service {
-  static inject = ['quickRedirect', 'modal', 'currentPage', 'i18n']
+  static inject = {
+    quickRedirect: { required: true },
+    modal: { required: true },
+    currentPage: { required: true },
+    i18n: { required: true },
+    wiki: { required: true },
+    wikiPage: { required: true },
+    wikiTitle: { required: true },
+    quickEditUI: { required: false },
+  }
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickRedirectUI', true)
@@ -75,7 +85,6 @@ export class QuickRedirectUIService extends Service {
     const [reason, setReason] = createSignal(
       options.reason ?? this.ctx.quickRedirect.prefs.get('reason')
     )
-    const [overwrite, setOverwrite] = createSignal(!!options.overwrite)
     const idPrefix = `ipe-quick-redirect-${createUniqueId()}`
 
     const modal = this.ctx.modal
@@ -94,7 +103,7 @@ export class QuickRedirectUIService extends Service {
           from: from(),
           to: to(),
           reason: reason(),
-          overwrite: overwrite(),
+          overwrite: options.overwrite,
         })
         modal.setLoadingState(false)
         modal.close()
@@ -106,6 +115,10 @@ export class QuickRedirectUIService extends Service {
         modal.setLoadingState(false)
         if (error instanceof QuickRedirectAbortError) {
           this.ctx.modal.notify('warning', { content: error.message })
+          return
+        }
+        if (error instanceof QuickRedirectSourceExistsError) {
+          this.resolveExistingSource(error.options)
           return
         }
         this.ctx.modal.notify('error', {
@@ -164,11 +177,6 @@ export class QuickRedirectUIService extends Service {
               onInput={(e) => setReason(e.currentTarget.value)}
             />
           </Field>
-          <div>
-            <CheckBox name="overwrite" checked={overwrite()} onChange={setOverwrite}>
-              {$('overwrite')}
-            </CheckBox>
-          </div>
           {slots.options}
           {slots.footer}
         </form>
@@ -184,6 +192,90 @@ export class QuickRedirectUIService extends Service {
     modal.show()
     this.ctx.emit('quick-redirect-ui/opened', { options, modal, root: form, slots })
     return modal
+  }
+
+  private resolveExistingSource({ from, to }: Readonly<Required<QuickRedirectOptions>>) {
+    const $ = (key: string, params?: Record<string, string>) =>
+      this.ctx.$(`quickRedirectUI.${key}`, params)
+    const modal = this.ctx.modal
+      .createObject({
+        title: $('conflict.title'),
+        className: 'ipe-quick-redirect-conflict ipe-modal-compact-buttons',
+        content: $('conflict.content', { from }),
+        center: true,
+      })
+      .init()
+    modal.addButton({
+      label: this.ctx.quickEditUI ? $('conflict.quickEdit') : $('conflict.edit'),
+      className: 'ipe-is-primary ipe-is-ghost',
+      method: () => {
+        modal.close()
+        if (this.ctx.quickEditUI) {
+          void this.ctx.quickEditUI.open({
+            title: from,
+            summary: $('conflict.reason', { to }),
+            reloadAfterSave: false,
+          })
+        } else {
+          location.assign(this.ctx.wiki.getUrl(from, { action: 'edit' }))
+        }
+      },
+    })
+    if (this.ctx.wiki.hasRight('delete')) {
+      modal.addButton({
+        label: $('conflict.quickDelete'),
+        className: 'ipe-is-danger ipe-is-ghost',
+        method: async () => {
+          modal.setLoadingState(true)
+          try {
+            const page = await this.ctx.wikiPage.WikiPage.newFromApi({ titles: from, prop: 'info' })
+            if (!page.pageInfo.pageid) throw new Error($('conflict.missing'))
+            const title = page.pageInfo.title
+            modal.setLoadingState(false)
+            modal.close()
+            const file = this.ctx.wikiTitle.newTitle(title).getNamespaceId() === 6
+            const confirm = this.ctx.modal
+              .createObject({
+                title: $('conflict.quickDelete'),
+                className: 'ipe-quick-redirect-delete ipe-modal-compact-buttons',
+                content: $(file ? 'conflict.confirmFile' : 'conflict.confirm', { from: title }),
+                center: true,
+              })
+              .init()
+            confirm.addButton({
+              label: $('conflict.delete'),
+              className: 'ipe-is-danger',
+              method: async () => {
+                confirm.setLoadingState(true)
+                try {
+                  await page.delete($('conflict.deleteReason', { to }))
+                  confirm.setLoadingState(false)
+                  confirm.close()
+                  this.ctx.modal.notify('success', { content: $('conflict.deleted') })
+                } catch (error) {
+                  confirm.setLoadingState(false)
+                  this.ctx.modal.notify('error', {
+                    content: error instanceof Error ? error.message : String(error),
+                  })
+                }
+              },
+            })
+            confirm.addButton({
+              label: this.ctx.$('std.cancel'),
+              method: () => confirm.close(),
+            })
+            confirm.show()
+          } catch (error) {
+            modal.setLoadingState(false)
+            this.ctx.modal.notify('error', {
+              content: error instanceof Error ? error.message : String(error),
+            })
+          }
+        },
+      })
+    }
+    modal.addButton({ label: this.ctx.$('std.cancel'), method: () => modal.close() })
+    modal.show()
   }
 }
 

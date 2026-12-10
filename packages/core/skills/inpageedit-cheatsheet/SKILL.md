@@ -783,7 +783,8 @@ Slots (in the `opened` payload): `notices`, `options`, `footer`.
 Logic:
 
 - `create({ from, to, reason?, overwrite? }) → Promise<edit result>`: makes `from` redirect to
-  `to`; without `overwrite`, an existing `from` fails (`articleexists`). Abort →
+  `to`; without `overwrite`, an existing `from` throws
+  `QuickRedirectSourceExistsError` (MediaWiki code `articleexists`, with the attempted `options`). Abort →
   `QuickRedirectAbortError`.
 - `normalize(options)`, `prefs`. Engine export `redirectText(target)` → `#REDIRECT [[:target]]`.
 

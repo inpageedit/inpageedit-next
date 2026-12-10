@@ -10,7 +10,7 @@ title: 快速重定向 Quick Redirect
 
 ## `quickRedirect`（engine，逻辑）
 
-- `create({ from, to, reason?, overwrite? })`：把 `from` 创建为指向 `to` 的重定向，返回编辑结果。`reason` 默认取偏好；不传 `overwrite` 时 `from` 已存在会失败（`articleexists`）。被事件监听器中止时抛出 `QuickRedirectAbortError`。
+- `create({ from, to, reason?, overwrite? })`：把 `from` 创建为指向 `to` 的重定向，返回编辑结果。`reason` 默认取偏好；不传 `overwrite` 时 `from` 已存在会抛出 `QuickRedirectSourceExistsError`（MediaWiki 错误码仍为 `articleexists`，`options` 为实际提交参数）。被事件监听器中止时抛出 `QuickRedirectAbortError`。
 - `normalize(options)`：去掉标题首尾空白、补全默认值，并检查来源与目标；不合法时抛出带翻译文字的错误。
 - `prefs`：`quickRedirect` 命名空间的偏好句柄。
 
