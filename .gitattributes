@@ -16,3 +16,6 @@
 *.avi filter=lfs diff=lfs merge=lfs -text
 *.mkv filter=lfs diff=lfs merge=lfs -text
 *.webm filter=lfs diff=lfs merge=lfs -text
+
+# Core builds need the About logo in ordinary checkouts (including npm release CI).
+/website/.vitepress/public/images/logo/ipe-next-uwu.png -filter -diff -merge -text

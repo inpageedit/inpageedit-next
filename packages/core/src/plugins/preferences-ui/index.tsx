@@ -8,6 +8,7 @@ import {
 import { createMemo, createSignal, flush, For, onCleanup, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
+import aboutLogo from '../../../../../website/.vitepress/public/images/logo/ipe-next-uwu.png?no-inline'
 import { Endpoints } from '../../constants/endpoints'
 import { IconPuzzle, IconSettingsFilled } from '../../ui/icons'
 import { Tabs } from '../../ui/Tabs'
@@ -755,7 +756,7 @@ export class PreferencesUIService extends Service {
             <Show when={!logoFailed()} fallback={<h2 class="ipe-about__name">InPageEdit NEXT</h2>}>
               <button type="button" class="ipe-about__logo" tabindex={-1} onClick={pokeLogo}>
                 <img
-                  src={`${Endpoints.HOME_URL}images/logo/ipe-next-uwu.png`}
+                  src={aboutLogo}
                   alt="InPageEdit NEXT"
                   draggable={false}
                   onError={() => setLogoFailed(true)}
