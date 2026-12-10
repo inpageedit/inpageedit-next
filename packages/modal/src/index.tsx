@@ -985,6 +985,9 @@ export class IPEModal {
 
     if (nameWin) {
       modal.style.removeProperty('transition')
+      // A drag leaves an inline `animation: none`, whose 0s duration would make this animation
+      // finish at once: clear the shorthand before naming the animation
+      win.style.removeProperty('animation')
       win.style.animationName = nameWin
     } else {
       modal.style.transition = 'none'
@@ -1144,6 +1147,8 @@ export class IPEModal {
   private onDragStart(e: PointerEvent): void {
     // Only when no backdrop & draggable
     if (this.options.backdrop !== false || !this.options.draggable) return
+    // Controls in the header (the close button) are clicked, not dragged
+    if ((e.target as Element).closest('button, a, input, select, textarea')) return
 
     e.preventDefault()
 
