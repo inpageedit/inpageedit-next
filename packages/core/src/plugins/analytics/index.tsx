@@ -184,8 +184,8 @@ export class AnalyticsService extends Service {
       userId: wiki.userInfo.id,
       userName: wiki.userInfo.name,
       // The full version, prerelease included, so stats tell alpha, rc and stable apart. The
-      // server accepts x.y.z with one -(dev|alpha|beta|rc|fix).N suffix and drops other versions
-      // (a dev build's -dev.<date> on top of a prerelease) to none.
+      // server records x.y.z with an optional -alpha.n, -beta.n or -rc.n; a dev build's version
+      // is stored as none.
       version: this.ctx.version,
       usages,
     }
