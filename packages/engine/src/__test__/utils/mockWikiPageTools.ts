@@ -2,10 +2,12 @@ import { MockWiki } from './mockWiki.js'
 
 /**
  * MockWiki plus `action=move` and paged `prop=templates|images` queries.
- * Usage lists are seeded through `usage`, two entries per response to exercise `continue`.
+ * Usage lists are seeded through `usage`, two entries per response to exercise `continue`;
+ * `list=backlinks` answers from `backlinks`, cut at `bllimit`.
  */
 export class MockWikiPageTools extends MockWiki {
   usage = new Map<string, { templates: string[]; images: string[] }>()
+  backlinks = new Map<string, { title: string; ns?: number; redirlinks?: string[] }[]>()
   moves: Record<string, any>[] = []
 
   constructor() {
@@ -15,6 +17,9 @@ export class MockWikiPageTools extends MockWiki {
       const req = new Request(input, init)
       const params = await readParams(req.clone())
       if (params.action === 'move') return Response.json(this.move(params))
+      if (params.action === 'query' && params.list === 'backlinks') {
+        return Response.json(this.backlinksList(params))
+      }
       if (params.action === 'query' && params.generator === 'images') {
         return Response.json(this.usageFiles(params))
       }
@@ -60,6 +65,23 @@ export class MockWikiPageTools extends MockWiki {
         continue: { gimcontinue: String(next), continue: 'gimcontinue||' },
       }),
       query: { pages },
+    }
+  }
+
+  private backlinksList(params: Record<string, any>) {
+    const all = this.backlinks.get(String(params.bltitle)) ?? []
+    const limit = Number(params.bllimit)
+    const backlinks = all.slice(0, limit).map(({ title, ns = 0, redirlinks }) => ({
+      ns,
+      title,
+      ...(redirlinks && {
+        redirect: true,
+        redirlinks: redirlinks.map((t) => ({ ns: 0, title: t })),
+      }),
+    }))
+    return {
+      ...(all.length > limit && { continue: { blcontinue: `0|${limit}`, continue: '-||' } }),
+      query: { backlinks },
     }
   }
 

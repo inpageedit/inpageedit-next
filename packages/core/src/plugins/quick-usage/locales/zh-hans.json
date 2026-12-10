@@ -1,10 +1,12 @@
 {
   "templates": "使用的模板",
   "images": "使用的图片",
+  "backlinks": "链入页面",
   "empty": "无。",
   "tab": {
     "templates": "模板",
-    "images": "图片"
+    "images": "图片",
+    "backlinks": "链入"
   },
   "missing": "缺失",
   "openFilePage": "打开文件页",
@@ -22,5 +24,8 @@
     "dimensions": "尺寸",
     "type": "类型"
   },
-  "enlarge": "查看大图"
+  "enlarge": "查看大图",
+  "redirect": "重定向",
+  "backlinksMore": "仅显示前 {count} 个，在「链入页面」中查看全部",
+  "backlinksSpecial": "在「链入页面」中打开"
 }

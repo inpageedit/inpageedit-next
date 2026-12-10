@@ -15,6 +15,13 @@ export interface QuickUsageEntry {
   title: string
 }
 
+/** A page linking to the target. A redirect lists the pages that link through it. */
+export interface QuickUsageBacklink extends QuickUsageEntry {
+  redirect: boolean
+  /** Pages linking to the redirect; empty for a page that is not one */
+  redirectLinks: QuickUsageEntry[]
+}
+
 /** A file a page uses, with what the wiki knows about it. */
 export interface QuickUsageFile {
   /** Prefixed title, e.g. `File:Example.png` */
@@ -43,7 +50,7 @@ declare module '@inpageedit/engine' {
 
 const LIST_PROPS = { templates: 'tl', images: 'im' } as const
 
-/** What a page uses: transcluded templates and embedded files. */
+/** What a page uses (transcluded templates, embedded files) and which pages link to it. */
 export class QuickUsageService extends Service {
   static inject = ['api']
 
@@ -97,6 +104,50 @@ export class QuickUsageService extends Service {
     }
     // A generator returns pages in no particular order
     return files.sort((a, b) => a.title.localeCompare(b.title))
+  }
+
+  /**
+   * The first `limit` pages linking to the page, redirects with the pages linking through them.
+   * `more` tells there are others: the full list is Special:WhatLinksHere.
+   */
+  async backlinks(
+    target: QuickUsageTarget,
+    limit = 50
+  ): Promise<{ links: QuickUsageBacklink[]; more: boolean }> {
+    const { data }: { data: any } = await this.ctx.api.get({
+      action: 'query',
+      list: 'backlinks',
+      bllimit: limit,
+      blredirect: true,
+      ...(await this.backlinksTarget(target)),
+    })
+    const links: QuickUsageBacklink[] = (data?.query?.backlinks ?? []).map((link: any) => ({
+      ns: link.ns,
+      title: link.title,
+      redirect: !!link.redirect,
+      redirectLinks: (link.redirlinks ?? []).map(({ ns, title }: QuickUsageEntry) => ({
+        ns,
+        title,
+      })),
+    }))
+    return { links, more: !!data?.continue }
+  }
+
+  /** list=backlinks takes a title or a page ID only */
+  private async backlinksTarget(target: QuickUsageTarget): Promise<MwApiParams> {
+    if (target.revision) {
+      const { data }: { data: any } = await this.ctx.api.get({
+        action: 'query',
+        revids: target.revision,
+      })
+      const pageId = data?.query?.pages?.[0]?.pageid
+      if (!pageId)
+        throw new Error(`[InPageEdit] quickUsage: no page has revision ${target.revision}`)
+      return { blpageid: pageId }
+    }
+    if (target.pageId) return { blpageid: target.pageId }
+    if (target.title) return { bltitle: target.title }
+    throw new Error('[InPageEdit] quickUsage: give a title, page ID or revision')
   }
 
   private async list(target: QuickUsageTarget, prop: keyof typeof LIST_PROPS) {

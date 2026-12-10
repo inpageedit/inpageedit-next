@@ -24,6 +24,13 @@ export function setupMockWiki() {
     templates: ['Template:Notice'],
     images: ['File:Sample 1.svg', 'File:Sample 2.svg', 'File:Missing photo.jpg', 'File:Manual.pdf'],
   })
+  wiki.backlinks.set('Example', [
+    { title: 'Mainpage' },
+    { title: 'Help:Editing' },
+    { title: 'Sample', redirlinks: ['Sandbox', 'User:Example/Notes'] },
+    { title: 'Template:Notice', ns: 10 },
+    { title: 'Old example', redirlinks: [] },
+  ])
   const latest = wiki.pages.get('Example')!.revisions.at(-1)!.revid
   const origin = location.origin
   MOCK_SITE_INFO.general.server = origin

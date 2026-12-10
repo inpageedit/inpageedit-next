@@ -116,4 +116,30 @@ describe('quick-usage（Node + mock wiki）', () => {
     expect(files[0].fileUrl).toBe('https://example.com/images/A.png')
     expect(files[2].fileUrl).toBeUndefined()
   })
+
+  it('backlinks marks redirects with the pages linking through them and reports more', async () => {
+    const wiki = new MockWikiPageTools()
+    wiki.backlinks.set('Foo', [
+      { title: 'A' },
+      { title: 'Old Foo', redirlinks: ['B', 'C'] },
+      { title: 'D' },
+    ])
+    const { ipe } = await boot(wiki)
+
+    const { links, more } = await ipe.quickUsage.backlinks({ title: 'Foo' }, 2)
+    expect(links).toEqual([
+      { ns: 0, title: 'A', redirect: false, redirectLinks: [] },
+      {
+        ns: 0,
+        title: 'Old Foo',
+        redirect: true,
+        redirectLinks: [
+          { ns: 0, title: 'B' },
+          { ns: 0, title: 'C' },
+        ],
+      },
+    ])
+    expect(more).toBe(true)
+    expect((await ipe.quickUsage.backlinks({ title: 'Foo' })).more).toBe(false)
+  })
 })

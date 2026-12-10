@@ -1,10 +1,12 @@
 {
   "templates": "Templates Used",
   "images": "Images Used",
+  "backlinks": "Pages Linking Here",
   "empty": "None.",
   "tab": {
     "templates": "Templates",
-    "images": "Images"
+    "images": "Images",
+    "backlinks": "Links here"
   },
   "missing": "Missing",
   "openFilePage": "Open file page",
@@ -22,5 +24,8 @@
     "dimensions": "Dimensions",
     "type": "Type"
   },
-  "enlarge": "View full size"
+  "enlarge": "View full size",
+  "redirect": "redirect",
+  "backlinksMore": "Showing the first {count}. See all on Special:WhatLinksHere",
+  "backlinksSpecial": "Open Special:WhatLinksHere"
 }
