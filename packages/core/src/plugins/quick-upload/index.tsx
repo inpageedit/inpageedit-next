@@ -1082,16 +1082,6 @@ export class QuickUploadUIService extends Service {
           <div class="ipe-quick-upload__pane" hidden={mode() !== 'recent'}>
             <div class="ipe-quick-upload__layout">
               <section class="ipe-quick-upload__files">
-                <div class="ipe-quick-upload__toolbar">
-                  <button
-                    type="button"
-                    class="ipe-modal-btn ipe-is-text"
-                    disabled={recent().loading}
-                    onClick={() => void loadRecent()}
-                  >
-                    {$('recent.refresh')}
-                  </button>
-                </div>
                 <Show when={recent().error}>
                   <Alert type="error" title={$('recent.failed')}>
                     {recent().error}
@@ -1142,7 +1132,7 @@ export class QuickUploadUIService extends Service {
     )
 
     modal.setContent(content)
-    // Like Quick Edit: the actions on the left, cancel on the right
+    // Like Quick Edit: the actions on the left, cancel on the right; each mode shows only its own
     modal.setButtons([
       {
         label: mainLabel,
@@ -1159,6 +1149,14 @@ export class QuickUploadUIService extends Service {
         side: 'left',
         method: () => {
           if (!uploading()) clearAll()
+        },
+      },
+      {
+        label: $('recent.refresh'),
+        className: 'ipe-quick-upload__recent-action',
+        side: 'left',
+        method: () => {
+          if (!recent().loading) void loadRecent()
         },
       },
       {

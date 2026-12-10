@@ -209,7 +209,8 @@
   }
 }
 
-// The upload buttons have nothing to do in "My recent uploads"
-.ipe-quick-upload:has(.ipe-quick-upload__container[data-mode='recent']) .ipe-quick-upload__action {
+// Each mode shows only its own footer buttons
+.ipe-quick-upload:has(.ipe-quick-upload__container[data-mode='recent']) .ipe-quick-upload__action,
+.ipe-quick-upload:has(.ipe-quick-upload__container[data-mode='upload']) .ipe-quick-upload__recent-action {
   display: none;
 }
