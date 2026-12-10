@@ -500,7 +500,6 @@ export class IPEModal {
       this.options.draggable = false
     }
     if (this.options.draggable) {
-      $header.style.cursor = 'move'
       $header.style.userSelect = 'none'
       $header.addEventListener('pointerdown', this.onDragStart.bind(this))
       $modal.classList.add('ipe-is-draggable')
