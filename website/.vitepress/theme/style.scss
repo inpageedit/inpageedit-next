@@ -122,3 +122,22 @@
     --pele-font: var(--vp-font-family-base);
   }
 }
+
+/* 1.0 spotlight entry above the home hero, aligned with the hero's container */
+.home-spotlight {
+  padding: 16px 24px 0;
+}
+.home-spotlight > * {
+  max-width: 1152px;
+  margin: 0 auto !important;
+}
+@media (min-width: 640px) {
+  .home-spotlight {
+    padding: 24px 48px 0;
+  }
+}
+@media (min-width: 960px) {
+  .home-spotlight {
+    padding: 32px 64px 0;
+  }
+}
