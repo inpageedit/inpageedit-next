@@ -84,21 +84,21 @@ export class PluginNextNotice extends BasePlugin {
     this.recordVersion()
   }
 
-  /** Remember this version for 1.0; warn when coming back from a newer one (its data was migrated). */
+  /** The 1.x version recorded before this one ran, if any: its settings were migrated away. */
+  private downgradedFrom?: string
+
+  /**
+   * Remember this version for 1.0, but never over a 1.x record. A page can run both versions:
+   * 0.19.2 starts first and 1.0 replaces it moments later, so a record or a toast written at
+   * startup would flip on every page load. The way back from 1.x is told in the preferences
+   * banner instead, which only a 0.19 that kept the page can open.
+   */
   private recordVersion() {
-    let previous: string | null = null
     try {
-      previous = localStorage.getItem(LAST_VERSION_KEY)
-      localStorage.setItem(LAST_VERSION_KEY, this.ctx.version)
-    } catch {
-      return
-    }
-    if (!previous || !/^[1-9]\d*\./.test(previous)) return
-    this.ctx.modal.notify('warning', {
-      title: this.messages.downgradedTitle,
-      content: <p>{this.messages.downgraded.replace('{previous}', previous)}</p>,
-      closeAfter: 0,
-    })
+      const previous = localStorage.getItem(LAST_VERSION_KEY)
+      if (previous && /^[1-9]\d*\./.test(previous)) this.downgradedFrom = previous
+      else localStorage.setItem(LAST_VERSION_KEY, this.ctx.version)
+    } catch {}
   }
 
   private get messages() {
@@ -119,6 +119,13 @@ export class PluginNextNotice extends BasePlugin {
       <div className="ipe-next-notice" role="note">
         <strong>{m.title}</strong>
         <p>{m.banner}</p>
+        {this.downgradedFrom ? (
+          <p>
+            <strong>{m.downgradedTitle}</strong>
+            <br />
+            {m.downgraded.replace('{previous}', this.downgradedFrom)}
+          </p>
+        ) : null}
         <p>{this.createLink()} →</p>
       </div>
     ) as HTMLElement

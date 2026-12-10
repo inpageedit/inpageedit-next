@@ -60,6 +60,8 @@ async function autoload(
 
   // Start the App
   await ipe.start()
+  // A newer version loaded meanwhile and stopped this one: it owns the page and the module queue
+  if (window.ipe !== ipe) return
 
   // Trigger the mw.hook
   window.RLQ.push(() => {
