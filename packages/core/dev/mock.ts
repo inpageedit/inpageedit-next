@@ -75,7 +75,12 @@ export function setupMockWiki() {
     return wiki.fetch(input instanceof Request ? new Request(target, input) : target, init)
   }
   const w = window as any
-  w.mw = { config: { get: () => ({ ...config }) } }
+  // As mw.config.get: one key's value, or all of them
+  w.mw = {
+    config: {
+      get: (key?: string) => (key === undefined ? { ...config } : (config as any)[key]),
+    },
+  }
   const queue: Array<() => void> = Array.isArray(w.RLQ) ? w.RLQ : []
   w.RLQ = { push: (callback: () => void) => callback() }
   queue.forEach((callback) => callback())
