@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import OldWindow from './OldWindow.vue'
 import { reducedMotion } from './ipe'
+import { t } from './lang'
 
 /**
  * old → crack → fall → build → done: the 0.19 window splits into bricks that fall away, then new
@@ -107,14 +108,16 @@ const scrollDown = () =>
     </div>
 
     <div class="spot-opening__copy">
-      <span class="spot-badge">预告 · 预发布中</span>
+      <span class="spot-badge">{{ t.opening.badge }}</span>
       <h1 class="spot-opening__title">InPageEdit <em>1.0</em></h1>
-      <p class="spot-opening__slogan">推倒重来，用积木拼出你的编辑器</p>
+      <p class="spot-opening__slogan">{{ t.opening.slogan }}</p>
       <div class="spot-actions">
-        <button class="spot-btn spot-btn--primary" @click="scrollDown">看看有什么新东西</button>
-        <a class="spot-btn" href="#spotlight-try">立即试用 canary</a>
+        <button class="spot-btn spot-btn--primary" @click="scrollDown">
+          {{ t.opening.explore }}
+        </button>
+        <a class="spot-btn" href="#spotlight-try">{{ t.opening.tryCanary }}</a>
         <button class="spot-btn spot-btn--ghost" :disabled="phase !== 'done'" @click="play">
-          再拆一次
+          {{ t.opening.replay }}
         </button>
       </div>
     </div>

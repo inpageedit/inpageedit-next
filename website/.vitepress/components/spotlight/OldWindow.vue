@@ -2,30 +2,35 @@
   A static likeness of the 0.19 quick-edit window (flat white window, grey footer, plain blue
   buttons), for the spotlight's opening. Pure markup: 0.19 itself is never loaded.
 -->
+<script setup lang="ts">
+import { t } from './lang'
+</script>
+
 <template>
   <div class="old-win" aria-hidden="true">
     <div class="old-win__head">
-      <span>编辑：Example</span>
+      <span>{{ t.oldWindow.title }}</span>
       <span class="old-win__close">×</span>
     </div>
     <div class="old-win__body">
       <div class="old-win__textarea">
-        <div>'''Example''' 是一个示例页面。</div>
-        <div>== 简介 ==</div>
-        <div>&#123;&#123;Notice&#125;&#125;</div>
-        <div>[[File:Example.png|thumb]]</div>
+        <div v-for="line in t.oldWindow.lines" :key="line">{{ line }}</div>
       </div>
-      <div class="old-win__summary">摘要：[InPageEdit] 没有编辑摘要</div>
+      <div class="old-win__summary">{{ t.oldWindow.summary }}</div>
       <div class="old-win__checks">
-        <span><i />这是一个小编辑</span>
-        <span><i />监视本页</span>
+        <span><i />{{ t.oldWindow.minor }}</span>
+        <span><i />{{ t.oldWindow.watch }}</span>
       </div>
     </div>
     <div class="old-win__foot">
-      <span class="old-win__btn">取消</span>
-      <span class="old-win__btn">差异</span>
-      <span class="old-win__btn">预览</span>
-      <span class="old-win__btn old-win__btn--primary">保存</span>
+      <span
+        v-for="(label, i) in t.oldWindow.buttons"
+        :key="label"
+        class="old-win__btn"
+        :class="{ 'old-win__btn--primary': i === t.oldWindow.buttons.length - 1 }"
+      >
+        {{ label }}
+      </span>
     </div>
   </div>
 </template>

@@ -5,9 +5,31 @@
 
 .spotlight {
   --spot-max: 1120px;
+  position: relative;
   overflow-x: clip;
   background-image: radial-gradient(var(--brick-stud) 2px, transparent 2.5px);
   background-size: 24px 24px;
+}
+
+/* Language switch, under the nav bar */
+.spot-lang {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  z-index: 20;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 2px solid var(--brick-border);
+  background: var(--brick-bg);
+  color: var(--brick-text);
+  font-weight: 800;
+  font-size: 14px;
+  box-shadow: 0 3px 0 var(--brick-border);
+  cursor: pointer;
+}
+.spot-lang:active {
+  transform: translateY(3px);
+  box-shadow: none;
 }
 
 /* A brick: rounded square, darker stamp edge, a stud on top */
@@ -416,4 +438,77 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* Points at what a scrolly step just added to the real IPE UI (outside the component, so global) */
+@keyframes spot-new {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 200 61 / 0.9);
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.06);
+  }
+  30% {
+    transform: scale(1);
+  }
+  100% {
+    box-shadow: 0 0 0 4px rgb(255 200 61 / 0.9);
+  }
+}
+.spot-new {
+  position: relative;
+  border-radius: 8px;
+  animation: spot-new 0.45s ease-out 4 alternate;
+}
+.spot-new::after {
+  content: 'NEW';
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  z-index: 3;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ffc83d;
+  color: #3a2a00;
+  font: 800 10px/1.4 var(--vp-font-family-base);
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 0 #c9951a;
+  pointer-events: none;
+  animation: spot-new-badge 1.8s ease-out forwards;
+}
+@keyframes spot-new-badge {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.6);
+  }
+  15%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spot-new {
+    animation: none;
+    box-shadow: 0 0 0 3px rgb(255 200 61 / 0.9);
+  }
+}
+
+/* The stage's quick-edit window stays put: its × only shakes its head (PluginScrolly pins it) */
+@keyframes spot-nope {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+.spot-nope {
+  animation: spot-nope 0.45s ease-in-out;
 }
