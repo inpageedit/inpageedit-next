@@ -37,7 +37,7 @@ export default defineConfig(({ command }) => {
     // packaged About image relative to the emitted JS, not the MediaWiki page URL.
     experimental: {
       renderBuiltUrl(filename, { type }) {
-        if (type !== 'asset' || filename !== 'ipe-next-uwu.png') return
+        if (type !== 'asset' || filename !== 'ipe-next-uwu.webp') return
         if (BUILD_FORMAT !== 'bundle') return { relative: true }
         // The preferences code is initialized after the script tag has finished executing.
         return { runtime: `new URL(${JSON.stringify(filename)}, __ipeBundleAssetBase).href` }

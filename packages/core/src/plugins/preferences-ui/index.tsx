@@ -8,7 +8,7 @@ import {
 import { createMemo, createSignal, flush, For, onCleanup, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
-import aboutLogo from '../../../../../website/.vitepress/public/images/logo/ipe-next-uwu.png?no-inline'
+import aboutLogo from '../../assets/ipe-next-uwu.webp?no-inline'
 import { Endpoints } from '../../constants/endpoints'
 import { IconPuzzle, IconSettingsFilled } from '../../ui/icons'
 import { Tabs } from '../../ui/Tabs'
