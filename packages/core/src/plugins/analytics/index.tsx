@@ -183,7 +183,10 @@ export class AnalyticsService extends Service {
       siteName: wiki.general.sitename,
       userId: wiki.userInfo.id,
       userName: wiki.userInfo.name,
-      version: this.ctx.version.split('-')[0],
+      // The full version, prerelease included, so stats tell alpha, rc and stable apart. The
+      // server records x.y.z with one optional -(dev|alpha|beta|rc|fix).N suffix; any other
+      // version (a dev build's -dev.<date> on top of a prerelease) is stored as none.
+      version: this.ctx.version,
       usages,
     }
     const body = JSON.stringify(payload)
