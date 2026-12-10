@@ -761,7 +761,7 @@ Logic:
 
 - `move({ from, to, reason?, movetalk?, movesubpages?, noredirect? }) → Promise<QuickMoveResult>`;
   `reason`, `movetalk`, `movesubpages` default to the `quickMove` preferences of the same name
-  (the flags on), `noredirect` to off. Abort → `QuickMoveAbortError`.
+  (the flags on with the quick-move feature, off with the bare engine service), `noredirect` to off. Abort → `QuickMoveAbortError`.
 - `normalize(options) → Required<QuickMoveOptions>`; throws a translated error if empty or equal.
 - `prefs`.
 

@@ -10,7 +10,7 @@ title: 快速移动 Quick Move
 
 ## `quickMove`（engine，逻辑）
 
-- `move({ from, to, reason?, movetalk?, movesubpages?, noredirect? })`：移动页面，返回 `action=move` 的结果。`reason`、`movetalk`、`movesubpages` 默认取同名偏好（后两者默认开启），`noredirect` 默认关闭。被事件监听器中止时抛出 `QuickMoveAbortError`。
+- `move({ from, to, reason?, movetalk?, movesubpages?, noredirect? })`：移动页面，返回 `action=move` 的结果。`reason`、`movetalk`、`movesubpages` 默认取同名偏好（后两者在引擎中默认关闭，与 `action=move` 一致；安装 quick-move 功能后默认开启，与 `Special:MovePage` 一致），`noredirect` 默认关闭。被事件监听器中止时抛出 `QuickMoveAbortError`。
 - `normalize(options)`：去掉标题首尾空白、补全默认值，并检查来源与目标是否为空或相同；不合法时抛出带翻译文字的错误。
 - `prefs`：`quickMove` 命名空间的偏好句柄。
 

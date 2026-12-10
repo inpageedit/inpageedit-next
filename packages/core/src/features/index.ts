@@ -61,7 +61,18 @@ export const QuickDiffFeature = /*#__PURE__*/ feature(
 )
 export const QuickMoveFeature = /*#__PURE__*/ feature(
   'quickMove',
-  [QuickMoveService],
+  [
+    QuickMoveService,
+    // Checked by default, as on Special:MovePage; the engine alone keeps them off, as action=move.
+    // Registered here, before user modules run, not in the lazy UI: the latest default layer wins,
+    // and a site's setDefaults must win over this one.
+    {
+      name: 'quick-move-defaults',
+      inject: ['preferences'],
+      apply: (ctx: InPageEdit) =>
+        void ctx.preferences.setDefaults('quickMove', { movetalk: true, movesubpages: true }),
+    },
+  ],
   () => import('../plugins/quick-move')
 )
 export const QuickRedirectFeature = /*#__PURE__*/ feature(

@@ -9,9 +9,9 @@ export interface QuickMoveOptions {
   to: string
   /** Defaults to the `quickMove.reason` preference */
   reason?: string
-  /** Defaults to the `quickMove.movetalk` preference (on) */
+  /** Defaults to the `quickMove.movetalk` preference */
   movetalk?: boolean
-  /** Defaults to the `quickMove.movesubpages` preference (on). MediaWiki moves at most 100 */
+  /** Defaults to the `quickMove.movesubpages` preference. MediaWiki moves at most 100 */
   movesubpages?: boolean
   /** Needs the `suppressredirect` right */
   noredirect?: boolean
@@ -59,9 +59,9 @@ declare module '@inpageedit/engine' {
 
 export const QuickMovePreferences = Schema.object({
   reason: Schema.string().default('[IPE-NEXT] Quick move'),
-  // Checked by default, as on Special:MovePage
-  movetalk: Schema.boolean().default(true),
-  movesubpages: Schema.boolean().default(true),
+  // Off, as in action=move. Core's QuickMoveFeature turns them on, as Special:MovePage does
+  movetalk: Schema.boolean().default(false),
+  movesubpages: Schema.boolean().default(false),
 })
 
 export class QuickMoveService extends Service {
