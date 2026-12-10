@@ -19,6 +19,7 @@ import {
 import MarkdownItFootnote from 'markdown-it-footnote'
 import { render as renderDiagram } from 'pele'
 import { rawPath, writeAgentDocs } from './agentDocs'
+import { vpVarsOnBody } from './vpVarsOnBody'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import ts from 'typescript'
@@ -169,6 +170,9 @@ export default defineConfig({
         '#': resolve(import.meta.dirname, '../'),
         $: resolve(import.meta.dirname, '../components'),
       },
+    },
+    css: {
+      postcss: { plugins: [vpVarsOnBody] },
     },
     optimizeDeps: {
       exclude: ['@nolebase/vitepress-plugin-inline-link-preview/client'],
