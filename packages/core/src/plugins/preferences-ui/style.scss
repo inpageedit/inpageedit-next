@@ -13,6 +13,25 @@
 .ipe-preferences__version {
   display: none;
 }
+// Narrow: the tab strip stays at the top while the settings scroll. The nav reaches over the
+// content box's 14px padding with a backing, so nothing shows above the strip or through its
+// faded ends. The strip itself is 6px wider than the content on each side: its rounded ends make
+// it look narrower than a square-edged column of the same width.
+@container ipe-preferences (max-width: 639px) {
+  .ipe-preferences__nav {
+    position: sticky;
+    top: -14px;
+    z-index: 1;
+    margin: -14px -14px 0;
+    padding: 14px 8px 16px;
+    // Solid behind the strip, then fading out below it, so scrolled settings dissolve under the
+    // strip instead of being cut off at a hard edge
+    background: linear-gradient(var(--ipe-color-bg) calc(100% - 16px), transparent);
+    .ipe-preferences__tabs {
+      margin-bottom: 0;
+    }
+  }
+}
 @container ipe-preferences (min-width: 640px) {
   .ipe-preferences {
     display: grid;
