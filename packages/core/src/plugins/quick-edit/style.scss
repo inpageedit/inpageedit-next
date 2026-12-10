@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 14px;
 }
-.ipe-quick-edit__slot:empty,
+// Empty slots are hidden globally (.ipe-slot:empty); the notices box goes too when nothing is in it
 .ipe-quick-edit__notices:not(:has(.ipe-alert, .ipe-quick-edit__slot:not(:empty))) {
   display: none;
 }
@@ -28,6 +28,15 @@
 }
 .ipe-quick-edit__tabs {
   flex: 0 1 auto;
+}
+// A compact strip: the height goes to the editor
+.ipe-ui .ipe-tabs.ipe-quick-edit__tabs {
+  gap: 2px;
+  padding: 3px;
+  .ipe-tabs__tab {
+    padding: 3px 11px;
+    font-size: 13px;
+  }
 }
 .ipe-quick-edit__slot--tabActions {
   display: flex;
