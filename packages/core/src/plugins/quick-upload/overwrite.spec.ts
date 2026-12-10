@@ -112,3 +112,46 @@ it.each(Object.entries(scenarios))('%s', async (_name, scenario) => {
     window.fetch = fetch
   }
 })
+
+it('does not suppress warnings when a hook rewrites the automatic retry target', async () => {
+  const fetch = window.fetch
+  const wiki = setupMockWiki()
+  const beforeA = wiki.files.get('Sample 1.svg')!
+  const beforeB = wiki.files.get('Sample 2.svg')!
+  wiki.files.set('A.png', beforeA)
+  wiki.files.set('B.png', beforeB)
+  const ipe = createBrowserInPageEdit({ page: readPageContext() })
+  try {
+    ipe.plugin(OfficialFeatures)
+    await ipe.start()
+    await ipe.ready
+    let attempts = 0
+    ipe.on('quick-upload/before-upload', ({ request }) => {
+      if (++attempts === 2) request.filename = ' B.png '
+    })
+    const send = vi.spyOn(ipe.wikiFile, 'upload')
+    const view = await ipe.quickUploadUI.open({
+      filename: 'A.png',
+      overwrite: true,
+      files: [new File(['replacement image'], 'replacement.png', { type: 'image/png' })],
+    })
+    if (!view) throw new Error('Quick Upload did not open')
+
+    startUpload(view)
+    await vi.waitFor(() => {
+      expect(send).toHaveBeenCalledTimes(2)
+      expect(view.items()[0].state().status).toBe('warning')
+    })
+    expect(send.mock.calls[0][0]).toMatchObject({ filename: 'A.png', ignorewarnings: undefined })
+    expect(send.mock.calls[1][0]).toMatchObject({
+      filename: 'B.png',
+      filekey: 'key-A.png',
+    })
+    expect(send.mock.calls[1][0]).not.toHaveProperty('ignorewarnings')
+    expect(wiki.files.get('A.png')).toBe(beforeA)
+    expect(wiki.files.get('B.png')).toBe(beforeB)
+  } finally {
+    await ipe.stop()
+    window.fetch = fetch
+  }
+})

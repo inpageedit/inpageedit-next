@@ -329,7 +329,10 @@ export class QuickUploadService extends Service {
    * (e.g. `Pending`); throws on API and network errors (see `classifyUploadError`) and
    * {@link QuickUploadAbortError} when a listener aborts.
    */
-  async upload(input: QuickUploadRequest): Promise<QuickUploadResult> {
+  async upload(
+    input: QuickUploadRequest,
+    { ignoreWarningsForFilename }: { ignoreWarningsForFilename?: string } = {}
+  ): Promise<QuickUploadResult> {
     if (!input.file && !input.url && !input.filekey) {
       throw new Error(this.ctx.$('quickUpload.error.noSource'))
     }
@@ -340,9 +343,16 @@ export class QuickUploadService extends Service {
     }
     const aborted = await this.ctx.serial('quick-upload/before-upload', payload)
     if (aborted !== undefined) throw new QuickUploadAbortError(aborted)
-    const { request } = payload
-
+    let { request } = payload
     const params = await this.buildParams(request)
+    // The automatic retry has consent only for its original name, so check the actual API target.
+    if (
+      ignoreWarningsForFilename !== undefined &&
+      params.filename !== sanitizeFilename(ignoreWarningsForFilename)
+    ) {
+      delete params.ignorewarnings
+      request = { ...request, ignoreWarnings: false }
+    }
     let outcome: { result: QuickUploadResult } | { error: unknown }
     try {
       const { data } = await this.ctx.wikiFile.upload(params, target.repo)

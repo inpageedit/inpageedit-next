@@ -826,9 +826,12 @@ Logic:
 | `getTarget()`                             | `Promise<{ repo, client, isPrimary, language, extensions, maxUploadSize? }>` (cached)                     |
 | `getRecentUploads({ continue?, limit? })` | `Promise<{ files, continue? }>`; files `{ filename, fileUrl, thumbUrl?, pageUrl, timestamp, size, mime }` |
 | `getLicenses()`                           | `Promise<{ options, header }>`                                                                            |
-| `upload(request)`                         | `Promise<QuickUploadResult>`; throws API/network errors; abort → `QuickUploadAbortError`                  |
+| `upload(request, options?)`               | `Promise<QuickUploadResult>`; throws API/network errors; abort → `QuickUploadAbortError`                  |
 | `buildParams(request)`                    | upload API params, no request                                                                             |
 | `prefs`                                   | handle of `quickUpload`                                                                                   |
+
+`options.ignoreWarningsForFilename` limits warning suppression to that exact filename (after
+whitespace normalization), even if a `before-upload` listener changes the requested name.
 
 ```ts
 interface QuickUploadRequest {

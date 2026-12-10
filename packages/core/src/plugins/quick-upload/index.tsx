@@ -475,7 +475,11 @@ export class QuickUploadUIService extends Service {
       return { message: lines.join('\n'), retryable: info.retryable }
     }
 
-    const uploadOne = async (item: QuickUploadItem, ignoreWarnings = false) => {
+    const uploadOne = async (
+      item: QuickUploadItem,
+      ignoreWarnings = false,
+      ignoreWarningsForFilename?: string
+    ) => {
       item.update({ status: 'uploading', message: undefined })
       const state = item.state()
       const base: QuickUploadRequest = {
@@ -487,7 +491,8 @@ export class QuickUploadUIService extends Service {
       }
       const send = (useStash: boolean) =>
         this.ctx.quickUpload.upload(
-          useStash ? { ...base, filekey: state.filekey } : { ...base, file: item.file }
+          useStash ? { ...base, filekey: state.filekey } : { ...base, file: item.file },
+          { ignoreWarningsForFilename }
         )
       try {
         let result
@@ -520,7 +525,7 @@ export class QuickUploadUIService extends Service {
         ) {
           // Replacing the file was the point: send the stash again past the warning
           item.update({ filekey: result.filekey })
-          return uploadOne(item, true)
+          return uploadOne(item, true, overwriteTarget.filename)
         } else {
           item.update({
             status: 'warning',
