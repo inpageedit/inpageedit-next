@@ -22,7 +22,7 @@ async function boot(wiki = new MockWikiPageTools()) {
 }
 
 describe('quick-move（Node + mock wiki）', () => {
-  it('移动页面，未勾选的选项不发送，理由默认取偏好', async () => {
+  it('移动页面，关闭的选项不发送，理由与移动讨论页默认取偏好', async () => {
     const wiki = new MockWikiPageTools()
     wiki.write('Foo', 'content')
     const { ipe } = await boot(wiki)
@@ -31,7 +31,7 @@ describe('quick-move（Node + mock wiki）', () => {
       | { from: { getPrefixedText(): string }; to: { getPrefixedText(): string } }
       | undefined
     ipe.on('quick-move/moved', (_options, _result, t) => void (titles = t))
-    const result = await ipe.quickMove.move({ from: ' Foo ', to: 'Bar', movetalk: true })
+    const result = await ipe.quickMove.move({ from: ' Foo ', to: 'Bar', movesubpages: false })
     expect(titles?.from.getPrefixedText()).toBe('Foo')
     expect(titles?.to.getPrefixedText()).toBe('Bar')
     expect(result).toMatchObject({ from: 'Foo', to: 'Bar', redirectcreated: true })

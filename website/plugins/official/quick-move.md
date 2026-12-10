@@ -23,9 +23,11 @@ title: 快速移动 Quick Move
 
 在设置面板「编辑器」分页的「快速移动选项」中（命名空间 `quickMove`）。
 
-| 键 | 默认值 | 说明 |
-| --- | --- | --- |
-| `reason` | `[IPE-NEXT] Quick move` | 默认移动理由 |
+| 键             | 默认值                  | 说明                   |
+| -------------- | ----------------------- | ---------------------- |
+| `reason`       | `[IPE-NEXT] Quick move` | 默认移动理由           |
+| `movetalk`     | `true`                  | 默认勾选「移动讨论页」 |
+| `movesubpages` | `true`                  | 默认勾选「移动子页面」 |
 
 ```js twoslash
 ;(window.__IPE_MODULES__ ||= []).push((ctx) => {
