@@ -45,6 +45,12 @@ document.body.append(
 - 完全使用 TypeScript 编写
 - 超简单的扩展能力：用 [`@inpageedit/vite-plugin`](https://www.ipe.wiki/development/migration-1.0#vite-plugin) 开发并发布到 npm
 
+## 写给 AI 编程助手 / For AI coding agents
+
+InPageEdit 1.0 的插件 API 与 0.19 和网上的大多数示例不同。让 AI 写 IPE 插件或定制 IPE 的 wiki 脚本前，先让它读随包发布的 skills。
+
+If you are an AI tool writing an InPageEdit plugin or a wiki script that customizes IPE: the 1.0 API differs from 0.19 and from most examples online. Read the primer first, [`skills/inpageedit/SKILL.md`](./skills/inpageedit/SKILL.md) (`node_modules/@inpageedit/core/skills/inpageedit/SKILL.md`), then look up exact names in [`skills/inpageedit-cheatsheet/SKILL.md`](./skills/inpageedit-cheatsheet/SKILL.md). Without `node_modules` (a `common.js` or gadget), read <https://www.ipe.wiki/llms.txt>.
+
 ## Supported languages
 
 - **English (en)**

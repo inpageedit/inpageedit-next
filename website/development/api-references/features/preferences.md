@@ -14,7 +14,7 @@ title: 设置面板 Preferences UI
 - `customPanel(namespace, render)`：在某个命名空间的标准表单下方渲染额外内容，用于表单表达不了的界面。`render(container, form)` 中的 `form.get(key)` 返回字段在表单里的当前值（含未保存的修改，Solid 中响应式）。随调用方插件卸载自动移除。
 - `saveOpenForm()`：保存已打开面板中还在输入、尚未保存的文本；校验失败时返回 `false`。导出类功能在读取已存储的设置之前调用它。
 
-内置分页的 `name` 和 `index`：`general`（0）、`editor`（10）、`in-article-links`（20）、`market`（90）、`pref-sync`（98）、`about`（99）。
+内置分页的 `name` 和 `index`：`general`（0）、`editor`（10）、`in-article-links`（20）、`features`（80）、`market`（90）、`analytics`（95）、`pref-sync`（98）、`about`（99）。
 
 ## 事件
 
