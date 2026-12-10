@@ -7,13 +7,10 @@ export interface TabItem<T extends string> {
   label: JSX.Element
 }
 
-/** Width of the faded ends (Tabs.scss); a tab scrolled into view clears it */
-const FADE = 28
-
 /**
- * The tab strip of every IPE window (`.ipe-tabs`): a pill track whose active tab is a raised
- * chip. One line that scrolls sideways when it runs out of room: the cut-off ends fade, a mouse
- * wheel scrolls it, and the active tab is kept in view. Arrow keys, Home and End move between
+ * The tab strip of every IPE window (`.ipe-tabs`): a pill track whose active tab is filled with
+ * the primary colour. One line that scrolls sideways when it runs out of room: the cut-off ends fade, a mouse
+ * wheel scrolls it, and the active tab glides to the centre. Arrow keys, Home and End move between
  * tabs (roving tabindex), as in the WAI-ARIA tabs pattern.
  *
  * For switching views only; picking a value is `Segmented`.
@@ -54,22 +51,21 @@ export function Tabs<T extends string>(props: {
     )
   }
 
-  // Scroll the strip itself rather than scrollIntoView, which would also scroll the window and
-  // the page around it
+  // Centre the active tab: the tabs beside it come into view on both sides. Scroll the strip
+  // itself rather than scrollIntoView, which would also scroll the window and the page around it.
+  // The first run (opening the window) jumps there instead of gliding.
+  let first = true
   createEffect(
     () => props.value,
     (value) => {
       const tab = tabOf(value)
+      const instant = first
+      first = false
       if (!tab || strip.scrollWidth <= strip.clientWidth) return
       const box = strip.getBoundingClientRect()
       const rect = tab.getBoundingClientRect()
-      const by =
-        rect.left < box.left + FADE
-          ? rect.left - box.left - FADE
-          : rect.right > box.right - FADE
-            ? rect.right - box.right + FADE
-            : 0
-      if (by) strip.scrollBy({ left: by, behavior: 'smooth' })
+      const by = rect.left + rect.width / 2 - (box.left + box.width / 2)
+      if (Math.abs(by) > 1) strip.scrollBy({ left: by, behavior: instant ? 'instant' : 'smooth' })
     }
   )
 
