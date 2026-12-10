@@ -283,7 +283,7 @@ export class AnalyticsService extends Service {
           target="_blank"
           rel="noopener noreferrer"
           class="ipe-modal-btn ipe-is-default"
-          style={{ display: 'block', 'text-align': 'center' }}
+          style={{ display: 'flex' }}
         >
           {this.$('platform')}
         </a>
