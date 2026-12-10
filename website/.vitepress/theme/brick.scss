@@ -150,25 +150,92 @@ body {
   --vp-sidebar-bg-color: var(--vp-c-bg);
 }
 
+/* Dark palette: name -> (IPE token, fallback). The fallbacks equal IPE's dark theme. */
+$brick-dark: (
+  primary: (
+    color-primary,
+    #6ea2ff,
+  ),
+  primary-strong: (
+    color-primary-strong,
+    #3d6fd6,
+  ),
+  primary-soft: (
+    color-primary-soft,
+    #1d2d52,
+  ),
+  on-primary: (
+    color-on-primary,
+    #0b1530,
+  ),
+  link: (
+    color-link,
+    #8db6ff,
+  ),
+  bg: (
+    color-bg,
+    #1d2027,
+  ),
+  surface: (
+    color-surface,
+    #252932,
+  ),
+  border: (
+    color-border,
+    #363b47,
+  ),
+  text: (
+    color-text,
+    #e7e9ee,
+  ),
+  muted: (
+    color-muted,
+    #a2a9b6,
+  ),
+  success: (
+    color-success,
+    #6fd3a0,
+  ),
+  success-soft: (
+    color-success-soft,
+    #173627,
+  ),
+  warning: (
+    color-warning,
+    #f5c063,
+  ),
+  warning-soft: (
+    color-warning-soft,
+    #33290f,
+  ),
+  danger: (
+    color-danger,
+    #ff8a80,
+  ),
+  danger-soft: (
+    color-danger-soft,
+    #3a1d1d,
+  ),
+  stamp: (
+    shadow-stamp,
+    0 4px 0 #0c0e12,
+  ),
+);
+
 .dark body {
-  --brick-primary: var(--ipe-color-primary, #6ea2ff);
-  --brick-primary-strong: var(--ipe-color-primary-strong, #3d6fd6);
-  --brick-primary-soft: var(--ipe-color-primary-soft, #1d2d52);
-  --brick-on-primary: var(--ipe-color-on-primary, #0b1530);
-  --brick-link: var(--ipe-color-link, #8db6ff);
-  --brick-bg: var(--ipe-color-bg, #1d2027);
-  --brick-surface: var(--ipe-color-surface, #252932);
-  --brick-border: var(--ipe-color-border, #363b47);
-  --brick-text: var(--ipe-color-text, #e7e9ee);
-  --brick-muted: var(--ipe-color-muted, #a2a9b6);
-  --brick-success: var(--ipe-color-success, #6fd3a0);
-  --brick-success-soft: var(--ipe-color-success-soft, #173627);
-  --brick-warning: var(--ipe-color-warning, #f5c063);
-  --brick-warning-soft: var(--ipe-color-warning-soft, #33290f);
-  --brick-danger: var(--ipe-color-danger, #ff8a80);
-  --brick-danger-soft: var(--ipe-color-danger-soft, #3a1d1d);
-  --brick-stamp: var(--ipe-shadow-stamp, 0 4px 0 #0c0e12);
+  @each $name, $pair in $brick-dark {
+    --brick-#{$name}: var(--ipe-#{list.nth($pair, 1)}, #{list.nth($pair, 2)});
+  }
   --brick-stud: rgba(255, 255, 255, 0.05);
+}
+
+/* Until IPE writes `data-ipe-theme`, `@inpageedit/modal` already declares its light tokens on
+   `:root`, which beat the fallbacks above and paint white surfaces under light text on every
+   load. Apply IPE's dark values directly until then; do not wait for IPE to start. */
+.dark body:not([data-ipe-theme]) {
+  @each $name, $pair in $brick-dark {
+    --brick-#{$name}: #{list.nth($pair, 2)};
+  }
 }
 
 /* -------------------------------- Mixins ----------------------------------- */
