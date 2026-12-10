@@ -49,6 +49,20 @@ export interface QuickUsageFile {
   height?: number
 }
 
+type GalleryImageInfo = {
+  url?: string
+  thumburl?: string
+  mime?: string
+  size?: number
+  width?: number
+  height?: number
+}
+
+type GalleryResponse = {
+  continue?: Record<string, string>
+  query?: { pages?: { title: string; imageinfo?: GalleryImageInfo[] }[] }
+}
+
 declare module '@inpageedit/engine' {
   interface InPageEdit {
     quickUsage: QuickUsageService
@@ -86,31 +100,51 @@ export class QuickUsageService extends Service {
       gimlimit: 'max',
       prop: 'imageinfo',
       iiprop: 'url|mime|size',
+      iilimit: 1,
       iiurlwidth: 320,
       ...targetParams(target),
     }
-    const files: QuickUsageFile[] = []
+    const byTitle = new Map<string, GalleryImageInfo | undefined>()
     let next: Record<string, string> | undefined = {}
     while (next) {
-      const { data }: { data: any } = await this.ctx.api.get({ ...params, ...next })
-      for (const page of data?.query?.pages ?? []) {
-        const info = page.imageinfo?.[0]
-        files.push({
-          title: page.title,
-          filename: String(page.title).replace(/^[^:]+:/, ''),
-          missing: !info,
-          fileUrl: info?.url,
-          thumbUrl: info?.thumburl,
-          mime: info?.mime,
-          size: info?.size,
-          width: info?.width || undefined,
-          height: info?.height || undefined,
-        })
+      const { data }: { data: GalleryResponse } = await this.ctx.api.get<GalleryResponse>({
+        ...params,
+        ...next,
+      })
+      const pages = data?.query?.pages ?? []
+      for (const { title, imageinfo } of pages) {
+        // Property continuation can repeat generator titles without their metadata. Keep the
+        // first imageinfo (current version), not an empty row or a later upload revision.
+        if (!byTitle.get(title)) byTitle.set(title, imageinfo?.[0])
       }
+
       next = data?.continue
+      // For one file, MediaWiki uses iistart to continue its upload history. It can also
+      // use it to retry metadata that did not fit, so only stop once we have that file.
+      if (
+        next?.iistart &&
+        Object.keys(next).every((key) => key === 'continue' || key === 'iistart') &&
+        pages.length === 1 &&
+        byTitle.get(pages[0].title)
+      ) {
+        break
+      }
     }
-    // A generator returns pages in no particular order
-    return files.sort((a, b) => a.title.localeCompare(b.title))
+
+    return Array.from(
+      byTitle,
+      ([title, info]): QuickUsageFile => ({
+        title,
+        filename: title.replace(/^[^:]+:/, ''),
+        missing: !info,
+        fileUrl: info?.url,
+        thumbUrl: info?.thumburl,
+        mime: info?.mime,
+        size: info?.size,
+        width: info?.width || undefined,
+        height: info?.height || undefined,
+      })
+    ).sort((a, b) => a.title.localeCompare(b.title))
   }
 
   /**

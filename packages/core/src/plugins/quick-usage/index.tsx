@@ -366,6 +366,7 @@ export class QuickUsageUIService extends Service {
         </dl>
         <FileLinks
           filename={p.file.filename}
+          title={p.file.title}
           labels={{
             insert: this.$('insert'),
             copy: this.$('copyLabel'),
