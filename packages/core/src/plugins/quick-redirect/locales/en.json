@@ -13,11 +13,11 @@
     "edit": "Edit page",
     "quickDelete": "Quick Delete",
     "delete": "Delete",
-    "reason": "Redirect to [[:{to}]]",
     "deleteReason": "Delete to make way for a redirect to [[:{to}]]",
     "missing": "The source page no longer exists.",
     "confirm": "Delete “{from}”? This does not create a redirect.",
     "confirmFile": "Delete “{from}”? If a local file exists, this can also delete its uploaded versions. This does not create a redirect.",
-    "deleted": "The source page was deleted. Submit the redirect form again to create the redirect."
+    "deleted": "The source page was deleted. Submit the redirect form again to create the redirect.",
+    "lookupFailed": "Could not look up the source page."
   }
 }

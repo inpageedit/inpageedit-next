@@ -788,8 +788,8 @@ Logic:
   `QuickRedirectAbortError`.
 - `normalize(options)`, `prefs`. Engine export `redirectText(target)` → `#REDIRECT [[:target]]`.
 
-UI: `open({ from?, to?, reason?, overwrite? }) → CustomIPEModal` (neither given: target is the
-current page).
+UI: `open({ from?, to?, reason? }) → CustomIPEModal` (neither given: target is the
+current page). The form does not request an overwrite.
 
 Slots: `notices`, `options`, `footer`.
 

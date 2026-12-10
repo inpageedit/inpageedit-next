@@ -18,7 +18,7 @@ engine 还导出了 `redirectText(target)`，返回重定向页面的 wikitext�
 
 ## `quickRedirectUI`（core，界面）
 
-- `open({ from?, to?, reason?, overwrite? })`：打开重定向表单并返回窗口；`from` 和 `to` 都不传时，目标默认为当前页面。
+- `open({ from?, to?, reason? })`：打开重定向表单并返回窗口；`from` 和 `to` 都不传时，目标默认为当前页面。表单不会请求覆盖已有来源页。
 
 ## Slots
 

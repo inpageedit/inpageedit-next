@@ -14,7 +14,7 @@ import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 import { IconRedirectFilled } from '../../ui/icons'
 
-export type QuickRedirectOpenOptions = Partial<QuickRedirectOptions>
+export type QuickRedirectOpenOptions = Partial<Omit<QuickRedirectOptions, 'overwrite'>>
 
 /** Stable, always-empty containers for other plugins to fill. Never re-rendered. */
 export interface QuickRedirectSlots {
@@ -50,7 +50,6 @@ export class QuickRedirectUIService extends Service {
     i18n: { required: true },
     wiki: { required: true },
     wikiPage: { required: true },
-    wikiTitle: { required: true },
     quickEditUI: { required: false },
   }
 
@@ -103,7 +102,6 @@ export class QuickRedirectUIService extends Service {
           from: from(),
           to: to(),
           reason: reason(),
-          overwrite: options.overwrite,
         })
         modal.setLoadingState(false)
         modal.close()
@@ -194,7 +192,7 @@ export class QuickRedirectUIService extends Service {
     return modal
   }
 
-  private resolveExistingSource({ from, to }: Readonly<Required<QuickRedirectOptions>>) {
+  private resolveExistingSource({ from, to, reason }: Readonly<Required<QuickRedirectOptions>>) {
     const $ = (key: string, params?: Record<string, string>) =>
       this.ctx.$(`quickRedirectUI.${key}`, params)
     const modal = this.ctx.modal
@@ -213,7 +211,7 @@ export class QuickRedirectUIService extends Service {
         if (this.ctx.quickEditUI) {
           void this.ctx.quickEditUI.open({
             title: from,
-            summary: $('conflict.reason', { to }),
+            summary: reason,
             reloadAfterSave: false,
           })
         } else {
@@ -228,27 +226,61 @@ export class QuickRedirectUIService extends Service {
         method: async () => {
           modal.setLoadingState(true)
           try {
-            const page = await this.ctx.wikiPage.WikiPage.newFromApi({ titles: from, prop: 'info' })
-            if (!page.pageInfo.pageid) throw new Error($('conflict.missing'))
-            const title = page.pageInfo.title
+            const { data } = await this.ctx.api.get<{
+              query: { pages: { title: string; pageid?: number; ns: number; missing?: boolean }[] }
+            }>({ action: 'query', prop: 'info', titles: from, formatversion: 2 })
+            const source = data?.query?.pages?.[0]
             modal.setLoadingState(false)
+            if (source?.missing) {
+              modal.close()
+              this.ctx.modal.notify('warning', { content: $('conflict.missing') })
+              return
+            }
+            if (!source?.pageid) throw new Error($('conflict.lookupFailed'))
             modal.close()
-            const file = this.ctx.wikiTitle.newTitle(title).getNamespaceId() === 6
+            const page = this.ctx.wikiPage.newBlankPage({
+              title: source.title,
+              pageid: source.pageid,
+            })
+            const [deleteReason, setDeleteReason] = createSignal($('conflict.deleteReason', { to }))
+            const reasonId = `ipe-quick-redirect-delete-reason-${createUniqueId()}`
             const confirm = this.ctx.modal
               .createObject({
                 title: $('conflict.quickDelete'),
                 className: 'ipe-quick-redirect-delete ipe-modal-compact-buttons',
-                content: $(file ? 'conflict.confirmFile' : 'conflict.confirm', { from: title }),
                 center: true,
               })
               .init()
+            confirm.setContent(
+              modalNode(
+                () => (
+                  <div style={{ display: 'grid', gap: '1rem' }}>
+                    <div>
+                      {$(source.ns === 6 ? 'conflict.confirmFile' : 'conflict.confirm', {
+                        from: source.title,
+                      })}
+                    </div>
+                    <Field label={this.ctx.$('std.reason')} for={reasonId}>
+                      <input
+                        id={reasonId}
+                        name="reason"
+                        value={deleteReason()}
+                        onInput={(event) => setDeleteReason(event.currentTarget.value)}
+                        style={{ width: '100%' }}
+                      />
+                    </Field>
+                  </div>
+                ),
+                confirm
+              )
+            )
             confirm.addButton({
               label: $('conflict.delete'),
               className: 'ipe-is-danger',
               method: async () => {
                 confirm.setLoadingState(true)
                 try {
-                  await page.delete($('conflict.deleteReason', { to }))
+                  await page.delete(deleteReason())
                   confirm.setLoadingState(false)
                   confirm.close()
                   this.ctx.modal.notify('success', { content: $('conflict.deleted') })
