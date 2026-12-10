@@ -1,7 +1,8 @@
 import { InPageEdit, Schema } from '@/InPageEdit'
 import { ForkScope, Inject } from '@cordisjs/core'
 import { defineAsyncComponent, type App as VueApp } from 'vue'
-import { PluginStoreRegistry, PluginStoreSchemas } from './schema'
+import { PluginStorePackage, PluginStoreRegistry, PluginStoreSchemas } from './schema'
+import { checkPeers, type PeerCandidate, type PeerProblem } from './peer-deps'
 import { AbstractIPEStorageManager } from '@/services/storage/index.js'
 
 declare module '@/InPageEdit' {
@@ -32,8 +33,37 @@ declare module '@/InPageEdit' {
       registry: PluginStoreRegistry
       id: string
     }): void
+    /** The set of installed plugins blocked by unsatisfied peerDependencies changed */
+    'plugin-store/peer-status-changed'(payload: { ctx: InPageEdit }): void
   }
 }
+
+export { satisfies, checkPeers, type PeerCandidate, type PeerProblem } from './peer-deps'
+
+/** Thrown by `install()` when the package's peerDependencies are not satisfied. */
+export class PluginPeerError extends Error {
+  readonly name = 'PluginPeerError'
+  constructor(
+    readonly pkg: PluginStorePackage,
+    readonly problems: PeerProblem[]
+  ) {
+    super(`Unsatisfied peerDependencies of ${pkg.id}`)
+  }
+}
+
+interface PluginRef {
+  registry: string
+  pkg: PluginStorePackage
+}
+
+const keyOf = (registry: string, id: string) => `${registry}#${id}`
+
+const toCandidate = ({ registry, pkg }: PluginRef): PeerCandidate => ({
+  key: keyOf(registry, pkg.id),
+  packageName: pkg.package_name,
+  version: pkg.version,
+  peerDependencies: pkg.peer_dependencies,
+})
 
 export type PluginStoreRegistrySource = 'online_manifest' | 'npm'
 
@@ -158,9 +188,117 @@ export class PluginPluginStore extends BasePlugin {
     if (!prefs?.length) {
       return
     }
-    for (const pref of prefs) {
+    // Peers are checked across all installed plugins at once, so every registry is resolved first
+    const resolved = await Promise.all(
+      prefs.map(async (pref) => {
+        const info = await this.getRegistryInfo(pref.registry, pref.source).catch(() => null)
+        const pkg = info?.packages.find((p) => p.id === pref.id)
+        return { pref, pkg }
+      })
+    )
+    const blocked = checkPeers(
+      resolved.flatMap(({ pref, pkg }) =>
+        pkg ? [toCandidate({ registry: pref.registry, pkg })] : []
+      ),
+      this.hostVersions,
+      this.knownPackageNames()
+    )
+    for (const { pref, pkg } of resolved) {
+      const problems = blocked.get(keyOf(pref.registry, pref.id))
+      if (pkg && problems) {
+        this.logger.warn(`Plugin ${pref.id} is not loaded: unsatisfied peerDependencies`, problems)
+        this._blockedPlugins.set(keyOf(pref.registry, pref.id), {
+          registry: pref.registry,
+          pkg,
+          problems,
+        })
+        continue
+      }
       this.install(pref.registry, pref.id, pref.source, 'user-preference')
     }
+    if (blocked.size) this.ctx.emit('plugin-store/peer-status-changed', { ctx: this.ctx })
+  }
+
+  // ====== peerDependencies ======
+
+  /** Registries seen this session (fetched or from cache), for peer lookups */
+  private _knownRegistries = new Map<string, PluginStoreRegistry>()
+  /** Plugins loaded or loading, by `registry#id` */
+  private _loadedPackages = new Map<string, PluginRef>()
+  /** Installed plugins not loaded because of unsatisfied peers, by `registry#id` */
+  private _blockedPlugins = new Map<string, PluginRef & { problems: PeerProblem[] }>()
+
+  /** Versions peerDependencies are checked against */
+  /**
+   * Versions the host provides. The engine ships inside core and shares its version, so a plugin
+   * written for 1.0 (`@inpageedit/engine: ^1`) is refused here instead of crashing.
+   */
+  get hostVersions(): Record<string, string> {
+    // Dev servers append `-dev.<date>`; drop it so the dev page judges peers like the release does
+    const version = this.ctx.version.replace(/-dev\.\d+$/, '')
+    return { '@inpageedit/core': version, '@inpageedit/engine': version }
+  }
+
+  /** Every plugin package name the known registries list; peers on other names are ignored. */
+  knownPackageNames(): Set<string> {
+    const names = new Set<string>()
+    for (const registry of this._knownRegistries.values()) {
+      for (const pkg of registry.packages) if (pkg.package_name) names.add(pkg.package_name)
+    }
+    return names
+  }
+
+  /** Find a package by its npm name in the known registries (to show peers by display name). */
+  findPackageByName(packageName: string): PluginStorePackage | undefined {
+    for (const registry of this._knownRegistries.values()) {
+      const pkg = registry.packages.find((p) => p.package_name === packageName)
+      if (pkg) return pkg
+    }
+  }
+
+  /**
+   * Peer problems `pkg` would have if installed now, given the plugins currently loaded.
+   * Empty when it can be installed.
+   */
+  checkPackage(registry: string, pkg: PluginStorePackage): PeerProblem[] {
+    const key = keyOf(registry, pkg.id)
+    const candidates = [...this._loadedPackages.values()]
+      .filter((ref) => keyOf(ref.registry, ref.pkg.id) !== key)
+      .map(toCandidate)
+    candidates.push(toCandidate({ registry, pkg }))
+    return checkPeers(candidates, this.hostVersions, this.knownPackageNames()).get(key) ?? []
+  }
+
+  /** Peer problems of an installed plugin that was not loaded because of them */
+  getPeerProblems(registry: string, id: string): PeerProblem[] | undefined {
+    return this._blockedPlugins.get(keyOf(registry, id))?.problems
+  }
+
+  /**
+   * Re-check every installed plugin after one was added or removed: unload plugins whose peers
+   * are gone, load blocked plugins whose peers are now satisfied.
+   */
+  private _reconcilePeers() {
+    const refs = [...this._loadedPackages.values(), ...this._blockedPlugins.values()]
+    const blocked = checkPeers(refs.map(toCandidate), this.hostVersions, this.knownPackageNames())
+    let changed = false
+    for (const ref of refs) {
+      const key = keyOf(ref.registry, ref.pkg.id)
+      const problems = blocked.get(key)
+      if (problems && this._loadedPackages.has(key)) {
+        this.logger.warn(`Plugin ${ref.pkg.id} is unloaded: unsatisfied peerDependencies`, problems)
+        void this._unload(ref.registry, ref.pkg.id).then((fork) => fork?.dispose())
+        this._blockedPlugins.set(key, { ...ref, problems })
+        changed = true
+      } else if (problems) {
+        this._blockedPlugins.set(key, { ...ref, problems })
+      } else if (this._blockedPlugins.has(key)) {
+        this._blockedPlugins.delete(key)
+        this.install(ref.registry, ref.pkg.id, 'online_manifest', 'user-preference')
+        changed = true
+      }
+    }
+    if (changed) this.ctx.emit('plugin-store/peer-status-changed', { ctx: this.ctx })
   }
 
   private async _createManagementApp() {
@@ -250,6 +388,11 @@ export class PluginPluginStore extends BasePlugin {
   }
 
   private _installedPlugins = new Map<string, Promise<ForkScope<InPageEdit> | null>>()
+  /**
+   * Load a plugin. With `_by: 'new-added'`, throws {@link PluginPeerError} without loading when
+   * its peerDependencies are not satisfied by the core and the loaded plugins.
+   * `'user-preference'` skips that check: the caller has checked all installed plugins together.
+   */
   async install(
     registry: string,
     id: string,
@@ -261,14 +404,25 @@ export class PluginPluginStore extends BasePlugin {
       this.ctx.logger.warn(`Registry ${registry} not found`)
       return null
     }
-    const key = `${registry}#${id}`
+    const key = keyOf(registry, id)
     if (this._installedPlugins.has(key)) {
       return (await this._installedPlugins.get(key)) ?? null
     }
+    const pkg = registryInfo.packages.find((p) => p.id === id)
+    if (pkg && _by === 'new-added') {
+      const problems = this.checkPackage(registry, pkg)
+      if (problems.length) throw new PluginPeerError(pkg, problems)
+    }
+    if (pkg) this._loadedPackages.set(key, { registry, pkg })
     // 2) 把 registry 原始 URL 传进去，供 URL 解析使用
     const scope = this._installOneByRegistryInfo(registry, registryInfo, id)
     this._installedPlugins.set(key, scope)
-    const fork = await scope
+    const fork = await scope.catch((e) => {
+      this._loadedPackages.delete(key)
+      throw e
+    })
+    if (!fork) this._loadedPackages.delete(key)
+    if (fork && _by === 'new-added') this._reconcilePeers()
     if (fork) {
       this.ctx.emit('plugin-store/plugin-installed', {
         ctx: this.ctx,
@@ -280,12 +434,16 @@ export class PluginPluginStore extends BasePlugin {
     return fork
   }
   async uninstall(registry: string, id: string): Promise<boolean> {
-    const promise = this._installedPlugins.get(`${registry}#${id}`)
-    if (promise === void 0) {
+    const key = keyOf(registry, id)
+    if (this._blockedPlugins.delete(key)) {
+      this.ctx.emit('plugin-store/peer-status-changed', { ctx: this.ctx })
+    }
+    const unloading = this._unload(registry, id)
+    this._reconcilePeers()
+    const scope = await unloading
+    if (scope === undefined) {
       return true // not installed or already uninstalled
     }
-    this._installedPlugins.delete(`${registry}#${id}`)
-    const scope = await promise
     if (scope) {
       const disposed = scope.dispose?.() ?? true // disposed successfully
       try {
@@ -303,6 +461,21 @@ export class PluginPluginStore extends BasePlugin {
       return disposed
     }
     return true // not a plugin, just removed from the list
+  }
+
+  /**
+   * Forget a loaded plugin synchronously, then resolve its fork (`undefined` when it was not
+   * loaded). The caller disposes the fork.
+   */
+  private async _unload(
+    registry: string,
+    id: string
+  ): Promise<ForkScope<InPageEdit> | null | undefined> {
+    const key = keyOf(registry, id)
+    const promise = this._installedPlugins.get(key)
+    this._loadedPackages.delete(key)
+    this._installedPlugins.delete(key)
+    return promise
   }
 
   async addToPreferences(registry: string, id: string) {
@@ -484,6 +657,7 @@ export class PluginPluginStore extends BasePlugin {
           info = await this._fetchOnlineRegistryInfo(registry, noCache)
           this.logger.debug('Fetched registry info from online manifest', info)
           this.setRegistryCache(registry, info)
+          this._knownRegistries.set(registry, info)
           break
         }
         default: {
@@ -504,6 +678,7 @@ export class PluginPluginStore extends BasePlugin {
       })
       throw new Error(`Failed to fetch registry info: ${registry}`)
     }
+    this._knownRegistries.set(registry, info)
     return info
   }
 

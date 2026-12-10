@@ -25,11 +25,15 @@ export interface PluginStoreRegistryRepository {
 export interface PluginStorePackage {
   id: string
   name: string
+  /** npm name from the plugin's package.json; other plugins refer to it in peerDependencies */
+  package_name?: string
   version: string
   description?: string
   author?: string
   license?: string
   loader: PluginStorePackageLoader
+  /** `peerDependencies` of the plugin's package.json */
+  peer_dependencies?: Record<string, string>
 }
 
 export interface PluginStorePackageLoader {
@@ -53,11 +57,13 @@ export namespace PluginStoreSchemas {
     Schema.object({
       id: Schema.string().required(),
       name: Schema.string().required(),
+      package_name: Schema.string(),
       version: Schema.string().required(),
       description: Schema.string(),
       author: Schema.string(),
       license: Schema.string(),
       loader: PackageLoader.required(),
+      peer_dependencies: Schema.dict(Schema.string()),
     })
   )
 
