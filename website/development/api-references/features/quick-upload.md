@@ -50,7 +50,7 @@ title: 快速上传 Quick Upload
   ctx.on('quick-upload/upload-result', function (details) {
     var request = details.request
     var error = details.error
-    var code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
+    const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
     if (code === 'ModerationPending') {
       return { result: 'Pending', filename: request.filename, message: '已提交，等待审核' }
     }

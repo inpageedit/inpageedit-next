@@ -18,7 +18,7 @@ matters; this file lists what is easy to get wrong.
 
 | You are writing                                                    | Shape                                                                 | Gets IPE from                         |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------- |
-| A wiki script: `Special:MyPage/common.js`, `MediaWiki:Gadget-*.js` | Plain JS, no imports; use ES5 for MediaWiki 1.35                                        | `window.__IPE_MODULES__`              |
+| A wiki script: `Special:MyPage/common.js`, `MediaWiki:Gadget-*.js` | Plain JS, no imports, no build                                        | `window.__IPE_MODULES__`              |
 | A plugin package for the plugin market                             | ESM built with `@inpageedit/vite-plugin`, `export default` the plugin | `import type` from `@inpageedit/core` |
 
 Both are the same thing: a Cordis plugin that receives its own context `ctx`.
@@ -119,8 +119,8 @@ quick-edit tab. The shapes here (form fields, label keys, tab hooks) are the one
       },
     })
 
-    var Schema = ctx.Schema
-    var prefs = ctx.preferences.define('wordStats', {
+    const Schema = ctx.Schema
+    const prefs = ctx.preferences.define('wordStats', {
       schema: Schema.object({ showTab: Schema.boolean().default(true) }),
       form: {
         category: 'editor', // a settings tab: 'general' or 'editor'
@@ -136,8 +136,8 @@ quick-edit tab. The shapes here (form fields, label keys, tab hooks) are the one
         return ctx.$('.button')
       }, // a function follows language switches
       onClick: function () {
-        var title = ctx.currentPage.wikiTitle.getMainText()
-        var count = title.split(/\s+/).filter(Boolean).length
+        const title = ctx.currentPage.wikiTitle.getMainText()
+        const count = title.split(/\s+/).filter(Boolean).length
         ctx.modal.notify('info', {
           title: ctx.$('.button'),
           content: ctx.$('.count', { count: count }),
@@ -149,7 +149,7 @@ quick-edit tab. The shapes here (form fields, label keys, tab hooks) are the one
     ctx.on('quick-edit-ui/opened', function (view) {
       if (!prefs.get('showTab')) return
       var output
-      var dispose = ctx.effect(function () {
+      const dispose = ctx.effect(function () {
         return view.addTab({
           name: 'word-stats',
           label: function () {
@@ -157,7 +157,7 @@ quick-edit tab. The shapes here (form fields, label keys, tab hooks) are the one
           },
           render: function (container) {
             output = document.createElement('p')
-            container.appendChild(output) // the container is the tab's own: no ctx.mount needed
+            container.append(output) // the container is the tab's own: no ctx.mount needed
           },
           onActivate: function () {
             output.textContent = ctx.$('.chars', { count: view.getText().length })
@@ -165,7 +165,7 @@ quick-edit tab. The shapes here (form fields, label keys, tab hooks) are the one
         })
       })
       view.modal.on(view.modal.Event.Destroy, function () {
-        dispose()
+        return void dispose()
       })
     })
   },

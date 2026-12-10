@@ -673,7 +673,7 @@ https://cdn.jsdelivr.net/npm/@inpageedit/core@canary/dist/index.js
 
 ### 完整示例
 
-一个站点 gadget：加载 IPE，设置站点默认值，并在快速编辑窗口中显示编辑提示。1.0 示例的站内引导代码采用 ES5，面向 MediaWiki 1.35 的 ResourceLoader。
+一个站点 gadget：加载 IPE，设置站点默认值，并在快速编辑窗口中显示编辑提示。
 
 ::: code-group
 
@@ -719,7 +719,7 @@ document.body.append(
     inject: ['quickEditUI'],
     apply: function (ctx) {
       ctx.on('quick-edit-ui/opened', function (view) {
-        var notice = document.createElement('p')
+        const notice = document.createElement('p')
         notice.style.color = 'red'
         notice.textContent = '你正在编辑 ' + view.session.page.title
         ctx.mount(view.slots.notices, notice)
@@ -728,12 +728,12 @@ document.body.append(
   }
 )
 
-;(function () {
-  var script = document.createElement('script')
-  script.src = 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js'
-  script.type = 'module'
-  document.body.appendChild(script)
-}())
+document.body.append(
+  Object.assign(document.createElement('script'), {
+    src: 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js',
+    type: 'module',
+  })
+)
 ```
 
 :::
@@ -848,12 +848,12 @@ mw.hook('InPageEdit.ready').add(() => {
   },
 })
 
-;(function () {
-  var script = document.createElement('script')
-  script.src = 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js'
-  script.type = 'module'
-  document.body.appendChild(script)
-}())
+document.body.append(
+  Object.assign(document.createElement('script'), {
+    src: 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js',
+    type: 'module',
+  })
+)
 ```
 
 ```css [MediaWiki:Gadget-InPageEditNext.css]
