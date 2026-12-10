@@ -126,9 +126,27 @@ jobs:
             | grep -Fx -B1 "$GITHUB_REF_NAME" | grep -Fvx "$GITHUB_REF_NAME" || true)
           echo "tag=$PREV" >> "$GITHUB_OUTPUT"
 
+      # Notes from this package's own commits: GitHub's generated notes list every pull request of
+      # the repository between the two tags, whichever package it touched.
+      - name: Write release notes
+        env:
+          PREV: ${{ steps.previous.outputs.tag }}
+        run: |
+          RANGE="${PREV:+$PREV..}$GITHUB_REF_NAME"
+          {
+            echo "## What's Changed"
+            echo
+            git log "$RANGE" --no-merges --format='* %s' -- packages/vite-plugin \
+              | grep -v '^\* chore(.*): release ' || true
+            if [ -n "$PREV" ]; then
+              echo
+              echo "**Full Changelog**: https://github.com/$GITHUB_REPOSITORY/compare/$PREV...$GITHUB_REF_NAME"
+            fi
+          } > release-notes.md
+          cat release-notes.md
+
       - name: GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           prerelease: ${{ needs.publish.outputs.prerelease == 'true' }}
-          generate_release_notes: true
-          previous_tag: ${{ steps.previous.outputs.tag }}
+          body_path: release-notes.md
