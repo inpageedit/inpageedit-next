@@ -27,6 +27,7 @@ import '@shikijs/vitepress-twoslash/style.css'
 import './style.scss'
 import DateFormat from '../components/DateFormat.vue'
 import VersionBanner from '../components/VersionBanner.vue'
+import SpotlightEntry from '../components/spotlight/SpotlightEntry.vue'
 
 export default {
   extends: DefaultTheme,
@@ -34,12 +35,14 @@ export default {
     return h(DefaultTheme.Layout, null, {
       // https://vitepress.dev/guide/extending-default-theme#layout-slots
       'layout-top': () => h(VersionBanner),
+      'home-hero-before': () => h('div', { class: 'home-spotlight' }, [h(SpotlightEntry)]),
     })
   },
   async enhanceApp({ app, router, siteData }) {
     app.component('IpeVersion', IpeVersion)
     app.component('DateFormat', DateFormat)
     app.component('PluginRegistryList', PluginRegistryList)
+    app.component('SpotlightEntry', SpotlightEntry)
 
     app.use(TwoslashFloatingVue)
 

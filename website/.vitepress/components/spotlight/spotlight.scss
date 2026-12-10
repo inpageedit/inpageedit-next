@@ -1,0 +1,417 @@
+/* --------------------------------------------------------------------------
+   1.0 spotlight page. Global on purpose: the opening, the acts and the scrolly share these
+   pieces. Everything is prefixed `spot-`; colours read the docs brick theme (`--brick-*`).
+   -------------------------------------------------------------------------- */
+
+.spotlight {
+  --spot-max: 1120px;
+  overflow-x: clip;
+  background-image: radial-gradient(var(--brick-stud) 2px, transparent 2.5px);
+  background-size: 24px 24px;
+}
+
+/* A brick: rounded square, darker stamp edge, a stud on top */
+.spot-brick {
+  --c: var(--brick-primary);
+  position: relative;
+  display: block;
+  border-radius: 22%;
+  background: var(--c);
+  box-shadow:
+    inset 0 -0.12em 0 rgba(0, 0, 0, 0.16),
+    0 0.14em 0 color-mix(in srgb, var(--c) 65%, #000);
+  font-size: var(--s, 40px);
+}
+.spot-brick::after {
+  content: '';
+  position: absolute;
+  inset: 26%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 80%, #fff);
+  box-shadow: 0 0.04em 0 color-mix(in srgb, var(--c) 70%, #000);
+}
+
+/* ---- buttons ---- */
+.spot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.spot-actions--center {
+  justify-content: center;
+}
+.spot-btn {
+  --c: var(--brick-bg);
+  --edge: var(--brick-border);
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 2px solid var(--edge);
+  background: var(--c);
+  color: var(--brick-text);
+  font-family: var(--brick-font-display);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none !important;
+  box-shadow: 0 4px 0 var(--edge);
+  cursor: pointer;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+.spot-btn:hover {
+  filter: brightness(1.04);
+}
+.spot-btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--edge);
+}
+.spot-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.spot-btn--primary {
+  --c: var(--brick-primary);
+  --edge: var(--brick-primary-strong);
+  color: var(--brick-on-primary);
+}
+.spot-btn--ghost {
+  --c: transparent;
+  box-shadow: none;
+  border-style: dashed;
+}
+.spot-btn--small {
+  align-self: flex-start;
+  padding: 6px 16px;
+  font-size: 13px;
+}
+
+.spot-badge {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #ffc83d;
+  color: #4a3500;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #c99410;
+  transform: rotate(-3deg);
+}
+
+/* ---- reveal on scroll ---- */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(32px) scale(0.98);
+  transition:
+    opacity 0.6s,
+    transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+[data-reveal].is-shown {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- acts ---- */
+.spot-act {
+  max-width: var(--spot-max);
+  margin: 0 auto;
+  padding: 96px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+}
+.spot-act--flip .spot-act__text {
+  order: 2;
+}
+.spot-act--stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.spot-act--wide {
+  max-width: 1360px;
+}
+.spot-act__text {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.spot-act__text--center {
+  align-items: center;
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.spot-act h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--brick-font-display);
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.spot-act p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.8;
+  color: var(--vp-c-text-2);
+}
+.spot-kicker {
+  align-self: flex-start;
+  padding: 2px 12px;
+  border-radius: 8px;
+  background: var(--brick-primary-soft);
+  color: var(--brick-primary);
+  font-weight: 800;
+  font-size: 14px;
+}
+.spot-act__text--center .spot-kicker {
+  align-self: center;
+}
+.spot-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 17px;
+}
+.spot-list li {
+  position: relative;
+  padding-left: 28px;
+}
+.spot-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.35em;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: #2fc46b;
+  box-shadow: 0 2px 0 #1e8a4a;
+}
+
+/* Act 1: a board of keys that sink when pressed */
+.spot-act__visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.spot-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--brick-surface);
+  box-shadow: inset 0 -4px 0 var(--brick-border);
+}
+.spot-key {
+  --c: var(--brick-primary);
+  width: clamp(72px, 16vw, 104px);
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: var(--c);
+  color: #fff;
+  font-family: var(--brick-font-display);
+  font-weight: 800;
+  font-size: 16px;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  box-shadow:
+    inset 0 -6px 0 rgba(0, 0, 0, 0.12),
+    0 8px 0 color-mix(in srgb, var(--c) 65%, #000);
+  cursor: pointer;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+.spot-key:active {
+  transform: translateY(8px);
+  box-shadow:
+    inset 0 -6px 0 rgba(0, 0, 0, 0.12),
+    0 0 0 color-mix(in srgb, var(--c) 65%, #000);
+}
+.spot-hint {
+  font-size: 14px !important;
+}
+
+/* Act 2: a sketch of the new window whose tabs light up one after another */
+.spot-window {
+  width: min(440px, 100%);
+  border-radius: 16px;
+  background: var(--brick-bg);
+  border: 2px solid var(--brick-border);
+  box-shadow: 0 8px 0 var(--brick-border);
+  overflow: hidden;
+  animation: spot-float 4s ease-in-out infinite;
+}
+.spot-window__head {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 16px;
+  font-weight: 800;
+  border-bottom: 2px solid var(--brick-border);
+}
+.spot-dots {
+  width: 44px;
+  height: 12px;
+  background: radial-gradient(circle, #ff5a5f 5px, transparent 5.5px) 0 0 / 16px 12px repeat-x;
+}
+.spot-window__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 16px 0;
+}
+.spot-tab {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--brick-surface);
+  font-size: 13px;
+  font-weight: 700;
+  animation: spot-tab 6s calc(var(--i) * 1s) infinite;
+}
+.spot-window__body {
+  padding: 16px;
+}
+.spot-scrolly-line {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--brick-border);
+  margin-bottom: 12px;
+}
+@keyframes spot-tab {
+  0%,
+  16% {
+    background: var(--brick-primary);
+    color: var(--brick-on-primary);
+  }
+  17%,
+  100% {
+    background: var(--brick-surface);
+    color: inherit;
+  }
+}
+@keyframes spot-float {
+  50% {
+    transform: translateY(-8px) rotate(-1deg);
+  }
+}
+
+/* Act 3: tool cards */
+.spot-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+.spot-tool {
+  --c: var(--brick-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 2px solid color-mix(in srgb, var(--c) 40%, var(--brick-border));
+  background: var(--brick-bg);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 40%, var(--brick-border));
+  text-align: left;
+  color: var(--vp-c-text-2);
+  font-size: 15px;
+  line-height: 1.7;
+  cursor: pointer;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s,
+    opacity 0.6s;
+}
+.spot-tool:active {
+  transform: translateY(6px) !important;
+  box-shadow: 0 0 0 transparent;
+}
+.spot-tool strong {
+  color: var(--brick-text);
+  font-family: var(--brick-font-display);
+  font-size: 19px;
+}
+.spot-tool__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--c);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 65%, #000);
+  font-size: 24px;
+}
+.spot-tool__go {
+  margin-top: auto;
+  color: var(--c);
+  font-weight: 800;
+}
+
+/* Act 4 cards */
+.spot-dev {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+.spot-dev__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--brick-surface);
+  color: var(--vp-c-text-2) !important;
+  text-decoration: none !important;
+  line-height: 1.7;
+}
+.spot-dev__card strong {
+  color: var(--brick-text);
+  font-family: var(--brick-font-display);
+  font-size: 18px;
+}
+
+/* Plugin demo: the tip step 2 puts into the quick-edit window */
+.spot-demo-tip {
+  margin: 0 0 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #fff5df;
+  color: #6b4a00;
+  font-weight: 700;
+}
+
+.spot-try__code {
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+@media (max-width: 767px) {
+  .spot-act {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 64px 20px;
+  }
+  .spot-act--flip .spot-act__text {
+    order: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight *,
+  .spotlight *::before,
+  .spotlight *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}

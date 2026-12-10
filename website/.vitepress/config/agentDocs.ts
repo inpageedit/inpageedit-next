@@ -78,6 +78,8 @@ async function writeRawPages(outDir: string, srcDir: string, pages: string[]) {
     // Drafts, templates and the repo README are not pages of the site
     if (page === 'README.md') continue
     if (page.split('/').some((part) => part.startsWith('_') || part.startsWith('.'))) continue
+    // Spotlight pages are a Vue component with no prose; guide/v1.md carries the same facts
+    if (page.startsWith('spotlight/')) continue
     const source = await resolveIncludes(await readFile(resolve(srcDir, page), 'utf8'), srcDir)
     const target = resolve(outDir, rawPath(page).slice(1))
     await mkdir(dirname(target), { recursive: true })
