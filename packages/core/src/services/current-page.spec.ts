@@ -104,6 +104,11 @@ describe('current-page quick-edit target', () => {
       vi.spyOn(ipe.wiki, 'landingPageUrl', 'get').mockReturnValue(location.origin + '/')
       vi.spyOn(ipe.wiki, 'articlePath', 'get').mockReturnValue('/wiki/$1')
       vi.spyOn(ipe.wiki, 'scriptPath', 'get').mockReturnValue('/w')
+      // The index entry comes from siteinfo's general.script: keep it consistent with scriptPath
+      vi.spyOn(ipe.wiki, 'general', 'get').mockReturnValue({
+        ...ipe.wiki.siteInfo.general,
+        script: '/w/index.php',
+      })
       const lookup = vi
         .spyOn(ipe.wikiTitle, 'newTitleFromRevision')
         .mockResolvedValue(ipe.wikiTitle.newTitle('Other'))
