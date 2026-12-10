@@ -98,6 +98,11 @@ export interface IPEModalOptions {
   bodyScroll?: boolean
   /** Enable drag only when `backdrop === false`. */
   draggable?: boolean
+  /**
+   * Resize by dragging the edges and corners. Defaults to `draggable`: only floating windows
+   * resize.
+   */
+  resizable?: boolean
 
   // --- timing & animations -------------------------------------------------
   /** Window animation (or legacy `animation`). */
@@ -141,6 +146,13 @@ export interface IPEModalOptions {
  * enough on either side to hold free header beside the header's buttons, which do not start a drag.
  */
 const dragKeepVisible = (width: number) => Math.min(width, Math.max(width * 0.1, 200))
+
+/** Smallest size a window can be resized to */
+const RESIZE_MIN_WIDTH = 280
+const RESIZE_MIN_HEIGHT = 160
+/** Resize handles: the four edges and the four corners */
+const RESIZE_EDGES = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'] as const
+type ResizeEdge = (typeof RESIZE_EDGES)[number]
 
 export type IPEModalNotifyType =
   | 'default'
@@ -390,6 +402,20 @@ export class IPEModal {
   private dragStartX = 0
   private dragStartY = 0
   private modalStartX = 0
+  private resizing?: {
+    edge: ResizeEdge
+    pointerId: number
+    x: number
+    y: number
+    /** The window's rect when the resize started, in page coordinates */
+    width: number
+    height: number
+    left: number
+    top: number
+    /** Where the window sits inside its host (the host is what gets positioned) */
+    offsetX: number
+    offsetY: number
+  }
   private modalStartY = 0
 
   // public helpers
@@ -512,6 +538,18 @@ export class IPEModal {
       $header.addEventListener('pointerdown', this.onDragStart.bind(this))
       $modal.classList.add('ipe-is-draggable')
     }
+    const resizable = this.options.resizable ?? this.options.draggable
+    const $resizeHandles =
+      resizable && !hasBackdrop
+        ? RESIZE_EDGES.map((edge) => {
+            const handle = createEl('div', {
+              className: `ipe-modal-modal__resize ipe-modal-modal__resize--${edge}`,
+              attrs: { 'aria-hidden': 'true' },
+            })
+            handle.addEventListener('pointerdown', (e) => this.onResizeStart(e, edge))
+            return handle
+          })
+        : []
 
     // Content
     const $content = createEl('div', { className: 'ipe-modal-modal__content' })
@@ -529,7 +567,7 @@ export class IPEModal {
 
     $footer.append($btnsLeft, $btnsRight)
 
-    $window.append($header, $content, $footer)
+    $window.append($header, $content, $footer, ...$resizeHandles)
     $modal.appendChild($window)
 
     // store refs
@@ -705,6 +743,7 @@ export class IPEModal {
 
     // cleanup drag listeners if any
     if (this.isDragging) this.stopDrag()
+    if (this.resizing) this.stopResize()
 
     this.$window?.removeEventListener('mouseenter', this.stopCloseTimer)
 
@@ -1233,6 +1272,100 @@ export class IPEModal {
     this.get$modal().classList.remove('ipe-is-dragging')
     // 移除 ipe-is-dragging 会让窗口重播进入动画，故以内联 animation: none 关掉动画；
     // 不要在此之后再设置 animation-name，否则动画会重新播放
+    this.get$window().style.animation = 'none'
+  }
+
+  // ------------------------------ resize handlers ------------------------------ //
+  private onResizeStart(e: PointerEvent, edge: ResizeEdge): void {
+    if (e.button !== 0 || this.resizing || this.isDragging) return
+    e.preventDefault()
+    e.stopPropagation()
+    this.bringToFront()
+
+    const modal = this.get$modal()
+    const host = modal.getBoundingClientRect()
+    const win = this.get$window().getBoundingClientRect()
+    this.resizing = {
+      edge,
+      pointerId: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      width: win.width,
+      height: win.height,
+      left: win.left + window.scrollX,
+      top: win.top + window.scrollY,
+      offsetX: win.left - host.left,
+      offsetY: win.top - host.top,
+    }
+    // Same left/top positioning as a drag, so the north and west edges can move the window
+    modal.style.transform = 'none'
+    modal.style.left = `${host.left + window.scrollX}px`
+    modal.style.top = `${host.top + window.scrollY}px`
+
+    document.addEventListener('pointermove', this.onResizeMove)
+    document.addEventListener('pointerup', this.onResizeEnd)
+    document.addEventListener('pointercancel', this.onResizeEnd)
+    modal.classList.add('ipe-is-resizing')
+  }
+
+  private onResizeMove = (e: PointerEvent): void => {
+    const start = this.resizing
+    if (!start || e.pointerId !== start.pointerId) return
+    e.preventDefault()
+
+    // The moving edge stops at the visual viewport's edge; an edge already off screen (the window
+    // was dragged partly out) cannot go further out.
+    const view = window.visualViewport
+    const viewLeft = view?.pageLeft ?? window.scrollX
+    const viewTop = view?.pageTop ?? window.scrollY
+    const viewRight = viewLeft + (view?.width ?? window.innerWidth)
+    const viewBottom = viewTop + (view?.height ?? window.innerHeight)
+    const dx = e.clientX - start.x
+    const dy = e.clientY - start.y
+    const right = start.left + start.width
+    const bottom = start.top + start.height
+
+    let { left, top, width, height } = start
+    if (start.edge.includes('e')) {
+      width = Math.min(start.width + dx, Math.max(right, viewRight) - left)
+    }
+    if (start.edge.includes('w')) {
+      left = Math.max(start.left + dx, Math.min(start.left, viewLeft))
+      left = Math.min(left, right - RESIZE_MIN_WIDTH)
+      width = right - left
+    }
+    if (start.edge.includes('s')) {
+      height = Math.min(start.height + dy, Math.max(bottom, viewBottom) - top)
+    }
+    if (start.edge.includes('n')) {
+      top = Math.max(start.top + dy, Math.min(start.top, viewTop))
+      top = Math.min(top, bottom - RESIZE_MIN_HEIGHT)
+      height = bottom - top
+    }
+    width = Math.max(width, RESIZE_MIN_WIDTH)
+    height = Math.max(height, RESIZE_MIN_HEIGHT)
+
+    const modal = this.get$modal()
+    const win = this.get$window()
+    modal.style.left = `${left - start.offsetX}px`
+    modal.style.top = `${top - start.offsetY}px`
+    win.style.width = `${width}px`
+    win.style.height = `${height}px`
+    win.classList.add('ipe-is-resized')
+  }
+
+  private onResizeEnd = (e: PointerEvent): void => {
+    if (e.pointerId === this.resizing?.pointerId) this.stopResize()
+  }
+
+  private stopResize(): void {
+    if (!this.resizing) return
+    this.resizing = undefined
+    document.removeEventListener('pointermove', this.onResizeMove)
+    document.removeEventListener('pointerup', this.onResizeEnd)
+    document.removeEventListener('pointercancel', this.onResizeEnd)
+    this.get$modal().classList.remove('ipe-is-resizing')
+    // As after a drag: keep the open animation from replaying
     this.get$window().style.animation = 'none'
   }
 

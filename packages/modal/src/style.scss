@@ -368,6 +368,85 @@ body.ipe-modal-no-scroll {
   height: min(calc(100dvh - #{$chrome}), 80vh);
 }
 
+/* ------------------------------- Resize ------------------------------------ */
+/* Handles inside the window's border: the window clips its overflow */
+.ipe-modal-modal__resize {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+}
+.ipe-modal-modal__resize--n,
+.ipe-modal-modal__resize--s {
+  left: 14px;
+  right: 14px;
+  height: 7px;
+  cursor: ns-resize;
+}
+.ipe-modal-modal__resize--n {
+  top: 0;
+}
+.ipe-modal-modal__resize--s {
+  bottom: 0;
+}
+.ipe-modal-modal__resize--e,
+.ipe-modal-modal__resize--w {
+  top: 14px;
+  bottom: 14px;
+  width: 7px;
+  cursor: ew-resize;
+}
+.ipe-modal-modal__resize--e {
+  right: 0;
+}
+.ipe-modal-modal__resize--w {
+  left: 0;
+}
+.ipe-modal-modal__resize--ne,
+.ipe-modal-modal__resize--se,
+.ipe-modal-modal__resize--sw,
+.ipe-modal-modal__resize--nw {
+  width: 14px;
+  height: 14px;
+}
+.ipe-modal-modal__resize--ne {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+.ipe-modal-modal__resize--sw {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+.ipe-modal-modal__resize--nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+.ipe-modal-modal__resize--se {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+/* A resized window keeps the size it was given; the content fills it between header and footer */
+.ipe-modal-modal__window.ipe-is-resized {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  max-height: none;
+  > .ipe-modal-modal__content {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+}
+.ipe-modal-modal.ipe-is-resizing {
+  user-select: none;
+  .ipe-modal-modal__window {
+    animation: none;
+  }
+}
+
 /* -------------------------------- Header ----------------------------------- */
 .ipe-modal-modal__header {
   display: grid;
