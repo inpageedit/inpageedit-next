@@ -15,6 +15,20 @@ export interface QuickUsageEntry {
   title: string
 }
 
+/**
+ * A page linking to or transcluding the target, as on Special:WhatLinksHere. A redirect lists the
+ * pages that link through it.
+ */
+export interface QuickUsageBacklink extends QuickUsageEntry {
+  /** Links to the target (a redirect to it counts) */
+  link: boolean
+  /** Transcludes the target, e.g. uses it as a template */
+  transclusion: boolean
+  redirect: boolean
+  /** Pages linking to the redirect; empty for a page that is not one */
+  redirectLinks: QuickUsageEntry[]
+}
+
 /** A file a page uses, with what the wiki knows about it. */
 export interface QuickUsageFile {
   /** Prefixed title, e.g. `File:Example.png` */
@@ -43,7 +57,7 @@ declare module '@inpageedit/engine' {
 
 const LIST_PROPS = { templates: 'tl', images: 'im' } as const
 
-/** What a page uses: transcluded templates and embedded files. */
+/** What a page uses (transcluded templates, embedded files) and which pages link to or transclude it. */
 export class QuickUsageService extends Service {
   static inject = ['api']
 
@@ -97,6 +111,65 @@ export class QuickUsageService extends Service {
     }
     // A generator returns pages in no particular order
     return files.sort((a, b) => a.title.localeCompare(b.title))
+  }
+
+  /**
+   * Pages linking to or transcluding the page, in one query: the first `limit` of each, merged by
+   * page (links first), redirects with the pages linking through them. `more` tells there are
+   * others: the full list is Special:WhatLinksHere.
+   */
+  async backlinks(
+    target: QuickUsageTarget,
+    limit = 50
+  ): Promise<{ links: QuickUsageBacklink[]; more: boolean }> {
+    const page = await this.pageOf(target)
+    const { data }: { data: any } = await this.ctx.api.get({
+      action: 'query',
+      list: 'backlinks|embeddedin',
+      bllimit: limit,
+      blredirect: true,
+      eilimit: limit,
+      ...('pageId' in page
+        ? { blpageid: page.pageId, eipageid: page.pageId }
+        : { bltitle: page.title, eititle: page.title }),
+    })
+    const byTitle = new Map<string, QuickUsageBacklink>()
+    const entry = ({ ns, title }: QuickUsageEntry) => {
+      let found = byTitle.get(title)
+      if (!found) {
+        found = { ns, title, link: false, transclusion: false, redirect: false, redirectLinks: [] }
+        byTitle.set(title, found)
+      }
+      return found
+    }
+    for (const link of data?.query?.backlinks ?? []) {
+      const found = entry(link)
+      found.link = true
+      found.redirect = !!link.redirect
+      found.redirectLinks = (link.redirlinks ?? []).map(({ ns, title }: QuickUsageEntry) => ({
+        ns,
+        title,
+      }))
+    }
+    for (const page of data?.query?.embeddedin ?? []) entry(page).transclusion = true
+    return { links: [...byTitle.values()], more: !!data?.continue }
+  }
+
+  /** list=backlinks and list=embeddedin take a title or a page ID only */
+  private async pageOf(target: QuickUsageTarget): Promise<{ title: string } | { pageId: number }> {
+    if (target.revision) {
+      const { data }: { data: any } = await this.ctx.api.get({
+        action: 'query',
+        revids: target.revision,
+      })
+      const pageId = data?.query?.pages?.[0]?.pageid
+      if (!pageId)
+        throw new Error(`[InPageEdit] quickUsage: no page has revision ${target.revision}`)
+      return { pageId }
+    }
+    if (target.pageId) return { pageId: target.pageId }
+    if (target.title) return { title: target.title }
+    throw new Error('[InPageEdit] quickUsage: give a title, page ID or revision')
   }
 
   private async list(target: QuickUsageTarget, prop: keyof typeof LIST_PROPS) {

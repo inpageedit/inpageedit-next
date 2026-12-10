@@ -1,6 +1,7 @@
 import {
   Service,
   type InPageEdit,
+  type QuickUsageBacklink,
   type QuickUsageEntry,
   type QuickUsageFile,
   type QuickUsageTarget,
@@ -19,7 +20,7 @@ import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 import './style.scss'
 
-export type QuickUsageKind = 'templates' | 'images'
+export type QuickUsageKind = 'templates' | 'images' | 'backlinks'
 
 declare module '@inpageedit/engine' {
   interface InPageEdit {
@@ -27,7 +28,10 @@ declare module '@inpageedit/engine' {
   }
 }
 
-/** Lists of the templates and files a page uses, also linked from the quick edit window. */
+/**
+ * Lists of the templates and files a page uses and of the pages linking to it, also tabs of the
+ * quick edit window.
+ */
 export class QuickUsageUIService extends Service {
   static inject = ['quickUsage', 'modal', 'wiki', 'wikiTitle', 'i18n']
 
@@ -45,12 +49,12 @@ export class QuickUsageUIService extends Service {
     })
   }
 
-  /** "Templates" and "Images" tabs of a quick-edit window */
+  /** "Templates", "Images" and "Links here" tabs of a quick-edit window */
   private attachToQuickEdit(ctx: InPageEdit, view: QuickEditView) {
     if (view.session.page.isNew) return
     const dispose = ctx.effect(() => {
       const title = view.session.page.title
-      const removers = (['templates', 'images'] as const).map((kind, i) =>
+      const removers = (['templates', 'images', 'backlinks'] as const).map((kind, i) =>
         view.addTab({
           name: kind,
           label: () => this.$(`tab.${kind}`),
@@ -81,6 +85,11 @@ export class QuickUsageUIService extends Service {
     return this.show('images', target)
   }
 
+  /** Pages linking to or transcluding the page, redirects with the pages linking through them. */
+  showBacklinks(target: QuickUsageTarget) {
+    return this.show('backlinks', target)
+  }
+
   /** Open a non-blocking, draggable window listing what the page uses. */
   show(kind: QuickUsageKind, target: QuickUsageTarget): CustomIPEModal {
     this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: `${kind}-used` })
@@ -107,6 +116,7 @@ export class QuickUsageUIService extends Service {
   }) => {
     const { kind, target } = props
     if (kind === 'images') return this.ImageGrid({ target, editor: props.editor })
+    if (kind === 'backlinks') return this.Backlinks({ target })
     type State =
       | { status: 'loading' }
       | { status: 'done'; entries: QuickUsageEntry[] }
@@ -117,7 +127,7 @@ export class QuickUsageUIService extends Service {
       (error) => setState({ status: 'failed', error })
     )
     return (
-      <section class="ipe-quick-usage__templates">
+      <section class="ipe-quick-usage__templates ipe-prose">
         <Show when={state().status === 'loading'}>
           <ProgressBar />
         </Show>
@@ -125,7 +135,7 @@ export class QuickUsageUIService extends Service {
           {(done) => (
             <Show when={done().entries.length} fallback={<p>{this.$('empty')}</p>}>
               <ol>
-                <For each={done().entries}>{(entry) => this.templateItem(entry)}</For>
+                <For each={done().entries}>{(entry) => <li>{this.pageLink(entry)}</li>}</For>
               </ol>
             </Show>
           )}
@@ -143,16 +153,103 @@ export class QuickUsageUIService extends Service {
     )
   }
 
-  private templateItem(entry: QuickUsageEntry): JSX.Element {
+  /** A page's link, then its quick edit link when quick edit is loaded */
+  private pageLink(entry: QuickUsageEntry): JSX.Element {
     const title = this.ctx.wikiTitle.newTitle(entry.title)
     const quickEditUI = this.ctx.get('quickEditUI')
+    return [
+      <a href={title.getURL().toString()} target="_blank" rel="noopener noreferrer">
+        {title.getPrefixedText()}
+      </a>,
+      quickEditUI && [' (', quickEditUI.createLink({ title: entry.title }, { label: '' }), ')'],
+    ]
+  }
+
+  /**
+   * The first pages linking to or transcluding the page, each redirect with the pages linking
+   * through it. The full list, with its filters, is Special:WhatLinksHere.
+   */
+  private Backlinks = (props: { target: QuickUsageTarget }) => {
+    const LIMIT = 50
+    type State =
+      | { status: 'loading' }
+      | { status: 'done'; links: QuickUsageBacklink[]; more: boolean }
+      | { status: 'failed'; error: unknown }
+    const [state, setState] = createSignal<State>({ status: 'loading' })
+    this.ctx.quickUsage.backlinks(props.target, LIMIT).then(
+      ({ links, more }) => setState({ status: 'done', links, more }),
+      (error) => setState({ status: 'failed', error })
+    )
+    const specialUrl = () =>
+      props.target.title
+        ? this.ctx.wikiTitle
+            .newTitle(`Special:WhatLinksHere/${props.target.title}`)
+            .getURL()
+            .toString()
+        : undefined
     return (
-      <li>
-        <a href={title.getURL().toString()} target="_blank" rel="noopener noreferrer">
-          {title.getPrefixedText()}
-        </a>
-        {quickEditUI && [' (', quickEditUI.createLink({ title: entry.title }, { label: '' }), ')']}
-      </li>
+      <section class="ipe-quick-usage__backlinks ipe-prose">
+        <Show when={state().status === 'loading'}>
+          <ProgressBar />
+        </Show>
+        <Show
+          when={
+            state().status === 'done' && (state() as { links: QuickUsageBacklink[]; more: boolean })
+          }
+        >
+          {(done) => (
+            <>
+              <Show when={done().links.length} fallback={<p>{this.$('empty')}</p>}>
+                <ol>
+                  <For each={done().links}>
+                    {(link) => (
+                      <li>
+                        {this.pageLink(link)}
+                        <Show when={link.transclusion}>
+                          {' '}
+                          <span class="ipe-quick-usage__tag">{this.$('transclusion')}</span>
+                        </Show>
+                        <Show when={link.redirect}>
+                          {' '}
+                          <span class="ipe-quick-usage__tag">{this.$('redirect')}</span>
+                          <Show when={link.redirectLinks.length}>
+                            <ul>
+                              <For each={link.redirectLinks}>
+                                {(entry) => <li>{this.pageLink(entry)}</li>}
+                              </For>
+                            </ul>
+                          </Show>
+                        </Show>
+                      </li>
+                    )}
+                  </For>
+                </ol>
+              </Show>
+              <Show when={specialUrl()}>
+                {(url) => (
+                  <p class="ipe-quick-usage__all">
+                    <a href={url()} target="_blank" rel="noopener noreferrer">
+                      <IconExternalLink />
+                      {done().more
+                        ? this.$('backlinksMore', { count: LIMIT })
+                        : this.$('backlinksSpecial')}
+                    </a>
+                  </p>
+                )}
+              </Show>
+            </>
+          )}
+        </Show>
+        <Show when={state().status === 'failed' && (state() as { error: unknown })}>
+          {(failed) => (
+            <Alert type="error">
+              {failed().error instanceof Error
+                ? (failed().error as Error).message
+                : String(failed().error)}
+            </Alert>
+          )}
+        </Show>
+      </section>
     )
   }
 

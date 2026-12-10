@@ -414,6 +414,11 @@ a.ipe-page-link:not(#ipe-_) {
     &::marker {
       color: var(--ipe-color-muted);
     }
+    // A nested list belongs to its item: no paragraph gap after it
+    > ul,
+    > ol {
+      margin: 0.3em 0;
+    }
   }
   blockquote {
     margin: 1em 0;

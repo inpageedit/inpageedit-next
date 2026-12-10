@@ -81,3 +81,28 @@
     }
   }
 }
+
+.ipe-quick-usage__tag {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ipe-color-surface);
+  color: var(--ipe-color-muted);
+  font-size: 0.8em;
+}
+
+// Inside .ipe-prose, whose `p` margins would win over a single class
+.ipe-prose .ipe-quick-usage__all {
+  margin-block: 12px 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--ipe-color-border);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  svg.ipe-icon {
+    width: 16px;
+    height: 16px;
+  }
+}

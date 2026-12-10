@@ -2,10 +2,13 @@ import { MockWiki } from './mockWiki.js'
 
 /**
  * MockWiki plus `action=move` and paged `prop=templates|images` queries.
- * Usage lists are seeded through `usage`, two entries per response to exercise `continue`.
+ * Usage lists are seeded through `usage`, two entries per response to exercise `continue`;
+ * `list=backlinks|embeddedin` answers from `backlinks` and `embeddedin`, cut at their limits.
  */
 export class MockWikiPageTools extends MockWiki {
   usage = new Map<string, { templates: string[]; images: string[] }>()
+  backlinks = new Map<string, { title: string; ns?: number; redirlinks?: string[] }[]>()
+  embeddedin = new Map<string, string[]>()
   moves: Record<string, any>[] = []
 
   constructor() {
@@ -15,6 +18,9 @@ export class MockWikiPageTools extends MockWiki {
       const req = new Request(input, init)
       const params = await readParams(req.clone())
       if (params.action === 'move') return Response.json(this.move(params))
+      if (params.action === 'query' && String(params.list).includes('backlinks')) {
+        return Response.json(this.backlinksList(params))
+      }
       if (params.action === 'query' && params.generator === 'images') {
         return Response.json(this.usageFiles(params))
       }
@@ -60,6 +66,34 @@ export class MockWikiPageTools extends MockWiki {
         continue: { gimcontinue: String(next), continue: 'gimcontinue||' },
       }),
       query: { pages },
+    }
+  }
+
+  private backlinksList(params: Record<string, any>) {
+    const title = String(params.bltitle)
+    const all = this.backlinks.get(title) ?? []
+    const limit = Number(params.bllimit)
+    const backlinks = all.slice(0, limit).map(({ title, ns = 0, redirlinks }) => ({
+      ns,
+      title,
+      ...(redirlinks && {
+        redirect: true,
+        redirlinks: redirlinks.map((t) => ({ ns: 0, title: t })),
+      }),
+    }))
+    const embedded = String(params.list).includes('embeddedin')
+      ? (this.embeddedin.get(title) ?? [])
+      : []
+    const eilimit = Number(params.eilimit)
+    const more = all.length > limit || embedded.length > eilimit
+    return {
+      ...(more && { continue: { blcontinue: `0|${limit}`, continue: '-||' } }),
+      query: {
+        backlinks,
+        ...(String(params.list).includes('embeddedin') && {
+          embeddedin: embedded.slice(0, eilimit).map((t) => ({ ns: 0, title: t })),
+        }),
+      },
     }
   }
 
