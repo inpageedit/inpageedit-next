@@ -97,6 +97,29 @@
   font-size: 13px;
 }
 
+// A floating window the user resized: the textarea grows and shrinks with it, the summary and
+// options stay in view
+.ipe-quick-edit.ipe-is-resized {
+  > .ipe-modal-modal__content {
+    display: flex;
+    flex-direction: column;
+  }
+  .ipe-quick-edit__form {
+    flex: 1;
+    min-height: 0;
+  }
+  .ipe-quick-edit__content:not([hidden]) {
+    flex: 1;
+    min-height: 0;
+  }
+  .ipe-quick-edit__textarea {
+    flex: 1;
+    height: auto;
+    min-height: 6em;
+    resize: none;
+  }
+}
+
 // Phones: the window fills the screen (modal `narrowFullscreen`) and the textarea takes the height
 // the rest of the form leaves, so there is no blank space under the options
 @media (max-width: 600px) {
