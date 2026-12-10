@@ -89,7 +89,7 @@ const steps = computed(() => t.value.act4.steps)
 const ADDED: ((win: Element | null) => Element | null | undefined)[] = [
   () => document.querySelector('#ipe-toolbox__hello-brick button'),
   (win) => win?.querySelector('.spot-demo-tip'),
-  (win) => win?.querySelector('[data-tab="stats"]'),
+  (win) => win?.querySelector('.ipe-tabs__tab[data-value="stats"]'),
   (win) => win?.querySelector('.ipe-modal-modal__title'),
   (win) => [...(win?.querySelectorAll('.spot-demo-tip') ?? [])].at(-1),
 ]
