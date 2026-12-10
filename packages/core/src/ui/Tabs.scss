@@ -1,0 +1,81 @@
+// A pill track on the surface colour; the active tab is a raised chip on the background colour.
+// The strip is as wide as its tabs (`.ipe-tabs--fill`: the full width, shared by the tabs); out
+// of room, it scrolls and its cut-off ends fade out (classes set by Tabs.tsx).
+.ipe-ui .ipe-tabs {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border-radius: var(--ipe-radius-round);
+  background: var(--ipe-color-surface);
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  --ipe-fade-before: 0px;
+  --ipe-fade-after: 0px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--ipe-fade-before),
+    #000 calc(100% - var(--ipe-fade-after)),
+    transparent
+  );
+  &.ipe-has-before {
+    --ipe-fade-before: 28px;
+  }
+  &.ipe-has-after {
+    --ipe-fade-after: 28px;
+  }
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &.ipe-tabs--fill {
+    width: auto;
+    .ipe-tabs__tab {
+      flex: 1 0 auto;
+    }
+  }
+
+  .ipe-tabs__tab {
+    flex: none;
+    margin: 0;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: var(--ipe-radius-round);
+    background: transparent;
+    color: var(--ipe-color-muted);
+    font: inherit;
+    font-family: var(--ipe-font-display);
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      color 0.15s,
+      background-color 0.15s;
+    &:hover {
+      color: var(--ipe-color-text);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--ipe-color-primary);
+      outline-offset: -2px;
+    }
+    &.ipe-is-active {
+      color: var(--ipe-color-primary);
+      background: var(--ipe-color-bg);
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12);
+    }
+  }
+
+  @media (max-width: 480px) {
+    gap: 0;
+    .ipe-tabs__tab {
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+  }
+}

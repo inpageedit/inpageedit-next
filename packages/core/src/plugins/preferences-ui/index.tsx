@@ -10,6 +10,7 @@ import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
 import { Endpoints } from '../../constants/endpoints'
 import { IconPuzzle, IconSettingsFilled } from '../../ui/icons'
+import { Tabs } from '../../ui/Tabs'
 import { keyComboLabel } from '../../ui/KeyCombo'
 import { sharedKeyCombos, withoutKeyCombos } from '../../utils/key-combo'
 import { withLocales } from '../../utils/locales'
@@ -375,19 +376,6 @@ export class PreferencesUIService extends Service {
     ]
     onCleanup(() => offs.forEach((off) => off()))
 
-    /** Fade the ends of the tab strip that have more tabs scrolled out of view */
-    const fadeOverflow = (el: HTMLElement) => {
-      const update = () => {
-        el.classList.toggle('ipe-has-before', el.scrollLeft > 1)
-        el.classList.toggle('ipe-has-after', el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
-      }
-      el.addEventListener('scroll', update, { passive: true })
-      tabsObserver = new ResizeObserver(update)
-      tabsObserver.observe(el)
-    }
-    let tabsObserver: ResizeObserver | undefined
-    onCleanup(() => tabsObserver?.disconnect())
-
     const store = ctx.get('market')
     /** Name of the market plugin found in `scopes`, if one defined it */
     const pluginName = (scopes: object[]) => {
@@ -628,28 +616,17 @@ export class PreferencesUIService extends Service {
       <div class="ipe-preferences" onKeyDown={onKeyDown}>
         <Show when={!props.namespaces}>
           <nav class="ipe-preferences__nav">
-            <div class="ipe-preferences__tabs" role="tablist" ref={fadeOverflow}>
-              <For each={tabs()}>
-                {(tab) => (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeCategory()?.name === tab.name ? 'true' : 'false'}
-                    class={{
-                      'ipe-preferences__tab': true,
-                      'ipe-is-active': activeCategory()?.name === tab.name,
-                    }}
-                    data-value={tab.name}
-                    onClick={(e) => {
-                      setActive(tab.name)
-                      setResets([])
-                      e.currentTarget.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'nearest',
-                        inline: 'center',
-                      })
-                    }}
-                  >
+            <Tabs
+              class="ipe-tabs--fill ipe-preferences__tabs"
+              value={activeCategory()?.name ?? ''}
+              onChange={(name) => {
+                setActive(name)
+                setResets([])
+              }}
+              items={tabs().map((tab) => ({
+                value: tab.name,
+                label: (
+                  <>
                     {(version(), text(tab.label))}
                     <Show when={pluginName((tab as RegisteredCategory).scopes ?? [])}>
                       {(name) => (
@@ -658,10 +635,10 @@ export class PreferencesUIService extends Service {
                         </span>
                       )}
                     </Show>
-                  </button>
-                )}
-              </For>
-            </div>
+                  </>
+                ),
+              }))}
+            />
             {/* Wide windows only (style.scss); the About tab shows it everywhere */}
             <div class="ipe-preferences__version">v{ctx.version}</div>
           </nav>

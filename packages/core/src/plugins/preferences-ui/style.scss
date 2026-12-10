@@ -55,15 +55,15 @@
       font-size: 12px;
       font-family: var(--ipe-font-code);
     }
-    // The same capsule as the top strip, stood on end
-    .ipe-preferences__tabs {
+    // The same capsule as the top strip, stood on end (outranks Tabs.scss, --fill included)
+    &:is(.ipe-ui *) .ipe-preferences__tabs.ipe-tabs--fill {
       flex-direction: column;
       gap: 2px;
       margin: 0;
       border-radius: calc(var(--ipe-radius-lg) * 7 / 6);
       overflow: visible;
       mask-image: none;
-      .ipe-preferences__tab {
+      .ipe-tabs__tab {
         flex: none;
         padding: 7px 14px;
         text-align: start;
@@ -75,65 +75,7 @@
 
 .ipe-preferences {
   &__tabs {
-    display: flex;
-    gap: 4px;
     margin-bottom: 16px;
-    padding: 4px;
-    border-radius: var(--ipe-radius-round);
-    background: var(--ipe-color-surface);
-    white-space: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    // Tabs cut off at an end fade out there (classes set by the script as the strip scrolls)
-    --ipe-fade-before: 0px;
-    --ipe-fade-after: 0px;
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      #000 var(--ipe-fade-before),
-      #000 calc(100% - var(--ipe-fade-after)),
-      transparent
-    );
-    &.ipe-has-before {
-      --ipe-fade-before: 28px;
-    }
-    &.ipe-has-after {
-      --ipe-fade-after: 28px;
-    }
-    // Tabs share the full width; on narrow screens they keep their text width and the strip scrolls
-    .ipe-preferences__tab {
-      flex: 1 0 auto;
-      padding: 6px 14px;
-      text-align: center;
-      border-radius: var(--ipe-radius-round);
-      font-family: var(--ipe-font-display);
-      font-weight: 700;
-      color: var(--ipe-color-muted);
-      cursor: pointer;
-      user-select: none;
-      transition:
-        color 0.15s,
-        background-color 0.15s;
-      &:hover {
-        color: var(--ipe-color-text);
-      }
-      &:focus-visible {
-        outline: 2px solid var(--ipe-color-primary);
-        outline-offset: -2px;
-      }
-      &.ipe-is-active {
-        color: var(--ipe-color-primary);
-        background: var(--ipe-color-bg);
-        box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12);
-      }
-    }
-    @media (max-width: 480px) {
-      gap: 0;
-      .ipe-preferences__tab {
-        padding: 6px 8px;
-        font-size: 13px;
-      }
-    }
   }
 
   // Hierarchy as in a settings list: a larger group title over a hairline, then rows of a

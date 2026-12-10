@@ -17,6 +17,7 @@ import type { QuickEditView } from '../quick-edit'
 import { Alert } from '../../ui/Alert'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { Field } from '../../ui/form'
+import { Tabs } from '../../ui/Tabs'
 import {
   FileCard,
   FileCardAction,
@@ -28,7 +29,6 @@ import {
   type FileCardTone,
 } from '../../ui/FileCard'
 import { FileLinks } from '../../ui/FileLinks'
-import { Segmented } from '../../ui/Segmented'
 import { IconUpload, IconUploadFilled } from '../../ui/icons'
 import { createSlots, modalNode } from '../../ui/modal-content'
 import { withLocales } from '../../utils/locales'
@@ -1003,12 +1003,11 @@ export class QuickUploadUIService extends Service {
           data-mode={mode()}
         >
           {slots.notices}
-          <Segmented
-            name={`${idPrefix}-mode`}
+          <Tabs
             class="ipe-quick-upload__modes"
             value={mode()}
             onChange={showMode}
-            options={[
+            items={[
               { value: 'upload', label: $('view.upload') },
               { value: 'recent', label: $('view.recent') },
             ]}
