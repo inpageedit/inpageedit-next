@@ -162,8 +162,14 @@ export class QuickEditUIService extends Service {
   /** Windows still loading, by `loadingKey` */
   private readonly loading = new Map<string, CustomIPEModal>()
 
+  /** Bumped when the messages change, so labels rendered outside a modal re-translate */
+  private languageVersion: () => number
+  private setLanguageVersion: (update: (v: number) => number) => void
+
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickEditUI', true)
+    ;[this.languageVersion, this.setLanguageVersion] = createSignal(0)
+    ctx.on('i18n/changed', () => this.setLanguageVersion((v) => v + 1))
     ctx.i18n.define(
       'quickEditUI',
       withLocales(
@@ -832,8 +838,15 @@ export class QuickEditUIService extends Service {
       e.preventDefault()
       void this.open(target)
     })
-    const label = options.label ?? this.ctx.$('quickEditUI.quickEdit')
-    render(() => [options.icon === false ? null : <IconQuickEdit class="ipe-icon" />, label], a)
+    // A function child, re-run when a locale loaded later fires i18n/changed: the render function
+    // itself runs once
+    render(
+      () => [
+        options.icon === false ? null : <IconQuickEdit class="ipe-icon" />,
+        () => (this.languageVersion(), options.label ?? this.ctx.$('quickEditUI.quickEdit')),
+      ],
+      a
+    )
     return a
   }
 }

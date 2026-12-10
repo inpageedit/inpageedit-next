@@ -65,8 +65,14 @@ export class QuickDiffUIService extends Service {
   /** The latest request of each window; a reused window shows only its latest response */
   private readonly requests = new WeakMap<CustomIPEModal, object>()
 
+  /** Bumped when the messages change, so labels rendered outside a modal re-translate */
+  private languageVersion: () => number
+  private setLanguageVersion: (update: (v: number) => number) => void
+
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickDiffUI', true)
+    ;[this.languageVersion, this.setLanguageVersion] = createSignal(0)
+    ctx.on('i18n/changed', () => this.setLanguageVersion((v) => v + 1))
     ctx.i18n.define(
       'quickDiffUI',
       withLocales(
@@ -393,7 +399,7 @@ export class QuickDiffUIService extends Service {
                   this.open({ fromrev, torev })
                 }}
               >
-                {this.$('quickDiff')}
+                {(this.languageVersion(), this.$('quickDiff'))}
               </button>
             </span>
           ),
@@ -421,8 +427,15 @@ export class QuickDiffUIService extends Service {
       e.preventDefault()
       this.open(compare)
     })
-    const label = options.label ?? this.$('quickDiff')
-    render(() => [options.icon === false ? null : <IconQuickDiff class="ipe-icon" />, label], a)
+    // A function child, re-run when a locale loaded later fires i18n/changed: the render function
+    // itself runs once
+    render(
+      () => [
+        options.icon === false ? null : <IconQuickDiff class="ipe-icon" />,
+        () => (this.languageVersion(), options.label ?? this.$('quickDiff')),
+      ],
+      a
+    )
     return a
   }
 }
