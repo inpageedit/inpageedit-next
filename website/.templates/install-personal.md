@@ -1,17 +1,17 @@
 ## 个人安装方式
 
-### 使用动态导入 （推荐）
+### 使用模块脚本（推荐）
 
-在个人 JS 页面添加以下代码：
+在个人 JS 页面添加以下 ES5 引导代码（适用于 MediaWiki 1.35 的 ResourceLoader）。InPageEdit 本体仍作为外部模块加载，需要现代浏览器：
 
 ```js [Special:MyPage/common.js]
 // InPageEdit NEXT
-document.body.append(
-  Object.assign(document.createElement('script'), {
-    src: 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js',
-    type: 'module',
-  })
-)
+;(function () {
+  var script = document.createElement('script')
+  script.src = 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js'
+  script.type = 'module'
+  document.body.appendChild(script)
+}())
 ```
 
 ::: details 其他安装方式
@@ -71,6 +71,6 @@ InPageEdit-NEXT 是 ES 模块脚本，直接使用 `mw.loader` 加载会报错�
 
 你也许有想过这个问题：为什么不直接使用 `import(/** ... */)` 加载 InPageEdit-NEXT？
 
-这是因为 MediaWiki 的 ResourceLoader 会将 import 语句自动转换为一些内部实现，导致实际行为预期不符。
+MediaWiki 1.35 的 ResourceLoader 对站内脚本执行 ES5 语法检查，不接受 `import` 或 `import()`。用上面的 ES5 引导代码插入外部模块脚本，不要把模块源码直接贴进站内 JS。
 
 :::

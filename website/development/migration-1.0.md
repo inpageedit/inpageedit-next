@@ -479,7 +479,7 @@ dev server 启动后会打印一行代码：
 import("http://localhost:5173/src/index.ts").then((m) => (window.__IPE_MODULES__ ||= []).push(m.default))
 ```
 
-在装有 IPE 1.0 的任意 wiki 页面（包括线上 wiki，浏览器允许 https 页面加载 localhost）的控制台中粘贴它，或者临时写进 common.js。修改源码后只有这个插件被重新加载，插件代码不需要写任何 HMR 相关内容。
+在装有 IPE 1.0 的任意 wiki 页面（包括线上 wiki，浏览器允许 https 页面加载 localhost）的控制台中粘贴它。不要写进 common.js 或小工具；这段使用动态 `import()`，不是 ResourceLoader 兼容的站内脚本。修改源码后只有这个插件被重新加载，插件代码不需要写任何 HMR 相关内容。
 
 ::: tip 和 AI 一起写插件
 热更新只替换这一个插件：旧版本的事件、按钮、样式被回收，新版本装上，页面不刷新，正在编辑的内容和 IPE 的其他功能都不受影响。让 AI 助手在后台改代码时，每次保存都能直接在真实的 wiki 页面上看到结果，不用反复刷新页面、重新打开窗口。
@@ -552,14 +552,16 @@ npm publish
 同一个 npm 包只能装一份：已经从某个来源（注册表或 npm）装过时，从另一个来源再装会被拒绝。
 
 ```js twoslash [Special:MyPage/common.js]
-;(window.__IPE_MODULES__ ||= []).push({
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push({
   name: 'my-plugins',
   inject: ['market'],
-  apply(ctx) {
+  apply: function (ctx) {
     // Load a package straight from a CDN on every page view; nothing is saved
     ctx.market
       .loadPackage('https://cdn.jsdelivr.net/npm/ipe-plugin-example@1/package.json')
-      .catch((error) => console.error('[my-plugins]', error))
+      .catch(function (error) {
+        console.error('[my-plugins]', error)
+      })
   },
 })
 ```
@@ -671,7 +673,7 @@ https://cdn.jsdelivr.net/npm/@inpageedit/core@canary/dist/index.js
 
 ### 完整示例
 
-一个站点 gadget：加载 IPE，设置站点默认值，并在快速编辑窗口中显示编辑提示。
+一个站点 gadget：加载 IPE，设置站点默认值，并在快速编辑窗口中显示编辑提示。1.0 示例的站内引导代码采用 ES5，面向 MediaWiki 1.35 的 ResourceLoader。
 
 ::: code-group
 
@@ -702,10 +704,10 @@ document.body.append(
 ```
 
 ```js [1.0: MediaWiki:Gadget-IPE-NEXT.js]
-;(window.__IPE_MODULES__ ||= []).push(
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(
   {
     name: 'site-defaults',
-    apply(ctx) {
+    apply: function (ctx) {
       ctx.preferences.setDefaults('quickEdit', {
         minor: true,
         summary: '{section.autocomment} 快速编辑',
@@ -715,23 +717,23 @@ document.body.append(
   {
     name: 'edit-notice',
     inject: ['quickEditUI'],
-    apply(ctx) {
-      ctx.on('quick-edit-ui/opened', (view) => {
-        const notice = document.createElement('p')
+    apply: function (ctx) {
+      ctx.on('quick-edit-ui/opened', function (view) {
+        var notice = document.createElement('p')
         notice.style.color = 'red'
-        notice.textContent = `你正在编辑 ${view.session.page.title}`
+        notice.textContent = '你正在编辑 ' + view.session.page.title
         ctx.mount(view.slots.notices, notice)
       })
     },
   }
 )
 
-document.body.append(
-  Object.assign(document.createElement('script'), {
-    src: 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js',
-    type: 'module',
-  })
-)
+;(function () {
+  var script = document.createElement('script')
+  script.src = 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js'
+  script.type = 'module'
+  document.body.appendChild(script)
+}())
 ```
 
 :::
@@ -739,9 +741,9 @@ document.body.append(
 用户自己的 common.js 锁定一项设置：
 
 ```js twoslash [Special:MyPage/common.js]
-;(window.__IPE_MODULES__ ||= []).push({
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push({
   name: 'my-summary',
-  apply(ctx) {
+  apply: function (ctx) {
     ctx.preferences.lock('quickEdit', { summary: '{section.autocomment} 小修' })
   },
 })
@@ -750,12 +752,18 @@ document.body.append(
 仍在使用 `mw.hook` 的 gadget，把代码包进 `ipe.plugin()`：
 
 ```js twoslash
-mw.hook('InPageEdit.ready').add((ipe) => {
+mw.hook('InPageEdit.ready').add(function (ipe) {
   ipe.plugin({
     name: 'my-gadget',
     inject: ['toolbox'],
-    apply(ctx) {
-      ctx.toolbox.addButton({ id: 'my-gadget', icon: '⭐', onClick: () => alert('hi') })
+    apply: function (ctx) {
+      ctx.toolbox.addButton({
+        id: 'my-gadget',
+        icon: '⭐',
+        onClick: function () {
+          alert('hi')
+        },
+      })
     },
   })
 })
@@ -824,9 +832,9 @@ mw.hook('InPageEdit.ready').add(() => {
 改写为 1.0：
 
 ```js twoslash [1.0: MediaWiki:Gadget-InPageEditNext.js]
-;(window.__IPE_MODULES__ ||= []).push({
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push({
   name: 'site-defaults',
-  apply(ctx) {
+  apply: function (ctx) {
     // Site defaults: users can still change them in the settings panel
     ctx.preferences.setDefaults('theme', { theme: 'site' })
     // This wiki cannot reach ipe.wiki: fetch the official index from jsDelivr
@@ -840,12 +848,12 @@ mw.hook('InPageEdit.ready').add(() => {
   },
 })
 
-document.body.append(
-  Object.assign(document.createElement('script'), {
-    src: 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js',
-    type: 'module',
-  })
-)
+;(function () {
+  var script = document.createElement('script')
+  script.src = 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js'
+  script.type = 'module'
+  document.body.appendChild(script)
+}())
 ```
 
 ```css [MediaWiki:Gadget-InPageEditNext.css]

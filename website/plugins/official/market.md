@@ -55,7 +55,7 @@ title: 插件市场 Plugin Market
 站点可以给所有人预装插件，用户仍可以自行卸载；用 `lock` 代替 `setDefaults` 则固定为已安装，市场中不能卸载：
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push(function SitePlugins(ctx) {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function SitePlugins(ctx) {
   ctx.preferences.setDefaults('marketPlugins', {
     'https://registry.ipe.wiki/registry.v2.json#some-plugin': {},
   })
@@ -69,7 +69,7 @@ title: 插件市场 Plugin Market
 站点不想要这个彩蛋，可以为所有人关闭；个人也可以在自己的 common.js 中用 `lock` 关闭：
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push(function NoSeasonal(ctx) {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function NoSeasonal(ctx) {
   ctx.preferences.setDefaults('loader', { seasonal: false })
 })
 ```
@@ -79,7 +79,7 @@ title: 插件市场 Plugin Market
 访问不到 ipe.wiki 的站点可以为所有人设置镜像：
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.setDefaults('market', {
     registryMirror: 'https://example.org/ipe-registry/registry.v2.json',
     npmCdn: 'https://cdn.example.org/npm/{name}@{version}/{path}',

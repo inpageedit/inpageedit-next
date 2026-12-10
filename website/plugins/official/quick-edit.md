@@ -80,7 +80,7 @@ title: 快速编辑 Quick Edit
 站点可以为所有人设置默认摘要：
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.setDefaults('quickEdit', {
     summary: '{section.autocomment} 快速编辑',
     minor: true,

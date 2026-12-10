@@ -23,7 +23,7 @@ title: 页内链 In-Article Links
 | `quickDiff` | `true` | 在差异链接旁显示快速差异按钮 |
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.setDefaults('inArticleLinks', { redlinks: false })
 })
 ```

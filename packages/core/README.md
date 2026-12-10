@@ -21,12 +21,12 @@
 <!-- prettier-ignore -->
 ```javascript
 // InPageEdit NEXT
-document.body.append(
-  Object.assign(document.createElement('script'), {
-    src: 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js',
-    type: 'module',
-  })
-)
+;(function () {
+  var script = document.createElement('script')
+  script.src = 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js'
+  script.type = 'module'
+  document.body.appendChild(script)
+}())
 ```
 
 ## 特色功能 / Features

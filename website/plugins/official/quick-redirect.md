@@ -27,7 +27,7 @@ title: 快速重定向 Quick Redirect
 | `reason` | `[IPE-NEXT] Quick redirect` | 默认理由 |
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.setDefaults('quickRedirect', { reason: '创建重定向' })
 })
 ```

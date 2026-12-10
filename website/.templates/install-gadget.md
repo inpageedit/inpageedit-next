@@ -2,7 +2,7 @@
 
 如果你是 wiki 的管理员，你可以通过小工具（Gadget）安装 InPageEdit NEXT。
 
-在 wiki 中创建以下页面：
+在 wiki 中创建以下页面。小工具里的 JS 引导代码兼容 MediaWiki 1.35 的 ResourceLoader；IPE 本体仍作为外部模块加载：
 
 ::: code-group
 
@@ -11,12 +11,12 @@
 ```
 
 ```js [MediaWiki:Gadget-IPE-NEXT.js]
-document.body.append(
-  Object.assign(document.createElement('script'), {
-    src: 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js',
-    type: 'module',
-  })
-)
+;(function () {
+  var script = document.createElement('script')
+  script.src = 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js'
+  script.type = 'module'
+  document.body.appendChild(script)
+}())
 ```
 
 ```wiki [MediaWiki:Gadget-IPE-NEXT]

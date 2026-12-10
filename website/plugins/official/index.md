@@ -37,7 +37,7 @@ title: 内置插件
 每个设置项都可以由站点设置默认值：在站点的 `MediaWiki:*.js` 或小工具中，通过 `__IPE_MODULES__` 调用 `ctx.preferences.setDefaults('<命名空间>', { ... })`。用户没有改过的设置项会跟随站点默认值，用户仍可以在设置面板中修改。
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.setDefaults('quickEdit', { minor: true })
 })
 ```

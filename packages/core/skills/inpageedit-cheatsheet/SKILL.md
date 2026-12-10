@@ -1013,7 +1013,7 @@ export default defineConfig({ plugins: [ipePlugin()] }) // ipePlugin({ entry: 's
 - Default entry: first of `src/index.{ts,tsx,js,jsx}`.
 - `npx vite`: dev server on 5173 (strict port, CORS open) prints
   `import("http://localhost:5173/src/index.ts").then((m) => (window.__IPE_MODULES__ ||= []).push(m.default))`;
-  paste it into the console (or common.js) of any wiki running IPE 1.0. Saving reloads only this
+  paste it into the browser console of any wiki running IPE 1.0, not its common.js or a gadget. Saving reloads only this
   plugin.
 - `npx vite build`: `dist/index.js` (ES) + `dist/style.css`; fails, printing the right value, when
   `$ipe` does not match the output.

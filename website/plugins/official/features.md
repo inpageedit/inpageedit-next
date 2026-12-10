@@ -33,7 +33,7 @@ title: 内置功能开关
 站点想默认关闭部分功能时：
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.setDefaults('loader', { quickMove: false, quickRedirect: false })
 })
 ```
@@ -41,7 +41,7 @@ title: 内置功能开关
 用户仍可以在「功能」分页中重新开启。要强制开关，用 `ctx.preferences.lock()`，通常写在用户自己的 common.js 中：
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.lock('loader', { analytics: false })
 })
 ```
@@ -51,12 +51,12 @@ title: 内置功能开关
 插件包就是一个普通插件，在 `apply` 里逐个 `ctx.plugin(…)` 安装其中的插件。它可以发布到插件市场，也可以直接写在 common.js 里。要把内置功能放进包里，用 `ctx.loader.get()` 取得这个功能的插件：
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push({
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push({
   // 这个名字会显示在开关下方
   name: 'my-editing-pack',
-  apply(ctx) {
-    const quickEdit = ctx.loader.get('quickEdit')?.plugin
-    if (quickEdit) ctx.plugin(quickEdit)
+  apply: function (ctx) {
+    var entry = ctx.loader.get('quickEdit')
+    if (entry && entry.plugin) ctx.plugin(entry.plugin)
     // 其他插件……
   },
 })

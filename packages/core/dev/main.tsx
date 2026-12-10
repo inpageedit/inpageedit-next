@@ -138,7 +138,7 @@ function App() {
           </section>
           <section class="dev-card">
             <h2>Loader</h2>
-            <p>Paste into the console or your common.js to debug on a real wiki.</p>
+            <p>Paste into the browser console to debug on a real wiki. Do not add it to common.js.</p>
             <pre>
               <code>{LOADER}</code>
             </pre>

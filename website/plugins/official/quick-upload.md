@@ -50,7 +50,7 @@ title: 快速上传 Quick Upload
 站点可以为所有人预填文件描述：
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.setDefaults('quickUpload', {
     defaultDescription: '{{文件信息\n|来源=\n|作者=\n}}',
   })

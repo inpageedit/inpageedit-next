@@ -23,7 +23,7 @@ title: 工具盒 Toolbox
 | `alwaysShow` | `false` | 默认展开工具盒 |
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.setDefaults('toolbox', { alwaysShow: true })
 })
 ```
