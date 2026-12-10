@@ -20,6 +20,8 @@
     "contribs": "贡献",
     "block": "封禁"
   },
+  "userHidden": "（用户名已移除）",
+  "commentHidden": "（编辑摘要已移除）",
   "historyMissing": "请选择两个要比较的版本。",
   "prefs": {
     "title": "快速差异选项",

@@ -21,6 +21,8 @@
     "contribs": "contribs",
     "block": "block"
   },
+  "userHidden": "(username removed)",
+  "commentHidden": "(edit summary removed)",
   "historyMissing": "Select two revisions to compare.",
   "prefs": {
     "title": "Quick diff options",
