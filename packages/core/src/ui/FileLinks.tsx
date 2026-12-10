@@ -2,16 +2,17 @@ import { Show } from 'solid-js'
 import './FileLinks.scss'
 
 /**
- * Buttons for a wiki file (`.ipe-file-links`): insert `[[File:…]]` (when `onInsert` is given) and
- * copy the name, `[[File:…]]` or `[[File:…|thumb]]`. Labels come from the calling plugin.
+ * Insert or copy wikitext for a file, using the full title when known, or copy its bare name.
  */
 export function FileLinks(props: {
   filename: string
+  title?: string
   labels: { insert: string; copy: string; filename: string }
   onCopy: (text: string) => void
   onInsert?: (text: string) => void
 }) {
-  const link = (suffix = '') => `[[File:${props.filename}${suffix}]]`
+  const title = () => props.title ?? `File:${props.filename}`
+  const link = (suffix = '') => `[[${title()}${suffix}]]`
   return (
     <div class="ipe-file-links">
       <Show when={props.onInsert}>
@@ -32,7 +33,7 @@ export function FileLinks(props: {
             {props.labels.filename}
           </button>
           <button type="button" onClick={() => props.onCopy(link())}>
-            <code>[[File]]</code>
+            <code>{`[[${title().split(':', 1)[0]}]]`}</code>
           </button>
           <button type="button" onClick={() => props.onCopy(link('|thumb'))}>
             <code>|thumb</code>

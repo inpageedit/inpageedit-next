@@ -117,6 +117,113 @@ describe('quick-usage（Node + mock wiki）', () => {
     expect(files[2].fileUrl).toBeUndefined()
   })
 
+  function mockGallery(...batches: object[]) {
+    const wiki = new MockWikiPageTools()
+    const params: URLSearchParams[] = []
+    const fetch = wiki.fetch
+    wiki.fetch = async (input, init) => {
+      const request = new Request(input, init)
+      const query = new URL(request.url).searchParams
+      if (query.get('generator') !== 'images') return fetch(request)
+      const batch = batches[params.length]
+      if (!batch) throw new Error('Unexpected gallery continuation')
+      params.push(query)
+      return Response.json(batch)
+    }
+    return { wiki, params }
+  }
+
+  it('merges repeated generator titles and waits for properties before marking files missing', async () => {
+    const { wiki, params } = mockGallery(
+      {
+        continue: { continue: 'iicontinue||', iicontinue: 'B.png|' },
+        query: {
+          pages: [
+            { title: 'File:A.png', imageinfo: [{ url: '/current-a', thumburl: '/thumb-a' }] },
+            { title: 'File:B.png' },
+            { title: 'File:Missing.png', missing: true },
+          ],
+        },
+      },
+      {
+        continue: { continue: 'gimcontinue||', gimcontinue: 'C.png' },
+        query: {
+          pages: [
+            { title: 'File:A.png', imageinfo: [{ url: '/old-a' }] },
+            { title: 'File:B.png', imageinfo: [{ url: '/current-b' }] },
+            { title: 'File:Missing.png', missing: true },
+          ],
+        },
+      },
+      {
+        query: {
+          pages: [
+            { title: 'File:A.png' },
+            { title: 'File:C.png', missing: true, imageinfo: [{ url: '/shared-c' }] },
+          ],
+        },
+      }
+    )
+    const { ipe } = await boot(wiki)
+    const files = await ipe.quickUsage.files({ title: 'Foo' })
+    expect(files.map(({ title, missing, fileUrl }) => [title, missing, fileUrl])).toEqual([
+      ['File:A.png', false, '/current-a'],
+      ['File:B.png', false, '/current-b'],
+      ['File:C.png', false, '/shared-c'],
+      ['File:Missing.png', true, undefined],
+    ])
+    expect(files[0].thumbUrl).toBe('/thumb-a')
+    expect(params[0].get('iilimit')).toBe('1')
+    expect(params[1].get('iicontinue')).toBe('B.png|')
+    expect(params[2].get('gimcontinue')).toBe('C.png')
+  })
+
+  it('does not fetch single-file upload history after obtaining the current version', async () => {
+    const { wiki, params } = mockGallery({
+      continue: { continue: 'iistart||', iistart: '2020-01-01T00:00:00Z' },
+      query: { pages: [{ title: 'File:A.png', imageinfo: [{ url: '/current-a' }] }] },
+    })
+    const { ipe } = await boot(wiki)
+    const files = await ipe.quickUsage.files({ title: 'Foo' })
+    expect(files.map((file) => file.fileUrl)).toEqual(['/current-a'])
+    expect(params).toHaveLength(1)
+  })
+
+  it.each([
+    {
+      last: 'missing metadata',
+      firstInfo: undefined,
+      generator: undefined,
+      expected: '/current-a',
+    },
+    {
+      last: 'another generator batch',
+      firstInfo: [{ url: '/current-a' }],
+      generator: 'B.png',
+      expected: '/current-b',
+    },
+  ])('follows iistart when there is $last', async ({ firstInfo, generator, expected }) => {
+    const { wiki, params } = mockGallery(
+      {
+        continue: {
+          continue: 'iistart||',
+          iistart: '2020-01-01T00:00:00Z',
+          ...(generator && { gimcontinue: generator }),
+        },
+        query: { pages: [{ title: 'File:A.png', imageinfo: firstInfo }] },
+      },
+      {
+        query: {
+          pages: [{ title: `File:${generator || 'A.png'}`, imageinfo: [{ url: expected }] }],
+        },
+      }
+    )
+    const { ipe } = await boot(wiki)
+    const files = await ipe.quickUsage.files({ title: 'Foo' })
+    expect(files.at(-1)?.fileUrl).toBe(expected)
+    expect(params).toHaveLength(2)
+  })
+
   it('backlinks merges links and transclusions by page, with redirects and more', async () => {
     const wiki = new MockWikiPageTools()
     wiki.backlinks.set('Foo', [
