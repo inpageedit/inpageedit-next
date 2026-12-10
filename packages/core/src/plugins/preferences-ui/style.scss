@@ -307,12 +307,20 @@
 }
 
 .ipe-pref-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  vertical-align: -0.125em;
   border: 0;
   background: none;
   cursor: pointer;
   color: var(--ipe-color-primary);
   padding: 0 0.25em;
   font-size: 1em;
+  .ipe-icon {
+    width: 1em;
+    height: 1em;
+  }
 }
 
 .ipe-pref-template-preview {

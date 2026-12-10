@@ -56,6 +56,10 @@
   "disabledWhenOff": "「{label}」關閉時無法使用",
   "disabledWhenValue": "「{label}」為「{value}」時無法使用",
   "resetToDefault": "恢復預設值",
+  "undoReset": {
+    "label": "復原",
+    "title": "復原恢復預設值（Ctrl/⌘+Z）"
+  },
   "preview": "預覽：",
   "custom": "自訂……",
   "pressKeys": "按下組合鍵",

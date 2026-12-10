@@ -59,6 +59,15 @@ export const IconRefresh = tabler('refresh', [
   'M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4',
   'M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4',
 ])
+export const IconRestore = tabler('restore', [
+  'M3.06 13a9 9 0 1 0 .49 -4.087',
+  'M3 4.001v5h5',
+  'M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0',
+])
+export const IconArrowBackUp = tabler('arrow-back-up', [
+  'M9 14l-4 -4l4 -4',
+  'M5 10h11a4 4 0 1 1 0 8h-1',
+])
 export const IconExternalLink = tabler('external-link', [
   'M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6',
   'M11 13l9 -9',

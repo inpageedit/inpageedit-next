@@ -13,6 +13,10 @@
   "disabledWhenOff": "Unavailable while “{label}” is off",
   "disabledWhenValue": "Unavailable while “{label}” is “{value}”",
   "resetToDefault": "Reset to default",
+  "undoReset": {
+    "label": "Undo",
+    "title": "Undo the reset (Ctrl/⌘+Z)"
+  },
   "preview": "Preview:",
   "custom": "Custom…",
   "pressKeys": "Press a key combination",
