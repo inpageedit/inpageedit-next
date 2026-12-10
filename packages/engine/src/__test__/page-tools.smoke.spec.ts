@@ -189,39 +189,43 @@ describe('quick-usage（Node + mock wiki）', () => {
     expect(params).toHaveLength(1)
   })
 
-  it.each([
-    {
-      last: 'missing metadata',
-      firstInfo: undefined,
-      generator: undefined,
-      expected: '/current-a',
-    },
-    {
-      last: 'another generator batch',
-      firstInfo: [{ url: '/current-a' }],
-      generator: 'B.png',
-      expected: '/current-b',
-    },
-  ])('follows iistart when there is $last', async ({ firstInfo, generator, expected }) => {
+  it('follows iistart when current metadata has not arrived', async () => {
+    const start = '2020-01-01T00:00:00Z'
     const { wiki, params } = mockGallery(
       {
-        continue: {
-          continue: 'iistart||',
-          iistart: '2020-01-01T00:00:00Z',
-          ...(generator && { gimcontinue: generator }),
-        },
-        query: { pages: [{ title: 'File:A.png', imageinfo: firstInfo }] },
+        continue: { continue: 'iistart||', iistart: start },
+        query: { pages: [{ title: 'File:A.png' }] },
       },
-      {
-        query: {
-          pages: [{ title: `File:${generator || 'A.png'}`, imageinfo: [{ url: expected }] }],
-        },
-      }
+      { query: { pages: [{ title: 'File:A.png', imageinfo: [{ url: '/current-a' }] }] } }
     )
     const { ipe } = await boot(wiki)
     const files = await ipe.quickUsage.files({ title: 'Foo' })
-    expect(files.at(-1)?.fileUrl).toBe(expected)
+    expect(files.map((file) => file.fileUrl)).toEqual(['/current-a'])
     expect(params).toHaveLength(2)
+    expect(params[1].get('iistart')).toBe(start)
+  })
+
+  it('keeps current metadata through history continuation before the next generator batch', async () => {
+    const start = '2020-01-01T00:00:00Z'
+    const { wiki, params } = mockGallery(
+      {
+        continue: { continue: 'iistart||gimcontinue', iistart: start, gimcontinue: 'B.png' },
+        query: { pages: [{ title: 'File:A.png', imageinfo: [{ url: '/current-a' }] }] },
+      },
+      {
+        continue: { continue: 'gimcontinue||', gimcontinue: 'B.png' },
+        query: { pages: [{ title: 'File:A.png', imageinfo: [{ url: '/old-a' }] }] },
+      },
+      { query: { pages: [{ title: 'File:B.png', imageinfo: [{ url: '/current-b' }] }] } }
+    )
+    const { ipe } = await boot(wiki)
+    const files = await ipe.quickUsage.files({ title: 'Foo' })
+    expect(files.map((file) => file.fileUrl)).toEqual(['/current-a', '/current-b'])
+    expect(params).toHaveLength(3)
+    expect(params[1].get('iistart')).toBe(start)
+    expect(params[1].get('gimcontinue')).toBe('B.png')
+    expect(params[2].get('iistart')).toBeNull()
+    expect(params[2].get('gimcontinue')).toBe('B.png')
   })
 
   it('backlinks merges links and transclusions by page, with redirects and more', async () => {
