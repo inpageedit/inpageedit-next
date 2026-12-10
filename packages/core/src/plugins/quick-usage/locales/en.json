@@ -26,6 +26,7 @@
   },
   "enlarge": "View full size",
   "redirect": "redirect",
+  "transclusion": "transclusion",
   "backlinksMore": "Showing the first {count}. See all on Special:WhatLinksHere",
   "backlinksSpecial": "Open Special:WhatLinksHere"
 }

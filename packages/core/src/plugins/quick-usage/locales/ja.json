@@ -26,6 +26,7 @@
   },
   "enlarge": "拡大表示",
   "redirect": "転送",
+  "transclusion": "参照読み込み",
   "backlinksMore": "最初の {count} 件を表示しています。すべては「リンク元」で",
   "backlinksSpecial": "「リンク元」を開く"
 }

@@ -117,27 +117,28 @@ describe('quick-usage（Node + mock wiki）', () => {
     expect(files[2].fileUrl).toBeUndefined()
   })
 
-  it('backlinks marks redirects with the pages linking through them and reports more', async () => {
+  it('backlinks merges links and transclusions by page, with redirects and more', async () => {
     const wiki = new MockWikiPageTools()
     wiki.backlinks.set('Foo', [
       { title: 'A' },
-      { title: 'Old Foo', redirlinks: ['B', 'C'] },
+      { title: 'Old Foo', redirlinks: ['B'] },
       { title: 'D' },
     ])
+    wiki.embeddedin.set('Foo', ['A', 'E'])
     const { ipe } = await boot(wiki)
 
     const { links, more } = await ipe.quickUsage.backlinks({ title: 'Foo' }, 2)
     expect(links).toEqual([
-      { ns: 0, title: 'A', redirect: false, redirectLinks: [] },
+      { ns: 0, title: 'A', link: true, transclusion: true, redirect: false, redirectLinks: [] },
       {
         ns: 0,
         title: 'Old Foo',
+        link: true,
+        transclusion: false,
         redirect: true,
-        redirectLinks: [
-          { ns: 0, title: 'B' },
-          { ns: 0, title: 'C' },
-        ],
+        redirectLinks: [{ ns: 0, title: 'B' }],
       },
+      { ns: 0, title: 'E', link: false, transclusion: true, redirect: false, redirectLinks: [] },
     ])
     expect(more).toBe(true)
     expect((await ipe.quickUsage.backlinks({ title: 'Foo' })).more).toBe(false)

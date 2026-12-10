@@ -15,8 +15,15 @@ export interface QuickUsageEntry {
   title: string
 }
 
-/** A page linking to the target. A redirect lists the pages that link through it. */
+/**
+ * A page linking to or transcluding the target, as on Special:WhatLinksHere. A redirect lists the
+ * pages that link through it.
+ */
 export interface QuickUsageBacklink extends QuickUsageEntry {
+  /** Links to the target (a redirect to it counts) */
+  link: boolean
+  /** Transcludes the target, e.g. uses it as a template */
+  transclusion: boolean
   redirect: boolean
   /** Pages linking to the redirect; empty for a page that is not one */
   redirectLinks: QuickUsageEntry[]
@@ -50,7 +57,7 @@ declare module '@inpageedit/engine' {
 
 const LIST_PROPS = { templates: 'tl', images: 'im' } as const
 
-/** What a page uses (transcluded templates, embedded files) and which pages link to it. */
+/** What a page uses (transcluded templates, embedded files) and which pages link to or transclude it. */
 export class QuickUsageService extends Service {
   static inject = ['api']
 
@@ -107,34 +114,49 @@ export class QuickUsageService extends Service {
   }
 
   /**
-   * The first `limit` pages linking to the page, redirects with the pages linking through them.
-   * `more` tells there are others: the full list is Special:WhatLinksHere.
+   * Pages linking to or transcluding the page, in one query: the first `limit` of each, merged by
+   * page (links first), redirects with the pages linking through them. `more` tells there are
+   * others: the full list is Special:WhatLinksHere.
    */
   async backlinks(
     target: QuickUsageTarget,
     limit = 50
   ): Promise<{ links: QuickUsageBacklink[]; more: boolean }> {
+    const page = await this.pageOf(target)
     const { data }: { data: any } = await this.ctx.api.get({
       action: 'query',
-      list: 'backlinks',
+      list: 'backlinks|embeddedin',
       bllimit: limit,
       blredirect: true,
-      ...(await this.backlinksTarget(target)),
+      eilimit: limit,
+      ...('pageId' in page
+        ? { blpageid: page.pageId, eipageid: page.pageId }
+        : { bltitle: page.title, eititle: page.title }),
     })
-    const links: QuickUsageBacklink[] = (data?.query?.backlinks ?? []).map((link: any) => ({
-      ns: link.ns,
-      title: link.title,
-      redirect: !!link.redirect,
-      redirectLinks: (link.redirlinks ?? []).map(({ ns, title }: QuickUsageEntry) => ({
+    const byTitle = new Map<string, QuickUsageBacklink>()
+    const entry = ({ ns, title }: QuickUsageEntry) => {
+      let found = byTitle.get(title)
+      if (!found) {
+        found = { ns, title, link: false, transclusion: false, redirect: false, redirectLinks: [] }
+        byTitle.set(title, found)
+      }
+      return found
+    }
+    for (const link of data?.query?.backlinks ?? []) {
+      const found = entry(link)
+      found.link = true
+      found.redirect = !!link.redirect
+      found.redirectLinks = (link.redirlinks ?? []).map(({ ns, title }: QuickUsageEntry) => ({
         ns,
         title,
-      })),
-    }))
-    return { links, more: !!data?.continue }
+      }))
+    }
+    for (const page of data?.query?.embeddedin ?? []) entry(page).transclusion = true
+    return { links: [...byTitle.values()], more: !!data?.continue }
   }
 
-  /** list=backlinks takes a title or a page ID only */
-  private async backlinksTarget(target: QuickUsageTarget): Promise<MwApiParams> {
+  /** list=backlinks and list=embeddedin take a title or a page ID only */
+  private async pageOf(target: QuickUsageTarget): Promise<{ title: string } | { pageId: number }> {
     if (target.revision) {
       const { data }: { data: any } = await this.ctx.api.get({
         action: 'query',
@@ -143,10 +165,10 @@ export class QuickUsageService extends Service {
       const pageId = data?.query?.pages?.[0]?.pageid
       if (!pageId)
         throw new Error(`[InPageEdit] quickUsage: no page has revision ${target.revision}`)
-      return { blpageid: pageId }
+      return { pageId }
     }
-    if (target.pageId) return { blpageid: target.pageId }
-    if (target.title) return { bltitle: target.title }
+    if (target.pageId) return { pageId: target.pageId }
+    if (target.title) return { title: target.title }
     throw new Error('[InPageEdit] quickUsage: give a title, page ID or revision')
   }
 

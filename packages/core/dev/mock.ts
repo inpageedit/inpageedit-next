@@ -31,6 +31,7 @@ export function setupMockWiki() {
     { title: 'Template:Notice', ns: 10 },
     { title: 'Old example', redirlinks: [] },
   ])
+  wiki.embeddedin.set('Example', ['Mainpage', 'User:Example/Dashboard'])
   const latest = wiki.pages.get('Example')!.revisions.at(-1)!.revid
   const origin = location.origin
   MOCK_SITE_INFO.general.server = origin

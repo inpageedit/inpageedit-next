@@ -26,6 +26,7 @@
   },
   "enlarge": "檢視大圖",
   "redirect": "重新導向",
+  "transclusion": "嵌入",
   "backlinksMore": "僅顯示前 {count} 個，在「連入頁面」中查看全部",
   "backlinksSpecial": "在「連入頁面」中開啟"
 }

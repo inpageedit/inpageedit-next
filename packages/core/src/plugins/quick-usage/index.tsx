@@ -85,7 +85,7 @@ export class QuickUsageUIService extends Service {
     return this.show('images', target)
   }
 
-  /** Pages linking to the page, redirects with the pages linking through them. */
+  /** Pages linking to or transcluding the page, redirects with the pages linking through them. */
   showBacklinks(target: QuickUsageTarget) {
     return this.show('backlinks', target)
   }
@@ -166,8 +166,8 @@ export class QuickUsageUIService extends Service {
   }
 
   /**
-   * The first pages linking to the page, each redirect with the pages linking through it. The
-   * full list, with its filters, is Special:WhatLinksHere.
+   * The first pages linking to or transcluding the page, each redirect with the pages linking
+   * through it. The full list, with its filters, is Special:WhatLinksHere.
    */
   private Backlinks = (props: { target: QuickUsageTarget }) => {
     const LIMIT = 50
@@ -205,6 +205,10 @@ export class QuickUsageUIService extends Service {
                     {(link) => (
                       <li>
                         {this.pageLink(link)}
+                        <Show when={link.transclusion}>
+                          {' '}
+                          <span class="ipe-quick-usage__tag">{this.$('transclusion')}</span>
+                        </Show>
                         <Show when={link.redirect}>
                           {' '}
                           <span class="ipe-quick-usage__tag">{this.$('redirect')}</span>
