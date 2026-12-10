@@ -32,6 +32,17 @@ import ChangeLog from '@/.vitepress/components/ChangeLog.vue'
 
 <!-- LATEST_CHANGELOG_HERE -->
 
+<ChangeLog version='0.19.2'>
+
+- feat(core): announce InPageEdit 1.0; one instance per page, the newest wins (#109)
+  - 设置面板顶部新增 InPageEdit 1.0 预告，有站点脚本编辑权限的用户另外收到一次提示，均附[升级指南](https://www.ipe.wiki/guide/v1)链接
+  - 同一页面通过小工具和个人 JS 加载了两次 IPE 时，只运行版本最新的那个，结果与加载顺序无关；0.19 不会再把已在运行的 1.0 替换掉
+  - 记住本站上次运行的版本，供 1.0 提示升级；从 1.0 退回 0.19 时，设置面板会说明设置已迁移到 1.0，可以在「同步」分页导入备份
+- feat(plugin-store): check plugin peerDependencies before loading (#110)
+  - 插件声明的 `peerDependencies`（`@inpageedit/core`、`@inpageedit/engine` 及其他插件）在安装和加载时检查，不满足的插件不加载并显示原因，避免装上只支持 1.0 的插件
+
+</ChangeLog>
+
 <ChangeLog version='0.19.1'>
 
 - fix(quick-edit): reload the latest version on edit conflict (#70)
