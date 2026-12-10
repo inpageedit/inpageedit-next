@@ -10,6 +10,8 @@ import { InPageEdit } from './core.js'
 // re-export all
 export * from './core.js'
 
+const VERSION: string = import.meta.env.__VERSION__ || '0.0.0'
+
 // Safe guard
 window.RLQ ||= []
 window.__IPE_MODULES__ ||= []
@@ -32,10 +34,17 @@ async function autoload(
 ) {
   const { baseURL, InPageEdit: IPE } = _overload
 
-  // 防止多次运行
-  if (typeof window?.ipe?.stop === 'function') {
-    console.warn('[InPageEdit] Already loaded, disposing...')
-    await window.ipe.stop()
+  // One IPE per page, the newest wins (the same rule as in 1.0): a site gadget and the user's own
+  // JS may load different versions in either order. A running instance whose version cannot be
+  // compared is left alone.
+  const running = window.ipe as { version?: unknown; stop?: () => unknown } | undefined
+  if (running) {
+    if (typeof running.stop !== 'function' || !isNewerThan(VERSION, running.version)) {
+      console.warn('[InPageEdit] A same or newer version is already running, skipping', VERSION)
+      return
+    }
+    console.warn('[InPageEdit] Replacing the older running version', running.version)
+    await running.stop()
   }
 
   const oldGlobalVar: any = (window as any).InPageEdit || {}
@@ -51,6 +60,8 @@ async function autoload(
 
   // Start the App
   await ipe.start()
+  // A newer version loaded meanwhile and stopped this one: it owns the page and the module queue
+  if (window.ipe !== ipe) return
 
   // Trigger the mw.hook
   window.RLQ.push(() => {
@@ -172,4 +183,20 @@ declare global {
     }
     function hook(name: 'InPageEdit.ready'): Hook<[InPageEdit]>
   }
+}
+
+/** `a > b` for `x.y.z[-pre]` versions; false when either cannot be parsed. */
+function isNewerThan(a: unknown, b: unknown) {
+  const parse = (v: unknown) => {
+    const m = typeof v === 'string' && /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/.exec(v)
+    return m ? { nums: [+m[1], +m[2], +m[3]], pre: m[4] } : null
+  }
+  const x = parse(a)
+  const y = parse(b)
+  if (!x || !y) return false
+  for (let i = 0; i < 3; i++) {
+    if (x.nums[i] !== y.nums[i]) return x.nums[i] > y.nums[i]
+  }
+  // Same x.y.z: a release beats its prereleases; two prereleases count as equal
+  return !x.pre && !!y.pre
 }

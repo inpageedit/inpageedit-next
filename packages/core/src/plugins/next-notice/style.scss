@@ -1,0 +1,20 @@
+.ipe-next-notice {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ipe-modal-accent);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--ipe-modal-secondary-bg);
+  color: var(--ipe-modal-text, inherit);
+  line-height: 1.5;
+
+  p {
+    margin: 0.25rem 0 0;
+  }
+}
+
+// Also used in the admin toast, outside .ipe-next-notice
+.ipe-next-notice__link {
+  color: var(--ipe-modal-accent);
+  font-weight: 600;
+}
