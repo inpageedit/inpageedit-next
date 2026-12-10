@@ -27,8 +27,8 @@ export function quickEditTargetFromLink(
   } else if (!['edit', 'create'].includes(action)) {
     return null
   }
-  // Preloaded text and redo/undo need the real edit form
-  if (params.has('preload') || params.has('redo')) return null
+  // Preloaded text and undo need the real edit form: quick edit would open the plain page instead
+  if (params.has('preload') || params.has('undo') || params.has('undoafter')) return null
 
   // Sections of transcluded templates are written "T-1"; the link title is the template
   const sectionRaw = params.get('section')?.replace(/^T-/, '')

@@ -162,8 +162,14 @@ export class QuickEditUIService extends Service {
   /** Windows still loading, by `loadingKey` */
   private readonly loading = new Map<string, CustomIPEModal>()
 
+  /** Bumped when the messages change, so labels rendered outside a modal re-translate */
+  private languageVersion: () => number
+  private setLanguageVersion: (update: (v: number) => number) => void
+
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickEditUI', true)
+    ;[this.languageVersion, this.setLanguageVersion] = createSignal(0)
+    ctx.on('i18n/changed', () => this.setLanguageVersion((v) => v + 1))
     ctx.i18n.define(
       'quickEditUI',
       withLocales(
@@ -212,6 +218,38 @@ export class QuickEditUIService extends Service {
       },
     })
     ctx.inject(['toolbox'], (ctx) => this.addToolboxButton(ctx))
+    if (ctx.currentPage.action === 'history') this.attachToHistoryPage()
+  }
+
+  /**
+   * "Quick edit" among each history row's tools, after "undo": it edits that row's revision.
+   * Rows without tools (the page's first revision) get their own pair of parentheses.
+   */
+  private attachToHistoryPage() {
+    const attach = () => {
+      const title = this.ctx.currentPage.pageContext.wgPageName
+      document.querySelectorAll<HTMLElement>('#pagehistory li[data-mw-revid]').forEach((row) => {
+        const revision = Number(row.dataset.mwRevid)
+        if (!revision) return
+        let tools = row.querySelector<HTMLElement>('.mw-pager-tools')
+        if (!tools) {
+          tools = document.createElement('span')
+          tools.className = 'mw-changeslist-links mw-pager-tools ipe-quick-edit-history'
+          row.append(' ', tools)
+          this.ctx.effect(() => () => tools!.remove())
+        }
+        const item = document.createElement('span')
+        item.className = 'ipe-quick-edit-history'
+        item.append(this.createLink({ title, revision }, { icon: false }))
+        tools.append(item)
+        this.ctx.effect(() => () => item.remove())
+      })
+    }
+    if (document.readyState !== 'loading') return attach()
+    this.ctx.effect(() => {
+      document.addEventListener('DOMContentLoaded', attach, { once: true })
+      return () => document.removeEventListener('DOMContentLoaded', attach)
+    })
   }
 
   private addToolboxButton(ctx: InPageEdit) {
@@ -800,8 +838,15 @@ export class QuickEditUIService extends Service {
       e.preventDefault()
       void this.open(target)
     })
-    const label = options.label ?? this.ctx.$('quickEditUI.quickEdit')
-    render(() => [options.icon === false ? null : <IconQuickEdit class="ipe-icon" />, label], a)
+    // A function child, re-run when a locale loaded later fires i18n/changed: the render function
+    // itself runs once
+    render(
+      () => [
+        options.icon === false ? null : <IconQuickEdit class="ipe-icon" />,
+        () => (this.languageVersion(), options.label ?? this.ctx.$('quickEditUI.quickEdit')),
+      ],
+      a
+    )
     return a
   }
 }
