@@ -3,8 +3,8 @@ import type { WikiBootstrap } from '@inpageedit/engine'
 /**
  * A snapshot of `mw.config`, read once at startup. Page facts (wgPageName, wgUserName…) come
  * from the inline `RLCONF`, but site facts (wgServer, wgScriptPath, wgArticlePath,
- * wgUserLanguage…) only from the startup module, so `window.RLCONF` alone is not enough: read
- * `mw.config` from an RLQ callback, which runs as soon as startup has set it.
+ * wgUserLanguage…) from the startup module, or from mediawiki.base on MediaWiki 1.45+, so
+ * `window.RLCONF` alone is not enough: the autoloader reads `mw.config` once they are set.
  */
 export interface PageContext {
   wgServer: string
