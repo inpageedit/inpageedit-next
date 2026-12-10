@@ -211,6 +211,9 @@ body.ipe-modal-no-scroll {
 .ipe-modal-modal.ipe-is-draggable .ipe-modal-modal__header {
   position: relative;
   cursor: grab;
+  // A touch on the header drags the window; left to the browser it would scroll the page instead
+  // and cancel the drag
+  touch-action: none;
   &::before {
     content: '';
     position: absolute;

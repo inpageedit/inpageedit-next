@@ -136,6 +136,12 @@ export interface IPEModalOptions {
   onClickClose?: boolean | ((modal: IPEModal) => boolean | void)
 }
 
+/**
+ * Width of a dragged window kept inside the viewport: 10% of the window, at least 200px. Wide
+ * enough on either side to hold free header beside the header's buttons, which do not start a drag.
+ */
+const dragKeepVisible = (width: number) => Math.min(width, Math.max(width * 0.1, 200))
+
 export type IPEModalNotifyType =
   | 'default'
   | 'info'
@@ -379,6 +385,8 @@ export class IPEModal {
 
   // drag state
   private isDragging = false
+  /** The pointer that started the drag: other fingers and a later mouse never move the window */
+  private dragPointerId = -1
   private dragStartX = 0
   private dragStartY = 0
   private modalStartX = 0
@@ -696,7 +704,7 @@ export class IPEModal {
     document.removeEventListener('keydown', this.onKeyDown)
 
     // cleanup drag listeners if any
-    if (this.isDragging) this.onDragEnd()
+    if (this.isDragging) this.stopDrag()
 
     this.$window?.removeEventListener('mouseenter', this.stopCloseTimer)
 
@@ -1149,10 +1157,13 @@ export class IPEModal {
     if (this.options.backdrop !== false || !this.options.draggable) return
     // Controls in the header (the close button) are clicked, not dragged
     if ((e.target as Element).closest('button, a, input, select, textarea')) return
+    // Primary button or a touch only; a second finger does not restart the drag
+    if (e.button !== 0 || this.isDragging) return
 
     e.preventDefault()
 
     this.isDragging = true
+    this.dragPointerId = e.pointerId
 
     // Re-stack on drag start
     this.bringToFront()
@@ -1173,32 +1184,51 @@ export class IPEModal {
 
     document.addEventListener('pointermove', this.onDragMove)
     document.addEventListener('pointerup', this.onDragEnd)
+    // A touch the browser takes over ends with pointercancel and never sends pointerup: without
+    // this the window stays in the drag and follows every later pointer
+    document.addEventListener('pointercancel', this.onDragEnd)
 
     modal.classList.add('ipe-is-dragging')
   }
 
   private onDragMove = (e: PointerEvent): void => {
-    if (!this.isDragging) return
+    if (!this.isDragging || e.pointerId !== this.dragPointerId) return
     e.preventDefault()
 
-    const deltaX = e.clientX - this.dragStartX
-    const deltaY = e.clientY - this.dragStartY
-
     const modal = this.get$modal()
-    const newX = this.modalStartX + deltaX
-    const newY = this.modalStartY + deltaY
+    const { width } = modal.getBoundingClientRect()
+    const header = this.get$header().getBoundingClientRect()
+    // Keep part of the header on screen, so the window can always be dragged back or closed. The
+    // visual viewport is what a pinch-zoomed touch screen shows.
+    const view = window.visualViewport
+    const viewLeft = view?.pageLeft ?? window.scrollX
+    const viewTop = view?.pageTop ?? window.scrollY
+    const visible = dragKeepVisible(width)
+    const minX = viewLeft + visible - width
+    const maxX = viewLeft + (view?.width ?? window.innerWidth) - visible
+    const minY = viewTop
+    const maxY = viewTop + (view?.height ?? window.innerHeight) - header.height
 
-    modal.style.left = `${newX}px`
-    modal.style.top = `${newY}px`
+    const newX = this.modalStartX + e.clientX - this.dragStartX
+    const newY = this.modalStartY + e.clientY - this.dragStartY
+
+    modal.style.left = `${Math.min(Math.max(newX, minX), maxX)}px`
+    modal.style.top = `${Math.min(Math.max(newY, minY), maxY)}px`
   }
 
-  private onDragEnd = (): void => {
+  private onDragEnd = (e: PointerEvent): void => {
+    if (e.pointerId === this.dragPointerId) this.stopDrag()
+  }
+
+  private stopDrag(): void {
     if (!this.isDragging) return
 
     this.isDragging = false
+    this.dragPointerId = -1
 
     document.removeEventListener('pointermove', this.onDragMove)
     document.removeEventListener('pointerup', this.onDragEnd)
+    document.removeEventListener('pointercancel', this.onDragEnd)
 
     this.get$modal().classList.remove('ipe-is-dragging')
     // 移除 ipe-is-dragging 会让窗口重播进入动画，故以内联 animation: none 关掉动画；
