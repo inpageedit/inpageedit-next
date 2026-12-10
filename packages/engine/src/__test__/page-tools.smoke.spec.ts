@@ -125,6 +125,7 @@ describe('quick-usage（Node + mock wiki）', () => {
       const request = new Request(input, init)
       const query = new URL(request.url).searchParams
       if (query.get('generator') !== 'images') return fetch(request)
+      expect(request.method).toBe('GET')
       const batch = batches[params.length]
       if (!batch) throw new Error('Unexpected gallery continuation')
       params.push(query)
@@ -228,30 +229,62 @@ describe('quick-usage（Node + mock wiki）', () => {
     expect(params[2].get('gimcontinue')).toBe('B.png')
   })
 
-  it('looks up explicit file names in capped batches and returns API titles', async () => {
+  it('posts capped Unicode file-name batches and their continuation without an edit token', async () => {
     const wiki = new MockWikiPageTools()
     const fetch = wiki.fetch
+    const names = Array.from(
+      { length: 51 },
+      (_, i) => `${String(i).padStart(2, '0')}-${'圖像'.repeat(22)}.png`
+    )
+    const next = { continue: 'iicontinue||', iicontinue: `${names[49]}|` }
     const batches: string[][] = []
     wiki.fetch = async (input, init) => {
       const request = new Request(input, init)
-      const query = new URL(request.url).searchParams
-      if (query.get('prop') !== 'imageinfo') return fetch(request)
-      const titles = query.get('titles')!.split('|')
+      if (request.method !== 'POST') return fetch(request)
+      const body = request.clone()
+      const params = body.headers.get('content-type')?.includes('multipart/form-data')
+        ? await body.formData()
+        : new URLSearchParams(await body.text())
+      if (params.get('prop') !== 'imageinfo') return fetch(request)
+
+      const url = new URL(request.url)
+      expect(url.searchParams.has('titles')).toBe(false)
+      expect(url.searchParams.has('token')).toBe(false)
+      expect(params.get('action')).toBe('query')
+      expect(params.has('token')).toBe(false)
+      const titles = String(params.get('titles')).split('|')
       batches.push(titles)
-      const pages = titles.map((title) => ({
+      const page = (title: string) => ({
         title: title.replace('File:', '文件:'),
         imageinfo: [{ url: '/current' }],
-      }))
-      return Response.json({ query: { pages } })
+      })
+      if (batches.length === 1) {
+        expect(encodeURIComponent(String(params.get('titles'))).length).toBeGreaterThan(8000)
+        return Response.json({ query: { pages: titles.slice(0, -1).map(page) }, continue: next })
+      }
+      if (batches.length === 2) {
+        expect(params.get('continue')).toBe(next.continue)
+        expect(params.get('iicontinue')).toBe(next.iicontinue)
+        return Response.json({ query: { pages: titles.slice(-1).map(page) } })
+      }
+      expect(params.has('iicontinue')).toBe(false)
+      return Response.json({ query: { pages: titles.map(page) } })
     }
     const { ipe } = await boot(wiki)
     expect(await ipe.quickUsage.filesByName([])).toEqual([])
     expect(batches).toHaveLength(0)
-    const names = Array.from({ length: 51 }, (_, i) => `F${i}.png`)
     const files = await ipe.quickUsage.filesByName([...names, names[0]])
-    expect(batches.map((batch) => batch.length)).toEqual([50, 1])
+    expect(batches).toEqual([
+      names.slice(0, 50).map((name) => `File:${name}`),
+      names.slice(0, 50).map((name) => `File:${name}`),
+      [`File:${names[50]}`],
+    ])
     expect(files).toHaveLength(51)
-    expect(files[0]).toMatchObject({ title: '文件:F0.png', fileUrl: '/current', missing: false })
+    expect(files[0]).toMatchObject({
+      title: `文件:${names[0]}`,
+      fileUrl: '/current',
+      missing: false,
+    })
   })
 
   it('backlinks merges links and transclusions by page, with redirects and more', async () => {

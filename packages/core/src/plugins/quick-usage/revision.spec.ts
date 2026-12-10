@@ -12,6 +12,13 @@ it('loads old templates and images lazily from the same whole revision', async (
   wiki.fetch = async (input, init) => {
     const request = new Request(input, init)
     const query = new URL(request.url).searchParams
+    if (request.method === 'POST') {
+      const body = request.clone()
+      const fields = body.headers.get('content-type')?.includes('multipart/form-data')
+        ? await body.formData()
+        : new URLSearchParams(await body.text())
+      fields.forEach((value, key) => query.set(key, String(value)))
+    }
     requests.push(query)
     if (query.get('action') === 'parse') {
       return Response.json({
@@ -61,4 +68,84 @@ it('loads old templates and images lazily from the same whole revision', async (
     await ipe.stop()
     window.fetch = fetch
   }
+})
+
+async function withOldEditor(
+  run: (
+    ipe: ReturnType<typeof createBrowserInPageEdit>,
+    wiki: ReturnType<typeof setupMockWiki>
+  ) => Promise<void>
+) {
+  const fetch = window.fetch
+  const wiki = setupMockWiki()
+  const ipe = createBrowserInPageEdit({ page: readPageContext() })
+  try {
+    ipe.plugin(OfficialFeatures)
+    await ipe.start()
+    await ipe.ready
+    await ipe.i18n.setLanguage('en')
+    await run(ipe, wiki)
+  } finally {
+    vi.restoreAllMocks()
+    await ipe.stop()
+    window.fetch = fetch
+  }
+}
+
+it('lets the other usage tab retry after a temporary parse failure', async () => {
+  await withOldEditor(async (ipe, wiki) => {
+    const oldid = wiki.pages.get('Example')!.revisions[0].revid
+    const parse = vi
+      .spyOn(ipe.quickUsage, 'revisionUsage')
+      .mockRejectedValueOnce(new Error('Temporary parse failure'))
+      .mockResolvedValue({ templates: [], images: [] })
+    const view = (await ipe.quickEditUI.open({ revision: oldid }))!
+    view.activateTab('templates')
+    await vi.waitFor(() =>
+      expect(view.modal.get$window().textContent).toContain('Temporary parse failure')
+    )
+    view.activateTab('images')
+    await vi.waitFor(() => expect(parse.mock.calls).toEqual([[oldid], [oldid]]))
+  })
+})
+
+it('discards rendered old usage panels without eagerly loading new ones after a save conflict', async () => {
+  await withOldEditor(async (ipe, wiki) => {
+    const oldid = wiki.pages.get('Example')!.revisions[0].revid
+    vi.spyOn(ipe.quickUsage, 'revisionUsage').mockResolvedValue({
+      templates: [{ ns: 10, title: 'Template:Past' }],
+      images: ['Past.png'],
+    })
+    const currentTemplates = vi.spyOn(ipe.quickUsage, 'templates')
+    const currentImages = vi.spyOn(ipe.quickUsage, 'files')
+    const backlinks = vi.spyOn(ipe.quickUsage, 'backlinks')
+    wiki.usage.set('Example', { templates: ['Template:Current'], images: ['File:Current.png'] })
+    wiki.write('File:Current.png', 'current file')
+    const view = (await ipe.quickEditUI.open({ revision: oldid, reloadAfterSave: false }))!
+    const win = view.modal.get$window()
+
+    view.activateTab('templates')
+    await vi.waitFor(() => expect(win.textContent).toContain('Template:Past'))
+    view.activateTab('backlinks')
+    await vi.waitFor(() => expect(backlinks).toHaveBeenCalledTimes(1))
+    view.activateTab('edit')
+    view.setText('My change')
+    const newer = wiki.write('Example', 'Someone else changed the page').revisions.at(-1)!.revid
+    win.querySelector<HTMLButtonElement>('.ipe-quick-edit__submit')!.click()
+    await vi.waitFor(() => {
+      expect(view.session.revision?.id).toBe(newer)
+      expect(win.querySelector('.ipe-quick-edit__panel--templates')).toBeNull()
+    })
+    expect(currentTemplates).not.toHaveBeenCalled()
+    expect(currentImages).not.toHaveBeenCalled()
+
+    view.activateTab('images')
+    await vi.waitFor(() => expect(win.textContent).toContain('Current.png'))
+    expect(currentImages).toHaveBeenCalledTimes(1)
+    view.activateTab('templates')
+    await vi.waitFor(() => expect(win.textContent).toContain('Template:Current'))
+    expect(win.textContent).not.toContain('Template:Past')
+    view.activateTab('backlinks')
+    expect(backlinks).toHaveBeenCalledTimes(1)
+  })
 })

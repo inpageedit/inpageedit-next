@@ -113,7 +113,8 @@ export class QuickUsageService extends Service {
     const files = new Map<string, QuickUsageFile>()
     // 50 titles works without apihighlimits. Avoid a query altogether for an empty list.
     for (let i = 0; i < titles.length; i += 50) {
-      const batch = await this.collectFiles({ titles: titles.slice(i, i + 50).join('|') })
+      // Percent-encoded file names can exceed URL limits even within the 50-title cap.
+      const batch = await this.collectFiles({ titles: titles.slice(i, i + 50).join('|') }, 'post')
       for (const file of batch) {
         const previous = files.get(file.title)
         if (!previous || previous.missing) files.set(file.title, file)
@@ -136,7 +137,10 @@ export class QuickUsageService extends Service {
     return files.sort((a, b) => a.title.localeCompare(b.title))
   }
 
-  private async collectFiles(target: MwApiParams): Promise<QuickUsageFile[]> {
+  private async collectFiles(
+    target: MwApiParams,
+    method: 'get' | 'post' = 'get'
+  ): Promise<QuickUsageFile[]> {
     const params: MwApiParams = {
       action: 'query',
       prop: 'imageinfo',
@@ -148,7 +152,7 @@ export class QuickUsageService extends Service {
     const byTitle = new Map<string, GalleryImageInfo | undefined>()
     let next: Record<string, string> | undefined = {}
     while (next) {
-      const { data }: { data: GalleryResponse } = await this.ctx.api.get<GalleryResponse>({
+      const { data }: { data: GalleryResponse } = await this.ctx.api[method]<GalleryResponse>({
         ...params,
         ...next,
       })

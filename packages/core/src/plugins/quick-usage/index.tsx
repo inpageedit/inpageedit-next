@@ -57,15 +57,20 @@ export class QuickUsageUIService extends Service {
       let parsed: { revision: number; result: Promise<QuickUsageRevision> } | undefined
       const loadRevision = (revision: number) => {
         if (parsed?.revision !== revision) {
-          parsed = { revision, result: this.ctx.quickUsage.revisionUsage(revision) }
+          const result = this.ctx.quickUsage.revisionUsage(revision).catch((error) => {
+            // Only drop this request; a late failure must not clear a newer revision's cache.
+            if (parsed?.result === result) parsed = undefined
+            throw error
+          })
+          parsed = { revision, result }
         }
         return parsed.result
       }
-      const removers = (['templates', 'images', 'backlinks'] as const).map((kind, i) =>
+      const add = (kind: QuickUsageKind, index: number) =>
         view.addTab({
           name: kind,
           label: () => this.$(`tab.${kind}`),
-          index: 30 + i * 10,
+          index,
           // Lists saved usage; typing in the editor does not change it.
           render: (container) => {
             this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: `${kind}-used` })
@@ -79,8 +84,27 @@ export class QuickUsageUIService extends Service {
             )
           },
         })
-      )
-      return () => removers.forEach((remove) => remove())
+      const addUsage = () => [add('templates', 30), add('images', 31)]
+      let removeUsage = addUsage()
+      const removeBacklinks = add('backlinks', 32)
+      const key = () =>
+        [view.session.page.title, view.session.revision?.id, view.session.revision?.isOld].join('|')
+      let revisionKey = key()
+      const offConflict = ctx.on('quick-edit-ui/conflict', (refreshing) => {
+        if (refreshing !== view || revisionKey === key()) return
+        revisionKey = key()
+        parsed = undefined
+        const tab = view.activeTab()
+        // Previously mounted panels must not outlive the revision they describe.
+        removeUsage.forEach((remove) => remove())
+        removeUsage = addUsage()
+        if (tab === 'templates' || tab === 'images') view.activateTab(tab)
+      })
+      return () => {
+        offConflict()
+        removeBacklinks()
+        removeUsage.forEach((remove) => remove())
+      }
     })
     view.modal.on(view.modal.Event.Destroy, () => void dispose())
   }
