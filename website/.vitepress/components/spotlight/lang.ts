@@ -4,19 +4,22 @@ import { whenIpe } from './ipe'
 
 const STORAGE_KEY = 'spotlight-lang'
 
-/** Chinese on the server; the client picks the reader's language after hydration */
-export const lang = ref<Lang>('zh')
+/** English on the server; the client picks the reader's language after hydration */
+export const lang = ref<Lang>('en')
 export const t = computed(() => COPY[lang.value])
 
 /** The demo IPE's language before the page switched it */
 let ipeLanguage: string | undefined
 
-/** `?lang=en` (a shareable link) wins over the last choice, which wins over the browser */
+/**
+ * `?lang=` (a shareable link) wins over the last choice, which wins over the browser: Chinese
+ * when its first preferred language is any zh (`zh`, `zh-CN`, `zh-TW`…), English otherwise
+ */
 export function initLang() {
   const query = new URLSearchParams(location.search).get('lang')
   const stored = localStorage.getItem(STORAGE_KEY)
   const pick = query ?? stored ?? (navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en')
-  setLang(pick === 'en' ? 'en' : 'zh', false)
+  setLang(pick === 'zh' ? 'zh' : 'en', false)
 }
 
 export function setLang(next: Lang, remember = true) {
