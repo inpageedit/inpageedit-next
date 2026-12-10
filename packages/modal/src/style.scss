@@ -206,6 +206,24 @@ body.ipe-modal-no-scroll {
   padding: 0;
   overflow: visible;
 }
+/* A floating window's host sits 60px below the top of the viewport (init in index.tsx) and the
+   window has its vertical gap above it: the window is at most the rest of the viewport tall, the
+   same gap short of the bottom. A tall content scrolls inside, so the header and the footer's
+   buttons are on screen when it opens */
+.ipe-modal-modal.ipe-no-backdrop > .ipe-modal-modal__window:not(.ipe-is-resized) {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 60px - #{$viewport-gap-y * 2});
+  max-height: calc(100dvh - 60px - #{$viewport-gap-y * 2});
+  > .ipe-modal-modal__header,
+  > .ipe-modal-modal__footer {
+    flex: none;
+  }
+  > .ipe-modal-modal__content {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+}
 
 /* Draggable windows: a grab cursor on the header and a handle centred on its top edge */
 .ipe-modal-modal.ipe-is-draggable .ipe-modal-modal__header {
