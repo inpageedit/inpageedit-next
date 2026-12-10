@@ -347,10 +347,13 @@ export class PreferencesUIService extends Service {
     const [draft, setDraft] = createSignal<Record<string, unknown>>({})
     const [errors, setErrors] = createSignal<Record<string, string>>({})
     /**
-     * Resets that can still be undone, oldest first: the field and how to put back its value.
-     * A reset is set by code, so the browser's own undo never sees it; Ctrl/⌘+Z undoes the last.
+     * Resets that can still be undone, oldest first: the field, the default the reset wrote and how
+     * to put back the value before it. A reset is set by code, so the browser's own undo never sees
+     * it; Ctrl/⌘+Z undoes the last. Only the open tab's resets are kept: an undo always shows.
      */
-    const [resets, setResets] = createSignal<{ key: string; restore: () => void }[]>([])
+    const [resets, setResets] = createSignal<
+      { key: string; written: unknown; restore: () => void }[]
+    >([])
     const forgetReset = (key: string) =>
       setResets((list) =>
         list.some((r) => r.key === key) ? list.filter((r) => r.key !== key) : list
@@ -359,7 +362,12 @@ export class PreferencesUIService extends Service {
       // A value stored from elsewhere (restore, sync) replaces the unsaved text of that field;
       // kept, it would hide the new value and be written back over it on the next change
       ctx.on('preferences/changed', ({ namespace, key }) => {
-        setDraft(({ [`${namespace}.${key}`]: _, ...rest }) => rest)
+        const storageKey = `${namespace}.${key}`
+        setDraft(({ [storageKey]: _, ...rest }) => rest)
+        // Another value stored over a reset (another window, sync): undoing would write back a
+        // value older than it
+        const entry = resets().find((r) => r.key === storageKey)
+        if (entry && !deepEqual(prefs.get(namespace, key), entry.written)) forgetReset(storageKey)
         bump()
       }),
       ctx.on('preferences/definitions-changed', rebuild),
@@ -565,14 +573,20 @@ export class PreferencesUIService extends Service {
         },
         defaultValue: () => (version(), prefs.getEffectiveDefault(ns, field.key)),
         // The undo is recorded before the write: storing flushes the view, and a moment with
-        // neither the reset nor its undo available would rebuild the button under the pointer
+        // neither the reset nor its undo available would rebuild the button under the pointer.
+        // A shortcut whose default another field uses gets no undo: the reset may be refused or
+        // cancelled, or take the combo from that field, which an undo of this field cannot return.
         reset: () => {
+          const written = m.defaultValue()
           const previous = valueOf(ns, field.key)
-          setResets((list) => [
-            ...list.filter((r) => r.key !== key),
-            { key, restore: () => m.setValue(previous) },
-          ])
-          write(m.defaultValue())
+          const clashes = field.type === 'keyshortcut' && clashesOf(ns, field.key, written).length
+          if (!clashes) {
+            setResets((list) => [
+              ...list.filter((r) => r.key !== key),
+              { key, written, restore: () => m.setValue(previous) },
+            ])
+          }
+          write(written)
         },
         canUndoReset: () => resets().some((r) => r.key === key),
         undoReset: () =>
@@ -594,7 +608,12 @@ export class PreferencesUIService extends Service {
       if (e.defaultPrevented || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return
       if (!(e.ctrlKey || e.metaKey)) return
       const target = e.target as HTMLElement
-      if (target.closest('input, textarea, select, [contenteditable]')) return
+      if (
+        target.closest(
+          'textarea, select, [contenteditable], input:not([type=checkbox], [type=radio], [type=button])'
+        )
+      )
+        return
       const last = resets().at(-1)
       if (!last) return
       e.preventDefault()
@@ -623,6 +642,7 @@ export class PreferencesUIService extends Service {
                     data-value={tab.name}
                     onClick={(e) => {
                       setActive(tab.name)
+                      setResets([])
                       e.currentTarget.scrollIntoView({
                         behavior: 'smooth',
                         block: 'nearest',
