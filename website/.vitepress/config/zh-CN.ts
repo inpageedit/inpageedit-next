@@ -4,6 +4,12 @@ import type { DefaultTheme } from 'vitepress'
 
 export default defineConfig({
   themeConfig: {
+    notFound: {
+      title: '页面走丢了',
+      quote: '这块积木还没搭上，或者被挪去了别处。',
+      linkText: '回到首页',
+      linkLabel: '回到首页',
+    },
     nav: [
       {
         text: '指南',

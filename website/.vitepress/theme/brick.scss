@@ -1,0 +1,595 @@
+@use 'sass:list';
+
+/* --------------------------------------------------------------------------
+   Brick theme for the docs site.
+
+   Every colour, radius and font reads IPE's `--ipe-*` tokens, so an IPE skin installed in the
+   demo reskins the whole site. The fallbacks equal `@inpageedit/modal`'s defaults, so nothing
+   shifts when IPE finishes loading.
+
+   - Declare on `body`, never `:root`: skins and `[data-ipe-theme]` write the tokens on `body`,
+     and a custom property resolves where it is declared. VitePress's derived variables are
+     re-declared on `body` by the `vpVarsOnBody` PostCSS plugin for the same reason.
+   - Only read `--ipe-*` here, never declare them: they are IPE's public theming API and would
+     restyle the IPE demo.
+   - Component overrides start with `.Layout` (or another ancestor) to beat VitePress's scoped
+     styles, whose `[data-v-…]` attribute adds specificity.
+   -------------------------------------------------------------------------- */
+
+body {
+  --brick-primary: var(--ipe-color-primary, #155ee8);
+  --brick-primary-strong: var(--ipe-color-primary-strong, #0044b8);
+  --brick-primary-soft: var(--ipe-color-primary-soft, #e8f1ff);
+  --brick-on-primary: var(--ipe-color-on-primary, #ffffff);
+  --brick-link: var(--ipe-color-link, #0050d8);
+  --brick-bg: var(--ipe-color-bg, #ffffff);
+  --brick-surface: var(--ipe-color-surface, #f3f4f7);
+  --brick-border: var(--ipe-color-border, #dde1e7);
+  --brick-text: var(--ipe-color-text, #1d2129);
+  --brick-muted: var(--ipe-color-muted, #5b6472);
+  --brick-success: var(--ipe-color-success, #1e7d4f);
+  --brick-success-soft: var(--ipe-color-success-soft, #e2f3e9);
+  --brick-warning: var(--ipe-color-warning, #8a5a00);
+  --brick-warning-soft: var(--ipe-color-warning-soft, #fff5df);
+  --brick-danger: var(--ipe-color-danger, #c62828);
+  --brick-danger-soft: var(--ipe-color-danger-soft, #fdecec);
+  --brick-stamp: var(--ipe-shadow-stamp, 0 4px 0 #cddcf7);
+  --brick-stud: rgba(29, 33, 41, 0.07);
+
+  --brick-radius: var(--ipe-radius, 8px);
+  --brick-radius-lg: var(--ipe-radius-lg, 12px);
+  --brick-radius-round: var(--ipe-radius-round, 999px);
+  /* How far a pressable brick sinks */
+  --brick-depth: 3px;
+
+  --brick-font-body: var(
+    --ipe-font-body,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    Roboto,
+    sans-serif
+  );
+  /* Rounded Latin only: a rounded CJK face lacks most Chinese glyphs */
+  --brick-font-display: var(
+    --ipe-font-display,
+    ui-rounded,
+    'SF Pro Rounded',
+    'Arial Rounded MT Bold',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    sans-serif
+  );
+  --brick-font-code: var(
+    --ipe-font-code,
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    'Liberation Mono',
+    monospace
+  );
+
+  /* ---- VitePress palette ---- */
+  --vp-c-brand-1: var(--brick-link);
+  --vp-c-brand-2: var(--brick-primary-strong);
+  --vp-c-brand-3: var(--brick-primary);
+  --vp-c-brand-soft: var(--brick-primary-soft);
+
+  --vp-c-bg: var(--brick-bg);
+  --vp-c-bg-elv: var(--brick-bg);
+  --vp-c-bg-alt: var(--brick-surface);
+  --vp-c-bg-soft: var(--brick-surface);
+
+  --vp-c-text-1: var(--brick-text);
+  --vp-c-text-2: var(--brick-muted);
+  --vp-c-text-3: color-mix(in srgb, var(--brick-muted) 72%, var(--brick-bg));
+
+  --vp-c-border: var(--brick-border);
+  --vp-c-divider: var(--brick-border);
+  --vp-c-gutter: var(--brick-border);
+
+  --vp-c-default-soft: color-mix(in srgb, var(--brick-text) 7%, transparent);
+
+  --vp-c-success-1: var(--brick-success);
+  --vp-c-success-2: var(--brick-success);
+  --vp-c-success-3: var(--brick-success);
+  --vp-c-success-soft: var(--brick-success-soft);
+
+  --vp-c-warning-1: var(--brick-warning);
+  --vp-c-warning-2: var(--brick-warning);
+  --vp-c-warning-3: var(--brick-warning);
+  --vp-c-warning-soft: var(--brick-warning-soft);
+
+  --vp-c-danger-1: var(--brick-danger);
+  --vp-c-danger-2: var(--brick-danger);
+  --vp-c-danger-3: var(--brick-danger);
+  --vp-c-danger-soft: var(--brick-danger-soft);
+
+  --vp-c-caution-1: var(--brick-danger);
+  --vp-c-caution-2: var(--brick-danger);
+  --vp-c-caution-3: var(--brick-danger);
+  --vp-c-caution-soft: var(--brick-danger-soft);
+
+  --vp-font-family-base: var(--brick-font-body);
+  --vp-font-family-mono: var(--brick-font-code);
+
+  /* ---- VitePress components ---- */
+  --vp-home-hero-name-color: var(--brick-primary);
+  --vp-home-hero-name-background: none;
+  --vp-home-hero-image-background-image: none;
+  --vp-home-hero-image-filter: none;
+
+  /* Block backgrounds must be opaque: on the home baseplate a translucent block shows the studs
+     and blobs through. Neutral blocks share the code blocks' surface */
+  --vp-custom-block-info-bg: var(--brick-surface);
+  --vp-custom-block-note-bg: var(--brick-surface);
+  --vp-custom-block-details-bg: var(--brick-surface);
+  --vp-custom-block-important-bg: color-mix(in srgb, var(--vp-c-important-1) 12%, var(--brick-bg));
+  --vp-custom-block-info-border: color-mix(in srgb, var(--brick-text) 14%, transparent);
+  --vp-custom-block-note-border: color-mix(in srgb, var(--brick-text) 14%, transparent);
+  --vp-custom-block-tip-border: color-mix(in srgb, var(--brick-primary) 30%, transparent);
+  --vp-custom-block-tip-text: var(--vp-c-text-1);
+  --vp-custom-block-tip-bg: var(--brick-primary-soft);
+  --vp-custom-block-tip-code-bg: color-mix(in srgb, var(--brick-primary) 12%, transparent);
+  --vp-custom-block-important-border: color-mix(in srgb, var(--vp-c-important-1) 30%, transparent);
+  --vp-custom-block-warning-border: color-mix(in srgb, var(--brick-warning) 30%, transparent);
+  --vp-custom-block-danger-border: color-mix(in srgb, var(--brick-danger) 30%, transparent);
+  --vp-custom-block-caution-border: color-mix(in srgb, var(--brick-danger) 30%, transparent);
+
+  --docsearch-primary-color: var(--brick-primary);
+  /* One surface for the whole doc page: a two-tone split at the sidebar edge looks off */
+  --vp-sidebar-bg-color: var(--vp-c-bg);
+}
+
+.dark body {
+  --brick-primary: var(--ipe-color-primary, #6ea2ff);
+  --brick-primary-strong: var(--ipe-color-primary-strong, #3d6fd6);
+  --brick-primary-soft: var(--ipe-color-primary-soft, #1d2d52);
+  --brick-on-primary: var(--ipe-color-on-primary, #0b1530);
+  --brick-link: var(--ipe-color-link, #8db6ff);
+  --brick-bg: var(--ipe-color-bg, #1d2027);
+  --brick-surface: var(--ipe-color-surface, #252932);
+  --brick-border: var(--ipe-color-border, #363b47);
+  --brick-text: var(--ipe-color-text, #e7e9ee);
+  --brick-muted: var(--ipe-color-muted, #a2a9b6);
+  --brick-success: var(--ipe-color-success, #6fd3a0);
+  --brick-success-soft: var(--ipe-color-success-soft, #173627);
+  --brick-warning: var(--ipe-color-warning, #f5c063);
+  --brick-warning-soft: var(--ipe-color-warning-soft, #33290f);
+  --brick-danger: var(--ipe-color-danger, #ff8a80);
+  --brick-danger-soft: var(--ipe-color-danger-soft, #3a1d1d);
+  --brick-stamp: var(--ipe-shadow-stamp, 0 4px 0 #0c0e12);
+  --brick-stud: rgba(255, 255, 255, 0.05);
+}
+
+/* -------------------------------- Mixins ----------------------------------- */
+
+/* A pressable card: it sits on a stamp and sinks on :active. Only things that can be clicked
+   get a stamp; static surfaces (code, blocks, info cards) stay flat */
+@mixin brick-card {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--brick-radius-lg);
+  background-color: var(--vp-c-bg);
+  box-shadow: var(--brick-stamp);
+  transition:
+    border-color 0.2s,
+    transform 0.1s,
+    box-shadow 0.1s;
+  &:hover {
+    border-color: var(--brick-primary);
+  }
+  &:active {
+    transform: translateY(4px);
+    box-shadow: none;
+  }
+}
+
+/* A pill button on a solid stamp in its own colour, 65% mixed with black */
+@mixin brick-button($bg, $text, $edge) {
+  border: 1px solid transparent;
+  border-radius: var(--brick-radius-round);
+  background-color: $bg;
+  color: $text;
+  box-shadow: 0 var(--brick-depth) 0 $edge;
+  font-family: var(--brick-font-display);
+  font-weight: 700;
+  transition:
+    background-color 0.15s,
+    transform 0.1s,
+    box-shadow 0.1s;
+  &:active {
+    transform: translateY(var(--brick-depth));
+    box-shadow: 0 0 0 $edge;
+  }
+}
+
+@mixin studs {
+  background-image: radial-gradient(circle, var(--brick-stud) 3px, transparent 3.5px);
+  background-size: 24px 24px;
+}
+
+/* ------------------------------- Typography -------------------------------- */
+
+.Layout {
+  .vp-doc :is(h1, h2, h3, h4),
+  .VPHero :is(.name, .text),
+  .VPFeature .title,
+  .VPNavBarTitle .title,
+  .VPDocFooter .title,
+  .VPSidebarItem.level-0 > .item .text,
+  .VPDocAsideOutline .outline-title {
+    font-family: var(--brick-font-display);
+  }
+
+  .vp-doc h2 {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .vp-doc :not(pre) > code {
+    border-radius: var(--brick-radius);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--brick-primary);
+  outline-offset: 2px;
+}
+
+/* --------------------------------- Buttons --------------------------------- */
+
+.Layout .VPButton {
+  &.brand {
+    @include brick-button(
+      var(--brick-primary),
+      var(--brick-on-primary),
+      color-mix(in srgb, var(--brick-primary) 65%, black)
+    );
+    &:hover {
+      background-color: color-mix(in srgb, var(--brick-primary) 88%, white);
+      color: var(--brick-on-primary);
+    }
+  }
+  &.alt {
+    @include brick-button(var(--vp-c-bg), var(--vp-c-text-1), var(--brick-border));
+    border-color: var(--brick-border);
+    &:hover {
+      background-color: var(--brick-surface);
+      color: var(--vp-c-text-1);
+    }
+  }
+}
+
+/* ---------------------------------- Home ----------------------------------- */
+
+/* Home borrows the CLI login page: pastel blobs and blue studs on a blue-tinted baseplate,
+   chunky cards, colourful stamped badges */
+.Layout:has(.VPHome) {
+  --brick-blob-pink: #ffd6e4;
+  --brick-blob-cyan: #d4f4f7;
+  --brick-blob-yellow: #ffe9b8;
+  background:
+    radial-gradient(circle at 8% 260px, var(--brick-blob-pink) 0 5rem, transparent 5.1rem),
+    radial-gradient(circle at 92% 240px, var(--brick-blob-cyan) 0 6rem, transparent 6.1rem),
+    radial-gradient(circle at 96% 760px, var(--brick-blob-yellow) 0 4.5rem, transparent 4.6rem),
+    radial-gradient(
+        color-mix(in srgb, var(--brick-primary) 18%, transparent) 1.5px,
+        transparent 1.6px
+      )
+      0 0 / 22px 22px,
+    color-mix(in srgb, var(--brick-primary) 4%, var(--brick-bg));
+}
+.dark .Layout:has(.VPHome) {
+  --brick-blob-pink: color-mix(in srgb, #ff6b9d 14%, var(--brick-bg));
+  --brick-blob-cyan: color-mix(in srgb, #3ecfdc 12%, var(--brick-bg));
+  --brick-blob-yellow: color-mix(in srgb, #ffc94d 12%, var(--brick-bg));
+}
+
+.Layout .VPHero {
+  .name {
+    /* Letters standing on a stamp */
+    text-shadow: 0 4px 0 var(--brick-primary-soft);
+  }
+  /* The logo already stands on its own stamp; no backdrop behind it */
+  .image-bg {
+    display: none;
+  }
+  /* The logo is wide (about 15:8): VitePress fits it in a square, which leaves it short next to
+     the two-line name. Widen the box instead */
+  .image-src {
+    max-width: 300px;
+  }
+  @media (min-width: 640px) {
+    .image-src {
+      max-width: 380px;
+    }
+  }
+  @media (min-width: 960px) {
+    .image-src {
+      max-width: 460px;
+    }
+  }
+}
+
+/* "NEXT" in the logo's badge yellow, with a light sweeping across it */
+.hero-next {
+  background: linear-gradient(
+      105deg,
+      #f8a800 0%,
+      #f8a800 35%,
+      #ffe27a 45%,
+      #fff6d6 50%,
+      #ffe27a 55%,
+      #f8a800 65%,
+      #f8a800 100%
+    )
+    0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  /* text-shadow would paint over the clipped gradient; a drop-shadow stays underneath */
+  text-shadow: none;
+  filter: drop-shadow(0 4px 0 color-mix(in srgb, #f8a800 30%, transparent));
+  animation: hero-next-shine 3.2s ease-in-out infinite;
+}
+
+@keyframes hero-next-shine {
+  0% {
+    background-position: 100% 0;
+  }
+  60%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-next {
+    animation: none;
+  }
+}
+
+.Layout .VPFeature {
+  border: 2px solid var(--brick-border);
+  border-radius: calc(var(--brick-radius-lg) * 1.5);
+  background-color: var(--vp-c-bg);
+  .icon {
+    border-radius: var(--brick-radius-round);
+    background-color: var(--brick-badge);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--brick-badge) 65%, black);
+    color: #fff;
+    svg {
+      width: 26px;
+      height: 26px;
+    }
+  }
+  .title {
+    font-weight: 700;
+  }
+  .details {
+    font-weight: 400;
+  }
+}
+
+/* Badge colours cycle like the CLI login page's numbered steps */
+$badges: #e91e63, #ff5722, #00a6a6, #2196f3, #ffb300, #7e57c2;
+@for $i from 1 through list.length($badges) {
+  .Layout .VPFeatures .item:nth-child(#{list.length($badges)}n + #{$i}) {
+    --brick-badge: #{list.nth($badges, $i)};
+  }
+}
+
+/* --------------------------------- Chrome ---------------------------------- */
+
+/* Top menu: pills that light up like the sidebar's active item */
+.Layout .VPNavBarMenu {
+  align-items: center;
+  gap: 2px;
+
+  .VPNavBarMenuLink,
+  .VPFlyout .text {
+    padding: 0 12px;
+    border-radius: var(--brick-radius-round);
+    line-height: 34px;
+    font-family: var(--brick-font-display);
+    font-weight: 600;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  .VPFlyout .button {
+    padding: 0;
+  }
+  .VPNavBarMenuLink:hover,
+  .VPFlyout:hover .text {
+    background-color: var(--vp-c-default-soft);
+    color: var(--vp-c-text-1);
+  }
+  .VPNavBarMenuLink.active,
+  .VPFlyout.active .text {
+    background-color: var(--brick-primary-soft);
+    color: var(--vp-c-brand-1);
+  }
+}
+
+/* Dropdown menus float: no stamp, which would read as a pressable brick */
+.Layout .VPMenu {
+  border-radius: var(--brick-radius-lg);
+
+  .link {
+    border-radius: var(--brick-radius);
+  }
+  .link.active {
+    background-color: var(--brick-primary-soft);
+  }
+  .VPMenuGroup .title {
+    font-family: var(--brick-font-display);
+  }
+}
+
+.Layout .VPSidebarItem {
+  &.is-link > .item {
+    margin: 0 -10px;
+    padding: 0 10px;
+    border-radius: var(--brick-radius-round);
+    transition: background-color 0.15s;
+  }
+  &.is-link > .item:hover {
+    background-color: var(--vp-c-default-soft);
+  }
+  &.is-active > .item {
+    background-color: var(--brick-primary-soft);
+  }
+  &.is-active > .item > .link > .text {
+    font-weight: 600;
+  }
+  .indicator {
+    display: none;
+  }
+}
+
+.Layout .VPDocAsideOutline .outline-marker {
+  width: 3px;
+  border-radius: var(--brick-radius-round);
+}
+
+.DocSearch-Button {
+  @include brick-button(var(--vp-c-bg), var(--vp-c-text-2), var(--brick-border));
+  border-color: var(--brick-border) !important;
+  font-weight: 500;
+}
+
+.Layout .VPDocFooter .pager-link {
+  @include brick-card;
+  padding: 12px 18px 14px;
+}
+
+.Layout .VPDocFooter .edit-link-button {
+  font-family: var(--brick-font-display);
+}
+
+/* --------------------------------- Content --------------------------------- */
+
+.vp-doc .custom-block {
+  border-width: 1px;
+  border-radius: var(--brick-radius-lg);
+}
+.vp-doc .custom-block.details {
+  border-color: var(--vp-c-divider);
+}
+.vp-doc .custom-block .custom-block-title {
+  font-family: var(--brick-font-display);
+}
+
+/* Code blocks go edge to edge below 640px (VitePress); only round them where they float */
+@media (min-width: 640px) {
+  /* Tabbed groups and titled blocks (config/codeTitles.ts) are one brick: header on top of code */
+  .vp-doc div[class*='language-'],
+  .vp-doc .vp-code-group .tabs,
+  .vp-doc .vp-code-block-title-bar {
+    border: 1px solid var(--vp-c-divider);
+  }
+  .vp-doc div[class*='language-'],
+  .vp-doc :is(.vp-code-group, .vp-code-block-title) {
+    border-radius: var(--brick-radius-lg);
+  }
+  .vp-doc :is(.vp-code-group .tabs, .vp-code-block-title-bar) {
+    border-bottom: 0;
+    border-radius: var(--brick-radius-lg) var(--brick-radius-lg) 0 0;
+  }
+  .vp-doc :is(.vp-code-group, .vp-code-block-title) div[class*='language-'] {
+    border-top: 0;
+    border-radius: 0 0 var(--brick-radius-lg) var(--brick-radius-lg);
+  }
+}
+
+.vp-doc table {
+  border-radius: var(--brick-radius-lg);
+}
+
+.VPBadge {
+  border-radius: var(--brick-radius-round) !important;
+  font-family: var(--brick-font-display);
+  font-weight: 700 !important;
+}
+
+/* ---------------------------------- 404 ------------------------------------ */
+
+.Layout .NotFound {
+  .code {
+    font-family: var(--brick-font-display);
+    font-size: 96px;
+    line-height: 96px;
+    font-weight: 800;
+    color: var(--brick-primary);
+    text-shadow: 0 6px 0 var(--brick-primary-soft);
+  }
+  .title {
+    font-family: var(--brick-font-display);
+    letter-spacing: normal;
+  }
+  .divider {
+    width: 48px;
+    height: 6px;
+    border-radius: var(--brick-radius-round);
+    background-color: var(--brick-primary-soft);
+  }
+  .action {
+    padding-top: 28px;
+  }
+  .link {
+    @include brick-button(
+      var(--brick-primary),
+      var(--brick-on-primary),
+      color-mix(in srgb, var(--brick-primary) 65%, black)
+    );
+    padding: 0 22px;
+    line-height: 40px;
+    font-size: 15px;
+    &:hover {
+      background-color: color-mix(in srgb, var(--brick-primary) 88%, white);
+      color: var(--brick-on-primary);
+    }
+  }
+}
+
+/* -------------------------------- Scrollbars -------------------------------- */
+
+/* Wide code scrolls on a thin bar that only shows while the pointer is over the block; the tab
+   strips never show one (they are short, and a bar under them reads as a rule) */
+.vp-doc div[class*='language-'] pre {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.2s;
+}
+.vp-doc div[class*='language-']:hover pre {
+  scrollbar-color: color-mix(in srgb, var(--vp-c-text-3) 55%, transparent) transparent;
+}
+.vp-code-group .tabs,
+.vp-code-block-title-bar {
+  scrollbar-width: none;
+}
+
+/* ------------------------------ Try IPE Now tag ---------------------------- */
+
+#try-ipe-now-tag {
+  background: var(--brick-primary);
+  color: var(--brick-on-primary);
+  border-radius: var(--brick-radius-lg);
+  border-bottom-right-radius: 0;
+  font-family: var(--brick-font-display);
+  font-weight: 700;
+}
+
+#try-ipe-now-wave::after {
+  background-color: var(--brick-primary);
+}

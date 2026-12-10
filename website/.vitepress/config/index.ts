@@ -11,14 +11,11 @@ import {
 import { transformerTwoslash } from '@shikijs/vitepress-twoslash'
 // @ts-ignore
 import taskLists from 'markdown-it-task-lists'
-import {
-  groupIconMdPlugin,
-  groupIconVitePlugin,
-  localIconLoader,
-} from 'vitepress-plugin-group-icons'
 import MarkdownItFootnote from 'markdown-it-footnote'
 import { render as renderDiagram } from 'pele'
 import { rawPath, writeAgentDocs } from './agentDocs'
+import { vpVarsOnBody } from './vpVarsOnBody'
+import { codeTitles } from './codeTitles'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import ts from 'typescript'
@@ -83,7 +80,7 @@ export default defineConfig({
           : fence(tokens, idx, ...rest)
       md.use(taskLists)
       md.use(InlineLinkPreviewElementTransform)
-      md.use(groupIconMdPlugin)
+      md.use(codeTitles)
       md.use(MarkdownItFootnote)
       md.renderer.rules.footnote_block_open = () =>
         `<h2 id="footnotes">Footnotes</h2>\n<section class="footnotes">\n<ol class="footnote-list">`
@@ -150,11 +147,6 @@ export default defineConfig({
   },
   vite: {
     plugins: [
-      groupIconVitePlugin({
-        customIcon: {
-          'gadgets-definition': localIconLoader(import.meta.url, '../public/icons/mediawiki.svg'),
-        },
-      }),
       GitChangelog({
         maxGitLogCount: 100,
         repoURL: () => GITHUB_REPO_URL,
@@ -169,6 +161,9 @@ export default defineConfig({
         '#': resolve(import.meta.dirname, '../'),
         $: resolve(import.meta.dirname, '../components'),
       },
+    },
+    css: {
+      postcss: { plugins: [vpVarsOnBody] },
     },
     optimizeDeps: {
       exclude: ['@nolebase/vitepress-plugin-inline-link-preview/client'],

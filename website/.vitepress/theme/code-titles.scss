@@ -1,0 +1,83 @@
+/* Code block titles and language icons; markup from config/codeTitles.ts */
+
+.vp-code-block-title-bar {
+  margin: 16px -24px 0;
+  padding: 0 12px;
+  overflow-x: auto;
+  background-color: var(--vp-code-block-bg);
+  box-shadow: inset 0 -1px var(--vp-code-tab-divider);
+  color: var(--vp-code-tab-text-color);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.custom-block .vp-code-block-title-bar {
+  margin: 16px 0 0;
+}
+@media (min-width: 640px) {
+  .vp-code-block-title-bar {
+    margin: 16px 0 0;
+  }
+}
+.vp-code-block-title-text {
+  padding: 0 12px;
+  line-height: 48px;
+}
+.vp-code-block-title div[class*='language-'] {
+  margin-top: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+
+/* Tabler icons are single-colour strokes: drawn as a mask in the language's colour */
+:is(.vp-code-block-title-text, .vp-code-group label)[data-lang]::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5em;
+  margin-bottom: -0.15em;
+  background-color: var(--code-lang-color, currentColor);
+  mask: var(--code-lang-icon) no-repeat center / contain;
+}
+[data-lang='js'],
+[data-lang='javascript'] {
+  --code-lang-icon: url('/icons/code/brand-javascript.svg');
+  --code-lang-color: #e5a50a;
+}
+[data-lang='ts'],
+[data-lang='typescript'] {
+  --code-lang-icon: url('/icons/code/brand-typescript.svg');
+  --code-lang-color: #3178c6;
+}
+[data-lang='css'],
+[data-lang='scss'] {
+  --code-lang-icon: url('/icons/code/brand-css3.svg');
+  --code-lang-color: #663399;
+}
+.dark :is([data-lang='css'], [data-lang='scss']) {
+  --code-lang-color: #a77bdb;
+}
+[data-lang='json'],
+[data-lang='jsonc'] {
+  --code-lang-icon: url('/icons/code/json.svg');
+}
+/* Only languages with an icon get the ::before box */
+:is(.vp-code-block-title-text, .vp-code-group label)[data-lang]:not(
+    [data-lang='js'],
+    [data-lang='javascript'],
+    [data-lang='ts'],
+    [data-lang='typescript'],
+    [data-lang='css'],
+    [data-lang='scss'],
+    [data-lang='json'],
+    [data-lang='jsonc'],
+    [data-lang='wiki']
+  )::before {
+  content: none;
+}
+/* The MediaWiki logo keeps its own colours: an image, not a mask */
+:is(.vp-code-block-title-text, .vp-code-group label)[data-lang='wiki']::before {
+  background: url('/icons/mediawiki.svg') no-repeat center / contain;
+  mask: none;
+}
