@@ -1,19 +1,18 @@
 import type { InPageEdit } from '@inpageedit/core'
 import { onBeforeUnmount, onMounted, type Ref } from 'vue'
 
+let ready: Promise<InPageEdit> | undefined
 /**
- * The IPE instance the docs theme boots against the mock wiki (theme/index.ts). It loads after
- * the page renders, so wait for it rather than reading `window.ipe` once.
+ * A context of the IPE the docs theme boots against the mock wiki (theme/index.ts), through the
+ * same `__IPE_MODULES__` queue wiki users have: it takes modules before and after IPE starts and
+ * runs them once IPE is ready. Plugins installed on this context are its children.
  */
 export function whenIpe(): Promise<InPageEdit> {
-  return new Promise((resolve) => {
-    const poll = () => {
-      const ipe = (window as any).ipe as InPageEdit | undefined
-      if (ipe) void ipe.ready.then(() => resolve(ipe))
-      else setTimeout(poll, 100)
-    }
-    poll()
-  })
+  return (ready ??= new Promise((resolve) => {
+    ;(window.__IPE_MODULES__ ||= []).push(function docsSpotlight(ctx: InPageEdit) {
+      resolve(ctx)
+    })
+  }))
 }
 
 export const reducedMotion = () =>
