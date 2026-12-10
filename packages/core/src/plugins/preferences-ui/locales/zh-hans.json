@@ -56,6 +56,10 @@
   "disabledWhenOff": "「{label}」关闭时不可用",
   "disabledWhenValue": "「{label}」为「{value}」时不可用",
   "resetToDefault": "恢复默认值",
+  "undoReset": {
+    "label": "撤销",
+    "title": "撤销恢复默认值（Ctrl/⌘+Z）"
+  },
   "preview": "预览：",
   "custom": "自定义……",
   "pressKeys": "按下组合键",

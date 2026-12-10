@@ -332,11 +332,29 @@ export class PreferencesUIService extends Service {
     const [version, setVersion] = createSignal(0)
     const bump = () => setVersion((v) => v + 1)
     /**
+     * Bumped when forms or the language change, which rebuilds every field. A stored value does
+     * not rebuild them (fields read values reactively): a rebuilt field drops the focus inside it.
+     */
+    const [structure, setStructure] = createSignal(0)
+    const rebuild = () => {
+      setStructure((v) => v + 1)
+      bump()
+    }
+    /**
      * Text being typed, "namespace.key" → value, saved on change (blur or Enter); values that
      * failed validation also wait here. `valueOf` prefers them over stored values.
      */
     const [draft, setDraft] = createSignal<Record<string, unknown>>({})
     const [errors, setErrors] = createSignal<Record<string, string>>({})
+    /**
+     * Resets that can still be undone, oldest first: the field and how to put back its value.
+     * A reset is set by code, so the browser's own undo never sees it; Ctrl/⌘+Z undoes the last.
+     */
+    const [resets, setResets] = createSignal<{ key: string; restore: () => void }[]>([])
+    const forgetReset = (key: string) =>
+      setResets((list) =>
+        list.some((r) => r.key === key) ? list.filter((r) => r.key !== key) : list
+      )
     const offs = [
       // A value stored from elsewhere (restore, sync) replaces the unsaved text of that field;
       // kept, it would hide the new value and be written back over it on the next change
@@ -344,8 +362,8 @@ export class PreferencesUIService extends Service {
         setDraft(({ [`${namespace}.${key}`]: _, ...rest }) => rest)
         bump()
       }),
-      ctx.on('preferences/definitions-changed', bump),
-      ctx.on('i18n/changed', bump),
+      ctx.on('preferences/definitions-changed', rebuild),
+      ctx.on('i18n/changed', rebuild),
     ]
     onCleanup(() => offs.forEach((off) => off()))
 
@@ -501,58 +519,94 @@ export class PreferencesUIService extends Service {
       )
     }
 
-    const model = (ns: string, field: PreferenceField): FieldModel => ({
-      ctx,
-      namespace: ns,
-      field,
-      schema: prefs.getDefinition(ns)?.schema.dict?.[field.key],
-      value: () => valueOf(ns, field.key),
-      setValue: (value, pending) => {
+    const model = (ns: string, field: PreferenceField): FieldModel => {
+      const key = `${ns}.${field.key}`
+      const write = (value: unknown, pending?: boolean) => {
         const store = () => {
-          setDraft((d) => ({ ...d, [`${ns}.${field.key}`]: value }))
-          setErrors(({ [`${ns}.${field.key}`]: _, ...rest }) => rest)
-          if (!pending) void commit(`${ns}.${field.key}`)
+          setDraft((d) => ({ ...d, [key]: value }))
+          setErrors(({ [key]: _, ...rest }) => rest)
+          if (!pending) void commit(key)
         }
         if (field.type === 'keyshortcut' && !pending) setShortcut(ns, field.key, value, store)
         else store()
-      },
-      commit: () => void commit(`${ns}.${field.key}`),
-      lock: () => (version(), prefs.getLock(ns, field.key)),
-      disabledReason: () => {
-        const when = field.disabledWhen
-        if (!when || !holds(ns, when)) return
-        const fields = prefs.getDefinition(ns)?.form?.fields
-        const label = (s: string) => ctx.i18n.text(s, undefined, ns)
-        return Object.entries(when)
-          .map(([key, value]) => {
-            const other = fields?.find((f) => f.key === key)
-            const name = other ? label(other.label) : key
-            if (typeof value === 'boolean') {
-              return ctx.$(`preferencesUI.disabledWhen${value ? 'On' : 'Off'}`, { label: name })
-            }
-            const option = other?.options?.()[String(value)] ?? other?.optionLabels?.[String(value)]
-            return ctx.$('preferencesUI.disabledWhenValue', {
-              label: name,
-              value: option ? label(option) : String(value),
+      }
+      const m: FieldModel = {
+        ctx,
+        namespace: ns,
+        field,
+        schema: prefs.getDefinition(ns)?.schema.dict?.[field.key],
+        value: () => valueOf(ns, field.key),
+        setValue: (value, pending) => {
+          forgetReset(key)
+          write(value, pending)
+        },
+        commit: () => void commit(`${ns}.${field.key}`),
+        lock: () => (version(), prefs.getLock(ns, field.key)),
+        disabledReason: () => {
+          const when = field.disabledWhen
+          if (!when || !holds(ns, when)) return
+          const fields = prefs.getDefinition(ns)?.form?.fields
+          const label = (s: string) => ctx.i18n.text(s, undefined, ns)
+          return Object.entries(when)
+            .map(([key, value]) => {
+              const other = fields?.find((f) => f.key === key)
+              const name = other ? label(other.label) : key
+              if (typeof value === 'boolean') {
+                return ctx.$(`preferencesUI.disabledWhen${value ? 'On' : 'Off'}`, { label: name })
+              }
+              const option =
+                other?.options?.()[String(value)] ?? other?.optionLabels?.[String(value)]
+              return ctx.$('preferencesUI.disabledWhenValue', {
+                label: name,
+                value: option ? label(option) : String(value),
+              })
             })
-          })
-          .join('\n')
-      },
-      defaultValue: () => (version(), prefs.getEffectiveDefault(ns, field.key)),
-      error: () => errors()[`${ns}.${field.key}`],
-      conflict: () => {
-        if (field.type !== 'keyshortcut') return
-        const clashes = clashesOf(ns, field.key, valueOf(ns, field.key))
-        if (clashes.length) return ctx.$('preferencesUI.keyCombo.conflict', clashParams(clashes))
-      },
-    })
+            .join('\n')
+        },
+        defaultValue: () => (version(), prefs.getEffectiveDefault(ns, field.key)),
+        // The undo is recorded before the write: storing flushes the view, and a moment with
+        // neither the reset nor its undo available would rebuild the button under the pointer
+        reset: () => {
+          const previous = valueOf(ns, field.key)
+          setResets((list) => [
+            ...list.filter((r) => r.key !== key),
+            { key, restore: () => m.setValue(previous) },
+          ])
+          write(m.defaultValue())
+        },
+        canUndoReset: () => resets().some((r) => r.key === key),
+        undoReset: () =>
+          resets()
+            .find((r) => r.key === key)
+            ?.restore(),
+        error: () => errors()[`${ns}.${field.key}`],
+        conflict: () => {
+          if (field.type !== 'keyshortcut') return
+          const clashes = clashesOf(ns, field.key, valueOf(ns, field.key))
+          if (clashes.length) return ctx.$('preferencesUI.keyCombo.conflict', clashParams(clashes))
+        },
+      }
+      return m
+    }
+
+    /** Ctrl/⌘+Z outside a text box (which keeps its own undo) undoes the last reset */
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return
+      if (!(e.ctrlKey || e.metaKey)) return
+      const target = e.target as HTMLElement
+      if (target.closest('input, textarea, select, [contenteditable]')) return
+      const last = resets().at(-1)
+      if (!last) return
+      e.preventDefault()
+      last.restore()
+    }
 
     const text = (value: string | undefined, ns?: string) =>
       value ? ctx.i18n.text(value, undefined, ns) : ''
     const $from = (name: string) => (version(), ctx.$('preferencesUI.fromPlugin', { name }))
 
     return (
-      <div class="ipe-preferences">
+      <div class="ipe-preferences" onKeyDown={onKeyDown}>
         <Show when={!props.namespaces}>
           <nav class="ipe-preferences__nav">
             <div class="ipe-preferences__tabs" role="tablist" ref={fadeOverflow}>
@@ -626,7 +680,7 @@ export class PreferencesUIService extends Service {
                       {(field) => (
                         <Show when={visible(def.namespace, field)}>
                           {
-                            (version(),
+                            (structure(),
                             (<PreferenceFieldView model={model(def.namespace, field)} />))
                           }
                         </Show>

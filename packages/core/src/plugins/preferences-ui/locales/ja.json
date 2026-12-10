@@ -56,6 +56,10 @@
   "disabledWhenOff": "「{label}」がオフのときは使用できません",
   "disabledWhenValue": "「{label}」が「{value}」のときは使用できません",
   "resetToDefault": "既定値に戻す",
+  "undoReset": {
+    "label": "元に戻す",
+    "title": "既定値に戻す操作を取り消す（Ctrl/⌘+Z）"
+  },
   "preview": "プレビュー：",
   "custom": "カスタム…",
   "pressKeys": "キーの組み合わせを押してください",

@@ -11,7 +11,7 @@ import type { JSX } from '@solidjs/web'
 import { CheckBox, Field } from '../../ui/form'
 import { Segmented } from '../../ui/Segmented'
 import { KeyCombo } from '../../ui/KeyCombo'
-import { IconBan, IconLock } from '../../ui/icons'
+import { IconArrowBackUp, IconBan, IconLock, IconRestore } from '../../ui/icons'
 
 /** Values a select or multiselect offers: a union of constants, or an array of one. */
 export function enumOptions(schema: Schema | undefined): string[] {
@@ -55,6 +55,11 @@ export interface FieldModel {
   /** Why `disabledWhen` holds, one line per condition; undefined while the field is usable */
   disabledReason: () => string | undefined
   defaultValue: () => unknown
+  /** Store the default, keeping the value it replaces for `undoReset` */
+  reset: () => void
+  /** Whether the field was reset and not changed since, so the reset can be undone */
+  canUndoReset: () => boolean
+  undoReset: () => void
   error: () => string | undefined
   /** Another shortcut field already uses this field's combo */
   conflict: () => string | undefined
@@ -127,15 +132,25 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
     ) : undefined
   }
 
-  const resetButton = () => (
-    <Show when={!off() && !isDefault()}>
+  // A reset turns the button into its undo, until the field changes again. One button, created
+  // once: a button rebuilt or swapped on click leaves the DOM, and focus falling to the body puts
+  // the window's Ctrl/⌘+Z out of reach.
+  const resetButton = (
+    <Show when={!off() && (m.canUndoReset() || !isDefault())}>
       <button
         type="button"
         class="ipe-pref-reset"
-        title={m.ctx.$('preferencesUI.resetToDefault')}
-        onClick={() => m.setValue(m.defaultValue())}
+        title={
+          m.canUndoReset()
+            ? m.ctx.$('preferencesUI.undoReset.title')
+            : m.ctx.$('preferencesUI.resetToDefault')
+        }
+        onClick={() => (m.canUndoReset() ? m.undoReset() : m.reset())}
       >
-        ↺
+        <Show when={m.canUndoReset()} fallback={<IconRestore class="ipe-icon" />}>
+          <IconArrowBackUp class="ipe-icon" />
+          {m.ctx.$('preferencesUI.undoReset.label')}
+        </Show>
       </button>
     </Show>
   )
@@ -154,7 +169,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
         />
         <label for={id}>
           {t(m.field.label)}
-          {resetButton()}
+          {resetButton}
         </label>
         <Show when={off()}>
           <div class="ipe-input-box__locked">{lockNote()}</div>
@@ -169,7 +184,7 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
   return (
     <Field
       class={`ipe-pref-field ipe-pref-field--${m.field.type}`}
-      label={[t(m.field.label), resetButton()]}
+      label={[t(m.field.label), resetButton]}
       for={id}
       help={
         // A template's help is syntax reference; it folds away under the editor instead
