@@ -1,15 +1,48 @@
-import type { InPageEdit } from '@inpageedit/engine'
+import { Schema, type InPageEdit } from '@inpageedit/engine'
 import { render } from '@solidjs/web'
 import { IconBugFilled } from '../../ui/icons'
 
 /**
  * Developer aid for dev builds: a toolbox button showing the wiki metadata and the current
- * page as the engine sees them. Strings are not translated on purpose; never ship it.
+ * page as the engine sees them, and a simulated slow network (settings → Debug) so loading and
+ * pending states can be seen. Strings are not translated on purpose; never ship it.
  */
 export class DebugPlugin {
-  static inject = ['toolbox', 'modal', 'wiki', 'currentPage']
+  static inject = ['toolbox', 'modal', 'wiki', 'currentPage', 'preferences']
 
   constructor(public ctx: InPageEdit) {
+    const prefs = ctx.preferences.define('debug', {
+      schema: Schema.object({
+        latency: Schema.number().min(0).default(0),
+      }),
+      form: {
+        category: 'debug',
+        title: 'Network',
+        fields: [
+          {
+            key: 'latency',
+            type: 'number',
+            label: 'Simulated latency (ms)',
+            help: 'Every fetch waits a random time up to this; 0 turns it off.',
+          },
+        ],
+      },
+    })
+    // IPE looks fetch up per request (providers/api.ts, market/npm.ts), so a wrapper installed
+    // after startup still slows every request; it is taken off with the plugin
+    ctx.effect(() => {
+      const inner = globalThis.fetch
+      const slow: typeof fetch = async (input, init) => {
+        const max = prefs.get('latency')
+        if (max > 0) await new Promise((resolve) => setTimeout(resolve, Math.random() * max))
+        return inner(input, init)
+      }
+      globalThis.fetch = slow
+      return () => {
+        if (globalThis.fetch === slow) globalThis.fetch = inner
+      }
+    })
+
     ctx.toolbox.addButton({
       id: '_debug',
       icon: () => <IconBugFilled />,
