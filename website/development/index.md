@@ -2,6 +2,19 @@
 
 本指南将帮助您了解如何为 InPageEdit NEXT 开发插件和扩展功能。
 
+## Coding with your agents
+
+IPE 1.0 的插件接口与 0.19 完全不同，而网上的示例和 AI 模型自带的知识大多还停留在 0.19。让 AI 编程助手（Claude Code、Codex、Cursor……）动手之前，先把下面的资料交给它：
+
+- **写 wiki 脚本（common.js、小工具）**：在对话里贴上这句话：
+
+  > 先阅读 https://www.ipe.wiki/llms.txt 和其中列出的 skills，再按 InPageEdit 1.0 的接口写代码。
+
+- **用 npm 开发插件**：`@inpageedit/core` 自带两个 skills，位于 `node_modules/@inpageedit/core/skills/`，分别是入门指南 `inpageedit` 和速查表 `inpageedit-cheatsheet`。在项目的 `AGENTS.md`（或 `CLAUDE.md`）里写一行，告诉助手在写 IPE 代码前阅读它们。
+- **参与 IPE 本体开发**：克隆仓库后，`skills/` 目录已经链接好这两个 skills，仓库根目录的 `AGENTS.md` 说明了架构和约定。
+
+本站每个页面都有 Markdown 版本：把网址路径换成 `/raw/<路径>.md` 即可，例如本页是 [/raw/development/index.md](/raw/development/index.md)。[llms.txt](/llms.txt) 列出了所有页面和 skills。
+
 ::: tip
 
 **本指南假设您已经熟悉 JavaScript、DOM API、Node.js 等前端开发基础知识，并且对于 MediaWiki 的 HTTP API 有一定的了解。**

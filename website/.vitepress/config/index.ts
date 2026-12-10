@@ -18,7 +18,7 @@ import {
 } from 'vitepress-plugin-group-icons'
 import MarkdownItFootnote from 'markdown-it-footnote'
 import { render as renderDiagram } from 'pele'
-import { writeAgentSkills } from './agentSkills'
+import { rawPath, writeAgentDocs } from './agentDocs'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import ts from 'typescript'
@@ -53,7 +53,7 @@ export default defineConfig({
       { icon: 'github', link: GITHUB_REPO_URL },
     ],
     footer: {
-      message: '✏️ InPageEdit NEXT',
+      message: '✏️ InPageEdit NEXT · 🤖 <a href="/llms.txt" target="_blank">llms.txt</a>',
       copyright: `Copyright © 2025-present <a href="https://github.com/dragon-fish" target="_blank">Dragon Fish</a>`,
     },
     search: {
@@ -128,7 +128,11 @@ export default defineConfig({
     languages: ['js', 'jsx', 'ts', 'tsx', 'wiki', 'json', 'css', 'html', 'bash'],
   },
 
-  buildEnd: (site) => writeAgentSkills(site.outDir),
+  buildEnd: (site) => writeAgentDocs(site),
+  // Lets an agent that fetched a page find its Markdown source
+  transformHead: ({ pageData }) => [
+    ['link', { rel: 'alternate', type: 'text/markdown', href: rawPath(pageData.relativePath) }],
+  ],
   lastUpdated: true,
   cleanUrls: true,
   metaChunk: true,
