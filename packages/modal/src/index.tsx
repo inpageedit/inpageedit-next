@@ -482,6 +482,7 @@ export class IPEModal {
       const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft
       const viewportWidth = window.innerWidth
 
+      // 60px: style.scss caps a floating window's height from this offset
       $modal.style.top = `${scrollTop + 60}px`
       this.once(IPEModalEvent.Show, () => {
         $modal.style.left = `${scrollLeft + viewportWidth / 2 - $modal.offsetWidth / 2}px`

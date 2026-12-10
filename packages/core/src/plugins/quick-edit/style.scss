@@ -97,6 +97,29 @@
   font-size: 13px;
 }
 
+// A floating window is capped at the viewport height (modal style.scss): when it runs out of room
+// the textarea (or a preview or diff) gives up height first, so summary, options and the buttons
+// stay in view
+.ipe-modal-modal.ipe-no-backdrop > .ipe-quick-edit:not(.ipe-is-resized) {
+  > .ipe-modal-modal__content {
+    display: flex;
+    flex-direction: column;
+  }
+  .ipe-quick-edit__form,
+  .ipe-quick-edit__content:not([hidden]),
+  .ipe-quick-edit__panels:not([hidden]) {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+  .ipe-quick-edit__panels {
+    overflow: auto;
+  }
+  .ipe-quick-edit__textarea {
+    flex: 0 1 auto;
+    min-height: 6em;
+  }
+}
+
 // A floating window the user resized: the textarea grows and shrinks with it, the summary and
 // options stay in view
 .ipe-quick-edit.ipe-is-resized {
@@ -108,9 +131,14 @@
     flex: 1;
     min-height: 0;
   }
-  .ipe-quick-edit__content:not([hidden]) {
+  .ipe-quick-edit__content:not([hidden]),
+  .ipe-quick-edit__panels:not([hidden]) {
     flex: 1;
     min-height: 0;
+  }
+  // A preview or diff longer than the room scrolls inside it instead of running over the summary
+  .ipe-quick-edit__panels {
+    overflow: auto;
   }
   .ipe-quick-edit__textarea {
     flex: 1;
@@ -132,9 +160,15 @@
       flex: 1;
       min-height: 0;
     }
-    .ipe-quick-edit__content:not([hidden]) {
+    .ipe-quick-edit__content:not([hidden]),
+    .ipe-quick-edit__panels:not([hidden]) {
       flex: 1;
       min-height: 0;
+    }
+    // A preview or diff longer than the screen scrolls inside it instead of running over the
+    // summary and options
+    .ipe-quick-edit__panels {
+      overflow: auto;
     }
     .ipe-quick-edit__textarea {
       flex: 1;
