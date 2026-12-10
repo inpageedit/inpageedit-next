@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 14px;
 }
-.ipe-quick-edit__slot:empty,
+// Empty slots are hidden globally (.ipe-slot:empty); the notices box goes too when nothing is in it
 .ipe-quick-edit__notices:not(:has(.ipe-alert, .ipe-quick-edit__slot:not(:empty))) {
   display: none;
 }
@@ -17,26 +17,32 @@
     margin: 0;
   }
 }
-// Tabs above the editor: underlined labels, like MediaWiki's own edit / preview links
+// The tab bar: the shared tab strip (ui/Tabs) with the window's actions at its right end
 .ipe-quick-edit__tabbar {
   display: flex;
-  align-items: flex-end;
-  margin-bottom: -6px;
-  border-bottom: 1px solid var(--ipe-color-border);
-  &:not(:has(.ipe-quick-edit__tab + .ipe-quick-edit__tab, .ipe-quick-edit__slot--tabActions > *)) {
+  align-items: center;
+  gap: 8px;
+  &:not(:has(.ipe-tabs__tab + .ipe-tabs__tab, .ipe-quick-edit__slot--tabActions > *)) {
     display: none;
   }
 }
 .ipe-quick-edit__tabs {
-  display: flex;
-  gap: 4px;
+  flex: 0 1 auto;
+}
+// A compact strip: the height goes to the editor
+.ipe-ui .ipe-tabs.ipe-quick-edit__tabs {
+  gap: 2px;
+  padding: 3px;
+  .ipe-tabs__tab {
+    padding: 3px 11px;
+    font-size: 13px;
+  }
 }
 .ipe-quick-edit__slot--tabActions {
   display: flex;
   align-items: center;
   gap: 2px;
   margin-left: auto;
-  padding: 0 0 4px 8px;
 }
 .ipe-ui .ipe-quick-edit__tab-action {
   display: inline-flex;
@@ -58,25 +64,6 @@
   svg {
     width: 18px;
     height: 18px;
-  }
-}
-.ipe-ui .ipe-quick-edit__tab {
-  margin: 0 0 -1px;
-  padding: 6px 12px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ipe-color-muted);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  &:hover {
-    color: var(--ipe-color-text);
-  }
-  &.ipe-is-active {
-    border-bottom-color: var(--ipe-color-primary);
-    color: var(--ipe-color-primary);
   }
 }
 .ipe-quick-edit__panels[hidden],

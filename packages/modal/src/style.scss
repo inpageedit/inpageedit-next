@@ -254,9 +254,13 @@ body.ipe-modal-no-scroll {
   position: relative;
   background: var(--ipe-color-bg);
   color: var(--ipe-color-text);
-  border: 1px solid var(--ipe-color-border);
+  // A brick: a solid edge and a thick base in the border colour. The soft shadow stays, so a
+  // floating window still lifts off the page and off the windows under it.
+  border: 2px solid var(--ipe-color-border);
   border-radius: var(--ipe-radius-lg);
-  box-shadow: var(--ipe-shadow-stamp), var(--ipe-shadow);
+  box-shadow:
+    0 6px 0 var(--ipe-color-border),
+    var(--ipe-shadow);
   font-family: var(--ipe-font-body);
   font-size: 14px;
   line-height: 1.5;
@@ -371,7 +375,7 @@ body.ipe-modal-no-scroll {
   gap: 8px;
   align-items: center;
   padding: $modal-spacing * 0.75 $modal-spacing;
-  border-bottom: 1px solid var(--ipe-color-border);
+  border-bottom: 2px solid var(--ipe-color-border);
 }
 .ipe-modal-modal__title {
   font-family: var(--ipe-font-display);
@@ -400,15 +404,15 @@ body.ipe-modal-no-scroll {
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: var(--ipe-radius);
-  background: transparent;
-  font-size: 22px;
+  border-radius: var(--ipe-radius-round);
+  background: var(--ipe-color-surface);
+  font-size: 20px;
   line-height: 1;
   color: var(--ipe-color-muted);
   cursor: pointer;
 }
 .ipe-modal-modal__close:hover {
-  background: var(--ipe-color-surface);
+  background: var(--ipe-color-border);
   color: var(--ipe-color-text);
 }
 

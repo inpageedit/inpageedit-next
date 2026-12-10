@@ -340,14 +340,14 @@ function App() {
         <Specimen title="Settings tabs and section" note="preferences-ui">
           {() => (
             <div class="ipe-preferences">
-              <div class="ipe-preferences__tabs" role="tablist">
-                <button type="button" role="tab" class="ipe-preferences__tab ipe-is-active">
+              <div class="ipe-tabs ipe-tabs--fill ipe-preferences__tabs" role="tablist">
+                <button type="button" role="tab" class="ipe-tabs__tab ipe-is-active">
                   通用
                 </button>
-                <button type="button" role="tab" class="ipe-preferences__tab">
+                <button type="button" role="tab" class="ipe-tabs__tab">
                   编辑器
                 </button>
-                <button type="button" role="tab" class="ipe-preferences__tab">
+                <button type="button" role="tab" class="ipe-tabs__tab">
                   插件商店
                 </button>
               </div>

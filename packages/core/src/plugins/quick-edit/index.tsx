@@ -16,6 +16,7 @@ import { createSlots, modalNode } from '../../ui/modal-content'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { CheckBox, Field } from '../../ui/form'
 import { Segmented } from '../../ui/Segmented'
+import { Tabs } from '../../ui/Tabs'
 import './style.scss'
 import { IconEditFilled, IconQuickEdit } from '../../ui/icons'
 import { withLocales } from '../../utils/locales'
@@ -550,25 +551,12 @@ export class QuickEditUIService extends Service {
           </div>
           {/* Hidden by CSS while it has one tab and no actions */}
           <div class="ipe-quick-edit__tabbar">
-            <div class="ipe-quick-edit__tabs" role="tablist">
-              <For each={tabs()}>
-                {(tab) => (
-                  <button
-                    type="button"
-                    role="tab"
-                    class={{
-                      'ipe-quick-edit__tab': true,
-                      'ipe-is-active': activeTab() === tab.name,
-                    }}
-                    aria-selected={activeTab() === tab.name ? 'true' : 'false'}
-                    data-tab={tab.name}
-                    onClick={() => activateTab(tab.name)}
-                  >
-                    {labelOf(tab)}
-                  </button>
-                )}
-              </For>
-            </div>
+            <Tabs
+              class="ipe-quick-edit__tabs"
+              value={activeTab()}
+              onChange={activateTab}
+              items={tabs().map((tab) => ({ value: tab.name, label: labelOf(tab) }))}
+            />
             {slots.tabActions}
           </div>
           <div class="ipe-quick-edit__panels" ref={(el) => (panelHost = el)} hidden />

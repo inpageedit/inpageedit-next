@@ -41,10 +41,6 @@
     }
   }
 
-  &__modes {
-    align-self: flex-start;
-  }
-
   &__layout {
     flex: 1;
     min-height: 0;
@@ -211,6 +207,7 @@
 
 // Each mode shows only its own footer buttons
 .ipe-quick-upload:has(.ipe-quick-upload__container[data-mode='recent']) .ipe-quick-upload__action,
-.ipe-quick-upload:has(.ipe-quick-upload__container[data-mode='upload']) .ipe-quick-upload__recent-action {
+.ipe-quick-upload:has(.ipe-quick-upload__container[data-mode='upload'])
+  .ipe-quick-upload__recent-action {
   display: none;
 }
