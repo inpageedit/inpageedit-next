@@ -1,6 +1,6 @@
 {
   "name": "@inpageedit/modal",
-  "version": "2.0.0-alpha.3",
+  "version": "2.0.0-rc.0",
   "description": "Yet another lightweight, framework-free modal and toast notification utility",
   "author": "dragon-fish",
   "license": "MIT",
