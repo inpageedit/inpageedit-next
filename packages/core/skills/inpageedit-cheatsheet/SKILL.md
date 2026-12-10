@@ -368,7 +368,7 @@ ignored.
 | `quickEditUI`    | `floatingWindow` (`true`), `outSideClose` (`true`), `editFont` (`'preferences'`, `'monospace'`, `'sans-serif'`, `'serif'` or a CSS font family), `keyshortcutSave` (`'mod-s'`), `keyshortcutSaveMinor` (`''`) |
 | `quickPreviewUI` | `keyshortcut` (`'mod-i'`), `linkBehavior` (`'block' \| 'new-tab'`)                                                                                                                                            |
 | `quickDiffUI`    | `keyshortcut` (`'mod-d'`)                                                                                                                                                                                     |
-| `quickMove`      | `reason`                                                                                                                                                                                                      |
+| `quickMove`      | `reason`, `movetalk`, `movesubpages`                                                                                                                                                                          |
 | `quickRedirect`  | `reason`                                                                                                                                                                                                      |
 | `quickUpload`    | `summary`, `defaultDescription` (`''`, text new files' descriptions start with)                                                                                                                               |
 | `toolbox`        | `alwaysShow` (`false`)                                                                                                                                                                                        |
@@ -740,7 +740,8 @@ Logic (all → `Promise<CompareResult>`):
 | `compareWithCurrent(title, text)`                                    |                                                                                                                    |
 
 `CompareResult`: `from*`/`to*` ids, titles, users, sizes, timestamps, comments; `prev?`, `next?`;
-`body` (diff table rows, empty when equal).
+`body` (diff table rows, empty when equal). `fromuserhidden` / `fromcommenthidden` (and `to*`):
+hidden by revision deletion; the value is still given to users allowed to see it.
 
 UI: `open(compare, { modal?, modalOptions? }) → CustomIPEModal` (at once, filled later);
 `createLink(compare, { label?, icon? })`; `prefs` (`quickDiffUI`).
@@ -759,7 +760,8 @@ Example: `ctx.quickDiffUI.open({ fromrev: 123, torelative: 'prev' })`.
 Logic:
 
 - `move({ from, to, reason?, movetalk?, movesubpages?, noredirect? }) → Promise<QuickMoveResult>`;
-  unset flags are off, `reason` defaults to `quickMove.reason`. Abort → `QuickMoveAbortError`.
+  `reason`, `movetalk`, `movesubpages` default to the `quickMove` preferences of the same name
+  (the flags on), `noredirect` to off. Abort → `QuickMoveAbortError`.
 - `normalize(options) → Required<QuickMoveOptions>`; throws a translated error if empty or equal.
 - `prefs`.
 
@@ -804,11 +806,14 @@ Target: `{ title }`, `{ pageId }` or `{ revision }` (revision only selects the p
 `[]`.
 
 Logic: `templates(target)`, `images(target)` → `Promise<{ ns, title }[]>`;
-`files(target)` → `Promise<{ title, filename, missing, fileUrl?, thumbUrl?, mime? }[]>`.
+`files(target)` → `Promise<{ title, filename, missing, fileUrl?, thumbUrl?, mime? }[]>`;
+`backlinks(target, limit = 50)` → `Promise<{ links, more }>`: pages linking to or transcluding it,
+as on Special:WhatLinksHere, each `{ ns, title, link, transclusion, redirect, redirectLinks }`
+(`redirectLinks`: pages linking through that redirect); `more` when there are others.
 
-UI: `show(kind: 'templates' | 'images', target) → CustomIPEModal` (floating window),
-`showTemplates(target)`, `showImages(target)`. It also adds the `templates` and `images` tabs to
-quick-edit windows. No events.
+UI: `show(kind: 'templates' | 'images' | 'backlinks', target) → CustomIPEModal` (floating window),
+`showTemplates(target)`, `showImages(target)`, `showBacklinks(target)`. It also adds the
+`templates`, `images` and `backlinks` tabs to quick-edit windows. No events.
 
 ---
 
@@ -961,7 +966,7 @@ Dropped when analytics is off or not loaded. Service members: `enabled`,
 | `quickDiff`      | quick diff                                                      |                      |
 | `quickMove`      | quick move                                                      |                      |
 | `quickRedirect`  | quick redirect                                                  |                      |
-| `quickUsage`     | templates and images                                            |                      |
+| `quickUsage`     | templates, images, links here                                   |                      |
 | `quickUpload`    | quick upload                                                    |                      |
 | `inArticleLinks` | in-article links                                                |                      |
 | `prefSync`       | settings sync                                                   |                      |

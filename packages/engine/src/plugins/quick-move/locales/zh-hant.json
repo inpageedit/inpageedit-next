@@ -1,7 +1,9 @@
 {
   "prefs": {
     "title": "快速移動選項",
-    "reason": "快速移動的預設原因"
+    "reason": "快速移動的預設原因",
+    "movetalk": "預設移動討論頁",
+    "movesubpages": "預設移動子頁面"
   },
   "error": {
     "required": "必須填寫來源標題和目標標題。",

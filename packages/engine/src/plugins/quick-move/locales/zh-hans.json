@@ -1,7 +1,9 @@
 {
   "prefs": {
     "title": "快速移动选项",
-    "reason": "快速移动的默认理由"
+    "reason": "快速移动的默认理由",
+    "movetalk": "默认移动讨论页",
+    "movesubpages": "默认移动子页面"
   },
   "error": {
     "required": "必须填写来源标题和目标标题。",

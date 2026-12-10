@@ -9,8 +9,9 @@ export interface QuickMoveOptions {
   to: string
   /** Defaults to the `quickMove.reason` preference */
   reason?: string
+  /** Defaults to the `quickMove.movetalk` preference (on) */
   movetalk?: boolean
-  /** MediaWiki moves at most 100 subpages */
+  /** Defaults to the `quickMove.movesubpages` preference (on). MediaWiki moves at most 100 */
   movesubpages?: boolean
   /** Needs the `suppressredirect` right */
   noredirect?: boolean
@@ -58,6 +59,9 @@ declare module '@inpageedit/engine' {
 
 export const QuickMovePreferences = Schema.object({
   reason: Schema.string().default('[IPE-NEXT] Quick move'),
+  // Checked by default, as on Special:MovePage
+  movetalk: Schema.boolean().default(true),
+  movesubpages: Schema.boolean().default(true),
 })
 
 export class QuickMoveService extends Service {
@@ -80,7 +84,11 @@ export class QuickMoveService extends Service {
         category: 'editor',
         title: '.prefs.title',
         index: 20,
-        fields: [{ key: 'reason', type: 'text', label: '.prefs.reason' }],
+        fields: [
+          { key: 'reason', type: 'text', label: '.prefs.reason' },
+          { key: 'movetalk', type: 'boolean', label: '.prefs.movetalk' },
+          { key: 'movesubpages', type: 'boolean', label: '.prefs.movesubpages' },
+        ],
       },
     })
   }
@@ -104,13 +112,16 @@ export class QuickMoveService extends Service {
       from,
       to,
       reason: options.reason ?? this.prefs.get('reason'),
-      movetalk: !!options.movetalk,
-      movesubpages: !!options.movesubpages,
+      movetalk: options.movetalk ?? this.prefs.get('movetalk'),
+      movesubpages: options.movesubpages ?? this.prefs.get('movesubpages'),
       noredirect: !!options.noredirect,
     }
   }
 
-  /** Move a page. Options left out are off; the reason defaults to the preference. */
+  /**
+   * Move a page. The reason, `movetalk` and `movesubpages` default to the preferences; the other
+   * options left out are off.
+   */
   async move(input: QuickMoveOptions): Promise<QuickMoveResult> {
     const options = this.normalize(input)
     const aborted = await this.ctx.serial('quick-move/before-submit', options)

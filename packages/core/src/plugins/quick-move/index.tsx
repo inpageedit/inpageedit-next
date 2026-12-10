@@ -80,8 +80,11 @@ export class QuickMoveUIService extends Service {
     const [reason, setReason] = createSignal(
       options.reason ?? this.ctx.quickMove.prefs.get('reason')
     )
-    const [movetalk, setMovetalk] = createSignal(!!options.movetalk)
-    const [movesubpages, setMovesubpages] = createSignal(!!options.movesubpages)
+    const prefs = this.ctx.quickMove.prefs
+    const [movetalk, setMovetalk] = createSignal(options.movetalk ?? prefs.get('movetalk'))
+    const [movesubpages, setMovesubpages] = createSignal(
+      options.movesubpages ?? prefs.get('movesubpages')
+    )
     const [noredirect, setNoredirect] = createSignal(!!options.noredirect)
     const canSuppressRedirect = this.ctx.wiki.hasRight('suppressredirect')
     const idPrefix = `ipe-quick-move-${createUniqueId()}`

@@ -1,7 +1,9 @@
 {
   "prefs": {
     "title": "Quick move options",
-    "reason": "Default reason for quick move"
+    "reason": "Default reason for quick move",
+    "movetalk": "Move the talk page by default",
+    "movesubpages": "Move subpages by default"
   },
   "error": {
     "required": "Both the source and the target title are required.",
