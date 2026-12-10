@@ -19,10 +19,13 @@ import {
 
 export * from './browser'
 
+/** MediaWiki's queue: a callback, or `[modules, callback]` to run once they are loaded */
+type RLQEntry = (() => void) | [string | string[], () => void]
+
 declare global {
   interface Window {
     ipe?: InPageEdit
-    RLQ?: { push(callback: () => void): void } | Array<() => void>
+    RLQ?: { push(entry: RLQEntry): void } | RLQEntry[]
   }
 }
 
@@ -117,10 +120,18 @@ async function autoload() {
 }
 
 /**
- * Start from an RLQ callback: MediaWiki's startup module runs it right after filling mw.config,
- * without waiting for any other module. Loaded from common.js or a gadget, startup has already
- * run and the callback runs at once; injected earlier (a userscript), it waits for startup. Off
- * MediaWiki it never runs, so IPE stays silent there. Keep the callback from throwing: on a real
- * wiki an exception would escape into startup's RLQ processing.
+ * Start once mw.config holds the site facts. An RLQ callback runs as soon as MediaWiki's startup
+ * module has run, before any other module; loaded from common.js or a gadget, startup has already
+ * run and the callback runs at once, injected earlier (a userscript) it waits for startup. Off
+ * MediaWiki it never runs, so IPE stays silent there.
+ *
+ * Up to MediaWiki 1.44 startup itself sets the site facts (wgServer…). From 1.45 they come with
+ * the mediawiki.base module, which startup only begins to load: when they are missing, queue again
+ * in RLQ's `[modules, callback]` form, which mediawiki.base runs once loaded. `mw.loader.using`
+ * cannot wait instead: it is defined by mediawiki.base too. Keep the callback from throwing: on a
+ * real wiki an exception would escape into startup's RLQ processing.
  */
-;(window.RLQ ||= []).push(() => void autoload())
+;(window.RLQ ||= []).push(() => {
+  if (typeof (window as any).mw?.config?.get('wgServer') === 'string') void autoload()
+  else window.RLQ!.push([['mediawiki.base'], () => void autoload()])
+})
