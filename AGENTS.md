@@ -26,7 +26,7 @@ The engine is pure: no `window`, `document`, `mw`, IndexedDB or JSX, and only re
 - Side-effect APIs (`toolbox.addButton`, `ctx.mount`, `preferences.define`, `i18n.define`, `resourceLoader.loadStyle`, `ctx.on`) clean up with the calling context; leave disposal to Cordis.
 - Cross-plugin UI goes through events and their `slots` (e.g. `quick-edit-ui/opened`), inside `ctx.inject([...])` for optional partners.
 - Preferences: `ctx.preferences.define(ns, { schema: Schema.object(...), form })`; use the same name for the preferences and i18n namespace, since form labels resolve relative to it. Use `Schema` from `@inpageedit/engine` (runtime-loaded plugins use `ctx.Schema`) and give every field a `.default(…)`: Schemastery fields are optional, so a field without one reads as `undefined`.
-- Strings: every plugin ships `locales/{en,zh-hans,zh-hant,ja}.json`; `en.json` is the source. Core loads the others with `import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })`. Templates use `{x}` / `{#x}…{/x}`; a literal brace is `\{`.
+- Strings: every plugin ships `locales/en.json` (the source) and `locales/zh-hans.json`; `zh-hant`, `ja` and other languages are up to the contributor. Core loads the others with `import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })`. Templates use `{x}` / `{#x}…{/x}`; a literal brace is `\{`.
 - New official plugins join a feature in `packages/core/src/features/index.ts` (logic service plus `lazy()` UI, one `#__PURE__` export so SDK bundles can drop it), are listed in `features/official.ts`, and get type exports in `packages/core/src/browser.ts`. `createBrowserInPageEdit` must not reference any feature or the market. The autoloader imports only from `browser.ts`: it doubles as the SDK's complete example.
 
 - The public plugin API is also taught to users' coding agents by `packages/core/skills/` (shipped in core's npm package and served as `/skills/*.md` and `/llms.txt` on the docs site). A change to a service, event, slot, preference or i18n API updates those skills in the same pull request. They are linked into `skills/` so agents here load them too; they are written for third-party code, so where they differ from the rules in this file (relative imports, `Schema` from the engine), this file wins inside the repo.
@@ -39,7 +39,7 @@ The engine is pure: no `window`, `document`, `mw`, IndexedDB or JSX, and only re
 
 - `pnpm dev` serves core on port 1005. `dev/mock.ts` fakes a same-origin wiki (`mw.config`, an RLQ that runs at once, plus an in-memory API with parse, compare, upload and a foreign file repo) and loads the real autoloader. Editing a plugin entry hot-reloads only that plugin.
 - Tests: vitest per package (`pnpm --filter <pkg> test`), English test names, unit tests only for logic. CI (`.github/workflows/ci.yml`) runs the typecheck and tests of engine, core and vite-plugin on push and PR. Engine smoke tests use `src/__test__/utils/mockWiki.ts` and its extensions; other packages import the same helpers (`bootEngine`, `MockWiki`…) from `@inpageedit/engine/testing`, a workspace-only export.
-- Formatting: Prettier (no semicolons, single quotes, 100 columns). ESLint is disabled.
+- Formatting: Prettier (no semicolons, single quotes, 100 columns). ESLint is disabled. Code comments are in English.
 
 ## Release
 
