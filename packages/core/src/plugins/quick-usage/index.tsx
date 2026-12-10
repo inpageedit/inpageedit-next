@@ -127,7 +127,7 @@ export class QuickUsageUIService extends Service {
       (error) => setState({ status: 'failed', error })
     )
     return (
-      <section class="ipe-quick-usage__templates">
+      <section class="ipe-quick-usage__templates ipe-prose">
         <Show when={state().status === 'loading'}>
           <ProgressBar />
         </Show>
@@ -188,7 +188,7 @@ export class QuickUsageUIService extends Service {
             .toString()
         : undefined
     return (
-      <section class="ipe-quick-usage__backlinks">
+      <section class="ipe-quick-usage__backlinks ipe-prose">
         <Show when={state().status === 'loading'}>
           <ProgressBar />
         </Show>
