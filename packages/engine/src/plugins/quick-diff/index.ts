@@ -32,8 +32,15 @@ export interface CompareResult {
   fromtimestamp?: string
   fromuser?: string
   fromuserid?: number
+  /**
+   * The user was hidden by revision deletion: `fromuser` is still given to those allowed to see
+   * it, and left out for everyone else
+   */
+  fromuserhidden?: boolean
   fromcomment?: string
   fromparsedcomment?: string
+  /** The summary was hidden by revision deletion, as `fromuserhidden` */
+  fromcommenthidden?: boolean
   toid?: number
   torevid?: number
   tons?: number
@@ -42,8 +49,15 @@ export interface CompareResult {
   totimestamp?: string
   touser?: string
   touserid?: number
+  /**
+   * The user was hidden by revision deletion: `touser` is still given to those allowed to see
+   * it, and left out for everyone else
+   */
+  touserhidden?: boolean
   tocomment?: string
   toparsedcomment?: string
+  /** The summary was hidden by revision deletion, as `touserhidden` */
+  tocommenthidden?: boolean
   diffsize?: number
   /** Revision before `from` (same page), for navigating backwards */
   prev?: number

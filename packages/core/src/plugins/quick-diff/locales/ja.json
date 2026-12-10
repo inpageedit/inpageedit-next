@@ -20,6 +20,8 @@
     "contribs": "投稿記録",
     "block": "ブロック"
   },
+  "userHidden": "（利用者名は除去されています）",
+  "commentHidden": "（編集の要約は除去されています）",
   "historyMissing": "比較する2つの版を選択してください。",
   "prefs": {
     "title": "クイック差分のオプション",

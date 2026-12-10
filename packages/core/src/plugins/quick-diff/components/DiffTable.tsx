@@ -25,33 +25,49 @@ const formatDate = new Intl.DateTimeFormat(undefined, {
 const $ = (ctx: InPageEdit, key: string, params?: Record<string, unknown>) =>
   ctx.$(`quickDiffUI.${key}`, params)
 
-function UserLinks(props: { ctx: InPageEdit; user: string }) {
+/**
+ * The user of a revision, as MediaWiki's history and diff pages show it: an IP links to its
+ * contributions, an imported user (`imported>Name`, `prefix>Name`) is plain text.
+ */
+function UserLinks(props: { ctx: InPageEdit; user: string; userid?: number }) {
   const url = (title: string) => props.ctx.wiki.getUrl(title)
+  const tool = (cls: string, title: string, key: string) => (
+    <a href={url(title)} class={`mw-usertoollinks-${cls}`} target="_blank">
+      {$(props.ctx, `userLinks.${key}`)}
+    </a>
+  )
+  const user = props.user
+  if (user.includes('>')) return <span class="mw-userlink mw-extuserlink">{user}</span>
+  // Registered users have an ID; imported users, handled above, have none either
+  const anonymous = !props.userid
   return (
     <span class="mw-userlinks">
-      <a href={url(`User:${props.user}`)} class="mw-userlink" target="_blank">
-        {props.user}
+      <a
+        href={url(anonymous ? `Special:Contributions/${user}` : `User:${user}`)}
+        class={['mw-userlink', anonymous && 'mw-anonuserlink']}
+        target="_blank"
+      >
+        {user}
       </a>{' '}
       <span class="mw-usertoollinks">
-        (
-        <a href={url(`User_talk:${props.user}`)} class="mw-usertoollinks-talk" target="_blank">
-          {$(props.ctx, 'userLinks.talk')}
-        </a>
+        ({tool('talk', `User_talk:${user}`, 'talk')}
+        {anonymous ? null : [' | ', tool('contribs', `Special:Contributions/${user}`, 'contribs')]}
         {' | '}
-        <a
-          href={url(`Special:Contributions/${props.user}`)}
-          class="mw-usertoollinks-contribs"
-          target="_blank"
-        >
-          {$(props.ctx, 'userLinks.contribs')}
-        </a>
-        {' | '}
-        <a href={url(`Special:Block/${props.user}`)} class="mw-usertoollinks-block" target="_blank">
-          {$(props.ctx, 'userLinks.block')}
-        </a>
-        )
+        {tool('block', `Special:Block/${user}`, 'block')})
       </span>
     </span>
+  )
+}
+
+/**
+ * A field hidden by revision deletion, as MediaWiki shows it: struck through for those allowed to
+ * see it (the API still gives it to them), a placeholder for everyone else.
+ */
+function Hidden(props: { ctx: InPageEdit; hidden?: boolean; placeholder: string; children: any }) {
+  return (
+    <Show when={props.hidden} fallback={props.children}>
+      <span class="history-deleted">{props.children ?? $(props.ctx, props.placeholder)}</span>
+    </Show>
   )
 }
 
@@ -63,7 +79,10 @@ function DiffTableHeader(props: {
   revid?: number
   timestamp?: string
   user?: string
+  userid?: number
+  userhidden?: boolean
   parsedcomment?: string
+  commenthidden?: boolean
   onEdit?: (revid: number) => void
 }) {
   const cls = ['diff-title', props.side === 'from' ? 'diff-otitle' : 'diff-ntitle']
@@ -96,15 +115,23 @@ function DiffTableHeader(props: {
         </a>
       </div>
       <div class="mw-diff-title--user">
-        <Show when={props.user}>{(user) => <UserLinks ctx={props.ctx} user={user()} />}</Show>
+        <Hidden ctx={props.ctx} hidden={props.userhidden} placeholder="userHidden">
+          {props.user ? (
+            <UserLinks ctx={props.ctx} user={props.user} userid={props.userid} />
+          ) : undefined}
+        </Hidden>
       </div>
       <div class="mw-diff-title--timestamp">
         {props.timestamp ? formatDate(new Date(props.timestamp)) : ''}
       </div>
       <div class="mw-diff-title--comment">
-        <Show when={props.parsedcomment}>
-          (<i innerHTML={props.parsedcomment} />)
-        </Show>
+        <Hidden ctx={props.ctx} hidden={props.commenthidden} placeholder="commentHidden">
+          {props.parsedcomment ? (
+            <>
+              (<i innerHTML={props.parsedcomment} />)
+            </>
+          ) : undefined}
+        </Hidden>
       </div>
     </td>
   )
@@ -179,7 +206,10 @@ export function DiffTable(props: DiffTableProps) {
             revid={data.fromrevid}
             timestamp={data.fromtimestamp}
             user={data.fromuser}
+            userid={data.fromuserid}
+            userhidden={data.fromuserhidden}
             parsedcomment={data.fromparsedcomment}
+            commenthidden={data.fromcommenthidden}
             onEdit={props.onEdit}
           />
           <DiffTableHeader
@@ -190,7 +220,10 @@ export function DiffTable(props: DiffTableProps) {
             revid={data.torevid}
             timestamp={data.totimestamp}
             user={data.touser}
+            userid={data.touserid}
+            userhidden={data.touserhidden}
             parsedcomment={data.toparsedcomment}
+            commenthidden={data.tocommenthidden}
             onEdit={props.onEdit}
           />
         </tr>

@@ -24,6 +24,13 @@
     background: transparent;
     color: inherit;
   }
+  // Revision deletion, as MediaWiki's history and diff pages show it; skins outside those pages
+  // do not load its style
+  .history-deleted {
+    text-decoration: line-through;
+    color: var(--ipe-color-muted);
+  }
+
   .diff-title {
     line-height: 1.5;
     text-align: center;
