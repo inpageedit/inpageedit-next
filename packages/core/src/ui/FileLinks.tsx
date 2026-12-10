@@ -11,7 +11,11 @@ export function FileLinks(props: {
   onCopy: (text: string) => void
   onInsert?: (text: string) => void
 }) {
-  const title = () => props.title ?? `File:${props.filename}`
+  const title = () => {
+    const candidate = props.title?.trim() ?? ''
+    const colon = candidate.indexOf(':')
+    return colon > 0 && candidate.slice(colon + 1).trim() ? candidate : `File:${props.filename}`
+  }
   const link = (suffix = '') => `[[${title()}${suffix}]]`
   return (
     <div class="ipe-file-links">

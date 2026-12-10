@@ -7,9 +7,15 @@ import { FileLinks } from './FileLinks'
 describe('FileLinks', () => {
   it.each([
     { title: '文件:Example.png', prefix: '文件' },
+    { title: '  文件:Example.png  ', prefix: '文件' },
     { title: undefined, prefix: 'File' },
+    { title: '', prefix: 'File' },
+    { title: '  ', prefix: 'File' },
+    { title: 'Example.png', prefix: 'File' },
+    { title: ':Example.png', prefix: 'File' },
+    { title: '文件:  ', prefix: 'File' },
   ])(
-    'uses the $prefix namespace for wikitext but not for the bare filename',
+    'uses the $prefix namespace for wikitext with the supplied title $title',
     ({ title, prefix }) => {
       const onCopy = vi.fn()
       const onInsert = vi.fn()
