@@ -195,11 +195,27 @@ export class QuickEditService extends Service {
   }
 
   private async fetchPage(target: QuickEditTarget): Promise<IWikiPage> {
-    const section = typeof target.section === 'number' ? target.section : undefined
-    if (target.revision) return this.ctx.wikiPage.newFromRevision(target.revision, section)
-    if (target.pageId) return this.ctx.wikiPage.newFromPageId(target.pageId, section)
-    if (target.title) return this.ctx.wikiPage.newFromTitle(target.title, false, section)
-    throw new Error(this.ctx.$('quickEdit.error.noTarget'))
+    const selector = target.revision
+      ? { revids: target.revision }
+      : target.pageId
+        ? { pageids: target.pageId }
+        : target.title
+          ? { titles: target.title }
+          : undefined
+    if (!selector) throw new Error(this.ctx.$('quickEdit.error.noTarget'))
+
+    return this.ctx.wikiPage.WikiPage.newFromApi({
+      ...selector,
+      rvsection: typeof target.section === 'number' ? target.section : undefined,
+      prop: 'info|revisions',
+      // Remove the default options belonging to usage properties that are not requested here.
+      tllimit: undefined,
+      tilimit: undefined,
+      imlimit: undefined,
+      piprop: undefined,
+      pithumbsize: undefined,
+      pilimit: undefined,
+    })
   }
 
   async load(options: QuickEditLoadOptions): Promise<QuickEditSession> {
@@ -315,8 +331,7 @@ export class QuickEditService extends Service {
    */
   async refresh(session: QuickEditSession) {
     const { wikiPage, target } = session
-    const section = typeof target.section === 'number' ? target.section : undefined
-    const latest = await this.ctx.wikiPage.newFromTitle(wikiPage.title, false, section)
+    const latest = await this.fetchPage({ title: wikiPage.title, section: target.section })
     wikiPage.pageInfo = latest.pageInfo
     wikiPage.fetchedAt = latest.fetchedAt
     this.deriveFromPage(session)

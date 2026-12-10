@@ -4,6 +4,7 @@ import {
   type QuickUsageBacklink,
   type QuickUsageEntry,
   type QuickUsageFile,
+  type QuickUsageRevision,
   type QuickUsageTarget,
 } from '@inpageedit/engine'
 import { createSignal, For, onCleanup, Show } from 'solid-js'
@@ -53,16 +54,29 @@ export class QuickUsageUIService extends Service {
   private attachToQuickEdit(ctx: InPageEdit, view: QuickEditView) {
     if (view.session.page.isNew) return
     const dispose = ctx.effect(() => {
-      const title = view.session.page.title
+      let parsed: { revision: number; result: Promise<QuickUsageRevision> } | undefined
+      const loadRevision = (revision: number) => {
+        if (parsed?.revision !== revision) {
+          parsed = { revision, result: this.ctx.quickUsage.revisionUsage(revision) }
+        }
+        return parsed.result
+      }
       const removers = (['templates', 'images', 'backlinks'] as const).map((kind, i) =>
         view.addTab({
           name: kind,
           label: () => this.$(`tab.${kind}`),
           index: 30 + i * 10,
-          // Lists the saved page, so it loads once: editing the text does not change it
+          // Lists saved usage; typing in the editor does not change it.
           render: (container) => {
             this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: `${kind}-used` })
-            return render(() => this.List({ kind, target: { title }, editor: view }), container)
+            const title = view.session.page.title
+            const revision = view.session.revision
+            const load =
+              kind !== 'backlinks' && revision?.isOld ? () => loadRevision(revision.id) : undefined
+            return render(
+              () => this.List({ kind, target: { title }, editor: view, loadRevision: load }),
+              container
+            )
           },
         })
       )
@@ -113,16 +127,25 @@ export class QuickUsageUIService extends Service {
     target: QuickUsageTarget
     /** The quick-edit window the list is in: uploads from it can insert into it */
     editor?: QuickEditView
+    loadRevision?: () => Promise<QuickUsageRevision>
   }) => {
-    const { kind, target } = props
-    if (kind === 'images') return this.ImageGrid({ target, editor: props.editor })
+    const { kind, target, loadRevision } = props
+    if (kind === 'images') {
+      const load = loadRevision
+        ? async () => this.ctx.quickUsage.filesByName((await loadRevision()).images)
+        : () => this.ctx.quickUsage.files(target)
+      return this.ImageGrid({ load, editor: props.editor })
+    }
     if (kind === 'backlinks') return this.Backlinks({ target })
     type State =
       | { status: 'loading' }
       | { status: 'done'; entries: QuickUsageEntry[] }
       | { status: 'failed'; error: unknown }
     const [state, setState] = createSignal<State>({ status: 'loading' })
-    this.ctx.quickUsage[kind](target).then(
+    const entries = loadRevision
+      ? loadRevision().then((usage) => usage.templates)
+      : this.ctx.quickUsage.templates(target)
+    entries.then(
       (entries) => setState({ status: 'done', entries }),
       (error) => setState({ status: 'failed', error })
     )
@@ -254,13 +277,16 @@ export class QuickUsageUIService extends Service {
   }
 
   /** Thumbnails of the files a page uses: preview, file page, copy, upload or replace */
-  private ImageGrid = (props: { target: QuickUsageTarget; editor?: QuickEditView }) => {
+  private ImageGrid = (props: {
+    load: () => Promise<QuickUsageFile[]>
+    editor?: QuickEditView
+  }) => {
     type State =
       | { status: 'loading' }
       | { status: 'done'; files: QuickUsageFile[] }
       | { status: 'failed'; error: unknown }
     const [state, setState] = createSignal<State>({ status: 'loading' })
-    this.ctx.quickUsage.files(props.target).then(
+    props.load().then(
       (files) => setState({ status: 'done', files }),
       (error) => setState({ status: 'failed', error })
     )

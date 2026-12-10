@@ -228,6 +228,32 @@ describe('quick-usage（Node + mock wiki）', () => {
     expect(params[2].get('gimcontinue')).toBe('B.png')
   })
 
+  it('looks up explicit file names in capped batches and returns API titles', async () => {
+    const wiki = new MockWikiPageTools()
+    const fetch = wiki.fetch
+    const batches: string[][] = []
+    wiki.fetch = async (input, init) => {
+      const request = new Request(input, init)
+      const query = new URL(request.url).searchParams
+      if (query.get('prop') !== 'imageinfo') return fetch(request)
+      const titles = query.get('titles')!.split('|')
+      batches.push(titles)
+      const pages = titles.map((title) => ({
+        title: title.replace('File:', '文件:'),
+        imageinfo: [{ url: '/current' }],
+      }))
+      return Response.json({ query: { pages } })
+    }
+    const { ipe } = await boot(wiki)
+    expect(await ipe.quickUsage.filesByName([])).toEqual([])
+    expect(batches).toHaveLength(0)
+    const names = Array.from({ length: 51 }, (_, i) => `F${i}.png`)
+    const files = await ipe.quickUsage.filesByName([...names, names[0]])
+    expect(batches.map((batch) => batch.length)).toEqual([50, 1])
+    expect(files).toHaveLength(51)
+    expect(files[0]).toMatchObject({ title: '文件:F0.png', fileUrl: '/current', missing: false })
+  })
+
   it('backlinks merges links and transclusions by page, with redirects and more', async () => {
     const wiki = new MockWikiPageTools()
     wiki.backlinks.set('Foo', [

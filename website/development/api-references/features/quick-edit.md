@@ -20,6 +20,8 @@ title: 快速编辑 Quick Edit
 
 被事件监听器中止时，`load` 和 `submit` 抛出 `QuickEditAbortError`。
 
+快速编辑在打开或刷新会话时只请求页面信息和修订内容，不预取模板、文件或链入数据。插件如果需要这些数据，请按需调用 [`ctx.quickUsage`](./quick-usage)；独立调用 `ctx.wikiPage` 的默认行为不变。
+
 ## `quickEditUI`（core，界面）
 
 - `open(options?)`：打开编辑窗口，返回 `QuickEditView`；加载失败或用户在加载完成前关闭窗口时返回 `undefined`。不传目标时编辑当前页面。`options` 与 `quickEdit.load()` 相同，另加 `reloadAfterSave`：不传时，若当前正在阅读（`action=view` 且不是差异）的就是所编辑的页面则为 `true`，否则为 `false`；保存时还有其他快速编辑窗口开着则不刷新。

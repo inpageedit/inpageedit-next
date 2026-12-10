@@ -34,6 +34,60 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('lead\n== 历史 ==\nnew\n')
   })
 
+  it('loads and refreshes editor data without prefetching usage', async () => {
+    const wiki = new MockWiki()
+    const page = wiki.write('Foo', 'lead\n== A ==\nold\n')
+    const old = page.revisions[0].revid
+    wiki.write('Foo', 'lead\n== A ==\nnew\n')
+    const { ipe } = await boot(wiki)
+    try {
+      const params = {
+        prop: 'info|revisions',
+        inprop: 'protection|url|varianttitles',
+        intestactions: 'edit|move|delete',
+        rvprop: 'ids|timestamp|flags|comment|user|content',
+        rvslots: 'main',
+        rvsection: '1',
+        curtimestamp: '1',
+      }
+      const expectEditorRequest = (selector: Record<string, string>) => {
+        expect(wiki.requests.at(-1)).toMatchObject({ ...params, ...selector })
+        for (const key of ['tllimit', 'tilimit', 'imlimit', 'piprop', 'pithumbsize', 'pilimit']) {
+          expect(wiki.requests.at(-1)).not.toHaveProperty(key)
+        }
+      }
+      const start = wiki.requests.length
+
+      const session = await ipe.quickEdit.load({ revision: old, section: 1 })
+      expect(session.originalText).toBe('== A ==\nold\n')
+      expect(session.revision?.isOld).toBe(true)
+      expectEditorRequest({ revids: String(old) })
+
+      await ipe.quickEdit.refresh(session)
+      expect(session.originalText).toBe('== A ==\nnew\n')
+      expect(session.revision?.isOld).toBe(false)
+      expectEditorRequest({ titles: 'Foo' })
+
+      await ipe.quickEdit.load({ pageId: page.pageid, section: 1 })
+      expectEditorRequest({ pageids: String(page.pageid) })
+
+      await ipe.quickEdit.load({ title: 'Foo', section: 1 })
+      expectEditorRequest({ titles: 'Foo' })
+      expect(wiki.requests).toHaveLength(start + 4)
+
+      await ipe.wikiPage.newFromTitle('Foo')
+      expect(wiki.requests.at(-1)).toMatchObject({
+        prop: 'info|templates|transcludedin|images|pageimages|revisions',
+        tllimit: 'max',
+        tilimit: 'max',
+        imlimit: 'max',
+        piprop: 'thumbnail|name|original',
+      })
+    } finally {
+      await ipe.stop()
+    }
+  })
+
   it('保存成功的会话不能再次提交，refresh 后可以继续', async () => {
     const wiki = new MockWiki()
     wiki.write('Foo', 'base')

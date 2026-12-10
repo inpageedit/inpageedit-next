@@ -49,6 +49,13 @@ export interface QuickUsageFile {
   height?: number
 }
 
+/** What MediaWiki's parser finds in the source of a specific saved revision. */
+export interface QuickUsageRevision {
+  templates: QuickUsageEntry[]
+  /** Unprefixed file names as returned by action=parse. */
+  images: string[]
+}
+
 type GalleryImageInfo = {
   url?: string
   thumburl?: string
@@ -89,20 +96,54 @@ export class QuickUsageService extends Service {
     return this.list(target, 'images')
   }
 
+  /** Parse a saved revision once for both usage lists. Transclusions are resolved today. */
+  async revisionUsage(revision: number): Promise<QuickUsageRevision> {
+    const { data } = await this.ctx.api.get<{ parse: QuickUsageRevision }>({
+      action: 'parse',
+      oldid: revision,
+      prop: 'templates|images',
+      formatversion: 2,
+    })
+    return data.parse
+  }
+
+  /** Fetch current metadata for the bare file names returned by revisionUsage(). */
+  async filesByName(names: readonly string[]): Promise<QuickUsageFile[]> {
+    const titles = [...new Set(names)].map((name) => `File:${name}`)
+    const files = new Map<string, QuickUsageFile>()
+    // 50 titles works without apihighlimits. Avoid a query altogether for an empty list.
+    for (let i = 0; i < titles.length; i += 50) {
+      const batch = await this.collectFiles({ titles: titles.slice(i, i + 50).join('|') })
+      for (const file of batch) {
+        const previous = files.get(file.title)
+        if (!previous || previous.missing) files.set(file.title, file)
+      }
+    }
+    return this.sortFiles([...files.values()])
+  }
+
   /**
    * Files the page uses, with URLs and thumbnails, sorted by title. Files from shared
    * repositories (e.g. Commons) are not missing.
    */
   async files(target: QuickUsageTarget): Promise<QuickUsageFile[]> {
+    return this.sortFiles(
+      await this.collectFiles({ generator: 'images', gimlimit: 'max', ...targetParams(target) })
+    )
+  }
+
+  private sortFiles(files: QuickUsageFile[]): QuickUsageFile[] {
+    return files.sort((a, b) => a.title.localeCompare(b.title))
+  }
+
+  private async collectFiles(target: MwApiParams): Promise<QuickUsageFile[]> {
     const params: MwApiParams = {
       action: 'query',
-      generator: 'images',
-      gimlimit: 'max',
       prop: 'imageinfo',
       iiprop: 'url|mime|size',
       iilimit: 1,
       iiurlwidth: 320,
-      ...targetParams(target),
+      ...target,
     }
     const byTitle = new Map<string, GalleryImageInfo | undefined>()
     let next: Record<string, string> | undefined = {}
@@ -144,7 +185,7 @@ export class QuickUsageService extends Service {
         width: info?.width || undefined,
         height: info?.height || undefined,
       })
-    ).sort((a, b) => a.title.localeCompare(b.title))
+    )
   }
 
   /**

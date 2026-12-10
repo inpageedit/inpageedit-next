@@ -641,6 +641,10 @@ interface QuickEditSubmission {
 }
 ```
 
+Quick Edit loads page information and revision content only, including on refresh. Use
+`ctx.quickUsage` to fetch templates, files, or backlinks when needed instead of reading usage
+properties from `session.wikiPage`. The standalone `ctx.wikiPage` helpers retain their defaults.
+
 | Event                      | Args                          |                                                          |
 | -------------------------- | ----------------------------- | -------------------------------------------------------- |
 | `quick-edit/before-load`   | `{ target }`                  | **intercept**                                            |
@@ -810,6 +814,8 @@ Logic: `templates(target)`, `images(target)` → `Promise<{ ns, title }[]>`;
 `backlinks(target, limit = 50)` → `Promise<{ links, more }>`: pages linking to or transcluding it,
 as on Special:WhatLinksHere, each `{ ns, title, link, transclusion, redirect, redirectLinks }`
 (`redirectLinks`: pages linking through that redirect); `more` when there are others.
+For historical content, `revisionUsage(revision)` parses that saved revision and returns
+`{ templates, images }` (bare file names); `filesByName(names)` fetches current file metadata.
 
 UI: `show(kind: 'templates' | 'images' | 'backlinks', target) → CustomIPEModal` (floating window),
 `showTemplates(target)`, `showImages(target)`, `showBacklinks(target)`. It also adds the

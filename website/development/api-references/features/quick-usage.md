@@ -15,6 +15,8 @@ title: 使用情况 Quick Usage
 - `templates(target)`：页面嵌入的模板，返回 `{ ns, title }[]`。
 - `images(target)`：页面使用的文件，返回 `{ ns, title }[]`。
 - `files(target)`：页面使用的文件及其信息，按标题排序，返回 `{ title, filename, missing, fileUrl?, thumbUrl?, mime? }[]`。`missing` 表示本站和共享文件仓库都没有这个文件。
+- `revisionUsage(revision)`：按修订 ID 解析已保存版本，返回 `{ templates, images }`；`images` 是没有命名空间前缀的文件名。
+- `filesByName(names)`：将文件名批量查询为当前文件信息，返回与 `files(target)` 同样的结果格式。空名单不发请求。
 - `backlinks(target, limit = 50)`：链接到或嵌入该页面的页面，与 Special:WhatLinksHere 一致，返回 `{ links, more }`。`links` 的每一项为 `{ ns, title, link, transclusion, redirect, redirectLinks }`：`link` 表示链接到该页面，`transclusion` 表示嵌入了它，`redirect` 表示这是一个重定向，`redirectLinks` 是经由该重定向链入的页面。链入和嵌入各取前 `limit` 个，按页面合并；任一还有更多时 `more` 为 `true`。
 
 ## `quickUsageUI`（core，界面）
