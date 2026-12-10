@@ -4,6 +4,7 @@ import {
   isExtensionAllowed,
   QuickUploadAbortError,
   renameByPattern,
+  sanitizeFilename,
   Service,
   type InPageEdit,
   type LicenseOption,
@@ -59,7 +60,7 @@ interface ItemState {
   filekey?: string
   /** The name the warning was about; a different name may upload without it */
   warnedFilename?: string
-  /** Meant to replace an existing file: an "exists" warning alone is skipped */
+  /** The upload was opened to replace its original target file */
   overwrite?: boolean
 }
 
@@ -100,7 +101,7 @@ export interface QuickUploadOpenOptions {
   editor?: QuickEditView
   /** Name for the next file added; the window opens the file picker for it */
   filename?: string
-  /** That file replaces an existing one: its "exists" warning is expected and skipped */
+  /** Skip an "exists" warning only for the original target filename */
   overwrite?: boolean
 }
 
@@ -356,6 +357,7 @@ export class QuickUploadUIService extends Service {
 
     /** `open({ filename })`: the name (and overwrite flag) for the next file added */
     const [presetName, setPresetName] = createSignal(options.filename)
+    let overwriteTarget: { itemId: string; filename: string } | undefined
 
     // ----- Files -----
     const addFiles = (files: File[]) => {
@@ -371,6 +373,9 @@ export class QuickUploadUIService extends Service {
       const added = accepted.map(createItem)
       const preset = presetName()
       if (preset) {
+        if (options.overwrite) {
+          overwriteTarget = { itemId: added[0].id, filename: sanitizeFilename(preset) }
+        }
         added[0].update({ filename: preset, overwrite: options.overwrite })
         setPresetName(undefined)
         setSelection(new Set([added[0].id]))
@@ -506,6 +511,9 @@ export class QuickUploadUIService extends Service {
           item.update({ status: 'pending', message: result.message, filekey: undefined })
         } else if (
           state.overwrite &&
+          overwriteTarget?.itemId === item.id &&
+          overwriteTarget.filename === sanitizeFilename(base.filename) &&
+          overwriteTarget.filename === sanitizeFilename(result.filename) &&
           !ignoreWarnings &&
           result.filekey &&
           Object.keys(result.warnings).join() === 'exists'
