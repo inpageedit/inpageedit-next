@@ -24,11 +24,13 @@ it('starts recording when a click does not natively focus the button', () => {
 
   try {
     const capture = host.querySelector('button')!
+    const focus = vi.spyOn(capture, 'focus')
     expect(document.activeElement).not.toBe(capture)
 
     // HTMLElement.click() fires click without the pointer's default focus behavior, as in Safari.
     capture.click()
     flush()
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
     expect(document.activeElement).toBe(capture)
     expect(capture.getAttribute('aria-label')).toBe('Press a key combination')
 
