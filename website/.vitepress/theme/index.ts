@@ -6,8 +6,6 @@ import DefaultTheme from 'vitepress/theme'
 import IpeVersion from '../components/IpeVersion.vue'
 import PluginRegistryList from '../components/PluginRegistryList.vue'
 
-import 'virtual:group-icons.css'
-
 import {
   InjectionKey as GitChangelogInjectionKey,
   NolebaseGitChangelogPlugin,
