@@ -86,11 +86,12 @@ async function writeRawPages(outDir: string, srcDir: string, pages: string[]) {
     const folder = page.includes('/') ? page.slice(0, page.indexOf('/')) : ''
     const [, frontmatter = '', body = source] =
       source.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/) ?? []
-    // A home layout has its title as the hero name
-    const title =
+    // A home layout has its title as the hero name, which may carry markup (the NEXT span)
+    const title = (
       frontmatter.match(/^(?:title|\s+name):\s*['"]?(.+?)['"]?\s*$/m)?.[1] ??
       body.match(/^#\s+(.+)$/m)?.[1] ??
       page
+    ).replace(/<[^>]+>/g, '')
     const list = sections.get(folder) ?? []
     list.push(`- [${title}](${SITE_URL}${rawPath(page)})`)
     sections.set(folder, list)
@@ -110,7 +111,8 @@ async function resolveIncludes(source: string, srcDir: string): Promise<string> 
   let out = source
   for (const [match, file] of source.matchAll(pattern)) {
     const included = await resolveIncludes(await readFile(resolve(srcDir, file), 'utf8'), srcDir)
-    out = out.replace(match, included.trim())
+    // A function replacement: a string one would read `$&`, `$'`… in the included page as patterns
+    out = out.replace(match, () => included.trim())
   }
   return out
 }
