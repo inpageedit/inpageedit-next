@@ -9,7 +9,8 @@
   "types": "dist/index.d.ts",
   "files": [
     "dist",
-    "lib"
+    "lib",
+    "skills"
   ],
   "exports": {
     "./package.json": "./package.json",

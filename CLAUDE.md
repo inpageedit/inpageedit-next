@@ -29,6 +29,8 @@ The engine is pure: no `window`, `document`, `mw`, IndexedDB or JSX, and only re
 - Strings: every plugin ships `locales/{en,zh-hans,zh-hant,ja}.json`; `en.json` is the source. Core loads the others with `import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })`. Templates use `{x}` / `{#x}…{/x}`; a literal brace is `\{`.
 - New official plugins join a feature in `packages/core/src/features/index.ts` (logic service plus `lazy()` UI, one `#__PURE__` export so SDK bundles can drop it), are listed in `features/official.ts`, and get type exports in `packages/core/src/browser.ts`. `createBrowserInPageEdit` must not reference any feature or the market. The autoloader imports only from `browser.ts`: it doubles as the SDK's complete example.
 
+- The public plugin API is also taught to users' coding agents by `packages/core/skills/` (shipped in core's npm package and served as `/skills/*.md` and `/llms.txt` on the docs site). A change to a service, event, slot, preference or i18n API updates those skills in the same pull request.
+
 ## Solid 2 gotchas
 
 `<For>` children receive the raw item (index is an accessor); DOM reads after a setter need `flush()` or a microtask; refs are functions; attributes are lowercase (`for`, `readonly`); calling `render()` inside a ref callback throws, so mount framework-free renderers after creation.

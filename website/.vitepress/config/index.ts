@@ -18,6 +18,7 @@ import {
 } from 'vitepress-plugin-group-icons'
 import MarkdownItFootnote from 'markdown-it-footnote'
 import { render as renderDiagram } from 'pele'
+import { writeAgentSkills } from './agentSkills'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import ts from 'typescript'
@@ -127,6 +128,7 @@ export default defineConfig({
     languages: ['js', 'jsx', 'ts', 'tsx', 'wiki', 'json', 'css', 'html', 'bash'],
   },
 
+  buildEnd: (site) => writeAgentSkills(site.outDir),
   lastUpdated: true,
   cleanUrls: true,
   metaChunk: true,
