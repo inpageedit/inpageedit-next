@@ -145,7 +145,8 @@ function PluginList(props: {
 
   const [search, setSearch] = createSignal('')
   const [filter, setFilter] = createSignal<Filter>('all')
-  const [busy, setBusy] = createSignal<Set<string>>(new Set())
+  /** Rows with an action running, by row key: which action, so its button can spin */
+  const [busy, setBusy] = createSignal<Map<string, string>>(new Map())
   // A plugin defines its settings once loaded, after its row may have rendered
   const [defsVersion, setDefsVersion] = createSignal(0)
   onCleanup(ctx.on('preferences/definitions-changed', () => setDefsVersion((v) => v + 1)))
@@ -211,15 +212,15 @@ function PluginList(props: {
     return matches.sort((a, b) => Number(isInstalled(b)) - Number(isInstalled(a)))
   })
 
-  const run = async (key: string, task: () => Promise<unknown>) => {
-    setBusy((s) => new Set(s).add(key))
+  const run = async (key: string, task: () => Promise<unknown>, action = 'other') => {
+    setBusy((s) => new Map(s).set(key, action))
     try {
       await task()
     } catch (error) {
       ctx.modal.notify('error', { content: errorText(error) })
     } finally {
       setBusy((s) => {
-        const next = new Set(s)
+        const next = new Map(s)
         next.delete(key)
         return next
       })
@@ -257,18 +258,24 @@ function PluginList(props: {
   }
 
   const install = (row: Row) =>
-    run(row.key, async () => {
-      if (row.pkg?.insecure && !(await confirmInsecure(row.pkg.name))) return
-      const state = await store
-        .install(row.registryUrl, row.id)
-        .catch(explainPeerError($('installBlocked', { name: row.pkg?.name ?? row.id })))
-      if (state === null) return
-      if (state?.status === 'error') {
-        ctx.modal.notify('error', { title: $('status.error'), content: state.error ?? '' })
-      } else {
-        ctx.modal.notify('success', { content: $('installed', { name: row.pkg?.name ?? row.id }) })
-      }
-    })
+    run(
+      row.key,
+      async () => {
+        if (row.pkg?.insecure && !(await confirmInsecure(row.pkg.name))) return
+        const state = await store
+          .install(row.registryUrl, row.id)
+          .catch(explainPeerError($('installBlocked', { name: row.pkg?.name ?? row.id })))
+        if (state === null) return
+        if (state?.status === 'error') {
+          ctx.modal.notify('error', { title: $('status.error'), content: state.error ?? '' })
+        } else {
+          ctx.modal.notify('success', {
+            content: $('installed', { name: row.pkg?.name ?? row.id }),
+          })
+        }
+      },
+      'install'
+    )
 
   const Item = (itemProps: { row: Row }) => {
     const row = itemProps.row
@@ -289,6 +296,9 @@ function PluginList(props: {
     const incompatible = () =>
       !installed() && row.pkg ? store.checkPackage(row.registryUrl, row.pkg) : []
     const isBusy = () => busy().has(row.key)
+    /** The icon of an action's button, swapped for a spinner while that action runs */
+    const iconOr = (action: string, icon: () => JSX.Element) =>
+      busy().get(row.key) === action ? <span class="ipeps-button-spinner" /> : icon()
     /** Namespaces this plugin defined settings for; it registers them once it has loaded */
     const settings = () => (defsVersion(), store.settingsOf(row.registryUrl, row.id))
     /** A badge for every state but running; the switch is in the features tab */
@@ -442,7 +452,9 @@ function PluginList(props: {
                 disabled={isBusy() || !row.pkg || !!lock() || incompatible().length > 0}
                 onClick={() => install(row)}
               >
-                <IconPlus />
+                {iconOr('install', () => (
+                  <IconPlus />
+                ))}
               </button>
             }
           >
@@ -469,9 +481,13 @@ function PluginList(props: {
                     title={std('remove')}
                     aria-label={std('remove')}
                     disabled={isBusy()}
-                    onClick={() => run(row.key, () => store.uninstall(row.registryUrl, row.id))}
+                    onClick={() =>
+                      run(row.key, () => store.uninstall(row.registryUrl, row.id), 'remove')
+                    }
                   >
-                    <IconTrash />
+                    {iconOr('remove', () => (
+                      <IconTrash />
+                    ))}
                   </button>
                 </Show>
               }

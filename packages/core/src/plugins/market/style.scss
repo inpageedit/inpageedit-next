@@ -69,8 +69,19 @@
         background: var(--ipe-color-danger-soft);
       }
     }
-    &.ipeps-refreshing {
-      animation: ipeps-pulse 1.5s ease-in-out infinite;
+    // The refresh icon's arrows point anticlockwise: spin the way they point
+    &.ipeps-refreshing svg {
+      animation: ipeps-spin 0.8s linear infinite reverse;
+    }
+    // Takes the place of the icon of a running install or removal
+    .ipeps-button-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      // A spinner must stay a circle under any skin: not --ipe-radius-round
+      border-radius: 50%;
+      animation: ipeps-spin 0.7s linear infinite;
     }
   }
   // Icon-only: a square of the small button's height
@@ -219,6 +230,15 @@
     gap: 8px;
     align-items: center;
   }
+  // A feature's switch sits at the outer end of its actions, so it keeps its place whether or not
+  // a settings button comes with it: the right end in wide rows, the left end once the actions
+  // drop under the text
+  @media (max-width: 560px) {
+    .ipeps-item[data-feature] .ipeps-actions {
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+    }
+  }
 
   // ===== Pills: status badge and tags (.ipe-tag, coloured by what they mean) =====
   .ipeps-tags {
@@ -347,10 +367,5 @@
 @keyframes ipeps-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@keyframes ipeps-pulse {
-  50% {
-    opacity: 0.6;
   }
 }
