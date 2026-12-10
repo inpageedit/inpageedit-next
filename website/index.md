@@ -53,6 +53,8 @@ import { data } from './version.data.js'
 
 最后更新于：<DateFormat :date='data.gitTime' />
 
+🤖 用 AI 写插件或 wiki 脚本？让你的编程助手先读 [llms.txt](/llms.txt)
+
 </div>
 
 <!-- @include: @/.templates/install-personal.md -->
