@@ -14,6 +14,8 @@ export interface WikiBootstrap {
   user?: { id: number; name: string | null }
   /** Interface language of that user (`wgUserLanguage`) */
   userLanguage?: string
+  /** Origin of the host page, if it differs from the wiki’s canonical server. */
+  pageOrigin?: string
 }
 
 export interface WikiMetadataConfig {
@@ -247,7 +249,11 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
     return `${this.baseUrl}${this.scriptPath}`
   }
   getScriptUrl(name = 'index') {
-    return `${this.scriptBaseUrl}/${name.replace(/\.php$/, '')}.php`
+    const entry = name.replace(/\.php$/, '')
+    if (entry === 'index' && this.general.script) {
+      return new URL(this.general.script, this.baseUrl).href
+    }
+    return `${this.scriptBaseUrl}/${entry}.php`
   }
   getMainpageUrl(params?: Record<string, any>): string {
     return makeURL(

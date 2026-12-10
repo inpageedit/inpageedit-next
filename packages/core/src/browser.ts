@@ -73,7 +73,7 @@ export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPa
       createClient: browserApiClientProvider,
     },
     storage: { driver: createBrowserStorageDriver(), namespace: 'InPageEdit' },
-    bootstrap: bootstrapOf(page),
+    bootstrap: { ...bootstrapOf(page), pageOrigin: location.origin },
     logLevel: options.logLevel ?? (import.meta.env.DEV ? LoggerLevel.debug : LoggerLevel.info),
     previousVersion: options.previousVersion,
   })

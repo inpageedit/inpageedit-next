@@ -188,22 +188,33 @@ export class WikiTitleService extends Service {
   private get wikiArticleBaseUrl() {
     return this.wiki.articleBaseUrl.replace('$1', '')
   }
-  /**
-   * Script base URL, **without** trailing slash
-   * @example "https://example.com/w" (if wgScriptPath is "/w")
-   */
-  private get wikiIndexPhpUrl() {
-    return this.wiki.getScriptUrl('index.php')
+  private get wikiIndexUrl() {
+    const url = new URL(this.wiki.getScriptUrl('index'))
+    return url.origin + url.pathname
   }
 
-  isWikiLink(url: string): boolean {
+  private wikiLinkPath(url: URL): string {
+    // A mobile or alternate host can serve the same wiki. Only normalize for matching.
+    const origin =
+      url.origin === this.wiki.bootstrap?.pageOrigin ? new URL(this.wikiBaseUrl).origin : url.origin
+    return origin + url.pathname
+  }
+
+  isWikiLink(link: string | URL): boolean {
+    let url: URL
+    try {
+      url = typeof link === 'string' ? new URL(link) : link
+    } catch {
+      return false
+    }
+    const path = this.wikiLinkPath(url)
+    const href = path + url.search + url.hash
     return (
-      url.startsWith(this.wikiArticleBaseUrl) ||
-      url.startsWith(this.wikiIndexPhpUrl) ||
+      href.startsWith(this.wikiArticleBaseUrl) ||
+      path === this.wikiIndexUrl ||
       // Some servers allow index.php to be omitted
-      url.startsWith(`${this.wikiBaseUrl}/?`) ||
-      // It's the landing page
-      url === this.ctx.wiki.landingPageUrl
+      href.startsWith(`${this.wikiBaseUrl}/?`) ||
+      href === this.wiki.landingPageUrl
     )
   }
 
@@ -232,27 +243,25 @@ export class WikiTitleService extends Service {
       return null
     }
 
-    if (!this.isWikiLink(url.toString())) {
+    if (!this.isWikiLink(url)) {
       return null
     }
     const params = url.searchParams
     const hash = url.hash.replace('#', '')
-    const action = params.get('action') || 'view'
+    // VisualEditor’s source mode edits the same wikitext as action=edit.
+    const action =
+      params.get('action') || (params.get('veaction') === 'editsource' ? 'edit' : 'view')
     const titleParam = params.get('title') || ''
     const curid = parseInt(params.get('curid') || '0', 10)
     const oldid = parseInt(params.get('oldid') || '0', 10)
-    let titleText =
-      titleParam ||
-      (() => {
-        try {
-          return decodeURIComponent(url.pathname.substring(this.wikiArticlePath.length))
-        } catch (e) {
-          this.logger.error('parseLink', url, e)
-          return ''
-        }
-      })()
-    if (titleText.endsWith('index.php')) {
-      titleText = ''
+    const path = this.wikiLinkPath(url)
+    let titleText = titleParam
+    if (!titleText && path !== this.wikiIndexUrl && url.pathname.startsWith(this.wikiArticlePath)) {
+      try {
+        titleText = decodeURIComponent(url.pathname.substring(this.wikiArticlePath.length))
+      } catch (e) {
+        this.logger.error('parseLink', url, e)
+      }
     }
 
     let title: IWikiTitle | undefined = undefined
@@ -273,7 +282,7 @@ export class WikiTitleService extends Service {
       }
     } else {
       // 无任何有效参数
-      if (url.origin + url.pathname === this.ctx.wiki.landingPageUrl) {
+      if (path === this.ctx.wiki.landingPageUrl) {
         // 但 url 是 landingPageUrl，则认为是主页
         title = this.newMainPageTitle()
       } else {

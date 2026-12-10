@@ -62,13 +62,14 @@ export class MockWiki {
 
   /** The account the API answers for; tests switch it to simulate another login. */
   userinfo: typeof MOCK_USER_INFO = MOCK_USER_INFO
+  siteInfo: typeof MOCK_SITE_INFO = MOCK_SITE_INFO
 
   private handle(params: Record<string, any>): any {
     this.requests.push(params)
     const { action } = params
     if (action === 'query') {
       if (params.meta?.includes('tokens')) return { query: { tokens: { csrftoken: 'token+\\' } } }
-      if (params.meta === 'siteinfo|filerepoinfo') return { query: MOCK_SITE_INFO }
+      if (params.meta === 'siteinfo|filerepoinfo') return { query: this.siteInfo }
       if (params.meta === 'userinfo') return { query: { userinfo: this.userinfo } }
       let title = params.titles as string | undefined
       let revid: number | undefined
