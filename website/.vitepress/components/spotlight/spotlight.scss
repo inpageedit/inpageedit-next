@@ -258,9 +258,11 @@
   border-bottom: 2px solid var(--brick-border);
 }
 .spot-dots {
+  /* Three dots: two 16px tiles plus the last dot's 12px, so none is clipped */
   width: 44px;
   height: 12px;
-  background: radial-gradient(circle, #ff5a5f 5px, transparent 5.5px) 0 0 / 16px 12px repeat-x;
+  background: radial-gradient(circle at 6px 6px, #ff5a5f 5px, transparent 5.5px) 0 0 / 16px 12px
+    repeat-x;
 }
 .spot-window__tabs {
   display: flex;
