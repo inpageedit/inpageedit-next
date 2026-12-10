@@ -69,7 +69,7 @@ pnpm dev
 
 ```json
 {
-  "name": "inpageedit-plugin-awesome",
+  "name": "ipe-plugin-awesome",
   "version": "1.0.0",
   "description": "An awesome plugin",
   "author": "your-name",
@@ -108,10 +108,10 @@ pnpm dev
 
 ```json
 {
-  "name": "inpageedit-plugin-awesome",
+  "name": "ipe-plugin-awesome",
   "peerDependencies": {
     "@inpageedit/core": "^1.0.0-alpha.0",
-    "inpageedit-plugin-foo": "^2.1.0"
+    "ipe-plugin-foo": "^2.1.0"
   }
 }
 ```
