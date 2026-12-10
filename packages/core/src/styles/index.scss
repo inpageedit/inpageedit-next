@@ -306,6 +306,12 @@
   }
 }
 
+// Slot containers (`createSlots`) take no room until a plugin fills them: in a flex or grid
+// window an empty one would still add a gap
+.ipe-slot:empty {
+  display: none;
+}
+
 // `CustomIPEModal.setLoadingState`: the window (positioned, clipped to its corners) is covered
 // while saving, so nothing in it can be clicked or edited until the request settles
 .ipe-modal-loading-cover {
