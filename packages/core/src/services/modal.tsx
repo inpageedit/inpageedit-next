@@ -86,20 +86,28 @@ export class ModalService extends Service {
     return modal
   }
 
-  createObject(...args: Parameters<Statics['createObject']>): CustomIPEModal {
-    return this.own(CustomIPEModal.createObject(...args) as CustomIPEModal)
+  private withCloseLabel<T extends Partial<IPEModalOptions>>(options: T): T {
+    return { ...options, closeLabel: options.closeLabel ?? this.ctx.$('std.close') }
   }
-  show(...args: Parameters<Statics['show']>): CustomIPEModal {
-    return this.own(CustomIPEModal.show(...args) as CustomIPEModal)
+
+  createObject(...[options]: Parameters<Statics['createObject']>): CustomIPEModal {
+    return this.own(CustomIPEModal.createObject(this.withCloseLabel(options)) as CustomIPEModal)
   }
-  dialog(...args: Parameters<Statics['dialog']>): CustomIPEModal {
-    return this.own(CustomIPEModal.dialog(...args) as CustomIPEModal)
+  show(...[options]: Parameters<Statics['show']>): CustomIPEModal {
+    return this.own(CustomIPEModal.show(this.withCloseLabel(options)) as CustomIPEModal)
   }
-  confirm(...args: Parameters<Statics['confirm']>): CustomIPEModal {
-    return this.own(CustomIPEModal.confirm(...args) as CustomIPEModal)
+  dialog(...[options, callback]: Parameters<Statics['dialog']>): CustomIPEModal {
+    return this.own(CustomIPEModal.dialog(this.withCloseLabel(options), callback) as CustomIPEModal)
   }
-  notify(...args: Parameters<Statics['notify']>): CustomIPEModal {
-    return this.own(CustomIPEModal.notify(...args) as CustomIPEModal)
+  confirm(...[options, callback]: Parameters<Statics['confirm']>): CustomIPEModal {
+    return this.own(
+      CustomIPEModal.confirm(this.withCloseLabel(options), callback) as CustomIPEModal
+    )
+  }
+  notify(...[type, options, callback]: Parameters<Statics['notify']>): CustomIPEModal {
+    return this.own(
+      CustomIPEModal.notify(type, this.withCloseLabel(options), callback) as CustomIPEModal
+    )
   }
   close(...args: Parameters<Statics['close']>) {
     return CustomIPEModal.close(...args)

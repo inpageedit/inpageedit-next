@@ -20,6 +20,7 @@
   "importedTitle": "首选项已导入",
   "imported": "已导入 {count} 项设置：",
   "skipped": "已跳过 {count} 项无效或被锁定的设置：",
+  "invalidJson": "偏好设置必须是有效的 JSON 对象。",
   "failed": "操作失败",
   "lockCode": {
     "section": "在个人 JS 中锁定",
