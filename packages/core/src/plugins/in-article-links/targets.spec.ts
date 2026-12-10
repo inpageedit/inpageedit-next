@@ -43,10 +43,12 @@ describe('quickEditTargetFromLink', () => {
     ).toBe(42)
   })
 
-  it('非编辑链接、preload 与 redo 不处理', () => {
+  it('非编辑链接、preload 与 undo 不处理', () => {
     expect(quickEditTargetFromLink(link(''), { redlinks: true })).toBeNull()
     expect(quickEditTargetFromLink(link('action=edit&preload=X'), { redlinks: true })).toBeNull()
-    expect(quickEditTargetFromLink(link('action=edit&redo=1'), { redlinks: true })).toBeNull()
+    expect(
+      quickEditTargetFromLink(link('action=edit&undoafter=1&undo=2'), { redlinks: true })
+    ).toBeNull()
   })
 
   it('关闭红链选项时跳过红链', () => {

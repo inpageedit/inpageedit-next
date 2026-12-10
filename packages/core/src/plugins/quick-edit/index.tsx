@@ -212,6 +212,38 @@ export class QuickEditUIService extends Service {
       },
     })
     ctx.inject(['toolbox'], (ctx) => this.addToolboxButton(ctx))
+    if (ctx.currentPage.action === 'history') this.attachToHistoryPage()
+  }
+
+  /**
+   * "Quick edit" among each history row's tools, after "undo": it edits that row's revision.
+   * Rows without tools (the page's first revision) get their own pair of parentheses.
+   */
+  private attachToHistoryPage() {
+    const attach = () => {
+      const title = this.ctx.currentPage.pageContext.wgPageName
+      document.querySelectorAll<HTMLElement>('#pagehistory li[data-mw-revid]').forEach((row) => {
+        const revision = Number(row.dataset.mwRevid)
+        if (!revision) return
+        let tools = row.querySelector<HTMLElement>('.mw-pager-tools')
+        if (!tools) {
+          tools = document.createElement('span')
+          tools.className = 'mw-changeslist-links mw-pager-tools ipe-quick-edit-history'
+          row.append(' ', tools)
+          this.ctx.effect(() => () => tools!.remove())
+        }
+        const item = document.createElement('span')
+        item.className = 'ipe-quick-edit-history'
+        item.append(this.createLink({ title, revision }, { icon: false }))
+        tools.append(item)
+        this.ctx.effect(() => () => item.remove())
+      })
+    }
+    if (document.readyState !== 'loading') return attach()
+    this.ctx.effect(() => {
+      document.addEventListener('DOMContentLoaded', attach, { once: true })
+      return () => document.removeEventListener('DOMContentLoaded', attach)
+    })
   }
 
   private addToolboxButton(ctx: InPageEdit) {
