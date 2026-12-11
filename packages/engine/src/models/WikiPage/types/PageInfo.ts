@@ -48,10 +48,12 @@ export interface PageInfo {
     contentmodel: keyof ContentModelMap
     content: string
   }[]
+  /** Only with `prop=templates` */
   templates: {
     ns: number
     title: string
   }[]
+  /** Only with `prop=images` */
   images: {
     ns: number
     title: string

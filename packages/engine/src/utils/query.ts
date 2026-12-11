@@ -49,3 +49,45 @@ function generatorCursor(
   }
   return cursor
 }
+
+/** A page by revision, page ID or title, in that priority */
+export interface PageSelector {
+  title?: string
+  pageId?: number
+  /** Selects the page the revision belongs to */
+  revision?: number
+}
+
+export function pageSelectorParams(page: PageSelector): MwApiParams {
+  if (page.revision) return { revids: page.revision }
+  if (page.pageId) return { pageids: page.pageId }
+  if (page.title) return { titles: page.title }
+  throw new Error('[InPageEdit] give a title, page ID or revision')
+}
+
+/** Every template (any transcluded page) a page uses, following continue. Empty for a missing page. */
+export function pageTemplates(api: ApiGet, page: PageSelector) {
+  return pageList(api, page, 'templates', 'tllimit')
+}
+
+/** Every file a page embeds or links with [[File:…]], following continue. Empty for a missing page. */
+export function pageImages(api: ApiGet, page: PageSelector) {
+  return pageList(api, page, 'images', 'imlimit')
+}
+
+async function pageList(
+  api: ApiGet,
+  page: PageSelector,
+  prop: 'templates' | 'images',
+  limit: string
+): Promise<{ ns: number; title: string }[]> {
+  const params: MwApiParams = { prop, [limit]: 'max', ...pageSelectorParams(page) }
+  const entries: { ns: number; title: string }[] = []
+  let next: Record<string, string> | undefined = {}
+  while (next) {
+    const { data } = await api.get({ action: 'query', ...params, ...next })
+    for (const item of data?.query?.pages ?? []) entries.push(...(item[prop] ?? []))
+    next = data?.continue
+  }
+  return entries
+}
