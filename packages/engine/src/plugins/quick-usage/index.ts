@@ -1,7 +1,7 @@
 import { Service } from '@cordisjs/core'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { MwApiParams } from '../../services/api.js'
-import { queryBatch } from '../../utils/query.js'
+import { pageImages, pageSelectorParams, pageTemplates, queryBatch } from '../../utils/query.js'
 
 /** A page to inspect; priority revision > pageId > title. */
 export interface QuickUsageTarget {
@@ -56,8 +56,6 @@ declare module '@inpageedit/engine' {
   }
 }
 
-const LIST_PROPS = { templates: 'tl', images: 'im' } as const
-
 /** What a page uses (transcluded templates, embedded files) and which pages link to or transclude it. */
 export class QuickUsageService extends Service {
   static inject = ['api']
@@ -68,12 +66,12 @@ export class QuickUsageService extends Service {
 
   /** Templates (any transcluded page) the page uses. Empty for a missing page. */
   templates(target: QuickUsageTarget): Promise<QuickUsageEntry[]> {
-    return this.list(target, 'templates')
+    return pageTemplates(this.ctx.api, target)
   }
 
   /** Files the page embeds or links with [[File:…]]. Empty for a missing page. */
   images(target: QuickUsageTarget): Promise<QuickUsageEntry[]> {
-    return this.list(target, 'images')
+    return pageImages(this.ctx.api, target)
   }
 
   /**
@@ -111,7 +109,7 @@ export class QuickUsageService extends Service {
         prop: 'imageinfo',
         iiprop: 'url|mime|size',
         iiurlwidth: 320,
-        ...targetParams(target),
+        ...pageSelectorParams(target),
       },
       {
         cursor: cursor ? { gimcontinue: cursor, continue: 'gimcontinue||' } : undefined,
@@ -198,30 +196,6 @@ export class QuickUsageService extends Service {
     if (target.title) return { title: target.title }
     throw new Error('[InPageEdit] quickUsage: give a title, page ID or revision')
   }
-
-  private async list(target: QuickUsageTarget, prop: keyof typeof LIST_PROPS) {
-    const params: MwApiParams = {
-      action: 'query',
-      prop,
-      [`${LIST_PROPS[prop]}limit`]: 'max',
-      ...targetParams(target),
-    }
-    const entries: QuickUsageEntry[] = []
-    let next: Record<string, string> | undefined = {}
-    while (next) {
-      const { data }: { data: any } = await this.ctx.api.get({ ...params, ...next })
-      for (const page of data?.query?.pages ?? []) entries.push(...(page[prop] ?? []))
-      next = data?.continue
-    }
-    return entries
-  }
-}
-
-function targetParams(target: QuickUsageTarget): MwApiParams {
-  if (target.revision) return { revids: target.revision }
-  if (target.pageId) return { pageids: target.pageId }
-  if (target.title) return { titles: target.title }
-  throw new Error('[InPageEdit] quickUsage: give a title, page ID or revision')
 }
 
 export default QuickUsageService
