@@ -1,24 +1,25 @@
 ---
-title: 第三方插件
+title: 官方注册表的插件
 ---
 
-# 第三方插件
+# 官方注册表的插件
 
-InPageEdit NEXT 拥有开放的插件生态，除了[内置插件](/plugins/official/)之外，社区开发者们还贡献了许多实用的第三方插件。
+[官方注册表](https://registry.ipe.wiki/)是插件市场默认的插件来源。它由 [inpageedit/plugin-registry](https://github.com/inpageedit/plugin-registry) 仓库构建，收录的插件都经过维护团队审核，有官方编写的，也有社区贡献的。
 
-你可以通过 InPageEdit 内置的[插件市场](/plugins/official/market)直接浏览和安装这些插件。
+## 安装
 
-## 官方插件注册表
+打开设置面板的「插件市场」分页，搜索插件名，点击安装。安装的插件在每次加载 IPE 时自动加载，详见[插件市场](../official/market.md)。
 
-以下插件来自 [InPageEdit 官方插件注册表](https://registry.ipe.wiki/)，由社区开发者贡献、官方团队审核维护。
+## 插件列表
 
 <PluginRegistryList />
 
-::: tip
-在 InPageEdit 的插件市场中，官方注册表是默认启用的数据源，你可以直接搜索并一键安装上述插件。
+## 其他来源
+
+站点或社区可以维护自己的注册表。在插件市场底部的「插件源（高级）」中填入它的地址，就能安装其中的插件。
+
+::: warning 只添加你信任的来源
+插件代码以你的账号权限运行：它能以你的身份编辑页面，也能读取你在这个 wiki 上能看到的一切。第三方注册表的插件没有经过官方审核。
 :::
 
-## 更多
-
-- [贡献你的插件](./contributing.md) — 如何把你的插件加入官方注册表
-- [自建插件注册表](./self-hosted.md) — 搭建私有插件源
+想把自己的插件放进来，见[上架官方注册表](./contributing.md)；想维护自己的注册表，见[自建注册表](./self-hosted.md)。

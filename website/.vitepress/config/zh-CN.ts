@@ -26,7 +26,24 @@ export default defineConfig({
       {
         text: '插件',
         activeMatch: '/plugins/',
-        items: [{ text: '插件中心', link: '/plugins/' }],
+        items: [
+          { text: '插件中心', link: '/plugins/' },
+          {
+            text: '使用插件',
+            items: [
+              { text: '内置插件', link: '/plugins/official/' },
+              { text: '插件市场', link: '/plugins/official/market' },
+              { text: '官方注册表的插件', link: '/plugins/thirdparty/' },
+            ],
+          },
+          {
+            text: '发布插件',
+            items: [
+              { text: '上架官方注册表', link: '/plugins/thirdparty/contributing' },
+              { text: '自建注册表', link: '/plugins/thirdparty/self-hosted' },
+            ],
+          },
+        ],
       },
       {
         text: '开发',
@@ -36,7 +53,8 @@ export default defineConfig({
           { text: 'The Art of IPE', link: '/development/art-of-ipe' },
           { text: '插件开发手把手', link: '/development/plugins-101/1.first-plugin' },
           { text: '参与核心开发', link: '/development/contribute-to-core/1.start' },
-          { text: 'API参考', link: '/development/api-references/' },
+          { text: 'API 参考', link: '/development/api-references/' },
+          { text: 'SDK 模式', link: '/development/sdk' },
           { text: '1.0 迁移指南（开发者）', link: '/development/migration-1.0' },
         ],
       },

@@ -2,15 +2,15 @@
 title: 自建注册表
 ---
 
-# 自建插件注册表
+# 自建注册表
 
-除了使用官方注册表之外，你完全可以搭建自己的插件注册表，为你的 wiki 社区提供定制化的插件源。
+站点或社区可以维护自己的插件注册表，收录官方注册表之外的插件：本站专用的工具、还没上架的插件、你自己发布的 npm 包。用户在插件市场里添加注册表的地址后，就能安装其中的插件。
 
-## 注册表格式
+## 注册表文件
 
-插件注册表本质上是一个 registry v2 格式的 JSON 文件（InPageEdit 1.0 只读取 v2）。你只需要把这个 JSON 文件托管在任何可以通过 HTTP(S) 访问的地方即可，习惯上命名为 `registry.v2.json`。
+注册表是一个 JSON 文件，习惯命名为 `registry.v2.json`，放在任何能通过 HTTPS 访问的地方。InPageEdit 1.0 只读取 v2 格式。
 
-一个最小的注册表示例，包含两种来源的插件：
+下面的注册表列了两个插件，分别来自两种来源：
 
 ```json
 {
@@ -58,56 +58,28 @@ title: 自建注册表
 }
 ```
 
-顶层字段：
+- **`files`（自托管）**：插件文件和注册表放在一起，`loader.entry`、`loader.styles` 相对 `base_url` 解析，`base_url` 本身相对注册表文件的地址解析。
+- **`npm`**：从 npm 加载。`manifest` 是该版本 `package.json#$ipe` 的快照，只用于展示。用户安装时记下版本范围 `^<version>`，之后自动跟随同一大版本内的新版本。
 
-| Field              | Description                                               |
-| ------------------ | --------------------------------------------------------- |
-| `manifest_version` | 固定为 `2`                                                |
-| `name`             | 注册表的显示名称                                          |
-| `base_url`         | 自托管文件的基础 URL，相对注册表文件的地址解析，默认 `./` |
-| `homepage`         | 可选。必须与注册表文件同源，否则插件市场会显示警告        |
-| `packages`         | 插件列表数组                                              |
+`id` 是插件在注册表中的永久标识，用户的安装记录按「注册表地址 + id」保存，发布后不要改。`package_name` 和 `peer_dependencies` 用于兼容性检查，见[声明兼容的版本](./contributing.md#声明兼容的版本)。条目还可以带 `verified`、`insecure`（安装前要求用户确认）、`deprecated`、`category` 等标记。全部字段见 [registry v2 字段参考](/development/migration-1.0#registry-v2-fields)。
 
-每个插件条目的 `source` 决定从哪里加载：
+不想手写？fork [inpageedit/plugin-registry](https://github.com/inpageedit/plugin-registry)，它会从 `packages/` 下的插件构建出注册表和插件文件，fork 时要注意的地方见仓库 README。
 
-- **`files`（自托管文件）**：插件文件和注册表放在一起。`loader.entry` 和 `loader.styles` 相对 `base_url` 解析。`loader.kind` 可选 `module`（ES module，默认导出插件，或用 `main_export` 指定导出名）、`umd`、`autoload`、`styles`（纯 CSS）。
-- **`npm`（npm 包）**：`package` 是包名，`manifest` 是该版本 `package.json#$ipe` 的快照（`entry`、`styles`），只用于展示。用户安装时记录版本范围 `^<version>`，之后自动跟随同一大版本内的新版本，文件从 npm CDN 读取。
+## 让用户使用
 
-可选字段 `package_name` 和 `peer_dependencies` 用于兼容性检查：
+用户在插件市场底部的「插件源（高级）」中添加注册表的地址。可以同时使用多个注册表，注册表会缓存一天。
 
-| Field               | Description                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `package_name`      | 插件的 npm 包名（`package.json` 的 `name`），其他插件在 `peer_dependencies` 中用它引用这个插件                |
-| `peer_dependencies` | 插件 `package.json` 的 `peerDependencies`：对 `@inpageedit/core`、`@inpageedit/engine` 及其他插件包的版本要求 |
+注册表的 `homepage` 与注册表文件不同源时，插件市场会提示用户：这个主页可能不属于注册表的维护者。
 
-插件市场在安装和加载时检查 `peer_dependencies`，不满足时不加载该插件并显示原因。详见[声明兼容的版本](./contributing.md#声明兼容的版本)。
+## 安全
 
-条目还可以带 `verified`（精选）、`insecure`（不安全，安装前要求确认）、`deprecated`、`category` 等标记。从 v1 注册表迁移，以及完整的字段说明，见开发者迁移指南的 [registry v2 字段参考](/development/migration-1.0#registry-v2-fields)。
-
-## 使用自建注册表
-
-在插件市场底部展开「插件源（高级）」，添加你的注册表 JSON 地址即可。用户可以同时使用多个注册表。
-
-## :warning: 安全警告
-
-::: danger 请务必阅读
-InPageEdit 的第三方插件是 **在 wiki 页面环境中直接执行的 JavaScript 脚本**，它们没有任何沙箱隔离或权限限制。
-
-这意味着一个插件可以：
-
-- 读写当前页面的任何内容
-- 以当前登录用户的身份调用 MediaWiki API（编辑页面、删除页面、封禁用户......）
-- 访问 cookie、localStorage 等浏览器存储
-- 向任意外部服务器发送数据
-
-**在向你的 InPageEdit 添加第三方注册表时，请确保你信任该注册表的维护者。** 安装来路不明的插件，就像运行来路不明的用户脚本一样——后果可能很严重。
-
-官方注册表中的插件经过维护团队审核，但自建注册表的安全性完全取决于你自己。
+::: danger 插件没有沙箱
+插件是直接在 wiki 页面中执行的 JavaScript。它能以当前用户的身份调用 MediaWiki API（编辑、删除、封禁，取决于用户的权限），读写页面和浏览器存储，向任何服务器发送数据。
 :::
 
-## 建议的安全实践
+所以作为注册表的维护者：
 
-- **代码审查**：在上架插件前，仔细审查插件的源代码
-- **限制访问**：如果注册表仅供特定社区使用，考虑通过网络层限制访问
-- **版本锁定**：npm 来源的插件会自动跟随同一大版本内的新版本；需要锁定时改用自托管文件，审查后再更新
-- **使用 HTTPS**：确保注册表通过 HTTPS 提供服务，防止中间人篡改
+- 收录插件前审查它的源码，更新时也一样。
+- 用 HTTPS 提供注册表和插件文件，防止中间人篡改。
+- npm 来源的插件会自动跟随同一大版本的新版本，新版本不经过你的审查；需要逐版审查的插件，改用自托管文件。
+- 发现有问题的插件时，用 `insecure` 标记它，或从注册表中移除。

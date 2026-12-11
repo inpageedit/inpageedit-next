@@ -1,106 +1,45 @@
 ---
-title: 贡献插件
+title: 上架官方注册表
 ---
 
-# 贡献你的插件
+# 上架官方注册表
 
-写了一个超酷的 InPageEdit 插件？别藏着掖着，来官方注册表上架吧！让全世界的 wiki 编辑者都能享受你的创作。
+[官方注册表](./index.md)里的插件出现在每个 IPE 用户的插件市场中。上架的方式是把插件提交到 [inpageedit/plugin-registry](https://github.com/inpageedit/plugin-registry) 仓库：每个插件是仓库 `packages/` 下的一个目录，合并后由仓库自动构建、发布到 `registry.ipe.wiki`。
 
-## 官方插件注册表仓库
-
-:point_right: [**inpageedit/plugin-registry**](https://github.com/inpageedit/plugin-registry)
-
-这是 InPageEdit 官方维护的插件注册表仓库。所有在[插件市场](/plugins/official/market)中默认可见的第三方插件，都来自这里。
-
-::: tip 不想进 monorepo？
-插件也可以放在你自己的仓库里开发，以 npm 包发布，再列进你自己的插件市场；官方索引只收录官方插件。见[用 `@inpageedit/vite-plugin` 开发并发布到 npm](/development/migration-1.0#vite-plugin)。
+::: tip 不想放进这个仓库？
+插件也可以放在你自己的仓库里，以 npm 包发布，再列进你自己的注册表。官方注册表只收录这个仓库构建的插件，不收录外部的 npm 包。见[用 `@inpageedit/vite-plugin` 开发并发布到 npm](/development/migration-1.0#vite-plugin) 和[自建注册表](./self-hosted.md)。
 :::
 
-## 上架流程
+## 流程
 
-整个过程比你想象的要简单——我们甚至准备了脚手架帮你生成模板：
+1. **创建插件。** clone 仓库，`pnpm install` 后运行 `pnpm run new`，按提示填写信息，脚手架在 `packages/` 下生成 `ipe-plugin-<name>` 模板。
 
-### 1. Clone 仓库
+   ```bash
+   git clone https://github.com/inpageedit/plugin-registry.git
+   cd plugin-registry
+   pnpm install
+   pnpm run new
+   ```
 
-```bash
-git clone https://github.com/inpageedit/plugin-registry.git
-cd plugin-registry
-pnpm install
-```
+   目录名就是插件在注册表中的永久 id，用户的安装记录也按它保存。发布后不要改目录名，否则已安装的用户会悄悄失去这个插件；显示名和包名可以随时改。
 
-### 2. 创建新插件
+2. **编写插件。** 入口 `export default` 一个插件（函数、对象或类），写法见[插件开发手把手](/development/plugins-101/1.first-plugin)。从 `@inpageedit/core` 只用 `import type`：值导入会把整个 core 打进插件。界面文字放在插件的 `src/locales/*.json` 中，至少提供 `en` 和 `zh-hans`。
 
-```bash
-pnpm run new
-```
+3. **本地调试。** 运行 `pnpm dev`，在插件市场的「插件源（高级）」中添加 `http://localhost:1029/registry.v2.json`，就能在任意装有 IPE 1.0 的 wiki 上安装、测试本地的插件。改完代码刷新页面即可。
 
-跟着提示输入插件名称、描述等信息，脚手架会在 `packages/` 下生成一个完整的插件模板，包含：
+4. **填写 `package.json`。** `$ipe` 字段描述插件怎样加载，`peerDependencies` 声明兼容的 IPE 版本（见[下文](#声明兼容的版本)）。字段说明见[仓库 README](https://github.com/inpageedit/plugin-registry#插件配置)，在 VS Code 中编辑时有 JSON Schema 提示。
 
-- `src/index.ts` — 插件入口
-- `vite.config.ts` — 构建配置
-- `package.json` — 元数据和 `$ipe` 配置
+5. **提交 PR。** `pnpm run build` 通过后向仓库提交 Pull Request。
 
-### 3. 编写插件代码
+## 审核看什么
 
-在 `packages/你的插件名/src/` 下尽情发挥。如果你对插件开发还不太熟悉，可以参考[插件开发指南](/development/plugins-101/1.first-plugin)。插件入口的顶层不要 import 浏览器专属的东西，这样它也能在 Node.js 中使用。
+插件会在所有用户的 wiki 上、以他们的账号权限运行，所以审核主要看三点：
 
-### 4. 本地调试
+- **安全**：不向第三方服务器发送数据，不做用户没有要求的编辑。
+- **对 wiki 友好**：不发多余的请求，不轮询，不一次拉取整个列表。
+- **只用公开的扩展点**：服务、事件、slots 和偏好，不依赖 IPE 的内部类名或 DOM 结构。
 
-```bash
-pnpm dev
-```
-
-开发服务器会在 `http://localhost:1029/` 启动。你可以在插件市场的「插件源（高级）」中添加 `http://localhost:1029/registry.v2.json`，实时预览你的插件效果。修改代码后刷新即可生效，无需重启。InPageEdit 1.0 只读取 v2 格式的注册表，格式说明见[自建插件注册表](./self-hosted.md)和 [registry v2 字段参考](/development/migration-1.0#registry-v2-fields)。
-
-### 5. 提交 PR
-
-确认一切正常后，向仓库提交 Pull Request。维护团队审核通过后，你的插件就会出现在官方注册表中。
-
-::: tip 小贴士
-
-- 项目内置了 VS Code 的 JSON Schema 支持，编辑 `package.json` 时 `$ipe` 字段会有智能提示
-- `$ipe.dev_loader` 可以单独指定开发环境的入口文件，避免路径猜测问题
-- 详细的配置说明和字段文档请参考[仓库 README](https://github.com/inpageedit/plugin-registry#readme)
-  :::
-
-## 插件配置参考
-
-每个插件的 `package.json` 中需要包含 `$ipe` 字段：
-
-```json
-{
-  "name": "ipe-plugin-awesome",
-  "version": "1.0.0",
-  "description": "An awesome plugin",
-  "author": "your-name",
-  "license": "MIT",
-  "peerDependencies": {
-    "@inpageedit/core": "^1.0.0-alpha.0"
-  },
-  "$ipe": {
-    "name": "My Awesome Plugin",
-    "description": "Does awesome things",
-    "categories": ["editor"],
-    "loader": {
-      "kind": "module",
-      "entry": "dist/index.mjs",
-      "styles": ["dist/style.css"],
-      "main_export": "default"
-    }
-  }
-}
-```
-
-加载方式 (`loader.kind`) 支持以下几种：
-
-| Kind       | Description                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------ |
-| `module`   | ES module; its default export (or `main_export`) is the plugin: a function, an object or a class |
-| `umd`      | UMD bundle, auto-registers on load                                                               |
-| `autoload` | Script that runs immediately on load                                                             |
-| `styles`   | CSS-only package, no JavaScript                                                                  |
-
-完整的 Schema 定义: [ipe-package.schema.v1.json](https://registry.ipe.wiki/ipe-package.schema.v1.json)
+这些规则的完整版本见 [The Art of IPE](/development/art-of-ipe)，官方插件同样遵守。
 
 ## 声明兼容的版本
 
