@@ -1,6 +1,7 @@
 import { Service } from '@cordisjs/core'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { MwApiParams } from '../../services/api.js'
+import { queryBatch } from '../../utils/query.js'
 
 /** A page to inspect; priority revision > pageId > title. */
 export interface QuickUsageTarget {
@@ -77,40 +78,66 @@ export class QuickUsageService extends Service {
 
   /**
    * Files the page uses, with URLs and thumbnails, sorted by title. Files from shared
-   * repositories (e.g. Commons) are not missing.
+   * repositories (e.g. Commons) are not missing. A page using hundreds of files makes as many
+   * requests: show them a page at a time with `filesPage`.
    */
   async files(target: QuickUsageTarget): Promise<QuickUsageFile[]> {
-    const params: MwApiParams = {
-      action: 'query',
-      generator: 'images',
-      gimlimit: 'max',
-      prop: 'imageinfo',
-      iiprop: 'url|mime|size',
-      iiurlwidth: 320,
-      ...targetParams(target),
-    }
     const files: QuickUsageFile[] = []
-    let next: Record<string, string> | undefined = {}
-    while (next) {
-      const { data }: { data: any } = await this.ctx.api.get({ ...params, ...next })
-      for (const page of data?.query?.pages ?? []) {
-        const info = page.imageinfo?.[0]
-        files.push({
-          title: page.title,
-          filename: String(page.title).replace(/^[^:]+:/, ''),
-          missing: !info,
-          fileUrl: info?.url,
-          thumbUrl: info?.thumburl,
-          mime: info?.mime,
-          size: info?.size,
-          width: info?.width || undefined,
-          height: info?.height || undefined,
-        })
+    let cursor: string | undefined
+    do {
+      const page = await this.filesPage(target, cursor)
+      files.push(...page.files)
+      cursor = page.cursor
+    } while (cursor)
+    return files
+  }
+
+  /**
+   * One page of the files a page uses, sorted by title: the current version of each, with URL and
+   * thumbnail. Pass the returned `cursor` for the next page; it is undefined after the last.
+   */
+  async filesPage(
+    target: QuickUsageTarget,
+    cursor?: string,
+    limit = 50
+  ): Promise<{ files: QuickUsageFile[]; cursor?: string }> {
+    // 50: MediaWiki scales at most 50 thumbnails a request, the rest of a larger batch comes with
+    // iicontinue in further requests that list the whole batch again
+    const { pages, cursor: next } = await queryBatch(
+      this.ctx.api,
+      {
+        generator: 'images',
+        gimlimit: limit,
+        prop: 'imageinfo',
+        iiprop: 'url|mime|size',
+        iiurlwidth: 320,
+        ...targetParams(target),
+      },
+      {
+        cursor: cursor ? { gimcontinue: cursor, continue: 'gimcontinue||' } : undefined,
+        // Not iistart: that walks a lone file's older versions, the gallery shows the current one
+        follow: ['iicontinue'],
       }
-      next = data?.continue
-    }
-    // A generator returns pages in no particular order
-    return files.sort((a, b) => a.title.localeCompare(b.title))
+    )
+    const files = pages.map((page): QuickUsageFile => {
+      const info = page.imageinfo?.[0]
+      return {
+        title: page.title,
+        filename: String(page.title).replace(/^[^:]+:/, ''),
+        missing: !info,
+        fileUrl: info?.url,
+        thumbUrl: info?.thumburl,
+        mime: info?.mime,
+        size: info?.size,
+        width: info?.width || undefined,
+        height: info?.height || undefined,
+      }
+    })
+    // A generator returns a batch in no particular order. Batches follow the database key
+    // (underscores, binary order), so sort by that and pages join up: not localeCompare
+    const key = (file: QuickUsageFile) => file.filename.replaceAll(' ', '_')
+    files.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
+    return { files, cursor: next?.gimcontinue }
   }
 
   /**
