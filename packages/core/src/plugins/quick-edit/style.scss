@@ -126,6 +126,50 @@
   }
 }
 
+// WikiEditor (mw.addWikiEditor) moves the textarea, or the CodeMirror that replaces it, four
+// levels down and puts its toolbar above it. Every level passes the room on, so the editor under
+// the toolbar is what grows and shrinks; the toolbar keeps its height.
+@mixin quick-edit-wikieditor($flex) {
+  .ipe-quick-edit__content > .wikiEditor-ui {
+    &,
+    > .wikiEditor-ui-view-wikitext,
+    > .wikiEditor-ui-view-wikitext > .wikiEditor-ui-left,
+    > .wikiEditor-ui-view-wikitext > .wikiEditor-ui-left > .wikiEditor-ui-bottom,
+    .wikiEditor-ui-text {
+      display: flex;
+      flex-direction: column;
+      flex: $flex;
+      min-height: 0;
+    }
+    .wikiEditor-ui-left {
+      float: none;
+    }
+    .wikiEditor-ui-top {
+      flex: none;
+    }
+    .wikiEditor-ui-text {
+      > .ipe-quick-edit__textarea,
+      > .ext-codemirror-wrapper,
+      > .cm-editor {
+        flex: $flex;
+        min-height: 6em;
+      }
+      > .ext-codemirror-wrapper {
+        display: flex;
+        flex-direction: column;
+        > .cm-editor {
+          flex: 1 1 auto;
+          min-height: 0;
+        }
+      }
+      .cm-scroller {
+        min-height: 0;
+        overflow: auto;
+      }
+    }
+  }
+}
+
 .ipe-quick-edit__options {
   flex: none;
 }
@@ -148,6 +192,7 @@
     overflow: auto;
   }
   @include quick-edit-codemirror(0 1 auto);
+  @include quick-edit-wikieditor(0 1 auto);
   .ipe-quick-edit__textarea {
     flex: 0 1 auto;
     min-height: 6em;
@@ -175,6 +220,7 @@
     overflow: auto;
   }
   @include quick-edit-codemirror(1);
+  @include quick-edit-wikieditor(1);
   .ipe-quick-edit__textarea {
     flex: 1;
     height: auto;
@@ -206,6 +252,7 @@
       overflow: auto;
     }
     @include quick-edit-codemirror(1);
+    @include quick-edit-wikieditor(1);
     .ipe-quick-edit__textarea {
       flex: 1;
       height: auto;
