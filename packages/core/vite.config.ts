@@ -33,16 +33,6 @@ export default defineConfig(({ command }) => {
         'idb-plus': r('../idb-plus/src/index.ts'),
       },
     },
-    // The library can be installed on a CDN or self-hosted under any path. Resolve the
-    // packaged About image relative to the emitted JS, not the MediaWiki page URL.
-    experimental: {
-      renderBuiltUrl(filename, { type }) {
-        if (type !== 'asset' || filename !== 'ipe-next-uwu.webp') return
-        if (BUILD_FORMAT !== 'bundle') return { relative: true }
-        // The preferences code is initialized after the script tag has finished executing.
-        return { runtime: `new URL(${JSON.stringify(filename)}, __ipeBundleAssetBase).href` }
-      },
-    },
     define: {
       'import.meta.env.__VERSION__': JSON.stringify(
         isServe
@@ -93,12 +83,7 @@ export default defineConfig(({ command }) => {
   // reads console methods by property access, so its output survives.
   config.build.minify = true
   config.build.rolldownOptions = {
-    output: {
-      ...(BUILD_FORMAT === 'bundle' && {
-        intro: 'var __ipeBundleAssetBase = document.currentScript?.src || document.baseURI;',
-      }),
-      minify: { compress: { dropConsole: true }, mangle: true, codegen: true },
-    },
+    output: { minify: { compress: { dropConsole: true }, mangle: true, codegen: true } },
   }
   return config
 })

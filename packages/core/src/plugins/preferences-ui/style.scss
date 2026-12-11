@@ -309,7 +309,7 @@
   border: 0;
   background: none;
   cursor: pointer;
-  img {
+  svg {
     display: block;
     width: 220px;
     max-width: 100%;
@@ -317,18 +317,12 @@
     user-select: none;
     transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
   }
-  &:hover img {
+  &:hover svg {
     transform: rotate(-3deg) scale(1.04);
   }
-  &:active img {
+  &:active svg {
     transform: scale(0.94);
   }
-}
-.ipe-about__name {
-  margin: 0;
-  font-family: var(--ipe-font-display);
-  font-size: 24px;
-  font-weight: 800;
 }
 .ipe-about__intro {
   margin: 0;
@@ -460,7 +454,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ipe-about__logo img {
+  .ipe-about__logo svg {
     transition: none;
   }
   .ipe-about__party i {
