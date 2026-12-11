@@ -97,10 +97,11 @@
   font-size: 13px;
 }
 
-// MediaWiki wraps the textarea and editor in CM6; some integrations put the
-// editor beside the textarea directly. In either case, scroll inside CM.
-@mixin quick-edit-codemirror($flex) {
-  .ipe-quick-edit__content {
+// The editor replacing the textarea: MediaWiki's CodeMirror 6 wraps both in
+// .ext-codemirror-wrapper, other integrations put .cm-editor beside the textarea. It sits in the
+// content area or under a WikiEditor toolbar, takes the room it is given and scrolls inside.
+@mixin quick-edit-codemirror($flex, $host: '.ipe-quick-edit__content') {
+  #{$host} {
     > .ext-codemirror-wrapper {
       display: flex;
       flex-direction: column;
@@ -128,7 +129,8 @@
 
 // WikiEditor (mw.addWikiEditor) moves the textarea, or the CodeMirror that replaces it, four
 // levels down and puts its toolbar above it. Every level passes the room on, so the editor under
-// the toolbar is what grows and shrinks; the toolbar keeps its height.
+// the toolbar is what grows and shrinks; the toolbar keeps its height. The textarea rules reach
+// the nested textarea as they are.
 @mixin quick-edit-wikieditor($flex) {
   .ipe-quick-edit__content > .wikiEditor-ui {
     &,
@@ -141,33 +143,14 @@
       flex: $flex;
       min-height: 0;
     }
-    .wikiEditor-ui-left {
-      float: none;
-    }
     .wikiEditor-ui-top {
       flex: none;
     }
-    .wikiEditor-ui-text {
-      > .ipe-quick-edit__textarea,
-      > .ext-codemirror-wrapper,
-      > .cm-editor {
-        flex: $flex;
-        min-height: 6em;
-      }
-      > .ext-codemirror-wrapper {
-        display: flex;
-        flex-direction: column;
-        > .cm-editor {
-          flex: 1 1 auto;
-          min-height: 0;
-        }
-      }
-      .cm-scroller {
-        min-height: 0;
-        overflow: auto;
-      }
-    }
   }
+  @include quick-edit-codemirror(
+    $flex,
+    '.ipe-quick-edit__content > .wikiEditor-ui .wikiEditor-ui-text'
+  );
 }
 
 .ipe-quick-edit__options {
@@ -227,6 +210,10 @@
     min-height: 6em;
     resize: none;
   }
+  // The layout sets the height: a resize handle could not change it
+  .cm-editor {
+    resize: none;
+  }
 }
 
 // Phones: the window fills the screen (modal `narrowFullscreen`) and the textarea takes the height
@@ -257,6 +244,10 @@
       flex: 1;
       height: auto;
       min-height: 12em;
+      resize: none;
+    }
+    // The layout sets the height: a resize handle could not change it
+    .cm-editor {
       resize: none;
     }
   }
