@@ -10,7 +10,7 @@ title: 使用情况 Quick Usage
 
 ## `quickUsage`（engine，逻辑）
 
-目标 `target` 可以是 `{ title }`、`{ pageId }` 或 `{ revision }`（使用情况按页面统计，修订版本只用来确定页面）。页面不存在时返回空数组。
+目标 `target` 可以是 `{ pageId }`、`{ title }` 或 `{ revision }`，按此优先级取用（使用情况按页面统计；只有前两者都没给时才用修订版本确定页面）。页面不存在时返回空数组。
 
 - `templates(target)`：页面嵌入的模板，返回 `{ ns, title }[]`。
 - `images(target)`：页面使用的文件，返回 `{ ns, title }[]`。
@@ -31,14 +31,15 @@ title: 使用情况 Quick Usage
 | ------------------ | --------- | ------------------------------------------------------------------------ |
 | `quick-usage/load` | `payload` | **拦截**。`templates`、`images`、`filesPage`、`backlinks` 取数据之前触发 |
 
-`payload` 为 `{ kind, target, load }`，`kind` 是 `'templates'`、`'images'`、`'files'` 或 `'backlinks'`；`files` 另有 `cursor`、`limit`，`backlinks` 另有 `limit`。`load()` 负责取数据，返回值与对应方法相同。监听器可以：
+`payload` 为 `{ kind, target, load }`，`kind` 是 `'templates'`、`'images'`、`'files'` 或 `'backlinks'`；`files` 另有 `cursor`、`limit`，`backlinks` 另有 `limit`。`load()` 负责取数据，返回值与对应方法相同。官方界面里，「模板」选项卡对应 `templates`，「图片」选项卡（图集）对应 `files`，「链入」选项卡对应 `backlinks`；`images`（只有文件标题的列表）不在官方界面中使用。监听器可以：
 
 - 替换 `payload.load`，用自己的方式取数据（不再请求官方接口）；
 - 包装原来的 `load`，在官方结果上加工；
 - 不处理时什么都不做，交回官方；返回 `true` 或字符串则中止，字符串作为错误信息显示在选项卡里。
 
 ```ts
-// 编辑旧版本时，「模板」显示那个版本用到的模板
+// 编辑旧版本时，「模板」显示那个版本用到的模板。
+// 注意：action=parse 会把那个版本整页解析一遍，是较重的请求，每次打开选项卡都会发出
 ctx.on('quick-usage/load', (payload) => {
   if (payload.kind !== 'templates' || !payload.target.revision) return
   const { revision } = payload.target

@@ -3,11 +3,14 @@ import type { InPageEdit } from '../../InPageEdit.js'
 import type { MwApiParams } from '../../services/api.js'
 import { pageImages, pageSelectorParams, pageTemplates, queryBatch } from '../../utils/query.js'
 
-/** A page to inspect; priority revision > pageId > title. */
+/**
+ * A page to inspect, by page ID, title or revision in that priority. Usage is tracked per page: a
+ * revision selects its page only when neither of the others is given, so a caller can pass it
+ * along for `quick-usage/load` listeners at no request cost.
+ */
 export interface QuickUsageTarget {
   title?: string
   pageId?: number
-  /** Usage is tracked per page: a revision only selects its page */
   revision?: number
 }
 
@@ -264,6 +267,8 @@ export class QuickUsageService extends Service {
 
   /** list=backlinks and list=embeddedin take a title or a page ID only */
   private async pageOf(target: QuickUsageTarget): Promise<{ title: string } | { pageId: number }> {
+    if (target.pageId) return { pageId: target.pageId }
+    if (target.title) return { title: target.title }
     if (target.revision) {
       const { data }: { data: any } = await this.ctx.api.get({
         action: 'query',
@@ -274,8 +279,6 @@ export class QuickUsageService extends Service {
         throw new Error(`[InPageEdit] quickUsage: no page has revision ${target.revision}`)
       return { pageId }
     }
-    if (target.pageId) return { pageId: target.pageId }
-    if (target.title) return { title: target.title }
     throw new Error('[InPageEdit] quickUsage: give a title, page ID or revision')
   }
 }

@@ -50,7 +50,7 @@ function generatorCursor(
   return cursor
 }
 
-/** A page by revision, page ID or title, in that priority */
+/** A page by page ID, title or revision, in that priority */
 export interface PageSelector {
   title?: string
   pageId?: number
@@ -59,9 +59,9 @@ export interface PageSelector {
 }
 
 export function pageSelectorParams(page: PageSelector): MwApiParams {
-  if (page.revision) return { revids: page.revision }
   if (page.pageId) return { pageids: page.pageId }
   if (page.title) return { titles: page.title }
+  if (page.revision) return { revids: page.revision }
   throw new Error('[InPageEdit] give a title, page ID or revision')
 }
 

@@ -165,6 +165,11 @@ describe('quick-usage（Node + mock wiki）', () => {
     expect(get).not.toHaveBeenCalled()
     expect((await ipe.quickUsage.templates({ title: 'Foo' })).map((t) => t.title)).toEqual(['T:A'])
     await expect(ipe.quickUsage.images({ title: 'Foo' })).rejects.toThrow('No images here')
+
+    // A revision passed along for listeners costs no lookup when the title is known
+    get.mockClear()
+    await ipe.quickUsage.backlinks({ title: 'Foo', revision: 1 })
+    expect(get.mock.calls.some(([params]) => 'revids' in params)).toBe(false)
   })
 
   it('backlinks merges links and transclusions by page, with redirects and more', async () => {
