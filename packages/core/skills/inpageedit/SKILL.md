@@ -119,8 +119,8 @@ quick-edit tab. The shapes here (form fields, label keys, tab hooks) are the one
       },
     })
 
-    const Schema = ctx.Schema
-    const prefs = ctx.preferences.define('wordStats', {
+    var Schema = ctx.Schema
+    var prefs = ctx.preferences.define('wordStats', {
       schema: Schema.object({ showTab: Schema.boolean().default(true) }),
       form: {
         category: 'editor', // a settings tab: 'general' or 'editor'
@@ -136,8 +136,8 @@ quick-edit tab. The shapes here (form fields, label keys, tab hooks) are the one
         return ctx.$('.button')
       }, // a function follows language switches
       onClick: function () {
-        const title = ctx.currentPage.wikiTitle.getMainText()
-        const count = title.split(/\s+/).filter(Boolean).length
+        var title = ctx.currentPage.wikiTitle.getMainText()
+        var count = title.split(/\s+/).filter(Boolean).length
         ctx.modal.notify('info', {
           title: ctx.$('.button'),
           content: ctx.$('.count', { count: count }),
@@ -149,7 +149,7 @@ quick-edit tab. The shapes here (form fields, label keys, tab hooks) are the one
     ctx.on('quick-edit-ui/opened', function (view) {
       if (!prefs.get('showTab')) return
       var output
-      const dispose = ctx.effect(function () {
+      var dispose = ctx.effect(function () {
         return view.addTab({
           name: 'word-stats',
           label: function () {

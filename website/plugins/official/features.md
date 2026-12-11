@@ -55,7 +55,7 @@ title: 内置功能开关
   // 这个名字会显示在开关下方
   name: 'my-editing-pack',
   apply: function (ctx) {
-    const entry = ctx.loader.get('quickEdit')
+    var entry = ctx.loader.get('quickEdit')
     if (entry && entry.plugin) ctx.plugin(entry.plugin)
     // 其他插件……
   },

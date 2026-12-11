@@ -719,7 +719,7 @@ document.body.append(
     inject: ['quickEditUI'],
     apply: function (ctx) {
       ctx.on('quick-edit-ui/opened', function (view) {
-        const notice = document.createElement('p')
+        var notice = document.createElement('p')
         notice.style.color = 'red'
         notice.textContent = '你正在编辑 ' + view.session.page.title
         ctx.mount(view.slots.notices, notice)
