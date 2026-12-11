@@ -60,6 +60,8 @@ const legacyLogos = [
 
 Original by [dragon-fish](https://github.com/dragon-fish)
 
+SVG 版由 小鸟@萌娘百科 临摹（Adobe Illustrator）
+
 Via Adobe Photoshop 2025
 
 ### 设计&字体
