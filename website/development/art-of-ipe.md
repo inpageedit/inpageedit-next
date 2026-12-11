@@ -44,14 +44,19 @@ IPE 跑在别人的 wiki 上，每个请求都是我们加给对方服务器的�
 
 ## 依赖方向
 
-```
-请求库 ← API 客户端 ← 领域操作 ← 编排引擎 ← UI ← 内置插件 ← 第三方插件
-fexios   wiki-saikou   engine utils    @inpageedit/   core 的 UI   core 的       商店插件
-                       (日后迁往       engine         与服务       官方功能      （官方的也算）
-                       @wiki-saikou/ops)
+```mermaid
+flowchart BT
+    Third["第三方插件<br/>商店插件（官方的也算）"] --> Builtin["内置插件<br/>core 的官方功能"]
+    Builtin --> UI["UI<br/>core 的界面与服务"]
+    UI --> Engine["编排引擎<br/>@inpageedit/engine"]
+    Engine --> Ops["领域操作<br/>engine utils，日后迁往 @wiki-saikou/ops"]
+    Ops --> Client["API 客户端<br/>wiki-saikou"]
+    Client --> Fetch["请求库<br/>fexios"]
 ```
 
-每一层只使用左边的层，对右边的层一无所知。任何指向右边的引用、调用或认知都是问题：领域操作读 IPE 的偏好、engine 碰 DOM、core UI 认识某个具体功能、内置插件认识某个商店插件。
+箭头指向被依赖的一方。
+
+每一层只使用下层，对上层一无所知。任何指向上层的引用、调用或认知都是问题：领域操作读 IPE 的偏好、engine 碰 DOM、core UI 认识某个具体功能、内置插件认识某个商店插件。
 
 官方商店插件也是第三方插件：只用任何第三方插件都能用的公开扩展点，不碰 core 的内部实现。
 
