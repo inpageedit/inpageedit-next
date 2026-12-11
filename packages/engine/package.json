@@ -1,6 +1,6 @@
 {
   "name": "@inpageedit/engine",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "description": "Environment-agnostic orchestration engine of InPageEdit NEXT",
   "author": "dragon-fish",
   "license": "MIT",
