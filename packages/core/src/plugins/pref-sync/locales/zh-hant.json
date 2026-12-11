@@ -20,6 +20,7 @@
   "importedTitle": "偏好設定已匯入",
   "imported": "已匯入 {count} 項設定：",
   "skipped": "已略過 {count} 項無效或被鎖定的設定：",
+  "invalidJson": "偏好設定必須是有效的 JSON 物件。",
   "failed": "操作失敗",
   "lockCode": {
     "section": "在個人 JS 中鎖定",

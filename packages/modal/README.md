@@ -141,6 +141,7 @@ m.get$modal().addEventListener('modal.show', (ev) => {
   - `fitScreen`: fullscreen-like layout
   - `iconButtons`: header icon-style buttons
   - `closeIcon`: show × in the corner
+  - `closeLabel`: accessible name of the × button (default `'Close'`)
 
 - Content
   - `title`, `content`

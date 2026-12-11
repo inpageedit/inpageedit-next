@@ -500,7 +500,7 @@ Options (`Partial<IPEModalOptions>`):
 | `className`                                              | on the window                                                                                          |
 | `sizeClass`                                              | `'dialog' \| 'small' \| 'smallToMedium' \| 'medium' \| 'mediumToLarge' \| 'large' \| 'full' \| 'auto'` |
 | `center`, `fitScreen`, `fixedHeight`, `narrowFullscreen` | layout                                                                                                 |
-| `iconButtons`, `closeIcon`                               | header                                                                                                 |
+| `iconButtons`, `closeIcon`, `closeLabel`                 | header; the close button defaults to localized `std.close`                                             |
 | `backdrop`                                               | `true` (default) or `false` (floating window)                                                          |
 | `draggable`                                              | only with `backdrop: false`                                                                            |
 | `outSideClose`                                           | close on backdrop click                                                                                |
