@@ -109,7 +109,7 @@ flowchart BT
   - 商店的 CodeMirror 插件：`.cm-editor` 直接放在 textarea 旁边。
   - WikiEditor：textarea 或编辑器在 `.wikiEditor-ui > .wikiEditor-ui-view > .wikiEditor-ui-left > .wikiEditor-ui-bottom > .wikiEditor-ui-text` 里，上方是工具栏。
 - **覆盖、删除等破坏性操作**：确认要绑定到用户确认的那个目标，目标变了就重新确认（[#149]）。
-- **i18n**：`en.json` 是源文件，`en`、`zh-hans`、`zh-hant` 三种官方语言同步更新；`ja` 等其他语言由贡献者自愿补充，`zh-hk`、`zh-tw` 等地区变体不需要（回退到 `zh-hant`）。翻译文本里不放代码。
+- **i18n**：`en.json` 是源文件。`en`、`zh-hans`、`zh-hant` 是一等公民，新增或修改字符串时三者同步更新；其他语言和地区变体（`ja`、`zh-hk`、`zh-tw`…）欢迎贡献，照收，但不保证跟上新增的字符串，缺的回退到上一级语言。翻译文本里不放代码。
 
 ## 文档示例
 
