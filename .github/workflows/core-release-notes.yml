@@ -16,4 +16,6 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           prerelease: false
+          # The newest 1.x release stays GitHub's latest
+          make_latest: false
           generate_release_notes: true
