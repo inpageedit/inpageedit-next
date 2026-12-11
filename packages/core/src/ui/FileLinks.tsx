@@ -7,11 +7,13 @@ import './FileLinks.scss'
  */
 export function FileLinks(props: {
   filename: string
+  /** Prefixed title as the wiki writes it (e.g. `文件:A.png`); defaults to `File:<filename>` */
+  title?: string
   labels: { insert: string; copy: string; filename: string }
   onCopy: (text: string) => void
   onInsert?: (text: string) => void
 }) {
-  const link = (suffix = '') => `[[File:${props.filename}${suffix}]]`
+  const link = (suffix = '') => `[[${props.title ?? `File:${props.filename}`}${suffix}]]`
   return (
     <div class="ipe-file-links">
       <Show when={props.onInsert}>

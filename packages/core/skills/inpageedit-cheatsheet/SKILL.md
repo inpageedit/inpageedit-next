@@ -212,8 +212,9 @@ a page id gives `index.php?curid=…`, `''` gives `index.php`).
 | `newBlankPage(init?: Partial<PageInfo>)`                                       | `IWikiPage`, no request                                                                                  |
 | `WikiPage`                                                                     | class: `newFromApi(params)`, `newBatchFromApi({ titles?, pageids?, revids?, … })`, `newBlankPage(init?)` |
 
-`newFrom*` fetch info, rights, templates, images and the latest revision with content. A missing
-page resolves with `pageInfo.missing === true`.
+`newFrom*` fetch info, rights and the latest revision with content; not templates or images
+(`ctx.quickUsage.templates(target)` / `images(target)` list them). A missing page resolves with
+`pageInfo.missing === true`.
 
 `IWikiPage`:
 
@@ -223,7 +224,7 @@ page resolves with `pageInfo.missing === true`.
 | `pageid`, `title`, `ns`, `contentmodel`, `lastrevid`     | from `pageInfo`                                                                                                                                                                                                                                                                  |
 | `fullurl`, `canonicalurl`, `editurl`                     |                                                                                                                                                                                                                                                                                  |
 | `revisions`                                              | `{ revid, user, timestamp, comment, content, … }[]`                                                                                                                                                                                                                              |
-| `templates`, `images`                                    | `{ ns, title }[]`                                                                                                                                                                                                                                                                |
+| `templates`, `images`                                    | `{ ns, title }[]`; empty unless fetched with `prop=templates` / `prop=images`                                                                                                                                                                                                    |
 | `userCan('edit' \| 'move' \| 'delete')`, `userCanEdit()` | `boolean`                                                                                                                                                                                                                                                                        |
 | `edit(payload)`                                          | `action=edit` params (`text`, `appendtext`, `prependtext`, `summary`, `section`, `minor`, `watchlist`, `createonly`…); sends `starttimestamp`/`basetimestamp`. Result in `data.edit`; throws `MediaWikiApiError` (`editconflict`…, or `editfailure` when `result !== 'Success'`) |
 | `parse(params?)`                                         | `data.parse` (`text`, `sections`, `displaytitle`…)                                                                                                                                                                                                                               |
@@ -802,18 +803,26 @@ Slots: `notices`, `options`, `footer`.
 
 ## ctx.quickUsage / ctx.quickUsageUI (feature: quick-usage)
 
-Target: `{ title }`, `{ pageId }` or `{ revision }` (revision only selects the page). Missing page →
+Target: `{ pageId }`, `{ title }` or `{ revision }`, in that priority (usage is per page; a revision
+selects its page only when neither other key is given). Missing page →
 `[]`.
 
 Logic: `templates(target)`, `images(target)` → `Promise<{ ns, title }[]>`;
-`files(target)` → `Promise<{ title, filename, missing, fileUrl?, thumbUrl?, mime? }[]>`;
+`files(target)` → `Promise<{ title, filename, missing, fileUrl?, thumbUrl?, mime? }[]>` (all of
+them, one request per 50 files); `filesPage(target, cursor?, limit = 50)` → `Promise<{ files, cursor? }>`:
+one page, pass `cursor` back for the next, undefined after the last;
 `backlinks(target, limit = 50)` → `Promise<{ links, more }>`: pages linking to or transcluding it,
 as on Special:WhatLinksHere, each `{ ns, title, link, transclusion, redirect, redirectLinks }`
 (`redirectLinks`: pages linking through that redirect); `more` when there are others.
 
 UI: `show(kind: 'templates' | 'images' | 'backlinks', target) → CustomIPEModal` (floating window),
 `showTemplates(target)`, `showImages(target)`, `showBacklinks(target)`. It also adds the
-`templates`, `images` and `backlinks` tabs to quick-edit windows. No events.
+`templates`, `images` and `backlinks` tabs to quick-edit windows (index 30 / 40 / 50); when
+editing an old revision their `target` carries `revision`.
+
+| Event              | Args      | Note                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `quick-usage/load` | `payload` | **intercept**, before each `templates` / `images` / `filesPage` / `backlinks`. `payload`: `{ kind: 'templates' \| 'images' \| 'files' \| 'backlinks', target, load, cursor?, limit? }`; replace `load` to supply the data, or wrap it to change the result (same shape). Tabs: Templates → `templates`, Images (gallery) → `files`, Links here → `backlinks` |
 
 ---
 

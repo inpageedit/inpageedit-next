@@ -59,10 +59,14 @@ export class QuickUsageUIService extends Service {
           name: kind,
           label: () => this.$(`tab.${kind}`),
           index: 30 + i * 10,
-          // Lists the saved page, so it loads once: editing the text does not change it
+          // Lists the saved page, so it loads once: editing the text does not change it. The usage
+          // is the page's current one, as in MediaWiki; an old revision's id rides along for
+          // quick-usage/load listeners that show that revision's instead
           render: (container) => {
             this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: `${kind}-used` })
-            return render(() => this.List({ kind, target: { title }, editor: view }), container)
+            const old = view.session.revision?.isOld ? view.session.revision.id : undefined
+            const target = { title, ...(old && { revision: old }) }
+            return render(() => this.List({ kind, target, editor: view }), container)
           },
         })
       )
@@ -255,15 +259,26 @@ export class QuickUsageUIService extends Service {
 
   /** Thumbnails of the files a page uses: preview, file page, copy, upload or replace */
   private ImageGrid = (props: { target: QuickUsageTarget; editor?: QuickEditView }) => {
-    type State =
-      | { status: 'loading' }
-      | { status: 'done'; files: QuickUsageFile[] }
-      | { status: 'failed'; error: unknown }
-    const [state, setState] = createSignal<State>({ status: 'loading' })
-    this.ctx.quickUsage.files(props.target).then(
-      (files) => setState({ status: 'done', files }),
-      (error) => setState({ status: 'failed', error })
-    )
+    // A page at a time: a page can use hundreds of files
+    const [files, setFiles] = createSignal<QuickUsageFile[]>([])
+    const [cursor, setCursor] = createSignal<string>()
+    const [loading, setLoading] = createSignal(true)
+    const [error, setError] = createSignal<unknown>()
+    const load = (from?: string) => {
+      this.ctx.quickUsage.filesPage(props.target, from).then(
+        (page) => {
+          setFiles((prev) => [...prev, ...page.files])
+          setCursor(page.cursor)
+          setLoading(false)
+        },
+        (reason) => {
+          setError(reason ?? new Error('Failed'))
+          setLoading(false)
+        }
+      )
+    }
+    // Signals start as loading: Solid 2 refuses writes while the component is being created
+    load()
     const pageUrl = (file: QuickUsageFile) =>
       this.ctx.wikiTitle.newTitle(file.title).getURL().toString()
     const openPage = (file: QuickUsageFile) => window.open(pageUrl(file), '_blank', 'noopener')
@@ -366,6 +381,7 @@ export class QuickUsageUIService extends Service {
         </dl>
         <FileLinks
           filename={p.file.filename}
+          title={p.file.title}
           labels={{
             insert: this.$('insert'),
             copy: this.$('copyLabel'),
@@ -408,68 +424,73 @@ export class QuickUsageUIService extends Service {
     }
     return (
       <section class="ipe-quick-usage__images">
-        <Show when={state().status === 'loading'}>
+        <Show when={!loading() && !error() && !files().length}>
+          <p>{this.$('empty')}</p>
+        </Show>
+        <Show when={files().length}>
+          <FileGrid>
+            <For each={files()}>
+              {(file) => (
+                <FileCard
+                  name={file.filename}
+                  title={file.title}
+                  thumb={file.thumbUrl}
+                  badge={file.missing ? { label: this.$('missing'), tone: 'danger' } : undefined}
+                  onClick={() =>
+                    file.missing
+                      ? this.ctx.get('quickUploadUI')
+                        ? upload(file)
+                        : openPage(file)
+                      : show(file)
+                  }
+                  actions={
+                    <>
+                      <FileCardAction label={this.$('openFilePage')} onClick={() => openPage(file)}>
+                        <IconExternalLink />
+                      </FileCardAction>
+                      <FileCardAction
+                        label={this.$('copyLink')}
+                        onClick={() => void copy(`[[${file.title}]]`)}
+                      >
+                        <IconCopy />
+                      </FileCardAction>
+                      <Show when={this.ctx.get('quickUploadUI')}>
+                        <FileCardAction
+                          label={file.missing ? this.$('upload') : this.$('overwrite')}
+                          onClick={() => upload(file)}
+                        >
+                          <IconUpload />
+                        </FileCardAction>
+                      </Show>
+                    </>
+                  }
+                />
+              )}
+            </For>
+          </FileGrid>
+        </Show>
+        <Show when={loading()}>
           <ProgressBar />
         </Show>
-        <Show when={state().status === 'done' && (state() as { files: QuickUsageFile[] })}>
-          {(done) => (
-            <Show when={done().files.length} fallback={<p>{this.$('empty')}</p>}>
-              <FileGrid>
-                <For each={done().files}>
-                  {(file) => (
-                    <FileCard
-                      name={file.filename}
-                      title={file.title}
-                      thumb={file.thumbUrl}
-                      badge={
-                        file.missing ? { label: this.$('missing'), tone: 'danger' } : undefined
-                      }
-                      onClick={() =>
-                        file.missing
-                          ? this.ctx.get('quickUploadUI')
-                            ? upload(file)
-                            : openPage(file)
-                          : show(file)
-                      }
-                      actions={
-                        <>
-                          <FileCardAction
-                            label={this.$('openFilePage')}
-                            onClick={() => openPage(file)}
-                          >
-                            <IconExternalLink />
-                          </FileCardAction>
-                          <FileCardAction
-                            label={this.$('copyLink')}
-                            onClick={() => void copy(`[[${file.title}]]`)}
-                          >
-                            <IconCopy />
-                          </FileCardAction>
-                          <Show when={this.ctx.get('quickUploadUI')}>
-                            <FileCardAction
-                              label={file.missing ? this.$('upload') : this.$('overwrite')}
-                              onClick={() => upload(file)}
-                            >
-                              <IconUpload />
-                            </FileCardAction>
-                          </Show>
-                        </>
-                      }
-                    />
-                  )}
-                </For>
-              </FileGrid>
-            </Show>
-          )}
-        </Show>
-        <Show when={state().status === 'failed' && (state() as { error: unknown })}>
+        <Show when={error()}>
           {(failed) => (
             <Alert type="error">
-              {failed().error instanceof Error
-                ? (failed().error as Error).message
-                : String(failed().error)}
+              {failed() instanceof Error ? (failed() as Error).message : String(failed())}
             </Alert>
           )}
+        </Show>
+        <Show when={!loading() && cursor()}>
+          <button
+            type="button"
+            class="ipe-modal-btn ipe-quick-usage__more"
+            onClick={() => {
+              setLoading(true)
+              setError(undefined)
+              load(cursor())
+            }}
+          >
+            {this.$('loadMore')}
+          </button>
         </Show>
       </section>
     )
