@@ -3,11 +3,14 @@ import type { InPageEdit } from '../../InPageEdit.js'
 import type { MwApiParams } from '../../services/api.js'
 import { pageImages, pageSelectorParams, pageTemplates, queryBatch } from '../../utils/query.js'
 
-/** A page to inspect; priority revision > pageId > title. */
+/**
+ * A page to inspect, by page ID, title or revision in that priority. Usage is tracked per page: a
+ * revision selects its page only when neither of the others is given, so a caller can pass it
+ * along for `quick-usage/load` listeners at no request cost.
+ */
 export interface QuickUsageTarget {
   title?: string
   pageId?: number
-  /** Usage is tracked per page: a revision only selects its page */
   revision?: number
 }
 
@@ -50,9 +53,46 @@ export interface QuickUsageFile {
   height?: number
 }
 
+/** One page of the files a page uses, and the cursor of the next (undefined after the last) */
+export interface QuickUsageFilesPage {
+  files: QuickUsageFile[]
+  cursor?: string
+}
+
+/**
+ * Payload of `quick-usage/load`. `load` fetches the data: replace it to supply your own, or wrap
+ * it to change what it returns; it must resolve with the same shape.
+ */
+export type QuickUsageLoad =
+  | {
+      kind: 'templates' | 'images'
+      target: QuickUsageTarget
+      load: () => Promise<QuickUsageEntry[]>
+    }
+  | {
+      kind: 'files'
+      target: QuickUsageTarget
+      cursor?: string
+      limit: number
+      load: () => Promise<QuickUsageFilesPage>
+    }
+  | {
+      kind: 'backlinks'
+      target: QuickUsageTarget
+      limit: number
+      load: () => Promise<{ links: QuickUsageBacklink[]; more: boolean }>
+    }
+
 declare module '@inpageedit/engine' {
   interface InPageEdit {
     quickUsage: QuickUsageService
+  }
+  interface Events {
+    /**
+     * Before loading usage data. Replace or wrap `payload.load` to supply the data yourself, e.g.
+     * a revision's usage when `target.revision` is set; return a reason to abort.
+     */
+    'quick-usage/load'(payload: QuickUsageLoad): unknown
   }
 }
 
@@ -66,12 +106,22 @@ export class QuickUsageService extends Service {
 
   /** Templates (any transcluded page) the page uses. Empty for a missing page. */
   templates(target: QuickUsageTarget): Promise<QuickUsageEntry[]> {
-    return pageTemplates(this.ctx.api, target)
+    const payload: Extract<QuickUsageLoad, { kind: 'templates' | 'images' }> = {
+      kind: 'templates',
+      target,
+      load: () => pageTemplates(this.ctx.api, payload.target),
+    }
+    return this.load(payload)
   }
 
   /** Files the page embeds or links with [[File:…]]. Empty for a missing page. */
   images(target: QuickUsageTarget): Promise<QuickUsageEntry[]> {
-    return pageImages(this.ctx.api, target)
+    const payload: Extract<QuickUsageLoad, { kind: 'templates' | 'images' }> = {
+      kind: 'images',
+      target,
+      load: () => pageImages(this.ctx.api, payload.target),
+    }
+    return this.load(payload)
   }
 
   /**
@@ -94,11 +144,22 @@ export class QuickUsageService extends Service {
    * One page of the files a page uses, sorted by title: the current version of each, with URL and
    * thumbnail. Pass the returned `cursor` for the next page; it is undefined after the last.
    */
-  async filesPage(
+  filesPage(target: QuickUsageTarget, cursor?: string, limit = 50): Promise<QuickUsageFilesPage> {
+    const payload: Extract<QuickUsageLoad, { kind: 'files' }> = {
+      kind: 'files',
+      target,
+      cursor,
+      limit,
+      load: () => this.fetchFilesPage(payload.target, payload.cursor, payload.limit),
+    }
+    return this.load(payload)
+  }
+
+  private async fetchFilesPage(
     target: QuickUsageTarget,
-    cursor?: string,
-    limit = 50
-  ): Promise<{ files: QuickUsageFile[]; cursor?: string }> {
+    cursor: string | undefined,
+    limit: number
+  ): Promise<QuickUsageFilesPage> {
     // 50: MediaWiki scales at most 50 thumbnails a request, the rest of a larger batch comes with
     // iicontinue in further requests that list the whole batch again
     const { pages, cursor: next } = await queryBatch(
@@ -143,9 +204,33 @@ export class QuickUsageService extends Service {
    * page (links first), redirects with the pages linking through them. `more` tells there are
    * others: the full list is Special:WhatLinksHere.
    */
-  async backlinks(
+  backlinks(
     target: QuickUsageTarget,
     limit = 50
+  ): Promise<{ links: QuickUsageBacklink[]; more: boolean }> {
+    const payload: Extract<QuickUsageLoad, { kind: 'backlinks' }> = {
+      kind: 'backlinks',
+      target,
+      limit,
+      load: () => this.fetchBacklinks(payload.target, payload.limit),
+    }
+    return this.load(payload)
+  }
+
+  /** Runs `quick-usage/load`, then the payload's `load`, which a listener may have replaced */
+  private async load<T extends QuickUsageLoad>(
+    payload: T
+  ): Promise<Awaited<ReturnType<T['load']>>> {
+    const aborted = await this.ctx.serial('quick-usage/load', payload)
+    if (aborted !== undefined) {
+      throw new Error(typeof aborted === 'string' ? aborted : 'Aborted by a listener')
+    }
+    return payload.load() as Promise<Awaited<ReturnType<T['load']>>>
+  }
+
+  private async fetchBacklinks(
+    target: QuickUsageTarget,
+    limit: number
   ): Promise<{ links: QuickUsageBacklink[]; more: boolean }> {
     const page = await this.pageOf(target)
     const { data }: { data: any } = await this.ctx.api.get({
@@ -182,6 +267,8 @@ export class QuickUsageService extends Service {
 
   /** list=backlinks and list=embeddedin take a title or a page ID only */
   private async pageOf(target: QuickUsageTarget): Promise<{ title: string } | { pageId: number }> {
+    if (target.pageId) return { pageId: target.pageId }
+    if (target.title) return { title: target.title }
     if (target.revision) {
       const { data }: { data: any } = await this.ctx.api.get({
         action: 'query',
@@ -192,8 +279,6 @@ export class QuickUsageService extends Service {
         throw new Error(`[InPageEdit] quickUsage: no page has revision ${target.revision}`)
       return { pageId }
     }
-    if (target.pageId) return { pageId: target.pageId }
-    if (target.title) return { title: target.title }
     throw new Error('[InPageEdit] quickUsage: give a title, page ID or revision')
   }
 }
