@@ -84,15 +84,11 @@ export function createWikiPageModel(api: ApiClient): WikiPageConstructor {
     public fetchedAt?: string
     static readonly DEFAULT_QUERY_PARAMS: MwApiParams = {
       action: 'query',
-      prop: 'info|templates|transcludedin|images|pageimages|revisions',
+      // Not templates or images: they cost the server a list per page load and most callers never
+      // read them. pageTemplates / pageImages (utils/query) list them in full.
+      prop: 'info|revisions',
       inprop: 'protection|url|varianttitles',
       intestactions: 'edit|move|delete',
-      tllimit: 'max',
-      tilimit: 'max',
-      imlimit: 'max',
-      piprop: 'thumbnail|name|original',
-      pithumbsize: '200',
-      pilimit: 'max',
       rvprop: 'ids|timestamp|flags|comment|user|content',
       rvslots: 'main',
       curtimestamp: 1,
@@ -322,9 +318,11 @@ export function createWikiPageModel(api: ApiClient): WikiPageConstructor {
     get lastrevid() {
       return this.pageInfo.lastrevid
     }
+    /** Only when the page was fetched with `prop=templates`: `ctx.quickUsage.templates()` lists them */
     get templates() {
       return this.pageInfo.templates || []
     }
+    /** Only when the page was fetched with `prop=images`: `ctx.quickUsage.images()` lists them */
     get images() {
       return this.pageInfo.images || []
     }

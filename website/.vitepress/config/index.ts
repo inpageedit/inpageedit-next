@@ -41,7 +41,7 @@ export default defineConfig({
     },
   },
   themeConfig: {
-    logo: '/images/logo/ipe-uwu.png',
+    logo: '/images/logo/ipe-next-uwu.svg',
     outline: {
       level: [2, 3],
     },
@@ -64,6 +64,15 @@ export default defineConfig({
   },
 
   head: [
+    // head entries are not prefixed with base
+    [
+      'link',
+      {
+        rel: 'icon',
+        type: 'image/svg+xml',
+        href: `${process.env.DOCS_BASE_URL || '/'}favicon.svg`,
+      },
+    ],
     // Algolia site verification
     ['meta', { name: 'algolia-site-verification', content: '17034004E7860468' }],
   ],

@@ -1,6 +1,6 @@
 name: 故障反馈 / Bug Report
 description: 我想汇报一个程序错误 / I want to report a program error
-title: '[BUG] @${{ values.version }} ${{ values.description }}'
+title: '[BUG] '
 labels: ['Bug']
 assignees: ['dragon-fish']
 

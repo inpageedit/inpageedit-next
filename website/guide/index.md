@@ -8,7 +8,7 @@ title: 用户指南
 1.0 是一次不向后兼容的重写，目前处于预发布阶段。了解变化和试用方法，见[1.0 预告](./v1.md)。
 :::
 
-<img src="/images/logo/ipe-uwu.png" alt="InPageEdit Logo" width="360" style="display: block; margin: 0 auto">
+<img src="/images/logo/ipe-next-uwu.svg" alt="InPageEdit NEXT Logo" width="360" style="display: block; margin: 0 auto">
 
 ## 何谓 InPageEdit NEXT？
 

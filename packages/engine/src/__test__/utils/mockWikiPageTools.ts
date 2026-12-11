@@ -2,7 +2,8 @@ import { MockWiki } from './mockWiki.js'
 
 /**
  * MockWiki plus `action=move` and paged `prop=templates|images` queries.
- * Usage lists are seeded through `usage`, two entries per response to exercise `continue`;
+ * Usage lists are seeded through `usage`, two entries per response to exercise `continue` (files:
+ * see `usageFiles`);
  * `list=backlinks|embeddedin` answers from `backlinks` and `embeddedin`, cut at their limits.
  */
 export class MockWikiPageTools extends MockWiki {
@@ -52,18 +53,42 @@ export class MockWikiPageTools extends MockWiki {
     return { url, thumburl: url, mime: 'image/png' }
   }
 
-  /** `generator=images&prop=imageinfo`, two files per response */
+  /** Thumbnails per response: MediaWiki scales 50, here 2 to exercise iicontinue */
+  thumbLimit = 2
+
+  /**
+   * `generator=images&prop=imageinfo` as MediaWiki answers it: a batch of `gimlimit` files, its
+   * imageinfo `thumbLimit` at a time (iicontinue lists the whole batch again), and a batch of one
+   * file continuing into its older versions (iistart)
+   */
   private usageFiles(params: Record<string, any>) {
     const all = this.usage.get(String(params.titles))?.images ?? []
+    const limit = params.gimlimit === 'max' ? all.length : Number(params.gimlimit)
     const offset = Number(params.gimcontinue ?? 0)
-    const pages = all.slice(offset, offset + 2).map((title) => {
+    const batch = all.slice(offset, offset + limit)
+    const from = Number(params.iicontinue ?? 0)
+    const pages = batch.map((title, i) => {
       const info = this.fileInfo(title)
-      return info ? { ns: 6, title, imageinfo: [info] } : { ns: 6, title, missing: true }
+      if (!info) return { ns: 6, title, missing: true }
+      return i >= from && i < from + this.thumbLimit
+        ? { ns: 6, title, imageinfo: [info] }
+        : { ns: 6, title }
     })
-    const next = offset + 2
+    if (from + this.thumbLimit < batch.length) {
+      const iicontinue = String(from + this.thumbLimit)
+      return {
+        continue: { iicontinue, gimcontinue: String(offset), continue: 'gimcontinue||' },
+        query: { pages },
+      }
+    }
+    const end = offset + limit
+    if (end >= all.length && batch.length === 1 && 'imageinfo' in pages[0]) {
+      return { continue: { iistart: '2013-03-02T10:36:29Z', continue: '||' }, query: { pages } }
+    }
     return {
-      ...(next < all.length && {
-        continue: { gimcontinue: String(next), continue: 'gimcontinue||' },
+      batchcomplete: true,
+      ...(end < all.length && {
+        continue: { gimcontinue: String(end), continue: 'gimcontinue||' },
       }),
       query: { pages },
     }

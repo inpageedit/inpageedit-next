@@ -7,7 +7,7 @@ hero:
   text: 'For MediaWiki'
   tagline: '🚀 模块化、可扩展的 MediaWiki 超级增强插件'
   image:
-    src: /images/logo/ipe-next-uwu.png
+    src: /images/logo/ipe-next-uwu.svg
     alt: InPageEdit Logo
   actions:
     - theme: brand

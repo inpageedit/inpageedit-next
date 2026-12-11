@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { InPageEdit } from '../InPageEdit.js'
 import { LoggerLevel } from '@inpageedit/logger'
 import { QuickMoveAbortError, QuickMoveService } from '../plugins/quick-move/index.js'
@@ -115,22 +115,77 @@ describe('quick-usage（Node + mock wiki）', () => {
     expect(await ipe.quickUsage.templates({ title: 'Missing' })).toEqual([])
   })
 
-  it('files follows continue, sorts by title and marks files without imageinfo missing', async () => {
+  it('files lists each file once with its current version, missing only without imageinfo', async () => {
     const wiki = new MockWikiPageTools()
     wiki.write('Foo', 'x')
-    wiki.write('File:B.png', 'b')
-    wiki.write('File:A.png', 'a')
-    wiki.usage.set('Foo', { templates: [], images: ['File:C.png', 'File:B.png', 'File:A.png'] })
+    for (const name of ['A', 'B', 'D', 'E']) wiki.write(`File:${name}.png`, name)
+    const images = ['File:E.png', 'File:C.png', 'File:D.png', 'File:B.png', 'File:A.png']
+    wiki.usage.set('Foo', { templates: [], images })
     const { ipe } = await boot(wiki)
 
+    // One batch of five, its imageinfo two at a time: every response lists all five
     const files = await ipe.quickUsage.files({ title: 'Foo' })
     expect(files.map((f) => [f.filename, f.missing])).toEqual([
       ['A.png', false],
       ['B.png', false],
       ['C.png', true],
+      ['D.png', false],
+      ['E.png', false],
     ])
     expect(files[0].fileUrl).toBe('https://example.com/images/A.png')
     expect(files[2].fileUrl).toBeUndefined()
+  })
+
+  it("filesPage pages with a cursor and stops at a lone file's older versions", async () => {
+    const wiki = new MockWikiPageTools()
+    wiki.write('Foo', 'x')
+    for (const name of ['A', 'B', 'C']) wiki.write(`File:${name}.png`, name)
+    wiki.usage.set('Foo', { templates: [], images: ['File:A.png', 'File:B.png', 'File:C.png'] })
+    const { ipe } = await boot(wiki)
+
+    const first = await ipe.quickUsage.filesPage({ title: 'Foo' }, undefined, 2)
+    expect(first.files.map((f) => f.filename)).toEqual(['A.png', 'B.png'])
+    expect(first.cursor).toBeDefined()
+    // The last page holds one file: MediaWiki answers with iistart, which is not followed
+    const last = await ipe.quickUsage.filesPage({ title: 'Foo' }, first.cursor, 2)
+    expect(last.files.map((f) => [f.filename, f.missing])).toEqual([['C.png', false]])
+    expect(last.cursor).toBeUndefined()
+  })
+
+  it('quick-usage/load lets a listener replace, wrap or abort the request', async () => {
+    const wiki = new MockWikiPageTools()
+    wiki.write('Foo', 'x')
+    wiki.usage.set('Foo', { templates: ['T:A', 'T:B'], images: ['File:X.png'] })
+    const { ipe } = await boot(wiki)
+
+    // Replace: an old revision's templates come from the listener, nothing is requested
+    ipe.on('quick-usage/load', (payload) => {
+      if (payload.kind === 'templates' && payload.target.revision) {
+        payload.load = async () => [{ ns: 10, title: 'T:Old' }]
+      }
+    })
+    // Wrap: the official result, filtered
+    ipe.on('quick-usage/load', (payload) => {
+      if (payload.kind !== 'templates' || payload.target.revision) return
+      const original = payload.load
+      payload.load = async () => (await original()).filter((t) => t.title !== 'T:B')
+    })
+    ipe.on('quick-usage/load', (payload) =>
+      payload.kind === 'images' ? 'No images here' : undefined
+    )
+
+    const get = vi.spyOn(ipe.api, 'get')
+    expect(await ipe.quickUsage.templates({ title: 'Foo', revision: 1 })).toEqual([
+      { ns: 10, title: 'T:Old' },
+    ])
+    expect(get).not.toHaveBeenCalled()
+    expect((await ipe.quickUsage.templates({ title: 'Foo' })).map((t) => t.title)).toEqual(['T:A'])
+    await expect(ipe.quickUsage.images({ title: 'Foo' })).rejects.toThrow('No images here')
+
+    // A revision passed along for listeners costs no lookup when the title is known
+    get.mockClear()
+    await ipe.quickUsage.backlinks({ title: 'Foo', revision: 1 })
+    expect(get.mock.calls.some(([params]) => 'revids' in params)).toBe(false)
   })
 
   it('backlinks merges links and transclusions by page, with redirects and more', async () => {

@@ -20,6 +20,7 @@
   "importedTitle": "設定をインポートしました",
   "imported": "{count}件の設定をインポートしました:",
   "skipped": "無効またはロックされた{count}件の設定をスキップしました:",
+  "invalidJson": "設定データは有効な JSON オブジェクトである必要があります。",
   "failed": "操作に失敗しました",
   "lockCode": {
     "section": "個人用 JS でロック",

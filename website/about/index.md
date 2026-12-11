@@ -26,7 +26,7 @@ const contributors = [
   },
   {
     avatar: 'https://www.github.com/lovelyCARDINAL.png',
-    name: '星海子',
+    name: 'Hoshi4mi',
     title: '开源贡献者',
   },
   {

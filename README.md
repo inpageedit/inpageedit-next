@@ -1,6 +1,6 @@
 <div align="center">
 
-[<img src="https://www.ipe.wiki/images/logo/ipe-next-uwu.png" width="280" alt="InPageEdit Logo">](https://www.ipe.wiki)
+[<img src="https://www.ipe.wiki/images/logo/ipe-next-uwu.svg" width="280" alt="InPageEdit Logo">](https://www.ipe.wiki)
 
 # InPageEdit NEXT
 

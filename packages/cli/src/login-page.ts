@@ -92,7 +92,7 @@ interface PageText {
   saved: (name: string, user: string) => string
 }
 
-export type Language = 'en' | 'zh'
+export type Language = 'en' | 'zh' | 'zh-hant'
 
 const text: Record<Language, PageText> = {
   en: {
@@ -133,11 +133,56 @@ const text: Record<Language, PageText> = {
     savedHeading: '搞定！',
     saved: (name, user) => `profile ${name} 已经以 ${user} 的身份就绪，可以关掉这个页面了。`,
   },
+  'zh-hant': {
+    lang: 'zh-Hant',
+    title: '登入 Wiki · InPageEdit CLI',
+    heading: '連結 Wiki 帳號',
+    lead: (name) => `正在登入設定檔 ${name}`,
+    api: 'Action API 網址',
+    loginName: '機器人密碼的登入名稱',
+    password: '機器人密碼',
+    submit: '驗證並儲存',
+    note: '密碼只會儲存在此裝置的系統憑證庫中。',
+    guide: '如何取得機器人密碼',
+    steps: (link) => [
+      `登入你的 Wiki，開啟 ${link}。`,
+      '建立機器人密碼，勾選 CLI 所需的權限。',
+      '將產生的登入名稱與密碼填入上方表單。',
+    ],
+    savedHeading: '設定完成！',
+    saved: (name, user) => `設定檔 ${name} 已以 ${user} 的身分就緒，可以關閉此頁面了。`,
+  },
 }
 
-/** Picks the page language from the browser's Accept-Language header. */
+const TRADITIONAL_CHINESE_REGIONS = new Set(['HK', 'TW', 'MO'])
+
+/** Picks a supported page language from the browser's Accept-Language header. */
 export function pageLanguage(acceptLanguage = ''): Language {
-  return /^\s*zh\b/i.test(acceptLanguage) ? 'zh' : 'en'
+  const preferences = acceptLanguage
+    .split(',')
+    .map((range) => {
+      const [tag, ...parameters] = range.trim().split(';')
+      const q = parameters.map((p) => p.trim()).find((p) => /^q=/i.test(p))
+      return { tag: tag.trim(), weight: q === undefined ? 1 : Number(q.slice(2)) }
+    })
+    .filter(({ weight }) => weight > 0 && weight <= 1)
+    .sort((a, b) => b.weight - a.weight)
+  for (const { tag } of preferences) {
+    let locale: Intl.Locale
+    try {
+      locale = new Intl.Locale(tag)
+    } catch {
+      continue
+    }
+    if (locale.language === 'en') return 'en'
+    if (locale.language !== 'zh') continue
+    // An explicit script wins; otherwise use the region for the Chinese variants.
+    const traditional = locale.script
+      ? locale.script === 'Hant'
+      : TRADITIONAL_CHINESE_REGIONS.has(locale.region ?? '')
+    return traditional ? 'zh-hant' : 'zh'
+  }
+  return 'en'
 }
 
 function escapeHtml(value = '') {

@@ -22,6 +22,7 @@
   "imported": "Imported {count} settings:",
   "skipped_one": "Skipped {count} invalid or locked setting:",
   "skipped": "Skipped {count} invalid or locked settings:",
+  "invalidJson": "The preferences must be a valid JSON object.",
   "failed": "Operation failed",
   "lockCode": {
     "section": "Lock in your personal JS",

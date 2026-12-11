@@ -8,6 +8,8 @@ import {
 import { createMemo, createSignal, flush, For, onCleanup, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import type { CustomIPEModal } from '../../services/modal'
+// Inlined, not an <img>: wikis with a strict CSP block external and data: images alike
+import aboutLogo from '../../assets/ipe-next-uwu.svg?raw'
 import { Endpoints } from '../../constants/endpoints'
 import { IconPuzzle, IconSettingsFilled } from '../../ui/icons'
 import { Tabs } from '../../ui/Tabs'
@@ -710,7 +712,6 @@ export class PreferencesUIService extends Service {
     const release = changelogId(version)
     const channel = /-(alpha|beta|rc|dev)/.exec(version)?.[1]
     const [copied, setCopied] = createSignal(false)
-    const [logoFailed, setLogoFailed] = createSignal(false)
     // Seven clicks on the logo set off the confetti
     const [clicks, setClicks] = createSignal(0)
     const [party, setParty] = createSignal(0)
@@ -752,16 +753,14 @@ export class PreferencesUIService extends Service {
       () => (
         <section class="ipe-about">
           <header class="ipe-about__hero">
-            <Show when={!logoFailed()} fallback={<h2 class="ipe-about__name">InPageEdit NEXT</h2>}>
-              <button type="button" class="ipe-about__logo" tabindex={-1} onClick={pokeLogo}>
-                <img
-                  src={`${Endpoints.HOME_URL}images/logo/ipe-next-uwu.png`}
-                  alt="InPageEdit NEXT"
-                  draggable={false}
-                  onError={() => setLogoFailed(true)}
-                />
-              </button>
-            </Show>
+            <button
+              type="button"
+              class="ipe-about__logo"
+              tabindex={-1}
+              onClick={pokeLogo}
+              aria-label="InPageEdit NEXT"
+              innerHTML={aboutLogo}
+            />
             <p class="ipe-about__intro">{$('intro')}</p>
             <div class="ipe-about__pills">
               <span class="ipe-tag">v{release}</span>
