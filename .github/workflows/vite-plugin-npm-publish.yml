@@ -104,6 +104,27 @@ jobs:
             --no-git-checks \
             --tag '${{ steps.npm-tag.outputs.tag }}'
 
+      # A stable release moves canary to it unless canary already holds a newer prerelease:
+      # prerelease testers load @canary and would otherwise stay on the last prerelease for good.
+      - name: Move canary to the stable release
+        if: steps.npm-tag.outputs.tag == 'latest'
+        env:
+          PKG: '@inpageedit/vite-plugin'
+          VERSION: ${{ steps.package-version.outputs.version }}
+        run: |
+          CANARY=$(npm view "$PKG" dist-tags.canary 2>/dev/null || true)
+          if [[ -z "$CANARY" ]]; then
+            echo "$PKG has no canary"
+            exit 0
+          fi
+          # Compare release numbers only: a prerelease of the same number is older than the stable.
+          HIGHER=$(printf '%s\n%s\n' "${CANARY%%-*}" "$VERSION" | sort -V | tail -1)
+          if [[ "$HIGHER" != "$VERSION" ]]; then
+            echo "canary stays on the newer $CANARY"
+            exit 0
+          fi
+          npm dist-tag add "$PKG@$VERSION" canary
+
   release-notes:
     needs: publish
     if: github.event_name == 'push'

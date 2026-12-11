@@ -146,10 +146,10 @@ npm holds a new version for a security scan before serving it: a green publish r
 with `--prefer-online --registry https://registry.npmjs.org`: a mirror lags further behind. Wait it out; a
 missing version right after a green run is not a failed publish.
 
-A stable release also moves `canary` to it, for each released package:
-`npm dist-tag add <package>@<version> canary`. Prerelease testers load `@canary`; left on the old
-prerelease, they would stay there for good. `canary` means "the stable version or a newer
-prerelease".
+A stable release also moves `canary` to it: prerelease testers load `@canary`, and left on the old
+prerelease they would stay there for good. The publish workflow does this in its "Move canary"
+step, unless `canary` already holds a newer prerelease. Check `canary` in the `dist-tags` output;
+if that step failed, run `npm dist-tag add <package>@<version> canary` after `npm login`.
 
 Report each npm version and Release link. On failure show `gh run view <run-id> --log-failed` and
 ask before deleting or re-pushing any tag: a published npm version can never be republished.
