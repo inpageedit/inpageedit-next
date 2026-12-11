@@ -1,10 +1,7 @@
 # InPageEdit UwU
 
-Original by [@dragon-fish](https://github.com/dragon-fish)
-
-SVG traced by 小鸟 @ Moegirlpedia (Adobe Illustrator)
-
-Via Adobe Photoshop 2025
+- [机智的小鱼君 (dragon-fish)](https://github.com/dragon-fish) - original work (PSD)
+- 小鸟 (former Moegirlpedia staff) - SVG tracing (Illustrator)
 
 ## Design & Font
 

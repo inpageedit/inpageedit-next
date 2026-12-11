@@ -58,11 +58,8 @@ const legacyLogos = [
 
 `ipe-next-uwu` 是 InPageEdit NEXT 的正式 logo，`ipe-uwu` 是不带 NEXT 徽章的版本。两者都提供 SVG、PNG 与 WebP 三种格式，PNG 与 WebP 由 SVG 渲染（1280 px 宽）。
 
-Original by [dragon-fish](https://github.com/dragon-fish)
-
-SVG 版由 小鸟@萌娘百科 临摹（Adobe Illustrator）
-
-Via Adobe Photoshop 2025
+- [机智的小鱼君 (dragon-fish)](https://github.com/dragon-fish) - 原创作品 (PSD)
+- 小鸟(萌娘百科前STAFF) - SVG 临摹 (Illustrator)
 
 ### 设计&字体
 
