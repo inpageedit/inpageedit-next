@@ -69,7 +69,7 @@ export function ipePlugin(options: IPEPluginOptions = {}): Plugin[] {
         const url = `${server.config.server.origin}/${entryOf(root)}`
         setTimeout(() => {
           server.config.logger.info(
-            `\n  InPageEdit: paste into the browser console of a wiki page (not common.js):\n\n` +
+            `\n  InPageEdit: paste into common.js or the browser console of a wiki page:\n\n` +
               `  import(${JSON.stringify(url)}).then((m) => (window.__IPE_MODULES__ ||= []).push(m.default))\n`
           )
         })

@@ -15,21 +15,21 @@
 - IPE 加载之前 `push` 的模块，会在内置服务就绪后安装；
 - IPE 加载之后 `push`（或直接赋值）的模块，同样会被安装。
 
-```js twoslash
-;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
-  //                                                                    ^?
+```ts twoslash
+;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+  //                                   ^?
   // `ctx` 是这个模块的插件上下文
 })
 ```
 
 对象形式的模块可以声明依赖：
 
-```js twoslash
-;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push({
+```ts twoslash
+;(window.__IPE_MODULES__ ||= []).push({
   name: 'my-module',
   inject: ['quickEditUI'],
-  apply: function (ctx) {
-    ctx.on('quick-edit-ui/opened', function (view) {
+  apply(ctx) {
+    ctx.on('quick-edit-ui/opened', (view) => {
       view.setSummary('[[Special:MyPage|via IPE]]')
     })
   },
@@ -40,10 +40,10 @@
 
 为兼容现有的 gadget 而保留。它在 `__IPE_MODULES__` 中的模块安装完成后触发，回调参数是 IPE 的根实例：
 
-```js twoslash
-mw.hook('InPageEdit.ready').add(function (ipe) {
-  //                                      ^?
-  ipe.plugin(function (ctx) {
+```ts twoslash
+mw.hook('InPageEdit.ready').add((ipe) => {
+  //                             ^?
+  ipe.plugin((ctx) => {
     // ...
   })
 })

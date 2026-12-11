@@ -30,18 +30,16 @@ interface ToolboxButton {
 ```
 
 ```js twoslash
-;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push({
+;(window.__IPE_MODULES__ ||= []).push({
   name: 'my-button',
   inject: ['toolbox'],
-  apply: function (ctx) {
+  apply(ctx) {
     ctx.toolbox.addButton({
       id: 'my-button',
       group: 'group2',
       icon: '⭐',
       tooltip: '我的按钮',
-      onClick: function () {
-        alert('hi')
-      },
+      onClick: () => alert('hi'),
     })
   },
 })

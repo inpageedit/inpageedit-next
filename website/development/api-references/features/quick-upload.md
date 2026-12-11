@@ -48,8 +48,8 @@ title: 快速上传 Quick Upload
 ```js twoslash
 ;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.on('quick-upload/upload-result', function (details) {
-    var request = details.request
-    var error = details.error
+    const request = details.request
+    const error = details.error
     const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
     if (code === 'ModerationPending') {
       return { result: 'Pending', filename: request.filename, message: '已提交，等待审核' }
