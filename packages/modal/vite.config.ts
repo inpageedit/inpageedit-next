@@ -70,7 +70,7 @@ export default defineConfig(() => {
         sourcemap: true,
         lib: {
           entry: 'src/index.tsx',
-          name: 'LoggerSaikou',
+          name: 'IPEModal',
           formats: ['umd', 'cjs', 'iife'],
           fileName(format) {
             return format === 'cjs' ? 'index.cjs' : `index.${format}.cjs`
