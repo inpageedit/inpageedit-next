@@ -5,10 +5,6 @@ import ColorPreview from '@/.vitepress/components/ColorPreview.vue'
 
 const nextLogos = [
   {
-    src: withBase('/images/logo/ipe-uwu.png'),
-    alt: 'InPageEdit UwU',
-  },
-  {
     src: withBase('/images/logo/ipe-next-uwu.svg'),
     alt: 'InPageEdit NEXT UwU (SVG)',
   },
@@ -19,6 +15,18 @@ const nextLogos = [
   {
     src: withBase('/images/logo/ipe-next-uwu.webp'),
     alt: 'InPageEdit NEXT UwU (WebP)',
+  },
+  {
+    src: withBase('/images/logo/ipe-uwu.svg'),
+    alt: 'InPageEdit UwU (SVG)',
+  },
+  {
+    src: withBase('/images/logo/ipe-uwu.png'),
+    alt: 'InPageEdit UwU (PNG)',
+  },
+  {
+    src: withBase('/images/logo/ipe-uwu.webp'),
+    alt: 'InPageEdit UwU (WebP)',
   },
 ]
 
@@ -48,7 +56,7 @@ const legacyLogos = [
 
 <Gallery :items="nextLogos" />
 
-InPageEdit NEXT UwU 是 InPageEdit NEXT 的正式 logo，提供 [SVG](/images/logo/ipe-next-uwu.svg)、[PNG](/images/logo/ipe-next-uwu.png) 与 [WebP](/images/logo/ipe-next-uwu.webp) 三种格式；PNG 与 WebP 均由 SVG 渲染（1280 px 宽）。
+`ipe-next-uwu` 是 InPageEdit NEXT 的正式 logo，`ipe-uwu` 是不带 NEXT 徽章的版本。两者都提供 SVG、PNG 与 WebP 三种格式，PNG 与 WebP 由 SVG 渲染（1280 px 宽）。
 
 Original by [dragon-fish](https://github.com/dragon-fish)
 
