@@ -15,12 +15,27 @@ export default defineConfig({
         text: '指南',
         activeMatch: '/guide/',
         items: [
-          { text: '用户指南', link: '/guide/' },
-          { text: '安装方法', link: '/guide/installation' },
-          { text: '1.0 预告', link: '/guide/v1' },
-          { text: '1.0 迁移指南（用户）', link: '/guide/migration-1.0' },
-          { text: '设置持久化', link: '/guide/persist-preferences' },
-          { text: '自定义显示文本', link: '/guide/custom-text' },
+          {
+            text: '入门',
+            items: [
+              { text: '认识 InPageEdit', link: '/guide/' },
+              { text: '安装方法', link: '/guide/installation' },
+            ],
+          },
+          {
+            text: '定制',
+            items: [
+              { text: '设置持久化', link: '/guide/persist-preferences' },
+              { text: '自定义显示文本', link: '/guide/custom-text' },
+            ],
+          },
+          {
+            text: 'InPageEdit 1.0',
+            items: [
+              { text: '1.0 预告', link: '/guide/v1' },
+              { text: '从 0.19 升级', link: '/guide/migration-1.0' },
+            ],
+          },
         ],
       },
       {
@@ -40,6 +55,7 @@ export default defineConfig({
             text: '发布插件',
             items: [
               { text: '上架官方注册表', link: '/plugins/thirdparty/contributing' },
+              { text: '发布到 npm', link: '/development/migration-1.0#vite-plugin' },
               { text: '自建注册表', link: '/plugins/thirdparty/self-hosted' },
             ],
           },
@@ -49,13 +65,26 @@ export default defineConfig({
         text: '开发',
         activeMatch: '/development/',
         items: [
-          { text: '开发者指南', link: '/development/' },
-          { text: 'The Art of IPE', link: '/development/art-of-ipe' },
-          { text: '插件开发手把手', link: '/development/plugins-101/1.first-plugin' },
-          { text: '参与核心开发', link: '/development/contribute-to-core/1.start' },
-          { text: 'API 参考', link: '/development/api-references/' },
-          { text: 'SDK 模式', link: '/development/sdk' },
-          { text: '1.0 迁移指南（开发者）', link: '/development/migration-1.0' },
+          {
+            text: '入门',
+            items: [
+              { text: '开发者指南', link: '/development/' },
+              { text: '插件开发手把手', link: '/development/plugins-101/1.first-plugin' },
+              { text: 'The Art of IPE', link: '/development/art-of-ipe' },
+            ],
+          },
+          {
+            text: '参考',
+            items: [
+              { text: 'API 参考', link: '/development/api-references/' },
+              { text: 'SDK 模式', link: '/development/sdk' },
+              { text: '从 0.19 迁移', link: '/development/migration-1.0' },
+            ],
+          },
+          {
+            text: '参与开发',
+            items: [{ text: '参与核心开发', link: '/development/contribute-to-core/1.start' }],
+          },
         ],
       },
       {
@@ -63,11 +92,19 @@ export default defineConfig({
         activeMatch: '^/(about|changelogs)/',
         items: [
           {
-            text: '关于我们',
-            link: '/about/',
+            text: '版本',
+            items: [
+              { text: '更新日志', link: '/changelogs/' },
+              { text: '版本代号', link: '/about/version-codes' },
+            ],
           },
-          { text: '更新日志', link: '/changelogs/' },
-          { text: '关于 Logo', link: '/about/logo' },
+          {
+            text: '关于',
+            items: [
+              { text: '关于我们', link: '/about/' },
+              { text: '关于 Logo', link: '/about/logo' },
+            ],
+          },
         ],
       },
     ],
