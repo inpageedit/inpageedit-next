@@ -110,6 +110,8 @@ export function KeyCombo(props: {
           el.addEventListener('keydown', onKey)
           el.addEventListener('keyup', onKey)
         }}
+        // Safari does not focus buttons on click. Keep recording tied to actual focus.
+        onClick={(e) => e.currentTarget.focus({ preventScroll: true })}
         onFocus={() => {
           setHeld([])
           setRecording(true)

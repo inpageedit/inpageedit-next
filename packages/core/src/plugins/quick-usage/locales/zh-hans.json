@@ -2,6 +2,7 @@
   "templates": "使用的模板",
   "images": "使用的图片",
   "backlinks": "链入页面",
+  "loadMore": "加载更多",
   "empty": "无。",
   "tab": {
     "templates": "模板",

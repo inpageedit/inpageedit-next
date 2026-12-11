@@ -129,9 +129,14 @@ export class PrefSyncService extends Service {
    * invalid and locked entries are skipped.
    */
   async importJSON(text: string): Promise<PrefSyncImportResult> {
-    const data = JSON.parse(text)
+    let data: Record<string, unknown> | null
+    try {
+      data = JSON.parse(text)
+    } catch (cause) {
+      throw new Error(this.$('invalidJson'), { cause })
+    }
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
-      throw new Error('Expected a JSON object of preferences')
+      throw new Error(this.$('invalidJson'))
     }
     const prefs = this.ctx.preferences
     const { record, skipped: sources } = withoutNewPluginSources(mapLegacyPreferences(data), {

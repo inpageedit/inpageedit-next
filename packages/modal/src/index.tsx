@@ -79,6 +79,8 @@ export interface IPEModalOptions {
   iconButtons?: boolean
   /** Show close (×) icon in header. */
   closeIcon?: boolean
+  /** Accessible name of the close (×) button. Defaults to 'Close'. */
+  closeLabel?: string
 
   // --- content -------------------------------------------------------------
   title?: AnyContent
@@ -512,7 +514,7 @@ export class IPEModal {
     if (this.options.closeIcon) {
       const closeBtn = createEl('button', {
         className: 'ipe-modal-modal__close',
-        attrs: { type: 'button', 'aria-label': 'Close' },
+        attrs: { type: 'button', 'aria-label': this.options.closeLabel ?? 'Close' },
         html: '&times;',
       }) as HTMLButtonElement
       closeBtn.addEventListener('click', () => {

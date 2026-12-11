@@ -161,6 +161,7 @@
 | `WikiPage.newFromAnyKind({ title, pageId, revisionId })` | `ctx.wikiPage.newFromTitle()` / `newFromPageId()` / `newFromRevision()` | 已删除 |
 | `wikiPage.edit(payload, params)` | `wikiPage.edit({ ...payload, ...params })` | 第二个参数已删除，额外的 API 参数并入第一个参数 |
 | `ctx.wikiPage.createInstance(payload, noCache)` | `ctx.wikiPage.newFromTitle()` / `newFromPageId()` / `newFromRevision()` | `WikiPageService.createInstance()` 已删除 |
+| `wikiPage.templates` / `wikiPage.images`（`newFromTitle()` 等取回的页面自带） | `await ctx.quickUsage.templates({ title })` / `images({ title })` | 取页面不再附带模板和图片，两者为空数组；需要时用 1.0 一栏的写法查询，会取完所有续页 |
 | `newFromTitle(title, converttitles, rvsection, noCache)` 等末尾的 `noCache` | 删除该参数 | `newFromTitle`、`newFromPageId`、`newFromRevision` 每次都会请求 API |
 | `PageInfo.touched` 总是存在 | `touched?: string` | 可能为 `undefined`，读取前先判断 |
 | 同一次快速编辑可以反复 `submit()` | 一个 `quickEdit` 会话只保存一次 | 保存成功后再次提交会抛错，先 `ctx.quickEdit.refresh(session)` 或重新 `load()` |
