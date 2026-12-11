@@ -25,15 +25,19 @@ jobs:
         with:
           fetch-depth: 0 # for contribution graph
 
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: lts/*
+          node-version: 24
+          cache: pnpm
 
       - name: Resolve Dependencies
-        run: |
-          npm i -g pnpm
-          pnpm i
+        run: pnpm i
 
       - name: Build Documentation
         env:
