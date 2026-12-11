@@ -9,8 +9,12 @@ const nextLogos = [
     alt: 'InPageEdit UwU',
   },
   {
+    src: withBase('/images/logo/ipe-next-uwu.svg'),
+    alt: 'InPageEdit NEXT UwU (SVG)',
+  },
+  {
     src: withBase('/images/logo/ipe-next-uwu.png'),
-    alt: 'InPageEdit NEXT UwU',
+    alt: 'InPageEdit NEXT UwU (PNG)',
   },
 ]
 
@@ -39,6 +43,8 @@ const legacyLogos = [
 ## InPageEdit UwU
 
 <Gallery :items="nextLogos" />
+
+InPageEdit NEXT UwU 是 InPageEdit NEXT 的正式 logo，提供 [SVG](/images/logo/ipe-next-uwu.svg) 与 [PNG](/images/logo/ipe-next-uwu.png) 两种格式。
 
 Original by [dragon-fish](https://github.com/dragon-fish)
 
