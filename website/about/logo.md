@@ -5,12 +5,28 @@ import ColorPreview from '@/.vitepress/components/ColorPreview.vue'
 
 const nextLogos = [
   {
-    src: withBase('/images/logo/ipe-uwu.png'),
-    alt: 'InPageEdit UwU',
+    src: withBase('/images/logo/ipe-next-uwu.svg'),
+    alt: 'InPageEdit NEXT UwU (SVG)',
   },
   {
     src: withBase('/images/logo/ipe-next-uwu.png'),
-    alt: 'InPageEdit NEXT UwU',
+    alt: 'InPageEdit NEXT UwU (PNG)',
+  },
+  {
+    src: withBase('/images/logo/ipe-next-uwu.webp'),
+    alt: 'InPageEdit NEXT UwU (WebP)',
+  },
+  {
+    src: withBase('/images/logo/ipe-uwu.svg'),
+    alt: 'InPageEdit UwU (SVG)',
+  },
+  {
+    src: withBase('/images/logo/ipe-uwu.png'),
+    alt: 'InPageEdit UwU (PNG)',
+  },
+  {
+    src: withBase('/images/logo/ipe-uwu.webp'),
+    alt: 'InPageEdit UwU (WebP)',
   },
 ]
 
@@ -40,9 +56,10 @@ const legacyLogos = [
 
 <Gallery :items="nextLogos" />
 
-Original by [dragon-fish](https://github.com/dragon-fish)
+`ipe-next-uwu` 是 InPageEdit NEXT 的正式 logo，`ipe-uwu` 是不带 NEXT 徽章的版本。两者都提供 SVG、PNG 与 WebP 三种格式，PNG 与 WebP 由 SVG 渲染（1280 px 宽）。
 
-Via Adobe Photoshop 2025
+- [机智的小鱼君 (dragon-fish)](https://github.com/dragon-fish) - 原创作品 (PSD)
+- 小鸟(萌娘百科前STAFF) - SVG 临摹 (Illustrator)
 
 ### 设计&字体
 
