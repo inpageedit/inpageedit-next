@@ -4,6 +4,8 @@ InPageEdit NEXT: a modular MediaWiki editing toolkit on the Cordis IoC/DI framew
 
 The architecture and the reason behind each decision are in `docs/specs/2026-12-08-engine-split.md`. Read it before changing how layers, plugins, preferences, i18n or startup work.
 
+The design rules (fair API use, MediaWiki parity, dependency direction, scope of core, extension points, taste, tests) are **The Art of IPE**, `website/development/art-of-ipe.md`. Follow it when writing code; review pull requests with the `reviewing-prs` skill, which checks against it.
+
 ## Layers
 
 <!-- prettier-ignore -->

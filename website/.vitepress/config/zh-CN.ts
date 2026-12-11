@@ -33,6 +33,7 @@ export default defineConfig({
         activeMatch: '/development/',
         items: [
           { text: '开发者指南', link: '/development/' },
+          { text: 'The Art of IPE', link: '/development/art-of-ipe' },
           { text: '插件开发手把手', link: '/development/plugins-101/1.first-plugin' },
           { text: '参与核心开发', link: '/development/contribute-to-core/1.start' },
           { text: 'API参考', link: '/development/api-references/' },
@@ -97,6 +98,7 @@ function sidebarByNav(): DefaultTheme.SidebarMulti {
     section('plugins', '插件', ['index.md', 'official', 'thirdparty']),
     section('development', '开发', [
       'index.md',
+      'art-of-ipe.md',
       'plugins-101',
       'contribute-to-core',
       'api-references',
