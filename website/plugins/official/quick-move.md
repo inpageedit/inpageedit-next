@@ -30,7 +30,7 @@ title: 快速移动 Quick Move
 | `movesubpages` | `true`                  | 默认勾选「移动子页面」 |
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.setDefaults('quickMove', { reason: '整理页面标题' })
 })
 ```

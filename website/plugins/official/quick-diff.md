@@ -28,7 +28,7 @@ title: 快速差异 Quick Diff
 | `keyshortcut` | `mod-d` | 在快速编辑窗口中切到差异的快捷键，留空则禁用 |
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.setDefaults('quickDiffUI', { keyshortcut: '' })
 })
 ```

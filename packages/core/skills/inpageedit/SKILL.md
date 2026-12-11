@@ -25,15 +25,17 @@ Both are the same thing: a Cordis plugin that receives its own context `ctx`.
 
 ```js
 // Wiki script: works whether IPE loads before or after this line
-;(window.__IPE_MODULES__ ||= []).push({
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push({
   name: 'my-script', // shown as the source of locks and in errors
   inject: ['toolbox'], // feature services this plugin needs
-  apply(ctx) {
+  apply: function (ctx) {
     ctx.toolbox.addButton({
       id: 'my-script',
       icon: '⭐',
       tooltip: 'Hi',
-      onClick: () => alert('hi'),
+      onClick: function () {
+        alert('hi')
+      },
     })
   },
 })
@@ -95,10 +97,10 @@ A wiki script with a toolbox button, a preference with its form and translations
 quick-edit tab. The shapes here (form fields, label keys, tab hooks) are the ones to copy.
 
 ```js
-;(window.__IPE_MODULES__ ||= []).push({
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push({
   name: 'word-stats',
   inject: ['toolbox', 'quickEditUI'],
-  apply(ctx) {
+  apply: function (ctx) {
     // Same name for i18n and preferences: form labels starting with "." resolve here
     ctx.i18n.define('wordStats', {
       en: {
@@ -117,8 +119,8 @@ quick-edit tab. The shapes here (form fields, label keys, tab hooks) are the one
       },
     })
 
-    const { Schema } = ctx
-    const prefs = ctx.preferences.define('wordStats', {
+    var Schema = ctx.Schema
+    var prefs = ctx.preferences.define('wordStats', {
       schema: Schema.object({ showTab: Schema.boolean().default(true) }),
       form: {
         category: 'editor', // a settings tab: 'general' or 'editor'
@@ -130,35 +132,41 @@ quick-edit tab. The shapes here (form fields, label keys, tab hooks) are the one
     ctx.toolbox.addButton({
       id: 'word-stats',
       icon: '🔢',
-      tooltip: () => ctx.$('.button'), // a function follows language switches
-      onClick: () => {
-        const title = ctx.currentPage.wikiTitle.getMainText()
-        const count = title.split(/\s+/).filter(Boolean).length
+      tooltip: function () {
+        return ctx.$('.button')
+      }, // a function follows language switches
+      onClick: function () {
+        var title = ctx.currentPage.wikiTitle.getMainText()
+        var count = title.split(/\s+/).filter(Boolean).length
         ctx.modal.notify('info', {
           title: ctx.$('.button'),
-          content: ctx.$('.count', { count }),
+          content: ctx.$('.count', { count: count }),
           closeAfter: 3000,
         })
       },
     })
 
-    ctx.on('quick-edit-ui/opened', (view) => {
+    ctx.on('quick-edit-ui/opened', function (view) {
       if (!prefs.get('showTab')) return
-      let output
-      const dispose = ctx.effect(() =>
-        view.addTab({
+      var output
+      var dispose = ctx.effect(function () {
+        return view.addTab({
           name: 'word-stats',
-          label: () => ctx.$('.tab'),
-          render(container) {
+          label: function () {
+            return ctx.$('.tab')
+          },
+          render: function (container) {
             output = document.createElement('p')
             container.append(output) // the container is the tab's own: no ctx.mount needed
           },
-          onActivate() {
+          onActivate: function () {
             output.textContent = ctx.$('.chars', { count: view.getText().length })
           },
         })
-      )
-      view.modal.on(view.modal.Event.Destroy, () => void dispose())
+      })
+      view.modal.on(view.modal.Event.Destroy, function () {
+        return void dispose()
+      })
     })
   },
 })

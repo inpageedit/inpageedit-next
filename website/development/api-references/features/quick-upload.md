@@ -46,9 +46,11 @@ title: 快速上传 Quick Upload
 有的 wiki 对上传另有流程，API 会返回一个错误，但文件其实已被接受。例如萌娘百科的上传要经过审核，API 返回错误 `ModerationPending`。站点可以在全站脚本里把它改写为「待处理」，窗口就会显示为待处理而不是失败：
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
-  ctx.on('quick-upload/upload-result', ({ request, error }) => {
-    const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
+  ctx.on('quick-upload/upload-result', function (details) {
+    var request = details.request
+    var error = details.error
+    var code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
     if (code === 'ModerationPending') {
       return { result: 'Pending', filename: request.filename, message: '已提交，等待审核' }
     }

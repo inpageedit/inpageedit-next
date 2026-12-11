@@ -1,6 +1,6 @@
 ## 个人安装方式
 
-### 使用动态导入 （推荐）
+### 使用模块脚本（推荐）
 
 在个人 JS 页面添加以下代码：
 
@@ -71,6 +71,6 @@ InPageEdit-NEXT 是 ES 模块脚本，直接使用 `mw.loader` 加载会报错�
 
 你也许有想过这个问题：为什么不直接使用 `import(/** ... */)` 加载 InPageEdit-NEXT？
 
-这是因为 MediaWiki 的 ResourceLoader 会将 import 语句自动转换为一些内部实现，导致实际行为预期不符。
+MediaWiki 1.35 的 ResourceLoader 不接受 `import` 或 `import()`。请用上面的方式插入外部模块脚本。
 
 :::

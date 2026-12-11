@@ -25,7 +25,7 @@ title: 快速预览 Quick Preview
 两种模式都保留浏览器的右键菜单、中键和修饰键操作；能在当前预览内定位的脚注和锚点仍在预览内跳转。
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.setDefaults('quickPreviewUI', { keyshortcut: 'ctrl-shift-p' })
 })
 ```

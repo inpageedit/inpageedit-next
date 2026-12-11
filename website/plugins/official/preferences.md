@@ -44,7 +44,7 @@ IPE 会在浏览器中记住每个 wiki 上次运行的版本。升级后第一�
 此外还有[工具盒](./toolbox.md#设置)的 `toolbox.alwaysShow` 和[使用统计](./analytics.md#设置)的 `analytics.enabled`。
 
 ```js twoslash
-;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
   ctx.preferences.setDefaults('theme', { theme: 'site' })
 })
 ```

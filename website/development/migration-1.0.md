@@ -553,14 +553,16 @@ npm publish
 同一个 npm 包只能装一份：已经从某个来源（注册表或 npm）装过时，从另一个来源再装会被拒绝。
 
 ```js twoslash [Special:MyPage/common.js]
-;(window.__IPE_MODULES__ ||= []).push({
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push({
   name: 'my-plugins',
   inject: ['market'],
-  apply(ctx) {
+  apply: function (ctx) {
     // Load a package straight from a CDN on every page view; nothing is saved
     ctx.market
       .loadPackage('https://cdn.jsdelivr.net/npm/ipe-plugin-example@1/package.json')
-      .catch((error) => console.error('[my-plugins]', error))
+      .catch(function (error) {
+        console.error('[my-plugins]', error)
+      })
   },
 })
 ```
@@ -703,10 +705,10 @@ document.body.append(
 ```
 
 ```js [1.0: MediaWiki:Gadget-IPE-NEXT.js]
-;(window.__IPE_MODULES__ ||= []).push(
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(
   {
     name: 'site-defaults',
-    apply(ctx) {
+    apply: function (ctx) {
       ctx.preferences.setDefaults('quickEdit', {
         minor: true,
         summary: '{section.autocomment} 快速编辑',
@@ -716,11 +718,11 @@ document.body.append(
   {
     name: 'edit-notice',
     inject: ['quickEditUI'],
-    apply(ctx) {
-      ctx.on('quick-edit-ui/opened', (view) => {
-        const notice = document.createElement('p')
+    apply: function (ctx) {
+      ctx.on('quick-edit-ui/opened', function (view) {
+        var notice = document.createElement('p')
         notice.style.color = 'red'
-        notice.textContent = `你正在编辑 ${view.session.page.title}`
+        notice.textContent = '你正在编辑 ' + view.session.page.title
         ctx.mount(view.slots.notices, notice)
       })
     },
@@ -740,9 +742,9 @@ document.body.append(
 用户自己的 common.js 锁定一项设置：
 
 ```js twoslash [Special:MyPage/common.js]
-;(window.__IPE_MODULES__ ||= []).push({
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push({
   name: 'my-summary',
-  apply(ctx) {
+  apply: function (ctx) {
     ctx.preferences.lock('quickEdit', { summary: '{section.autocomment} 小修' })
   },
 })
@@ -751,12 +753,18 @@ document.body.append(
 仍在使用 `mw.hook` 的 gadget，把代码包进 `ipe.plugin()`：
 
 ```js twoslash
-mw.hook('InPageEdit.ready').add((ipe) => {
+mw.hook('InPageEdit.ready').add(function (ipe) {
   ipe.plugin({
     name: 'my-gadget',
     inject: ['toolbox'],
-    apply(ctx) {
-      ctx.toolbox.addButton({ id: 'my-gadget', icon: '⭐', onClick: () => alert('hi') })
+    apply: function (ctx) {
+      ctx.toolbox.addButton({
+        id: 'my-gadget',
+        icon: '⭐',
+        onClick: function () {
+          alert('hi')
+        },
+      })
     },
   })
 })
@@ -825,9 +833,9 @@ mw.hook('InPageEdit.ready').add(() => {
 改写为 1.0：
 
 ```js twoslash [1.0: MediaWiki:Gadget-InPageEditNext.js]
-;(window.__IPE_MODULES__ ||= []).push({
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push({
   name: 'site-defaults',
-  apply(ctx) {
+  apply: function (ctx) {
     // Site defaults: users can still change them in the settings panel
     ctx.preferences.setDefaults('theme', { theme: 'site' })
     // This wiki cannot reach ipe.wiki: fetch the official index from jsDelivr
