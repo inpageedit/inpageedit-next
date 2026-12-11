@@ -19,15 +19,16 @@ Your job is everything before the tag: versions, changelog, verification, approv
 
 ## Release lines
 
-| Line             | Branch   | Versions                  | npm dist-tag |
-| ---------------- | -------- | ------------------------- | ------------ |
-| 0.19 (stable)    | `v0.x`   | `0.19.x`                  | `latest`     |
-| 1.0 (prerelease) | `master` | `1.0.0-{alpha,beta,rc}.n` | `canary`     |
+| Line          | Branch   | Versions                                       | npm dist-tag       |
+| ------------- | -------- | ---------------------------------------------- | ------------------ |
+| 1.x (current) | `master` | `1.x.y`, prereleases `1.x.y-{alpha,beta,rc}.n` | `latest`, `canary` |
+| 0.19 (legacy) | `v0.x`   | `0.19.x`                                       | `legacy-v0`        |
 
-The workflows derive the dist-tag from the version: any `-` prerelease goes to `canary`, a stable
-version to `latest`. The CDN URL users load is not version-pinned, so whatever sits on `latest`
-reaches every user at once: 1.0 stays on `canary` until the user decides to ship 1.0.0. On the
-0.19 line only core is released, and `v0.x` only takes backports and bug fixes, no new features.
+On `master` the workflows derive the dist-tag from the version: any `-` prerelease goes to `canary`,
+a stable version to `latest`. The CDN URL users load is not version-pinned, so whatever sits on
+`latest` reaches every user at once: a prerelease stays on `canary` until the user decides to ship
+it. On the 0.19 line only core is released, always to `legacy-v0`, never `latest`; `v0.x` only takes
+backports and bug fixes, no new features.
 
 ## Order and lockstep
 
@@ -73,11 +74,11 @@ too. No previous tag means this is the package's first release.
 
 ### 3. Pick the versions
 
-- 1.0 line: bump the prerelease number (`1.0.0-alpha.1 → 1.0.0-alpha.2`). Moving to `beta`, `rc`
-  or `1.0.0` is the user's call.
+- 1.x line: patch for fixes, minor for new features or public API. Whether a version first goes
+  through prereleases (`1.1.0-alpha.0`, then bumping the prerelease number) and when it moves to
+  `beta`, `rc` or stable is the user's call.
 - 0.19 line: patch for fixes, minor for new features or public API.
-- logger / modal / vite-plugin: semver of their own API; a breaking modal change during the 1.0
-  prerelease is a prerelease of the next major (`2.0.0-alpha.n`).
+- logger / modal / vite-plugin: semver of their own API.
 
 This is a proposal; the user confirms it in step 6.
 
@@ -137,7 +138,7 @@ Tags are lightweight, with the package prefix and no `v`.
 ```bash
 gh run list --workflow <workflow> -L 1
 gh run watch <run-id> --exit-status
-npm view <package> dist-tags    # 1.0 line: canary = new version, latest unchanged
+npm view <package> dist-tags    # prerelease: canary = new version, latest unchanged
 gh release view <prefix>/<version>
 ```
 
@@ -178,6 +179,6 @@ Release.
 | Tag without the package prefix, or with `v` | Workflow not triggered                                                      |
 | Core and engine on different versions       | Plugins' `@inpageedit/engine` peer ranges checked against the wrong version |
 | Core tag before engine is on npm            | `npm i @inpageedit/core` fails to resolve engine                            |
-| 0.19 release tagged from `master`           | Tag points at 1.0 code                                                      |
+| 0.19 release tagged from `master`           | Tag points at 1.x code                                                      |
 | Tag pushed before the commit                | Tag references a commit the remote does not have                            |
 | Committing before approval                  | Needs amend or extra commits; approval comes before commit                  |

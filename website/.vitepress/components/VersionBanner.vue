@@ -27,7 +27,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="el" class="version-banner">
-    本站是 InPageEdit 1.0（预发布）的文档，当前稳定版为 0.19：
+    InPageEdit 1.0 正式发布！还在用 0.19？
     <a
       href="https://github.com/inpageedit/inpageedit-next/tree/v0.x/website"
       target="_blank"
@@ -35,7 +35,7 @@ onBeforeUnmount(() => {
       >0.19 文档</a
     >
     ·
-    <a :href="withBase('/guide/v1')">1.0 预告</a>
+    <a :href="withBase('/guide/v1')">1.0 有什么新变化</a>
   </div>
 </template>
 

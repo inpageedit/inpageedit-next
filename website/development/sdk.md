@@ -34,8 +34,7 @@ import '@inpageedit/core/style.css'
 ```
 
 ```js [浏览器直接加载]
-// 1.0 正式发布前，请使用 @canary 版本
-const CORE = 'https://cdn.jsdelivr.net/npm/@inpageedit/core@canary/dist'
+const CORE = 'https://cdn.jsdelivr.net/npm/@inpageedit/core/dist'
 
 ;(window.RLQ ||= []).push(async () => {
   const {

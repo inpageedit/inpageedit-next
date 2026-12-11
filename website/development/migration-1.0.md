@@ -452,7 +452,7 @@ export default {
 ```bash
 mkdir ipe-plugin-edit-any-page && cd ipe-plugin-edit-any-page
 npm init -y
-npm i -D vite @inpageedit/vite-plugin@canary @inpageedit/core@canary
+npm i -D vite @inpageedit/vite-plugin@canary @inpageedit/core
 ```
 
 `@inpageedit/core` 只用来提供类型。入口文件放在 `src/index.ts`（或 `.tsx`、`.js`），`export default` 一个插件。
@@ -648,11 +648,13 @@ v1 包改写成 v2：把顶层的 `loader` 移进 `"source": { "type": "files", 
 
 ### 加载与版本
 
-自动加载器的地址不变。1.0 的预发布版发布在 npm 的 `canary` 标签上，不带版本号的地址在 1.0 正式发布前仍然是 0.19。想提前试用，把地址换成（试用的注意事项见[1.0 预告](../guide/v1.md#try-canary)）：
+自动加载器的地址不变：不带版本号的地址（`https://cdn.jsdelivr.net/npm/@inpageedit/core/dist/index.js`）已经切换到 1.0。需要更多时间改写定制代码的站点，可以先把地址固定在 0.19：
 
 ```
-https://cdn.jsdelivr.net/npm/@inpageedit/core@canary/dist/index.js
+https://cdn.jsdelivr.net/npm/@inpageedit/core@0.19/dist/index.js
 ```
+
+IPE 之后的预发布版发布在 npm 的 `canary` 标签上（`@inpageedit/core@canary`），可以用来提前测试站点脚本和插件。
 
 1.0 通过 `RLQ` 等待 MediaWiki 的 startup 模块，然后从 `mw.config` 读取当前页面、用户和地址信息，不再解析 `link[rel=EditURI]` 或 `link[rel=canonical]`。它不等待 jQuery 等其他模块：从 common.js 或小工具加载时立即启动，用油猴等方式更早注入时等到 startup 运行。不是 MediaWiki 的页面没有 `RLQ` 处理者，IPE 不会启动。
 

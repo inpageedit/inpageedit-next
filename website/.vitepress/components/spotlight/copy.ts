@@ -6,10 +6,10 @@ export const COPY = {
   zh: {
     langSwitch: 'English',
     opening: {
-      badge: '预告 · 预发布中',
+      badge: '1.0 正式发布',
       slogan: '推倒重来，用积木拼出你的编辑器',
       explore: '看看有什么新东西',
-      tryCanary: '立即试用 canary',
+      tryCanary: '立即安装',
       replay: '再拆一次',
     },
     oldWindow: {
@@ -117,11 +117,11 @@ export const COPY = {
       greeting: '你好，积木！',
     },
     ending: {
-      kicker: '抢先体验',
+      kicker: '现在就用上',
       title: '现在就把 1.0 装上',
-      text: '1.0 正在候选版本阶段。把下面这段放进你的 Special:MyPage/common.js：',
+      text: '站点已经用不带版本号的地址加载 IPE 的话，刷新页面就是 1.0。否则把下面这段放进你的 Special:MyPage/common.js：',
       links: [
-        { text: '读 1.0 预告', href: '/guide/v1' },
+        { text: '1.0 有什么新变化', href: '/guide/v1' },
         { text: '用户迁移指南', href: '/guide/migration-1.0' },
         { text: '开发者迁移指南', href: '/development/migration-1.0' },
       ],
@@ -130,10 +130,10 @@ export const COPY = {
   en: {
     langSwitch: '中文',
     opening: {
-      badge: 'Preview · Prerelease',
+      badge: '1.0 is out',
       slogan: 'Rebuilt from scratch: snap together your own editor',
       explore: "See what's new",
-      tryCanary: 'Try canary now',
+      tryCanary: 'Install now',
       replay: 'Break it again',
     },
     oldWindow: {
@@ -247,11 +247,11 @@ export const COPY = {
       greeting: 'Hello, bricks!',
     },
     ending: {
-      kicker: 'Early access',
-      title: 'Install 1.0 today',
-      text: '1.0 is at the release candidate stage. Add this to your Special:MyPage/common.js (the docs below are in Chinese):',
+      kicker: 'Get it now',
+      title: 'Install 1.0',
+      text: 'If your wiki loads IPE from the unversioned URL, just reload the page. Otherwise add this to your Special:MyPage/common.js (the docs below are in Chinese):',
       links: [
-        { text: '1.0 preview', href: '/guide/v1' },
+        { text: "What's new in 1.0", href: '/guide/v1' },
         { text: 'Migration guide (users)', href: '/guide/migration-1.0' },
         { text: 'Migration guide (developers)', href: '/development/migration-1.0' },
       ],
