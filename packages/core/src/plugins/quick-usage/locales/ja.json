@@ -2,6 +2,7 @@
   "templates": "使用されているテンプレート",
   "images": "使用された画像",
   "backlinks": "リンク元",
+  "loadMore": "さらに読み込む",
   "empty": "ありません。",
   "tab": {
     "templates": "テンプレート",

@@ -806,7 +806,9 @@ Target: `{ title }`, `{ pageId }` or `{ revision }` (revision only selects the p
 `[]`.
 
 Logic: `templates(target)`, `images(target)` → `Promise<{ ns, title }[]>`;
-`files(target)` → `Promise<{ title, filename, missing, fileUrl?, thumbUrl?, mime? }[]>`;
+`files(target)` → `Promise<{ title, filename, missing, fileUrl?, thumbUrl?, mime? }[]>` (all of
+them, one request per 50 files); `filesPage(target, cursor?, limit = 50)` → `Promise<{ files, cursor? }>`:
+one page, pass `cursor` back for the next, undefined after the last;
 `backlinks(target, limit = 50)` → `Promise<{ links, more }>`: pages linking to or transcluding it,
 as on Special:WhatLinksHere, each `{ ns, title, link, transclusion, redirect, redirectLinks }`
 (`redirectLinks`: pages linking through that redirect); `more` when there are others.
