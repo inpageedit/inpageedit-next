@@ -4,6 +4,7 @@ import {
   isExtensionAllowed,
   QuickUploadAbortError,
   renameByPattern,
+  sanitizeFilename,
   Service,
   type InPageEdit,
   type LicenseOption,
@@ -59,8 +60,8 @@ interface ItemState {
   filekey?: string
   /** The name the warning was about; a different name may upload without it */
   warnedFilename?: string
-  /** Meant to replace an existing file: an "exists" warning alone is skipped */
-  overwrite?: boolean
+  /** Opened to replace this file (sanitized name): its lone "exists" warning is skipped, for this name only */
+  overwrite?: string
 }
 
 /** One file in the upload queue. */
@@ -100,7 +101,7 @@ export interface QuickUploadOpenOptions {
   editor?: QuickEditView
   /** Name for the next file added; the window opens the file picker for it */
   filename?: string
-  /** That file replaces an existing one: its "exists" warning is expected and skipped */
+  /** Skip an "exists" warning only for the original target filename */
   overwrite?: boolean
 }
 
@@ -371,7 +372,10 @@ export class QuickUploadUIService extends Service {
       const added = accepted.map(createItem)
       const preset = presetName()
       if (preset) {
-        added[0].update({ filename: preset, overwrite: options.overwrite })
+        added[0].update({
+          filename: preset,
+          overwrite: options.overwrite ? sanitizeFilename(preset) : undefined,
+        })
         setPresetName(undefined)
         setSelection(new Set([added[0].id]))
         anchorId = added[0].id
@@ -505,7 +509,9 @@ export class QuickUploadUIService extends Service {
         } else if (result.result === 'Pending') {
           item.update({ status: 'pending', message: result.message, filekey: undefined })
         } else if (
-          state.overwrite &&
+          // Only the file the user chose to replace: a renamed target asks again
+          state.overwrite === sanitizeFilename(base.filename) &&
+          state.overwrite === sanitizeFilename(result.filename) &&
           !ignoreWarnings &&
           result.filekey &&
           Object.keys(result.warnings).join() === 'exists'
