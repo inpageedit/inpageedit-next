@@ -798,6 +798,7 @@ Slots: `notices`, `options`, `footer`.
 | `quick-redirect/before-submit` | `options`                                    | **intercept** |
 | `quick-redirect/created`       | `options, result, { from, to }` (IWikiTitle) |               |
 | `quick-redirect-ui/opened`     | `{ options, modal, root, slots }`            |               |
+| `quick-redirect-ui/conflict`   | `{ options, modal, isFile }`                 |               |
 
 ---
 

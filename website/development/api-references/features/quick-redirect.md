@@ -18,7 +18,7 @@ engine 还导出了 `redirectText(target)`，返回重定向页面的 wikitext�
 
 ## `quickRedirectUI`（core，界面）
 
-- `open({ from?, to?, reason?, overwrite? })`：打开重定向表单并返回窗口；`from` 和 `to` 都不传时，目标默认为当前页面。
+- `open({ from?, to?, reason?, overwrite? })`：打开重定向表单并返回窗口；`from` 和 `to` 都不传时，目标默认为当前页面。不勾选覆盖时来源页面已存在，会弹出冲突对话框（覆盖 / 快速编辑 / 取消），并触发 `quick-redirect-ui/conflict`。
 
 ## Slots
 
@@ -37,3 +37,17 @@ engine 还导出了 `redirectText(target)`，返回重定向页面的 wikitext�
 | `quick-redirect/before-submit` | `options` | 可拦截。保存之前，可原地修改 `options`；返回值表示中止原因 |
 | `quick-redirect/created` | `options, result, { from, to }`（WikiTitle） | 重定向已创建 |
 | `quick-redirect-ui/opened` | `{ options, modal, root, slots }` | 重定向表单已显示 |
+| `quick-redirect-ui/conflict` | `{ options, modal, isFile }` | 来源页面已存在时的冲突对话框已显示；`isFile` 表示来源是带有已上传文件的文件页。可用 `modal.addButton()` 加入自己的操作 |
+
+例如，给冲突对话框加一个按钮：
+
+```js twoslash
+;(window.__IPE_MODULES__ ||= []).push((ctx) => {
+  ctx.on('quick-redirect-ui/conflict', ({ options, modal }) => {
+    modal.addButton({
+      label: '查看来源页面',
+      method: () => window.open(ctx.wiki.getUrl(options.from)),
+    })
+  })
+})
+```

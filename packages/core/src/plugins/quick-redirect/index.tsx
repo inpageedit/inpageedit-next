@@ -37,12 +37,29 @@ declare module '@inpageedit/engine' {
       root: HTMLFormElement
       slots: QuickRedirectSlots
     }): void
+    /**
+     * The source page already exists and overwrite was off: a dialog offers Overwrite, Quick Edit
+     * and Cancel. Add your own action with `modal.addButton`.
+     */
+    'quick-redirect-ui/conflict'(payload: {
+      options: Readonly<QuickRedirectOptions>
+      modal: CustomIPEModal
+      /** The source is a file page with an uploaded file */
+      isFile: boolean
+    }): void
   }
 }
 
 /** tabler "file-symlink" */
 export class QuickRedirectUIService extends Service {
-  static inject = ['quickRedirect', 'modal', 'currentPage', 'i18n']
+  static inject = {
+    quickRedirect: { required: true },
+    modal: { required: true },
+    currentPage: { required: true },
+    i18n: { required: true },
+    wiki: { required: true },
+    quickEditUI: { required: false },
+  }
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickRedirectUI', true)
@@ -87,15 +104,11 @@ export class QuickRedirectUIService extends Service {
       })
       .init()
 
-    const submit = async () => {
+    const submit = async (force = false) => {
       modal.setLoadingState(true)
+      const request = { from: from(), to: to(), reason: reason(), overwrite: force || overwrite() }
       try {
-        await this.ctx.quickRedirect.create({
-          from: from(),
-          to: to(),
-          reason: reason(),
-          overwrite: overwrite(),
-        })
+        await this.ctx.quickRedirect.create(request)
         modal.setLoadingState(false)
         modal.close()
         this.ctx.modal.notify('success', {
@@ -106,6 +119,10 @@ export class QuickRedirectUIService extends Service {
         modal.setLoadingState(false)
         if (error instanceof QuickRedirectAbortError) {
           this.ctx.modal.notify('warning', { content: error.message })
+          return
+        }
+        if (!request.overwrite && (error as { code?: string })?.code === 'articleexists') {
+          void this.showConflict(request, () => submit(true))
           return
         }
         this.ctx.modal.notify('error', {
@@ -184,6 +201,61 @@ export class QuickRedirectUIService extends Service {
     modal.show()
     this.ctx.emit('quick-redirect-ui/opened', { options, modal, root: form, slots })
     return modal
+  }
+
+  /** The source page exists: overwrite it, edit it instead, or give up */
+  private async showConflict(options: QuickRedirectOptions, overwrite: () => void) {
+    const $ = (key: string, params?: Record<string, string>) =>
+      this.ctx.$(`quickRedirectUI.conflict.${key}`, params)
+    const isFile = await this.hasFile(options.from).catch(() => false)
+    const modal = this.ctx.modal
+      .createObject({
+        title: $('title'),
+        className: 'ipe-quick-redirect-conflict ipe-modal-compact-buttons',
+        sizeClass: 'small',
+        center: true,
+      })
+      .init()
+    modal.setContent(
+      modalNode(
+        () => (
+          <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.5rem' }}>
+            <p style={{ margin: 0 }}>{$('content', { from: options.from })}</p>
+            {isFile && <p style={{ margin: 0 }}>{$('file')}</p>}
+          </div>
+        ),
+        modal
+      )
+    )
+    modal.addButton({
+      label: $('overwrite'),
+      className: 'ipe-is-danger',
+      method: () => {
+        modal.close()
+        overwrite()
+      },
+    })
+    modal.addButton({
+      label: $('edit'),
+      className: 'ipe-is-ghost',
+      method: () => {
+        modal.close()
+        if (this.ctx.quickEditUI) void this.ctx.quickEditUI.open({ title: options.from })
+        else location.assign(this.ctx.wiki.getUrl(options.from, { action: 'edit' }))
+      },
+    })
+    modal.addButton({ label: this.ctx.$('std.cancel'), method: () => modal.close() })
+    modal.show()
+    this.ctx.emit('quick-redirect-ui/conflict', { options, modal, isFile })
+  }
+
+  /** A file page with an uploaded file (local or from a shared repository) */
+  private async hasFile(title: string) {
+    const { data } = await this.ctx.api.get<{
+      query?: { pages?: { ns: number; imagerepository?: string }[] }
+    }>({ action: 'query', titles: title, prop: 'imageinfo', iiprop: 'timestamp' })
+    const page = data?.query?.pages?.[0]
+    return page?.ns === 6 && !!page.imagerepository
   }
 }
 

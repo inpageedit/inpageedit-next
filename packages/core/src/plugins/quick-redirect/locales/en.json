@@ -6,5 +6,12 @@
   "overwrite": "Force create redirect even if the from page already exists",
   "submit": "Create Redirect",
   "error": "Failed to redirect",
-  "success": "The redirect has been created."
+  "success": "The redirect has been created.",
+  "conflict": {
+    "title": "The page already exists",
+    "content": "“{from}” already exists. Overwrite it with the redirect, or edit it instead?",
+    "file": "It is a file page with an uploaded file: a redirect there may not work as expected.",
+    "overwrite": "Overwrite",
+    "edit": "Quick Edit"
+  }
 }
