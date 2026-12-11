@@ -1,9 +1,0 @@
-{
-  "extends": "../../tsconfig.json",
-  "include": ["./plugins"],
-  "compilerOptions": {
-    "allowJs": true,
-    "noEmit": true,
-    "types": ["vite/client", "@inpageedit/core"]
-  }
-}
