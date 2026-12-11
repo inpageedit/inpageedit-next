@@ -13,7 +13,7 @@ title: 快速上传 Quick Upload
 - `getTarget()`：文件上传到的仓库及其限制（`extensions`、`maxUploadSize`、`language`、是否本站仓库），结果会缓存。
 - `getRecentUploads({ continue?, limit? })`：当前用户上传到目标仓库的文件，按时间倒序，返回 `{ files, continue? }`；把 `continue` 传回去取下一页。只列出最新版本由该用户上传的文件。
 - `getLicenses()`：目标仓库 wiki 的许可协议选项和章节标题（`MediaWiki:Licenses`、`MediaWiki:License-header`），结果会缓存。
-- `upload(request, { ignoreWarningsForFilename? }?)`：上传一个文件。`request` 含 `filename`，以及 `file`、`url`、`filekey` 三者之一，可选 `description`、`license`、`summary`（默认取偏好）、`ignoreWarnings`。返回 `{ result: 'Success', filename, fileUrl, pageUrl }`，需要确认时返回 `{ result: 'Warning', warnings, filekey }`，或由 `quick-upload/upload-result` 监听器给出 `{ result: 'Pending', filename, message? }`（文件已提交但尚未公开，例如在审核中）；API 和网络错误会抛出，被事件监听器中止时抛出 `QuickUploadAbortError`。若指定 `ignoreWarningsForFilename`，钩子处理后的最终文件名与该名称不同时，不会发送 `ignorewarnings`。
+- `upload(request)`：上传一个文件。`request` 含 `filename`，以及 `file`、`url`、`filekey` 三者之一，可选 `description`、`license`、`summary`（默认取偏好）、`ignoreWarnings`。返回 `{ result: 'Success', filename, fileUrl, pageUrl }`，需要确认时返回 `{ result: 'Warning', warnings, filekey }`，或由 `quick-upload/upload-result` 监听器给出 `{ result: 'Pending', filename, message? }`（文件已提交但尚未公开，例如在审核中）；API 和网络错误会抛出，被事件监听器中止时抛出 `QuickUploadAbortError`。
 - `buildParams(request)`：生成上传 API 的参数，不实际上传。
 - `prefs`：`quickUpload` 命名空间的偏好句柄。
 

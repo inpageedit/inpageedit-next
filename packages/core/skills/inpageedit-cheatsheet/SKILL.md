@@ -212,8 +212,9 @@ a page id gives `index.php?curid=…`, `''` gives `index.php`).
 | `newBlankPage(init?: Partial<PageInfo>)`                                       | `IWikiPage`, no request                                                                                  |
 | `WikiPage`                                                                     | class: `newFromApi(params)`, `newBatchFromApi({ titles?, pageids?, revids?, … })`, `newBlankPage(init?)` |
 
-`newFrom*` fetch info, rights, templates, images and the latest revision with content. A missing
-page resolves with `pageInfo.missing === true`.
+`newFrom*` fetch info, rights and the latest revision with content; not templates or images
+(`ctx.quickUsage.templates(target)` / `images(target)` list them). A missing page resolves with
+`pageInfo.missing === true`.
 
 `IWikiPage`:
 
@@ -223,7 +224,7 @@ page resolves with `pageInfo.missing === true`.
 | `pageid`, `title`, `ns`, `contentmodel`, `lastrevid`     | from `pageInfo`                                                                                                                                                                                                                                                                  |
 | `fullurl`, `canonicalurl`, `editurl`                     |                                                                                                                                                                                                                                                                                  |
 | `revisions`                                              | `{ revid, user, timestamp, comment, content, … }[]`                                                                                                                                                                                                                              |
-| `templates`, `images`                                    | `{ ns, title }[]`                                                                                                                                                                                                                                                                |
+| `templates`, `images`                                    | `{ ns, title }[]`; empty unless fetched with `prop=templates` / `prop=images`                                                                                                                                                                                                    |
 | `userCan('edit' \| 'move' \| 'delete')`, `userCanEdit()` | `boolean`                                                                                                                                                                                                                                                                        |
 | `edit(payload)`                                          | `action=edit` params (`text`, `appendtext`, `prependtext`, `summary`, `section`, `minor`, `watchlist`, `createonly`…); sends `starttimestamp`/`basetimestamp`. Result in `data.edit`; throws `MediaWikiApiError` (`editconflict`…, or `editfailure` when `result !== 'Success'`) |
 | `parse(params?)`                                         | `data.parse` (`text`, `sections`, `displaytitle`…)                                                                                                                                                                                                                               |
@@ -806,7 +807,9 @@ Target: `{ title }`, `{ pageId }` or `{ revision }` (revision only selects the p
 `[]`.
 
 Logic: `templates(target)`, `images(target)` → `Promise<{ ns, title }[]>`;
-`files(target)` → `Promise<{ title, filename, missing, fileUrl?, thumbUrl?, mime? }[]>`;
+`files(target)` → `Promise<{ title, filename, missing, fileUrl?, thumbUrl?, mime? }[]>` (all of
+them, one request per 50 files); `filesPage(target, cursor?, limit = 50)` → `Promise<{ files, cursor? }>`:
+one page, pass `cursor` back for the next, undefined after the last;
 `backlinks(target, limit = 50)` → `Promise<{ links, more }>`: pages linking to or transcluding it,
 as on Special:WhatLinksHere, each `{ ns, title, link, transclusion, redirect, redirectLinks }`
 (`redirectLinks`: pages linking through that redirect); `more` when there are others.
@@ -826,12 +829,9 @@ Logic:
 | `getTarget()`                             | `Promise<{ repo, client, isPrimary, language, extensions, maxUploadSize? }>` (cached)                     |
 | `getRecentUploads({ continue?, limit? })` | `Promise<{ files, continue? }>`; files `{ filename, fileUrl, thumbUrl?, pageUrl, timestamp, size, mime }` |
 | `getLicenses()`                           | `Promise<{ options, header }>`                                                                            |
-| `upload(request, options?)`               | `Promise<QuickUploadResult>`; throws API/network errors; abort → `QuickUploadAbortError`                  |
+| `upload(request)`                         | `Promise<QuickUploadResult>`; throws API/network errors; abort → `QuickUploadAbortError`                  |
 | `buildParams(request)`                    | upload API params, no request                                                                             |
 | `prefs`                                   | handle of `quickUpload`                                                                                   |
-
-`options.ignoreWarningsForFilename` limits warning suppression to that exact filename (after
-whitespace normalization), even if a `before-upload` listener changes the requested name.
 
 ```ts
 interface QuickUploadRequest {

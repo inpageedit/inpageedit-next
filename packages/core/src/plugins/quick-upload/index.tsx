@@ -60,8 +60,8 @@ interface ItemState {
   filekey?: string
   /** The name the warning was about; a different name may upload without it */
   warnedFilename?: string
-  /** The upload was opened to replace its original target file */
-  overwrite?: boolean
+  /** Opened to replace this file (sanitized name): its lone "exists" warning is skipped, for this name only */
+  overwrite?: string
 }
 
 /** One file in the upload queue. */
@@ -357,7 +357,6 @@ export class QuickUploadUIService extends Service {
 
     /** `open({ filename })`: the name (and overwrite flag) for the next file added */
     const [presetName, setPresetName] = createSignal(options.filename)
-    let overwriteTarget: { itemId: string; filename: string } | undefined
 
     // ----- Files -----
     const addFiles = (files: File[]) => {
@@ -373,10 +372,10 @@ export class QuickUploadUIService extends Service {
       const added = accepted.map(createItem)
       const preset = presetName()
       if (preset) {
-        if (options.overwrite) {
-          overwriteTarget = { itemId: added[0].id, filename: sanitizeFilename(preset) }
-        }
-        added[0].update({ filename: preset, overwrite: options.overwrite })
+        added[0].update({
+          filename: preset,
+          overwrite: options.overwrite ? sanitizeFilename(preset) : undefined,
+        })
         setPresetName(undefined)
         setSelection(new Set([added[0].id]))
         anchorId = added[0].id
@@ -475,11 +474,7 @@ export class QuickUploadUIService extends Service {
       return { message: lines.join('\n'), retryable: info.retryable }
     }
 
-    const uploadOne = async (
-      item: QuickUploadItem,
-      ignoreWarnings = false,
-      ignoreWarningsForFilename?: string
-    ) => {
+    const uploadOne = async (item: QuickUploadItem, ignoreWarnings = false) => {
       item.update({ status: 'uploading', message: undefined })
       const state = item.state()
       const base: QuickUploadRequest = {
@@ -491,8 +486,7 @@ export class QuickUploadUIService extends Service {
       }
       const send = (useStash: boolean) =>
         this.ctx.quickUpload.upload(
-          useStash ? { ...base, filekey: state.filekey } : { ...base, file: item.file },
-          { ignoreWarningsForFilename }
+          useStash ? { ...base, filekey: state.filekey } : { ...base, file: item.file }
         )
       try {
         let result
@@ -515,17 +509,16 @@ export class QuickUploadUIService extends Service {
         } else if (result.result === 'Pending') {
           item.update({ status: 'pending', message: result.message, filekey: undefined })
         } else if (
-          state.overwrite &&
-          overwriteTarget?.itemId === item.id &&
-          overwriteTarget.filename === sanitizeFilename(base.filename) &&
-          overwriteTarget.filename === sanitizeFilename(result.filename) &&
+          // Only the file the user chose to replace: a renamed target asks again
+          state.overwrite === sanitizeFilename(base.filename) &&
+          state.overwrite === sanitizeFilename(result.filename) &&
           !ignoreWarnings &&
           result.filekey &&
           Object.keys(result.warnings).join() === 'exists'
         ) {
           // Replacing the file was the point: send the stash again past the warning
           item.update({ filekey: result.filekey })
-          return uploadOne(item, true, overwriteTarget.filename)
+          return uploadOne(item, true)
         } else {
           item.update({
             status: 'warning',
