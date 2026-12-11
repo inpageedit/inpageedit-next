@@ -816,7 +816,12 @@ as on Special:WhatLinksHere, each `{ ns, title, link, transclusion, redirect, re
 
 UI: `show(kind: 'templates' | 'images' | 'backlinks', target) → CustomIPEModal` (floating window),
 `showTemplates(target)`, `showImages(target)`, `showBacklinks(target)`. It also adds the
-`templates`, `images` and `backlinks` tabs to quick-edit windows. No events.
+`templates`, `images` and `backlinks` tabs to quick-edit windows (index 30 / 40 / 50); when
+editing an old revision their `target` carries `revision`.
+
+| Event              | Args      | Note                                                                                                                                                                                                                                                                    |
+| ------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quick-usage/load` | `payload` | **intercept**, before each `templates` / `images` / `filesPage` / `backlinks`. `payload`: `{ kind: 'templates' \| 'images' \| 'files' \| 'backlinks', target, load, cursor?, limit? }`; replace `load` to supply the data, or wrap it to change the result (same shape) |
 
 ---
 

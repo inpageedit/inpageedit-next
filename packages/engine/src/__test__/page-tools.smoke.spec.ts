@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { InPageEdit } from '../InPageEdit.js'
 import { LoggerLevel } from '@inpageedit/logger'
 import { QuickMoveAbortError, QuickMoveService } from '../plugins/quick-move/index.js'
@@ -134,6 +134,37 @@ describe('quick-usage（Node + mock wiki）', () => {
     const last = await ipe.quickUsage.filesPage({ title: 'Foo' }, first.cursor, 2)
     expect(last.files.map((f) => [f.filename, f.missing])).toEqual([['C.png', false]])
     expect(last.cursor).toBeUndefined()
+  })
+
+  it('quick-usage/load lets a listener replace, wrap or abort the request', async () => {
+    const wiki = new MockWikiPageTools()
+    wiki.write('Foo', 'x')
+    wiki.usage.set('Foo', { templates: ['T:A', 'T:B'], images: ['File:X.png'] })
+    const { ipe } = await boot(wiki)
+
+    // Replace: an old revision's templates come from the listener, nothing is requested
+    ipe.on('quick-usage/load', (payload) => {
+      if (payload.kind === 'templates' && payload.target.revision) {
+        payload.load = async () => [{ ns: 10, title: 'T:Old' }]
+      }
+    })
+    // Wrap: the official result, filtered
+    ipe.on('quick-usage/load', (payload) => {
+      if (payload.kind !== 'templates' || payload.target.revision) return
+      const original = payload.load
+      payload.load = async () => (await original()).filter((t) => t.title !== 'T:B')
+    })
+    ipe.on('quick-usage/load', (payload) =>
+      payload.kind === 'images' ? 'No images here' : undefined
+    )
+
+    const get = vi.spyOn(ipe.api, 'get')
+    expect(await ipe.quickUsage.templates({ title: 'Foo', revision: 1 })).toEqual([
+      { ns: 10, title: 'T:Old' },
+    ])
+    expect(get).not.toHaveBeenCalled()
+    expect((await ipe.quickUsage.templates({ title: 'Foo' })).map((t) => t.title)).toEqual(['T:A'])
+    await expect(ipe.quickUsage.images({ title: 'Foo' })).rejects.toThrow('No images here')
   })
 
   it('backlinks merges links and transclusions by page, with redirects and more', async () => {

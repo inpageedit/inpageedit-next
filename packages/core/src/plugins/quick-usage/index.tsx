@@ -59,10 +59,14 @@ export class QuickUsageUIService extends Service {
           name: kind,
           label: () => this.$(`tab.${kind}`),
           index: 30 + i * 10,
-          // Lists the saved page, so it loads once: editing the text does not change it
+          // Lists the saved page, so it loads once: editing the text does not change it. The usage
+          // is the page's current one, as in MediaWiki; an old revision's id rides along for
+          // quick-usage/load listeners that show that revision's instead
           render: (container) => {
             this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: `${kind}-used` })
-            return render(() => this.List({ kind, target: { title }, editor: view }), container)
+            const old = view.session.revision?.isOld ? view.session.revision.id : undefined
+            const target = { title, ...(old && { revision: old }) }
+            return render(() => this.List({ kind, target, editor: view }), container)
           },
         })
       )
