@@ -1,5 +1,4 @@
 import { Service } from '@cordisjs/core'
-import { MediaWikiApiError } from 'wiki-saikou/core'
 import { Schema } from '../../schema.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { IWikiTitle } from '../../models/WikiTitle/index.js'
@@ -21,15 +20,6 @@ export class QuickRedirectAbortError extends Error {
   readonly name = 'QuickRedirectAbortError'
   constructor(readonly reason: unknown) {
     super(typeof reason === 'string' ? reason : 'Aborted by a listener')
-  }
-}
-
-export class QuickRedirectSourceExistsError extends MediaWikiApiError {
-  constructor(
-    error: MediaWikiApiError,
-    readonly options: Readonly<Required<QuickRedirectOptions>>
-  ) {
-    super(error.errors, error.cause)
   }
 }
 
@@ -111,20 +101,11 @@ export class QuickRedirectService extends Service {
     const aborted = await this.ctx.serial('quick-redirect/before-submit', options)
     if (aborted !== undefined) throw new QuickRedirectAbortError(aborted)
 
-    const attempted = { ...options }
-    const { data } = await this.ctx.wikiPage
-      .newBlankPage({ title: attempted.from })
-      .edit({
-        text: redirectText(attempted.to),
-        summary: attempted.reason,
-        createonly: !attempted.overwrite || undefined,
-      })
-      .catch((error) => {
-        if (!attempted.overwrite && MediaWikiApiError.is(error) && error.code === 'articleexists') {
-          throw new QuickRedirectSourceExistsError(error, attempted)
-        }
-        throw error
-      })
+    const { data } = await this.ctx.wikiPage.newBlankPage({ title: options.from }).edit({
+      text: redirectText(options.to),
+      summary: options.reason,
+      createonly: !options.overwrite || undefined,
+    })
     this.ctx.emit('quick-redirect/created', options, data.edit, {
       from: this.ctx.wikiTitle.newTitle(data.edit.title),
       to: this.ctx.wikiTitle.newTitle(options.to),

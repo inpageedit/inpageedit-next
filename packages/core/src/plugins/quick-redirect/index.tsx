@@ -1,20 +1,19 @@
 import {
   QuickRedirectAbortError,
-  QuickRedirectSourceExistsError,
   Service,
   type InPageEdit,
   type QuickRedirectOptions,
 } from '@inpageedit/engine'
 import { createSignal, createUniqueId } from 'solid-js'
 import type { CustomIPEModal } from '../../services/modal'
-import { Field } from '../../ui/form'
+import { CheckBox, Field } from '../../ui/form'
 import { createSlots, modalNode } from '../../ui/modal-content'
 import { TwinSwapInput } from '../../ui/TwinSwapInput'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 import { IconRedirectFilled } from '../../ui/icons'
 
-export type QuickRedirectOpenOptions = Partial<Omit<QuickRedirectOptions, 'overwrite'>>
+export type QuickRedirectOpenOptions = Partial<QuickRedirectOptions>
 
 /** Stable, always-empty containers for other plugins to fill. Never re-rendered. */
 export interface QuickRedirectSlots {
@@ -38,6 +37,16 @@ declare module '@inpageedit/engine' {
       root: HTMLFormElement
       slots: QuickRedirectSlots
     }): void
+    /**
+     * The source page already exists and overwrite was off: a dialog offers Overwrite, Quick Edit
+     * and Cancel. Add your own action with `modal.addButton`.
+     */
+    'quick-redirect-ui/conflict'(payload: {
+      options: Readonly<QuickRedirectOptions>
+      modal: CustomIPEModal
+      /** The source is a file page with an uploaded file */
+      isFile: boolean
+    }): void
   }
 }
 
@@ -49,7 +58,6 @@ export class QuickRedirectUIService extends Service {
     currentPage: { required: true },
     i18n: { required: true },
     wiki: { required: true },
-    wikiPage: { required: true },
     quickEditUI: { required: false },
   }
 
@@ -84,6 +92,7 @@ export class QuickRedirectUIService extends Service {
     const [reason, setReason] = createSignal(
       options.reason ?? this.ctx.quickRedirect.prefs.get('reason')
     )
+    const [overwrite, setOverwrite] = createSignal(!!options.overwrite)
     const idPrefix = `ipe-quick-redirect-${createUniqueId()}`
 
     const modal = this.ctx.modal
@@ -95,14 +104,11 @@ export class QuickRedirectUIService extends Service {
       })
       .init()
 
-    const submit = async () => {
+    const submit = async (force = false) => {
       modal.setLoadingState(true)
+      const request = { from: from(), to: to(), reason: reason(), overwrite: force || overwrite() }
       try {
-        await this.ctx.quickRedirect.create({
-          from: from(),
-          to: to(),
-          reason: reason(),
-        })
+        await this.ctx.quickRedirect.create(request)
         modal.setLoadingState(false)
         modal.close()
         this.ctx.modal.notify('success', {
@@ -115,8 +121,8 @@ export class QuickRedirectUIService extends Service {
           this.ctx.modal.notify('warning', { content: error.message })
           return
         }
-        if (error instanceof QuickRedirectSourceExistsError) {
-          this.resolveExistingSource(error.options)
+        if (!request.overwrite && (error as { code?: string })?.code === 'articleexists') {
+          void this.showConflict(request, () => submit(true))
           return
         }
         this.ctx.modal.notify('error', {
@@ -175,6 +181,11 @@ export class QuickRedirectUIService extends Service {
               onInput={(e) => setReason(e.currentTarget.value)}
             />
           </Field>
+          <div>
+            <CheckBox name="overwrite" checked={overwrite()} onChange={setOverwrite}>
+              {$('overwrite')}
+            </CheckBox>
+          </div>
           {slots.options}
           {slots.footer}
         </form>
@@ -192,122 +203,59 @@ export class QuickRedirectUIService extends Service {
     return modal
   }
 
-  private resolveExistingSource({ from, to, reason }: Readonly<Required<QuickRedirectOptions>>) {
+  /** The source page exists: overwrite it, edit it instead, or give up */
+  private async showConflict(options: QuickRedirectOptions, overwrite: () => void) {
     const $ = (key: string, params?: Record<string, string>) =>
-      this.ctx.$(`quickRedirectUI.${key}`, params)
+      this.ctx.$(`quickRedirectUI.conflict.${key}`, params)
+    const isFile = await this.hasFile(options.from).catch(() => false)
     const modal = this.ctx.modal
       .createObject({
-        title: $('conflict.title'),
+        title: $('title'),
         className: 'ipe-quick-redirect-conflict ipe-modal-compact-buttons',
-        content: $('conflict.content', { from }),
+        sizeClass: 'small',
         center: true,
       })
       .init()
+    modal.setContent(
+      modalNode(
+        () => (
+          <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.5rem' }}>
+            <p style={{ margin: 0 }}>{$('content', { from: options.from })}</p>
+            {isFile && <p style={{ margin: 0 }}>{$('file')}</p>}
+          </div>
+        ),
+        modal
+      )
+    )
     modal.addButton({
-      label: this.ctx.quickEditUI ? $('conflict.quickEdit') : $('conflict.edit'),
-      className: 'ipe-is-primary ipe-is-ghost',
+      label: $('overwrite'),
+      className: 'ipe-is-danger',
       method: () => {
         modal.close()
-        if (this.ctx.quickEditUI) {
-          void this.ctx.quickEditUI.open({
-            title: from,
-            summary: reason,
-            reloadAfterSave: false,
-          })
-        } else {
-          location.assign(this.ctx.wiki.getUrl(from, { action: 'edit' }))
-        }
+        overwrite()
       },
     })
-    if (this.ctx.wiki.hasRight('delete')) {
-      modal.addButton({
-        label: $('conflict.quickDelete'),
-        className: 'ipe-is-danger ipe-is-ghost',
-        method: async () => {
-          modal.setLoadingState(true)
-          try {
-            const { data } = await this.ctx.api.get<{
-              query: { pages: { title: string; pageid?: number; ns: number; missing?: boolean }[] }
-            }>({ action: 'query', prop: 'info', titles: from, formatversion: 2 })
-            const source = data?.query?.pages?.[0]
-            modal.setLoadingState(false)
-            if (source?.missing) {
-              modal.close()
-              this.ctx.modal.notify('warning', { content: $('conflict.missing') })
-              return
-            }
-            if (!source?.pageid) throw new Error($('conflict.lookupFailed'))
-            modal.close()
-            const page = this.ctx.wikiPage.newBlankPage({
-              title: source.title,
-              pageid: source.pageid,
-            })
-            const [deleteReason, setDeleteReason] = createSignal($('conflict.deleteReason', { to }))
-            const reasonId = `ipe-quick-redirect-delete-reason-${createUniqueId()}`
-            const confirm = this.ctx.modal
-              .createObject({
-                title: $('conflict.quickDelete'),
-                className: 'ipe-quick-redirect-delete ipe-modal-compact-buttons',
-                center: true,
-              })
-              .init()
-            confirm.setContent(
-              modalNode(
-                () => (
-                  <div style={{ display: 'grid', gap: '1rem' }}>
-                    <div>
-                      {$(source.ns === 6 ? 'conflict.confirmFile' : 'conflict.confirm', {
-                        from: source.title,
-                      })}
-                    </div>
-                    <Field label={this.ctx.$('std.reason')} for={reasonId}>
-                      <input
-                        id={reasonId}
-                        name="reason"
-                        value={deleteReason()}
-                        onInput={(event) => setDeleteReason(event.currentTarget.value)}
-                        style={{ width: '100%' }}
-                      />
-                    </Field>
-                  </div>
-                ),
-                confirm
-              )
-            )
-            confirm.addButton({
-              label: $('conflict.delete'),
-              className: 'ipe-is-danger',
-              method: async () => {
-                confirm.setLoadingState(true)
-                try {
-                  await page.delete(deleteReason())
-                  confirm.setLoadingState(false)
-                  confirm.close()
-                  this.ctx.modal.notify('success', { content: $('conflict.deleted') })
-                } catch (error) {
-                  confirm.setLoadingState(false)
-                  this.ctx.modal.notify('error', {
-                    content: error instanceof Error ? error.message : String(error),
-                  })
-                }
-              },
-            })
-            confirm.addButton({
-              label: this.ctx.$('std.cancel'),
-              method: () => confirm.close(),
-            })
-            confirm.show()
-          } catch (error) {
-            modal.setLoadingState(false)
-            this.ctx.modal.notify('error', {
-              content: error instanceof Error ? error.message : String(error),
-            })
-          }
-        },
-      })
-    }
+    modal.addButton({
+      label: $('edit'),
+      className: 'ipe-is-ghost',
+      method: () => {
+        modal.close()
+        if (this.ctx.quickEditUI) void this.ctx.quickEditUI.open({ title: options.from })
+        else location.assign(this.ctx.wiki.getUrl(options.from, { action: 'edit' }))
+      },
+    })
     modal.addButton({ label: this.ctx.$('std.cancel'), method: () => modal.close() })
     modal.show()
+    this.ctx.emit('quick-redirect-ui/conflict', { options, modal, isFile })
+  }
+
+  /** A file page with an uploaded file (local or from a shared repository) */
+  private async hasFile(title: string) {
+    const { data } = await this.ctx.api.get<{
+      query?: { pages?: { ns: number; imagerepository?: string }[] }
+    }>({ action: 'query', titles: title, prop: 'imageinfo', iiprop: 'timestamp' })
+    const page = data?.query?.pages?.[0]
+    return page?.ns === 6 && !!page.imagerepository
   }
 }
 

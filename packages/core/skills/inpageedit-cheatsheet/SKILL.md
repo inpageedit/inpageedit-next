@@ -784,13 +784,12 @@ Slots (in the `opened` payload): `notices`, `options`, `footer`.
 Logic:
 
 - `create({ from, to, reason?, overwrite? }) → Promise<edit result>`: makes `from` redirect to
-  `to`; without `overwrite`, an existing `from` throws
-  `QuickRedirectSourceExistsError` (MediaWiki code `articleexists`, with the attempted `options`). Abort →
+  `to`; without `overwrite`, an existing `from` fails (`articleexists`). Abort →
   `QuickRedirectAbortError`.
 - `normalize(options)`, `prefs`. Engine export `redirectText(target)` → `#REDIRECT [[:target]]`.
 
-UI: `open({ from?, to?, reason? }) → CustomIPEModal` (neither given: target is the
-current page). The form does not request an overwrite.
+UI: `open({ from?, to?, reason?, overwrite? }) → CustomIPEModal` (neither given: target is the
+current page).
 
 Slots: `notices`, `options`, `footer`.
 
@@ -799,6 +798,7 @@ Slots: `notices`, `options`, `footer`.
 | `quick-redirect/before-submit` | `options`                                    | **intercept** |
 | `quick-redirect/created`       | `options, result, { from, to }` (IWikiTitle) |               |
 | `quick-redirect-ui/opened`     | `{ options, modal, root, slots }`            |               |
+| `quick-redirect-ui/conflict`   | `{ options, modal, isFile }`                 |               |
 
 ---
 

@@ -3,21 +3,15 @@
   "from": "Redirect from",
   "to": "Redirect to",
   "swap": "Swap source and target",
+  "overwrite": "Force create redirect even if the from page already exists",
   "submit": "Create Redirect",
   "error": "Failed to redirect",
   "success": "The redirect has been created.",
   "conflict": {
-    "title": "Source page already exists",
-    "content": "“{from}” already exists. You can edit it or, if you have permission, delete it before trying again.",
-    "quickEdit": "Quick Edit",
-    "edit": "Edit page",
-    "quickDelete": "Quick Delete",
-    "delete": "Delete",
-    "deleteReason": "Delete to make way for a redirect to [[:{to}]]",
-    "missing": "The source page no longer exists.",
-    "confirm": "Delete “{from}”? This does not create a redirect.",
-    "confirmFile": "Delete “{from}”? If a local file exists, this can also delete its uploaded versions. This does not create a redirect.",
-    "deleted": "The source page was deleted. Submit the redirect form again to create the redirect.",
-    "lookupFailed": "Could not look up the source page."
+    "title": "The page already exists",
+    "content": "“{from}” already exists. Overwrite it with the redirect, or edit it instead?",
+    "file": "It is a file page with an uploaded file: a redirect there may not work as expected.",
+    "overwrite": "Overwrite",
+    "edit": "Quick Edit"
   }
 }
