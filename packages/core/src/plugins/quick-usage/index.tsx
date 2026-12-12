@@ -63,6 +63,8 @@ export class QuickUsageUIService extends Service {
           index,
           render: (container) => {
             this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: `${kind}-used` })
+            // As in MediaWiki, the built-in lists use the current saved page.
+            // The old revision ID is only supplied to quick-usage/load listeners.
             const old = kind === 'backlinks' ? getOldRevision() : revision
             const target = { title, ...(old !== undefined && { revision: old }) }
             return render(() => this.List({ kind, target, editor: view }), container)
