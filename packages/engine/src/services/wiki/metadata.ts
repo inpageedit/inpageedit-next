@@ -189,22 +189,21 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
     return this.userInfo.rights
   }
   get isUserBlocked() {
-    return !!(
-      this.userInfo.blockedbyid &&
-      this.userInfo.blockexpiry &&
-      new Date(this.userInfo.blockexpiry).getTime() > Date.now()
-    )
+    const expiry = this.userInfo.blockexpiry
+    if (!expiry) return false
+    return expiry === 'infinite' || Date.parse(expiry) > Date.now()
   }
   getBlockInfo(): WikiUserBlockInfo | null {
     if (!this.isUserBlocked) return null
     const u = this.userInfo
     return {
-      blockid: u.blockid!,
+      blockid: u.blockid ?? null,
       blockedby: u.blockedby!,
-      blockedbyid: u.blockedbyid!,
+      blockedbyid: u.blockedbyid ?? 0,
       blockreason: u.blockreason!,
       blockedtimestamp: u.blockedtimestamp!,
       blockexpiry: u.blockexpiry!,
+      blockpartial: u.blockpartial === true,
     }
   }
   hasRight(right: string) {

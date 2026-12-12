@@ -117,12 +117,16 @@ export interface WikiUserInfo extends Partial<WikiUserBlockInfo> {
 }
 
 export interface WikiUserBlockInfo {
-  blockid: number
+  /** System or composite blocks may have no local block ID. */
+  blockid: number | null
   blockedby: string
-  blockedbyid: string
+  /** Zero identifies a block without an associated user account. */
+  blockedbyid: number
   blockreason: string
   blockedtimestamp: string
   blockexpiry: string
+  /** Only some pages, namespaces or actions are blocked. */
+  blockpartial: boolean
 }
 
 type IntBool = 0 | 1
