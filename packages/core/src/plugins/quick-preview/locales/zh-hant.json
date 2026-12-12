@@ -9,7 +9,7 @@
   "categories": "分類",
   "prefs": {
     "title": "快速預覽選項",
-    "keyshortcut": "在快速編輯模態框中開啟快速預覽的快速鍵",
+    "keyshortcut": "在快速編輯模態框中切換到快速預覽的快速鍵，再按一次回到編輯",
     "linkBehavior": {
       "label": "預覽連結",
       "block": "一般點擊不開啟",

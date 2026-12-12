@@ -17,11 +17,21 @@
     margin: 0;
   }
 }
-// The tab bar: the shared tab strip (ui/Tabs) with the window's actions at its right end
+// The tab bar: the shared tab strip (ui/Tabs) with the window's actions at its right end.
+// In the default window the whole content box scrolls, so the bar sticks to its top and a long
+// preview or diff can be left without scrolling back. The backing reaches over the content box's
+// 14px padding (and the form's 14px gap above it) so nothing shows through, then fades out below.
+// Floating, resized and full-screen windows scroll the panel instead, where this stays inert.
 .ipe-quick-edit__tabbar {
+  position: sticky;
+  top: -14px;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: -14px -14px -8px;
+  padding: 14px 14px 8px;
+  background: linear-gradient(var(--ipe-color-bg) calc(100% - 8px), transparent);
   &:not(:has(.ipe-tabs__tab + .ipe-tabs__tab, .ipe-quick-edit__slot--tabActions > *)) {
     display: none;
   }
