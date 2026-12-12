@@ -118,11 +118,12 @@ declare module '@inpageedit/engine' {
 export class PreferencesService extends Service {
   static inject = ['storage', 'wiki']
 
-  private readonly definitions = new Map<string, RegisteredDefinition>()
+  private readonly definitions = new Map<string, RegisteredDefinition[]>()
   private readonly defaultLayers: Layer[] = []
   private readonly lockLayers: Layer[] = []
   /** Stored user values, keyed by "namespace.key". Loaded once at start so reads are synchronous. */
   private readonly stored = new Map<string, unknown>()
+  private readonly writes = new Map<string, Promise<void>>()
   private db!: Database<unknown>
 
   constructor(public ctx: InPageEdit) {
@@ -162,10 +163,14 @@ export class PreferencesService extends Service {
       scopes: scopeChain(this.ctx),
     }
     this.ctx.effect(() => {
-      this.definitions.set(namespace, registered)
+      let definitions = this.definitions.get(namespace)
+      if (!definitions) this.definitions.set(namespace, (definitions = []))
+      definitions.push(registered)
       this.ctx.emit('preferences/definitions-changed')
       return () => {
-        if (this.definitions.get(namespace) === registered) this.definitions.delete(namespace)
+        const index = definitions.indexOf(registered)
+        if (index >= 0) definitions.splice(index, 1)
+        if (!definitions.length) this.definitions.delete(namespace)
         this.ctx.emit('preferences/definitions-changed')
       }
     })
@@ -185,21 +190,21 @@ export class PreferencesService extends Service {
   }
 
   getDefinition(namespace: string) {
-    return this.definitions.get(namespace)
+    return this.definitions.get(namespace)?.at(-1)
   }
 
   getDefinitions(): RegisteredDefinition[] {
-    return [...this.definitions.values()]
+    return [...this.definitions.values()].map((definitions) => definitions.at(-1)!)
   }
 
   private fieldSchema(namespace: string, key: string): Schema | undefined {
-    return this.definitions.get(namespace)?.schema.dict?.[key]
+    return this.getDefinition(namespace)?.schema.dict?.[key]
   }
 
-  private isValid(namespace: string, key: string, value: unknown): boolean {
+  private parseValue(namespace: string, key: string, value: unknown) {
     const schema = this.fieldSchema(namespace, key)
     // Undefined namespaces (plugin not loaded yet) keep values as-is until defined.
-    return !schema || parse(schema, value).success
+    return schema ? parse(schema, structuredClone(value)) : { success: true as const, data: value }
   }
 
   // ====== layers ======
@@ -221,7 +226,11 @@ export class PreferencesService extends Service {
   }
 
   private addLayer(layers: Layer[], namespace: string, values: Record<string, unknown>) {
-    const layer: Layer = { namespace, values: { ...values }, source: callerName(this.ctx) }
+    const layer: Layer = {
+      namespace,
+      values: structuredClone(values),
+      source: callerName(this.ctx),
+    }
     const notify = () => {
       for (const key of Object.keys(layer.values)) this.notify(namespace, key)
     }
@@ -237,26 +246,26 @@ export class PreferencesService extends Service {
   }
 
   /** The latest valid layer setting `namespace.key` */
-  private fromLayers(layers: Layer[], namespace: string, key: string): Layer | undefined {
+  private fromLayers(layers: Layer[], namespace: string, key: string): PreferenceLock | undefined {
     for (let i = layers.length - 1; i >= 0; i--) {
       const layer = layers[i]
-      if (layer.namespace !== namespace || !(key in layer.values)) continue
-      if (this.isValid(namespace, key, layer.values[key])) return layer
+      if (layer.namespace !== namespace || !Object.hasOwn(layer.values, key)) continue
+      const parsed = this.parseValue(namespace, key, layer.values[key])
+      if (parsed.success) return { value: structuredClone(parsed.data), source: layer.source }
     }
   }
 
   getLock(namespace: string, key: string): PreferenceLock | undefined {
-    const layer = this.fromLayers(this.lockLayers, namespace, key)
-    return layer && { value: layer.values[key], source: layer.source }
+    return this.fromLayers(this.lockLayers, namespace, key)
   }
 
   /** Value the field falls back to when the user stores nothing: site default, else schema default. */
   getEffectiveDefault(namespace: string, key: string): unknown {
     const layer = this.fromLayers(this.defaultLayers, namespace, key)
-    if (layer) return layer.values[key]
+    if (layer) return layer.value
     const schema = this.fieldSchema(namespace, key)
     const parsed = schema && parse(schema, undefined)
-    return parsed?.success ? parsed.data : undefined
+    return parsed?.success ? structuredClone(parsed.data) : undefined
   }
 
   // ====== read / write ======
@@ -267,7 +276,8 @@ export class PreferencesService extends Service {
     const storageKey = `${namespace}.${key}`
     if (this.stored.has(storageKey)) {
       const value = this.stored.get(storageKey)
-      if (this.isValid(namespace, key, value)) return value
+      const parsed = this.parseValue(namespace, key, value)
+      if (parsed.success) return structuredClone(parsed.data)
       this.logger.warn(`Ignoring invalid stored value of ${storageKey}`, value)
     }
     return this.getEffectiveDefault(namespace, key)
@@ -278,7 +288,7 @@ export class PreferencesService extends Service {
    * `loader`): every key a user value, site default or lock sets.
    */
   getAll(namespace: string): Record<string, unknown> {
-    const def = this.definitions.get(namespace)
+    const def = this.getDefinition(namespace)
     const keys = def
       ? Object.keys(def.schema.dict ?? {})
       : new Set([
@@ -297,22 +307,46 @@ export class PreferencesService extends Service {
    * so the field keeps following later default changes. `undefined` resets the field.
    */
   async set(namespace: string, key: string, value: unknown): Promise<void> {
+    const storageKey = `${namespace}.${key}`
+    const snapshot = structuredClone(value)
+    const previous = this.writes.get(storageKey) ?? Promise.resolve()
+    // A rejected write must not stop a later write for the same preference.
+    const write = previous
+      .catch(() => {})
+      .then(() => this.writePreference(namespace, key, storageKey, snapshot))
+    this.writes.set(storageKey, write)
+    try {
+      await write
+    } finally {
+      if (this.writes.get(storageKey) === write) this.writes.delete(storageKey)
+    }
+  }
+
+  private async writePreference(
+    namespace: string,
+    key: string,
+    storageKey: string,
+    value: unknown
+  ) {
     if (this.getLock(namespace, key)) {
       throw new Error(`[InPageEdit] ${namespace}.${key} is locked by code configuration`)
     }
-    const storageKey = `${namespace}.${key}`
-    if (value === undefined || deepEqual(value, this.getEffectiveDefault(namespace, key))) {
-      this.stored.delete(storageKey)
+    const parsed =
+      value === undefined
+        ? { success: true as const, data: undefined }
+        : this.parseValue(namespace, key, value)
+    if (!parsed.success) throw parsed.error
+    if (
+      parsed.data === undefined ||
+      deepEqual(parsed.data, this.getEffectiveDefault(namespace, key))
+    ) {
       await this.db.delete(storageKey)
+      this.stored.delete(storageKey)
     } else {
-      const schema = this.fieldSchema(namespace, key)
-      if (schema) {
-        const parsed = parse(schema, value)
-        if (!parsed.success) throw parsed.error
-        value = parsed.data
-      }
+      // Keep the schema input so a non-idempotent transform runs exactly once per read.
+      if (value === null) await this.db.store.set(storageKey, { time: Date.now(), value })
+      else await this.db.set(storageKey, value)
       this.stored.set(storageKey, value)
-      await this.db.set(storageKey, value)
     }
     this.notify(namespace, key)
   }
@@ -335,7 +369,9 @@ export class PreferencesService extends Service {
 
   /** User-stored values ("namespace.key" → value), e.g. for backups. */
   exportStored(): Record<string, unknown> {
-    return Object.fromEntries([...this.stored.entries()].sort(([a], [b]) => a.localeCompare(b)))
+    return structuredClone(
+      Object.fromEntries([...this.stored.entries()].sort(([a], [b]) => a.localeCompare(b)))
+    )
   }
 
   /** Write stored values back; invalid or locked entries are skipped and reported. */
@@ -345,7 +381,11 @@ export class PreferencesService extends Service {
       const dot = storageKey.indexOf('.')
       const namespace = storageKey.slice(0, dot)
       const key = storageKey.slice(dot + 1)
-      if (dot <= 0 || !this.isValid(namespace, key, value) || this.getLock(namespace, key)) {
+      if (
+        dot <= 0 ||
+        !this.parseValue(namespace, key, value).success ||
+        this.getLock(namespace, key)
+      ) {
         skipped.push(storageKey)
         continue
       }
