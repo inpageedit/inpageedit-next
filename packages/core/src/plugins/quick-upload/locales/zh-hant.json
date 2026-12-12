@@ -1,6 +1,14 @@
 {
   "quickUpload": "快速上傳",
   "addFiles": "加入檔案",
+  "remote": {
+    "add": "從網址加入",
+    "address": "檔案直連網址",
+    "queue": "加入佇列",
+    "source": "來源：{host}",
+    "invalid": "請輸入不含登入憑證的 HTTP 或 HTTPS 檔案直連網址。",
+    "invalidName": "請輸入檔名，並使用本站允許的副檔名。"
+  },
   "dropHint": "把檔案拖到這裡，或點擊加入",
   "selectAll": "全選",
   "selectNone": "取消選取",

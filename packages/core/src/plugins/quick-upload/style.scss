@@ -90,6 +90,25 @@
     margin-bottom: 8px;
   }
 
+  &__remote {
+    margin-top: 8px;
+
+    summary {
+      cursor: pointer;
+    }
+
+    form {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+      justify-items: start;
+    }
+
+    form > :not(button) {
+      width: 100%;
+    }
+  }
+
   // ----- Editor -----
   &__editor {
     display: grid;

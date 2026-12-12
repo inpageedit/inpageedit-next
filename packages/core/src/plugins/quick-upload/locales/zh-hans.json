@@ -1,6 +1,14 @@
 {
   "quickUpload": "快速上传",
   "addFiles": "添加文件",
+  "remote": {
+    "add": "从网址添加",
+    "address": "文件直链",
+    "queue": "加入队列",
+    "source": "来源：{host}",
+    "invalid": "请输入不含登录凭据的 HTTP 或 HTTPS 文件直链。",
+    "invalidName": "请输入文件名，并使用本站允许的扩展名。"
+  },
   "dropHint": "把文件拖到这里，或点击添加",
   "selectAll": "全选",
   "selectNone": "取消选择",

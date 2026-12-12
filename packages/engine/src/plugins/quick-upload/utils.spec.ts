@@ -74,6 +74,11 @@ describe('文件名与扩展名', () => {
 })
 
 describe('classifyUploadError', () => {
+  it.each(['copyuploaddisabled', 'copyuploadbaddomain'])('does not retry %s', (code) => {
+    const error = new MediaWikiApiError([{ code, text: 'URL upload unavailable' } as any])
+    expect(classifyUploadError(error)).toMatchObject({ kind: 'other', retryable: false })
+  })
+
   it('文件过大不可重试', () => {
     const e = new MediaWikiApiError([{ code: 'file-too-large', text: 'too big' } as any])
     expect(classifyUploadError(e)).toMatchObject({ kind: 'tooLarge', retryable: false })

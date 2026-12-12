@@ -141,6 +141,8 @@ export const QuickUploadPreferences = Schema.object({
   summary: Schema.string().default('[IPE-NEXT] Quick upload'),
   /** Text each new file's description starts with, e.g. a site's file-page template */
   defaultDescription: Schema.string().default(''),
+  /** Site opt-in for the URL entry point; the target wiki still enforces its own settings. */
+  allowUrlUploads: Schema.boolean().default(false),
 })
 
 const SITEINFO_TTL = 1000 * 60 * 60 * 24 * 3

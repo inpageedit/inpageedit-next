@@ -1,6 +1,14 @@
 {
   "quickUpload": "Quick Upload",
   "addFiles": "Add files",
+  "remote": {
+    "add": "Add from URL",
+    "address": "Direct file URL",
+    "queue": "Add to queue",
+    "source": "Source: {host}",
+    "invalid": "Enter a direct HTTP or HTTPS file URL without credentials.",
+    "invalidName": "Enter a file name with an extension allowed by this wiki."
+  },
   "dropHint": "Drop files here, or click to add",
   "selectAll": "Select all",
   "selectNone": "Select none",
