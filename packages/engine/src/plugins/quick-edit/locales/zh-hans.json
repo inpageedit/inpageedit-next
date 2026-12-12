@@ -7,6 +7,12 @@
     "summaryOldRevision": "编辑历史版本时的默认编辑摘要"
   },
   "error": {
+    "identityUnavailable": "无法确认编辑账号。",
+    "identityChanged": "编辑账号已变更，请复制改动并重新打开编辑器。",
+    "targetChanged": "编辑目标已变更，请复制改动并重新打开编辑器。",
+    "sectionChanged": "无法确认目标段落，请复制改动并从当前页面重新打开该段落。",
+    "busy": "此编辑会话正在保存或刷新。",
+    "refreshRequired": "上次冲突后无法安全刷新，请复制改动并重新打开编辑器。",
     "revisionUnavailable": "无法读取指定版本的内容。",
     "special": "不能编辑特殊页面。",
     "noTarget": "没有要编辑的页面：请提供标题、页面 ID 或修订版本号。"

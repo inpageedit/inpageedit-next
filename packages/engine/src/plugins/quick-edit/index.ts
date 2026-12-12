@@ -2,6 +2,7 @@ import { Service } from '@cordisjs/core'
 import { MediaWikiApiError } from 'wiki-saikou/core'
 import { Schema } from '../../schema.js'
 import type { InPageEdit } from '../../InPageEdit.js'
+import type { WikiUserInfo } from '../../types/WikiMetadata.js'
 import type { IWikiPage } from '../../models/WikiPage/index.js'
 import { WatchlistAction } from '../../models/WikiPage/types/WatchlistAction.js'
 import type { WikiPageActionEditResult } from '../../models/WikiPage/types/WikiPageActionEdit.js'
@@ -59,12 +60,13 @@ export class QuickEditAbortError extends Error {
   }
 }
 
-/** The page changed after it was loaded. `session` already holds the latest version. */
+/** The page changed. The session was refreshed unless `refreshError` is present. */
 export class QuickEditConflictError extends Error {
   readonly name = 'QuickEditConflictError'
   constructor(
     readonly cause: MediaWikiApiError,
-    readonly session: QuickEditSession
+    readonly session: QuickEditSession,
+    readonly refreshError?: Error
   ) {
     super(cause.message)
   }
@@ -85,11 +87,12 @@ declare module '@inpageedit/engine' {
       submission: QuickEditSubmission,
       result: WikiPageActionEditResult
     ): void
-    /** Saving failed because the page changed meanwhile; the session now holds the latest version. */
+    /** Saving failed because the page changed; the session holds the latest version on safe refresh. */
     'quick-edit/conflict'(
       session: QuickEditSession,
       submission: QuickEditSubmission,
-      error: MediaWikiApiError
+      error: MediaWikiApiError,
+      refreshError?: Error
     ): void
   }
 }
@@ -125,16 +128,35 @@ export const CONFLICT_CODES = ['editconflict', 'articleexists', 'pagedeleted']
 
 let nextSessionId = 1
 
+interface EditIdentity {
+  id: number
+  name: WikiUserInfo['name']
+  epoch: number
+}
+
+interface EditState {
+  identity: EditIdentity
+  pageId: number
+  title: string
+  section?: QuickEditTarget['section']
+  baseRevId: number
+  fetchedAt?: string
+  busy: boolean
+  saved: boolean
+  needsRefresh: boolean
+}
+
 export class QuickEditService extends Service {
-  static inject = ['wikiPage', 'wikiTitle', 'preferences', 'i18n']
+  static inject = ['wiki', 'wikiPage', 'wikiTitle', 'preferences', 'i18n']
 
   readonly prefs
   private readonly i18nReady: Promise<void>
-  /** Sessions saved successfully; their timestamps are stale until `refresh()` */
-  private readonly saved = new WeakSet<QuickEditSession>()
+  private readonly sessions = new WeakMap<QuickEditSession, EditState>()
+  private userEpoch = 0
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickEdit', false)
+    ctx.on('wiki/user-changed', () => { this.userEpoch++ })
     this.i18nReady = ctx.i18n.define('quickEdit', {
       en,
       'zh-hans': () => import('./locales/zh-hans.json'),
@@ -203,18 +225,18 @@ export class QuickEditService extends Service {
   }
 
   async load(options: QuickEditLoadOptions): Promise<QuickEditSession> {
+    const identity = this.getIdentity()
     const { summary, minor, ...rest } = options
     const payload = { target: this.resolveTarget(rest) }
     const aborted = await this.ctx.serial('quick-edit/before-load', payload)
     if (aborted !== undefined) throw new QuickEditAbortError(aborted)
 
     const wikiPage = await this.fetchPage(payload.target)
-    if (payload.target.revision) {
-      const revision = wikiPage.revisions[0]
-      if (revision?.revid !== payload.target.revision || typeof revision.content !== 'string') {
-        throw new Error(this.ctx.$('quickEdit.error.revisionUnavailable'))
-      }
+    this.assertIdentity(identity)
+    if (payload.target.revision && wikiPage.revisions[0]?.revid !== payload.target.revision) {
+      throw new Error(this.ctx.$('quickEdit.error.revisionUnavailable'))
     }
+    this.assertReadable(wikiPage, payload.target.section, !!payload.target.revision)
     if (wikiPage.pageInfo.special) {
       throw new Error(this.ctx.$('quickEdit.error.special'))
     }
@@ -223,6 +245,22 @@ export class QuickEditService extends Service {
       target: payload.target,
       wikiPage,
     } as QuickEditSession
+    const section = payload.target.section
+    if (typeof section === 'number' && section > 0 &&
+        wikiPage.revisions[0]?.revid !== wikiPage.lastrevid) {
+      throw new Error(this.ctx.$('quickEdit.error.sectionChanged'))
+    }
+    this.sessions.set(session, {
+      identity,
+      pageId: wikiPage.pageid,
+      title: wikiPage.title,
+      section,
+      baseRevId: wikiPage.lastrevid,
+      fetchedAt: wikiPage.fetchedAt,
+      busy: false,
+      saved: false,
+      needsRefresh: false,
+    })
     this.deriveFromPage(session)
     session.defaults = {
       summary: summary ?? this.renderSummary(session),
@@ -231,6 +269,39 @@ export class QuickEditService extends Service {
     }
     this.ctx.emit('quick-edit/loaded', session)
     return session
+  }
+
+  private getIdentity(): EditIdentity {
+    const { id, name } = this.ctx.wiki.userInfo
+    if (!Number.isSafeInteger(id) || id < 0 || (id > 0 && !name)) {
+      throw new Error(this.ctx.$('quickEdit.error.identityUnavailable'))
+    }
+    return { id, name, epoch: this.userEpoch }
+  }
+
+  private assertIdentity(identity: EditIdentity) {
+    const current = this.getIdentity()
+    if (identity.id !== current.id || identity.name !== current.name || identity.epoch !== current.epoch) {
+      throw new Error(this.ctx.$('quickEdit.error.identityChanged'))
+    }
+  }
+
+  private assertReadable(wikiPage: IWikiPage, section: QuickEditTarget['section'], explicitRevision = false) {
+    if ((wikiPage.pageid && !wikiPage.lastrevid) ||
+        ((explicitRevision || (wikiPage.pageid && section !== 'new')) &&
+          typeof wikiPage.revisions[0]?.content !== 'string')) {
+      throw new Error(this.ctx.$('quickEdit.error.revisionUnavailable'))
+    }
+  }
+
+  private getState(session: QuickEditSession): EditState {
+    const state = this.sessions.get(session)
+    if (!state || session.target.section !== state.section ||
+        session.wikiPage.pageid !== state.pageId || session.wikiPage.title !== state.title) {
+      throw new Error(this.ctx.$('quickEdit.error.targetChanged'))
+    }
+    this.assertIdentity(state.identity)
+    return state
   }
 
   /** Fill the template-facing fields from `session.wikiPage`. */
@@ -268,59 +339,107 @@ export class QuickEditService extends Service {
   }
 
   /**
-   * Save the edit. Uses the timestamps from when the page was loaded, so MediaWiki
-   * reports conflicts instead of overwriting newer changes.
-   *
-   * On a conflict the session is refreshed to the latest version in place and a
-   * {@link QuickEditConflictError} is thrown: submitting again saves over the latest version.
-   *
-   * A session saves once. Submitting it again throws until it is `refresh()`ed or a new one
-   * is loaded: its timestamps would report the session's own save as a conflict.
+   * Save against the observed base revision, page and account, never a title replacement.
+   * A conflict may refresh the same target in place; a failed/unsafe refresh does not allow retry.
    */
   async submit(session: QuickEditSession, input: QuickEditSubmission) {
-    if (this.saved.has(session)) {
+    const state = this.getState(session)
+    if (state.busy) throw new Error(this.ctx.$('quickEdit.error.busy'))
+    if (state.saved) {
       throw new Error('This session was already saved; refresh() it or load the page again')
     }
-    const submission = { ...input }
-    const aborted = await this.ctx.serial('quick-edit/before-submit', session, submission)
-    if (aborted !== undefined) throw new QuickEditAbortError(aborted)
-
-    const { wikiPage, target } = session
+    if (state.needsRefresh) throw new Error(this.ctx.$('quickEdit.error.refreshRequired'))
+    state.busy = true
     try {
-      const { data } = await wikiPage.edit({
-        text: submission.text,
-        summary: submission.summary,
-        minor: submission.minor,
-        watchlist: submission.watchlist,
-        section: target.section,
-        // Read at submit time: a conflict refresh may have changed whether the page exists
-        createonly: wikiPage.pageid === 0 || undefined,
-      })
-      this.saved.add(session)
-      this.ctx.emit('quick-edit/submitted', session, submission, data.edit)
-      return data.edit
-    } catch (error) {
-      if (MediaWikiApiError.is(error) && CONFLICT_CODES.includes(error.code)) {
-        await this.refresh(session)
-        this.ctx.emit('quick-edit/conflict', session, submission, error)
-        throw new QuickEditConflictError(error, session)
+      const submission = { ...input }
+      const aborted = await this.ctx.serial('quick-edit/before-submit', session, submission)
+      if (aborted !== undefined) throw new QuickEditAbortError(aborted)
+      this.getState(session)
+
+      let result: WikiPageActionEditResult
+      try {
+        const { data } = await session.wikiPage.edit({
+          text: submission.text,
+          summary: submission.summary,
+          minor: submission.minor,
+          watchlist: submission.watchlist,
+          section: state.section,
+          title: state.pageId ? undefined : state.title,
+          pageid: state.pageId || undefined,
+          createonly: state.pageId === 0 || undefined,
+          nocreate: !!state.pageId || undefined,
+          // MediaWiki suppresses same-account conflicts when basetimestamp is also sent.
+          basetimestamp: undefined,
+          baserevid: state.baseRevId || undefined,
+          starttimestamp: state.fetchedAt,
+          assert: state.identity.id ? 'user' : 'anon',
+          assertuser: state.identity.id ? state.identity.name : undefined,
+        })
+        result = data.edit
+      } catch (error) {
+        if (!MediaWikiApiError.is(error) ||
+            (!CONFLICT_CODES.includes(error.code) &&
+              !(state.pageId && ['nosuchpageid', 'missingtitle'].includes(error.code)))) throw error
+        state.needsRefresh = true
+        let refreshError: Error | undefined
+        try {
+          await this.refreshState(session, state)
+        } catch (e) {
+          refreshError = e instanceof Error ? e : new Error(String(e))
+        }
+        this.ctx.emit('quick-edit/conflict', session, submission, error, refreshError)
+        throw new QuickEditConflictError(error, session, refreshError)
       }
-      throw error
+
+      state.saved = true
+      this.ctx.emit('quick-edit/submitted', session, submission, result)
+      return result
+    } finally {
+      state.busy = false
     }
   }
 
-  /**
-   * Load the latest version into `session.wikiPage` in place, so every holder of the
-   * instance (diff, unsaved-changes check, next submit) works against it.
-   */
+  /** Load the latest version into the same session only if the edit still targets the same page. */
   async refresh(session: QuickEditSession) {
-    const { wikiPage, target } = session
-    const section = typeof target.section === 'number' ? target.section : undefined
-    const latest = await this.ctx.wikiPage.newFromTitle(wikiPage.title, false, section)
-    wikiPage.pageInfo = latest.pageInfo
-    wikiPage.fetchedAt = latest.fetchedAt
+    const state = this.getState(session)
+    if (state.busy) throw new Error(this.ctx.$('quickEdit.error.busy'))
+    state.busy = true
+    try {
+      return await this.refreshState(session, state)
+    } finally {
+      state.busy = false
+    }
+  }
+
+  private async refreshState(session: QuickEditSession, state: EditState) {
+    this.getState(session)
+    const section = typeof state.section === 'number' ? state.section : undefined
+    const latest = state.pageId
+      ? await this.ctx.wikiPage.newFromPageId(state.pageId, section)
+      : await this.ctx.wikiPage.newFromTitle(state.title, false, section)
+    this.getState(session)
+    if (latest.pageid !== state.pageId || latest.title !== state.title) {
+      state.needsRefresh = true
+      throw new Error(this.ctx.$('quickEdit.error.targetChanged'))
+    }
+    // A heading/number match alone cannot prove identity (headings can be duplicated).
+    if (section !== undefined && section > 0 && latest.lastrevid !== state.baseRevId) {
+      state.needsRefresh = true
+      throw new Error(this.ctx.$('quickEdit.error.sectionChanged'))
+    }
+    try {
+      this.assertReadable(latest, state.section)
+    } catch (error) {
+      state.needsRefresh = true
+      throw error
+    }
+    session.wikiPage.pageInfo = latest.pageInfo
+    session.wikiPage.fetchedAt = latest.fetchedAt
+    state.baseRevId = latest.lastrevid
+    state.fetchedAt = latest.fetchedAt
     this.deriveFromPage(session)
-    this.saved.delete(session)
+    state.saved = false
+    state.needsRefresh = false
     return session
   }
 }

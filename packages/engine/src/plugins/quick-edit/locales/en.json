@@ -7,6 +7,12 @@
     "minor": "Mark edits as minor by default"
   },
   "error": {
+    "identityUnavailable": "The editing account could not be verified.",
+    "identityChanged": "The editing account has changed. Copy your changes and reopen the editor.",
+    "targetChanged": "The editing target changed. Copy your changes and reopen the editor.",
+    "sectionChanged": "This section can no longer be identified safely. Copy your changes and reopen it from the current page.",
+    "busy": "This editing session is already saving or refreshing.",
+    "refreshRequired": "The previous conflict could not be refreshed safely. Copy your changes and reopen the editor.",
     "revisionUnavailable": "The requested revision content is unavailable.",
     "noTarget": "No page to edit: give a title, page ID or revision.",
     "special": "Special page is not editable."

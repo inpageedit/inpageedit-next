@@ -12,7 +12,7 @@ interface Revision {
 
 /**
  * A tiny in-memory MediaWiki that understands the queries the engine sends,
- * including the optimistic lock of action=edit (basetimestamp / starttimestamp).
+ * including the optimistic lock of action=edit.
  */
 export class MockWiki {
   pages = new Map<string, { pageid: number; revisions: Revision[] }>()
@@ -90,11 +90,20 @@ export class MockWiki {
       }
     }
     if (action === 'edit') {
-      const title = String(params.title)
+      if ((params.assert === 'user' && !this.userinfo.id) ||
+          (params.assert === 'anon' && this.userinfo.id) ||
+          (params.assertuser && params.assertuser !== this.userinfo.name)) {
+        return error('assertnameduserfailed')
+      }
+      const title = params.pageid
+        ? Array.from(this.pages).find(([, page]) => page.pageid === Number(params.pageid))?.[0]
+        : String(params.title)
+      if (!title) return error('nosuchpageid')
       const page = this.pages.get(title)
       const latest = page?.revisions.at(-1)
       if (params.createonly && page) return error('articleexists')
-      if (latest && params.basetimestamp && latest.timestamp > params.basetimestamp) {
+      if (latest && ((params.baserevid && latest.revid !== Number(params.baserevid)) ||
+          (params.basetimestamp && latest.timestamp > params.basetimestamp))) {
         return error('editconflict')
       }
       if (!latest && params.starttimestamp && this.deletedAfter(title, params.starttimestamp)) {

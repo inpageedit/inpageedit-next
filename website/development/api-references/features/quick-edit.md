@@ -13,8 +13,8 @@ title: 快速编辑 Quick Edit
 不显示界面，负责加载和保存。
 
 - `load(options)`：加载页面，返回 `QuickEditSession`。`options` 可含 `title`、`pageId`、`revision`、`section`（数字为段落，`'new'` 为新段落，省略为整页），以及覆盖偏好的 `summary`、`minor`。
-- `submit(session, { text, summary, minor, watchlist })`：保存。遇到冲突时会把 `session` 原地刷新为最新版本，并抛出 `QuickEditConflictError`；再次 `submit` 即以最新版本为基准保存。同一个 session 保存成功后不能再次提交，需要 `refresh(session)` 或重新 `load()`。
-- `refresh(session)`：把 session 原地刷新为页面最新版本。
+- `submit(session, { text, summary, minor, watchlist })`：按加载时的账号、页面和版本保存。同一 session 不可并发保存或刷新。遇到冲突会抛出 `QuickEditConflictError`，并仅在同一目标可安全确认时刷新；若错误带有 `refreshError`，不要重提原会话。同一 session 保存成功后需先刷新或重新打开。
+- `refresh(session)`：将同一页面的最新版本原地载入 session。页面被移动、替换，或带编号的非首段无法安全确认时，应保留草稿并重新打开编辑器。
 - `renderSummary(session)`：按偏好中的模板生成默认摘要。
 - `prefs`：`quickEdit` 命名空间的偏好句柄。
 
@@ -81,8 +81,8 @@ ctx.on('quick-edit-ui/opened', (view) => {
 | `quick-edit/loaded` | `session` | 页面已加载 |
 | `quick-edit/before-submit` | `session, submission` | 可拦截。保存之前，可原地修改 `submission` |
 | `quick-edit/submitted` | `session, submission, result` | 保存成功 |
-| `quick-edit/conflict` | `session, submission, error` | 编辑冲突，`session` 已是最新版本 |
+| `quick-edit/conflict` | `session, submission, error, refreshError?` | 编辑冲突。如果提供了 `refreshError`，则无法安全刷新 |
 | `quick-edit-ui/loading` | `{ options, modal }` | 窗口已显示，页面加载中 |
 | `quick-edit-ui/opened` | `view` | 编辑表单就绪 |
-| `quick-edit-ui/conflict` | `view, { text }` | 窗口中的保存遇到冲突 |
+| `quick-edit-ui/conflict` | `view, { text }` | 窗口中的保存遇到冲突，且已安全刷新 |
 | `quick-edit-ui/closed` | `view` | 编辑窗口关闭 |

@@ -151,7 +151,7 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('mine')
   })
 
-  it('页面在加载后被删除时报告 pagedeleted 冲突', async () => {
+  it('已有页面被删除后不会改为创建页面', async () => {
     const wiki = new MockWiki()
     wiki.write('Foo', 'base')
     const { ipe } = await boot(wiki)
@@ -161,11 +161,15 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
       .submit(session, { ...session.defaults, text: 'x' })
       .catch((e) => e)
     expect(error).toBeInstanceOf(QuickEditConflictError)
-    expect(error.cause.code).toBe('pagedeleted')
-    expect(session.page.isNew).toBe(true)
+    expect(error.cause.code).toBe('nosuchpageid')
+    expect(error.refreshError).toBeInstanceOf(Error)
+    expect(session.page.isNew).toBe(false)
+    await expect(ipe.quickEdit.submit(session, { ...session.defaults, text: 'mine' })).rejects.toThrow(
+      ipe.$('quickEdit.error.refreshRequired')
+    )
   })
 
-  it('他人在编辑期间创建同名页面时报告 articleexists，再次提交成为普通编辑', async () => {
+  it('他人在编辑期间创建同名页面时报告 articleexists，不会把草稿改为覆盖新页面', async () => {
     const wiki = new MockWiki()
     const { ipe } = await boot(wiki)
     const session = await ipe.quickEdit.load({ title: 'Foo' })
@@ -176,27 +180,115 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     const error = await ipe.quickEdit.submit(session, submission).catch((e) => e)
     expect(error).toBeInstanceOf(QuickEditConflictError)
     expect(error.cause.code).toBe('articleexists')
-    expect(session.page.isNew).toBe(false)
-    expect(session.originalText).toBe('someone else')
+    expect(error.refreshError).toBeInstanceOf(Error)
+    expect(session.page.isNew).toBe(true)
+    expect(session.originalText).toBe('')
 
-    await ipe.quickEdit.submit(session, submission)
-    expect(wiki.requests.at(-1)!.createonly).toBeUndefined()
-    expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('mine')
+    await expect(ipe.quickEdit.submit(session, submission)).rejects.toThrow(
+      ipe.$('quickEdit.error.refreshRequired')
+    )
+    expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('someone else')
   })
 
-  it('段落编辑冲突后重新获取的是同一段落', async () => {
+  it('段落冲突后不会使用旧段落编号重新提交草稿', async () => {
     const wiki = new MockWiki()
     wiki.write('Foo', 'lead\n== A ==\na\n== B ==\nb\n')
     const { ipe } = await boot(wiki)
     const session = await ipe.quickEdit.load({ title: 'Foo', section: 2 })
-    wiki.write('Foo', 'lead\n== A ==\na\n== B ==\nb2\n')
+    wiki.write('Foo', 'lead\n== New ==\nn\n== A ==\na\n== B ==\nb\n')
 
-    const error = await ipe.quickEdit
-      .submit(session, { ...session.defaults, text: '== B ==\nmine\n' })
-      .catch((e) => e)
+    const submission = { ...session.defaults, text: '== B ==\nmine\n' }
+    const error = await ipe.quickEdit.submit(session, submission).catch((e) => e)
     expect(error).toBeInstanceOf(QuickEditConflictError)
-    expect(session.originalText).toBe('== B ==\nb2\n')
+    expect(error.cause.code).toBe('editconflict')
+    expect(error.refreshError.message).toBe(ipe.$('quickEdit.error.sectionChanged'))
+    expect(session.originalText).toBe('== B ==\nb\n')
     expect(session.section?.heading).toBe('B')
+    await expect(ipe.quickEdit.submit(session, submission)).rejects.toThrow(
+      ipe.$('quickEdit.error.refreshRequired')
+    )
+  })
+
+  it('rejects overlapping submit and refresh before a write can start', async () => {
+    const wiki = new MockWiki()
+    wiki.write('Foo', 'base')
+    const { ipe } = await boot(wiki)
+    const session = await ipe.quickEdit.load({ title: 'Foo' })
+    const request = { ...session.defaults, text: 'mine' }
+    const { promise, resolve } = Promise.withResolvers<void>()
+    ipe.on('quick-edit/before-submit', () => promise)
+    const first = ipe.quickEdit.submit(session, request)
+    await expect(ipe.quickEdit.submit(session, request)).rejects.toThrow(ipe.$('quickEdit.error.busy'))
+    await expect(ipe.quickEdit.refresh(session)).rejects.toThrow(ipe.$('quickEdit.error.busy'))
+    resolve()
+    await first
+    expect(wiki.requests.filter((entry) => entry.action === 'edit')).toHaveLength(1)
+  })
+
+  it('checks the original login even when local user metadata is stale', async () => {
+    const wiki = new MockWiki()
+    wiki.write('Foo', 'base')
+    const { ipe } = await boot(wiki)
+    const session = await ipe.quickEdit.load({ title: 'Foo' })
+    const user = ipe.wiki.userInfo
+    wiki.userinfo = { ...wiki.userinfo, id: user.id + 100, name: 'Other' }
+    await expect(ipe.quickEdit.submit(session, { ...session.defaults, text: 'mine' })).rejects.toMatchObject({
+      code: 'assertnameduserfailed',
+    })
+    expect(wiki.requests.at(-1)!.assertuser).toBe(user.name)
+    expect(wiki.pages.get('Foo')!.revisions).toHaveLength(1)
+    ipe.emit('wiki/user-changed', { previous: user, current: wiki.userinfo })
+    await expect(ipe.quickEdit.submit(session, { ...session.defaults, text: 'mine' })).rejects.toThrow(
+      ipe.$('quickEdit.error.identityChanged')
+    )
+    expect(wiki.requests.filter((entry) => entry.action === 'edit')).toHaveLength(1)
+  })
+
+  it('a moved page never retargets to the replacement at its old title', async () => {
+    const wiki = new MockWiki()
+    const original = wiki.write('Foo', 'base')
+    const { ipe } = await boot(wiki)
+    const session = await ipe.quickEdit.load({ title: 'Foo' })
+    wiki.pages.delete('Foo')
+    wiki.pages.set('Bar', original)
+    const replacement = wiki.write('Foo', 'replacement')
+    await expect(ipe.quickEdit.refresh(session)).rejects.toThrow(ipe.$('quickEdit.error.targetChanged'))
+    expect(session.wikiPage.pageid).toBe(original.pageid)
+    await expect(ipe.quickEdit.submit(session, { ...session.defaults, text: 'mine' })).rejects.toThrow(
+      ipe.$('quickEdit.error.refreshRequired')
+    )
+    expect(replacement.revisions).toHaveLength(1)
+  })
+
+  it('does not turn missing content into empty text when loading or refreshing existing pages', async () => {
+    const wiki = new MockWiki()
+    const page = wiki.write('Foo', 'base')
+    let hiddenRevision: number | undefined
+    const fetch = wiki.fetch
+    wiki.fetch = (input, init) => {
+      const request = new Request(input, init)
+      const params = new URL(request.url).searchParams
+      if (hiddenRevision && (params.get('titles') === 'Foo' || params.get('pageids') === String(page.pageid))) {
+        return Promise.resolve(Response.json({ query: { pages: [{
+          title: 'Foo', pageid: page.pageid, lastrevid: hiddenRevision,
+          revisions: [{ revid: hiddenRevision, slots: { main: { texthidden: true } } }],
+        }] } }))
+      }
+      return fetch(request)
+    }
+    const { ipe } = await boot(wiki)
+    const session = await ipe.quickEdit.load({ title: 'Foo' })
+    hiddenRevision = wiki.write('Foo', 'hidden').revisions.at(-1)!.revid
+    const unavailable = ipe.$('quickEdit.error.revisionUnavailable')
+    await expect(ipe.quickEdit.load({ title: 'Foo' })).rejects.toThrow(unavailable)
+    const error = await ipe.quickEdit.submit(session, { ...session.defaults, text: 'mine' }).catch((e) => e)
+    expect(error).toBeInstanceOf(QuickEditConflictError)
+    expect(error.cause.code).toBe('editconflict')
+    expect(error.refreshError.message).toBe(unavailable)
+    expect(session.originalText).toBe('base')
+    const edit = wiki.requests.find((entry) => entry.action === 'edit')!
+    expect(edit.baserevid).toBe(session.revision?.id.toString())
+    expect(edit.basetimestamp).toBeUndefined()
   })
 
   it('before-submit 监听器可以修改提交内容或中止', async () => {
