@@ -1,7 +1,13 @@
 import { Service } from '@cordisjs/core'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { MwApiParams } from '../../services/api.js'
-import { pageImages, pageSelectorParams, pageTemplates, queryBatch } from '../../utils/query.js'
+import {
+  pageImages,
+  pageSelectorParams,
+  pageTemplates,
+  queryBatch,
+  withThumbFallback,
+} from '../../utils/query.js'
 
 /**
  * A page to inspect, by page ID, title or revision in that priority. Usage is tracked per page: a
@@ -162,21 +168,23 @@ export class QuickUsageService extends Service {
   ): Promise<QuickUsageFilesPage> {
     // 50: MediaWiki scales at most 50 thumbnails a request, the rest of a larger batch comes with
     // iicontinue in further requests that list the whole batch again
-    const { pages, cursor: next } = await queryBatch(
-      this.ctx.api,
-      {
-        generator: 'images',
-        gimlimit: limit,
-        prop: 'imageinfo',
-        iiprop: 'url|mime|size',
-        iiurlwidth: 320,
-        ...pageSelectorParams(target),
-      },
-      {
-        cursor: cursor ? { gimcontinue: cursor, continue: 'gimcontinue||' } : undefined,
-        // Not iistart: that walks a lone file's older versions, the gallery shows the current one
-        follow: ['iicontinue'],
-      }
+    const { pages, cursor: next } = await withThumbFallback({ iiurlwidth: 320 }, (thumb) =>
+      queryBatch(
+        this.ctx.api,
+        {
+          generator: 'images',
+          gimlimit: limit,
+          prop: 'imageinfo',
+          iiprop: 'url|mime|size',
+          ...thumb,
+          ...pageSelectorParams(target),
+        },
+        {
+          cursor: cursor ? { gimcontinue: cursor, continue: 'gimcontinue||' } : undefined,
+          // Not iistart: that walks a lone file's older versions, the gallery shows the current one
+          follow: ['iicontinue'],
+        }
+      )
     )
     const files = pages.map((page): QuickUsageFile => {
       const info = page.imageinfo?.[0]

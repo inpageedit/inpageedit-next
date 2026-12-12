@@ -1,3 +1,4 @@
+import { MediaWikiApiError } from 'wiki-saikou/core'
 import type { MwApiParams } from '../services/api.js'
 
 interface ApiGet {
@@ -90,4 +91,22 @@ async function pageList(
     next = data?.continue
   }
   return entries
+}
+
+/**
+ * Runs an imageinfo query with thumbnail parameters, and once more without them when MediaWiki
+ * cannot scale one of the files (`urlparamnormal`, e.g. a GIF whose size it cannot read): that
+ * error fails the whole query, so one such file would hide every other file. Without thumbnail
+ * parameters the files come with their full-size URL only.
+ */
+export async function withThumbFallback<T>(
+  thumb: MwApiParams,
+  run: (thumb: MwApiParams) => Promise<T>
+): Promise<T> {
+  try {
+    return await run(thumb)
+  } catch (error) {
+    if (MediaWikiApiError.is(error) && error.code === 'urlparamnormal') return run({})
+    throw error
+  }
 }
