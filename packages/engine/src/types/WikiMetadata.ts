@@ -108,9 +108,7 @@ export interface WikiMagicWord {
   'case-sensitive': boolean
 }
 
-export interface WikiUserInfo extends Partial<Omit<WikiUserBlockInfo, 'blockpartial'>> {
-  /** MediaWiki formatversion=1 uses an empty string for a present flag. */
-  blockpartial?: boolean | ''
+export interface WikiUserInfo extends Partial<WikiUserBlockInfo> {
   id: number
   name: string
   groups: string[]

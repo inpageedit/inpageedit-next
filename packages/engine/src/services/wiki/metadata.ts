@@ -191,8 +191,7 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
   get isUserBlocked() {
     const expiry = this.userInfo.blockexpiry
     if (!expiry) return false
-    return expiry === 'infinite' || expiry === 'infinity' || expiry === 'indefinite' ||
-      Date.parse(expiry) > Date.now()
+    return expiry === 'infinite' || Date.parse(expiry) > Date.now()
   }
   getBlockInfo(): WikiUserBlockInfo | null {
     if (!this.isUserBlocked) return null
@@ -204,7 +203,7 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
       blockreason: u.blockreason!,
       blockedtimestamp: u.blockedtimestamp!,
       blockexpiry: u.blockexpiry!,
-      blockpartial: u.blockpartial === true || u.blockpartial === '',
+      blockpartial: u.blockpartial === true,
     }
   }
   hasRight(right: string) {

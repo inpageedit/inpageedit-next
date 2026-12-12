@@ -17,7 +17,6 @@ describe('wiki 用户封禁', () => {
     ['system (no ID)', { ...block, blockid: undefined, blockedbyid: 0, blockexpiry: '2999-01-01T00:00:00Z' }, false],
     ['composite (null ID)', { ...block, blockid: null, blockedbyid: 0, blockexpiry: 'infinite' }, false],
     ['partial', { ...block, blockpartial: true, blockexpiry: '2999-01-01T00:00:00Z' }, true],
-    ['legacy partial', { ...block, blockpartial: '' as const, blockexpiry: '2999-01-01T00:00:00Z' }, true],
   ] as const)('recognizes an active %s block', async (_name, detail, partial) => {
     const wiki = new MockWiki()
     wiki.userinfo = { ...MOCK_USER_INFO, ...detail }
@@ -31,7 +30,7 @@ describe('wiki 用户封禁', () => {
     await ipe.stop()
   })
 
-  it.each([undefined, '2000-01-01T00:00:00Z', 'invalid'])(
+  it.each([undefined, '2000-01-01T00:00:00Z', 'infinity', 'indefinite', 'invalid'])(
     'does not report a missing, expired or invalid block (%s)',
     async (blockexpiry) => {
       const wiki = new MockWiki()
