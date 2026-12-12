@@ -78,9 +78,12 @@ export class MockWiki {
         for (const [t, p] of this.pages) {
           if (p.revisions.some((r) => r.revid === revid)) title = t
         }
+        if (!title) return { query: { badrevids: { [revid]: { revid, missing: true } } } }
       }
       if (params.pageids) {
-        for (const [t, p] of this.pages) if (p.pageid === Number(params.pageids)) title = t
+        const pageid = Number(params.pageids)
+        for (const [t, p] of this.pages) if (p.pageid === pageid) title = t
+        if (!title) return { query: { pages: [{ pageid, missing: true }] } }
       }
       return {
         curtimestamp: this.now(),

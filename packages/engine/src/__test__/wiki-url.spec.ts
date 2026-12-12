@@ -85,6 +85,44 @@ describe('ctx.wikiTitle resolves ID links', () => {
     await ipe.stop()
   })
 
+  it('returns null for missing IDs without falling back to the URL title', async () => {
+    const wiki = new MockWiki()
+    const { ipe } = await bootEngine({ wiki })
+    expect(await ipe.wikiTitle.newTitleFromPageId(1000)).toBeNull()
+    expect(await ipe.wikiTitle.newTitleFromRevision(1001)).toBeNull()
+    const url = ipe.getUrl('', { oldid: 1001, title: 'Not the requested revision' })
+    expect(await ipe.wikiTitle.newTitleFromUrl(url)).toBeNull()
+    const lookups = wiki.requests.filter((params) => params.revids || params.pageids)
+    expect(lookups).toHaveLength(3)
+    expect(lookups.every(({ prop }) => prop === undefined)).toBe(true)
+    await ipe.stop()
+  })
+
+  it('preserves API errors and rejects malformed ID lookup responses', async () => {
+    const wiki = new MockWiki()
+    const originalFetch = wiki.fetch
+    wiki.fetch = async (input, init) => {
+      const params = new URL(new Request(input, init).url).searchParams
+      if (params.get('pageids') === '1000') {
+        return Response.json({ errors: [{ code: 'readapidenied', text: 'Permission denied' }] })
+      }
+      if (params.get('pageids') === '1001') return Response.json({ query: {} })
+      return originalFetch(input, init)
+    }
+    const { ipe } = await bootEngine({ wiki })
+    await expect(ipe.wikiTitle.newTitleFromPageId(1000)).rejects.toMatchObject({
+      code: 'readapidenied',
+    })
+    ipe.api.config.throwOnApiError = false
+    await expect(ipe.wikiTitle.newTitleFromPageId(1000)).rejects.toMatchObject({
+      code: 'readapidenied',
+    })
+    await expect(ipe.wikiTitle.newTitleFromPageId(1001)).rejects.toThrow(
+      'Invalid title lookup response'
+    )
+    await ipe.stop()
+  })
+
   it('coalesces requests without sharing mutable titles or keeping stale names', async () => {
     const wiki = new MockWiki()
     const page = wiki.write('Original', 'text')

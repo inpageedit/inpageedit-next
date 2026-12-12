@@ -1,4 +1,5 @@
 import { Service } from '@cordisjs/core'
+import { MediaWikiApiError } from 'wiki-saikou/core'
 import type { InPageEdit } from '../../InPageEdit.js'
 import {
   createWikiTitleModel,
@@ -23,7 +24,7 @@ export interface WikiLinkMetadata {
 }
 
 export class WikiTitleService extends Service {
-  static readonly inject = ['wiki', 'wikiPage']
+  static readonly inject = ['wiki', 'api']
 
   readonly Title: WikiTitleConstructor
   constructor(public ctx: InPageEdit) {
@@ -63,9 +64,7 @@ export class WikiTitleService extends Service {
     const key = `${kind}:${id}`
     let request = this.pendingTitles.get(key)
     if (!request) {
-      const { wikiPage } = this.ctx
-      request = (kind === 'pageid' ? wikiPage.newFromPageId(id) : wikiPage.newFromRevision(id))
-        .then((page) => page.pageid && page.title ? page.title : null)
+      request = this.fetchTitleById(kind, id)
       this.pendingTitles.set(key, request)
     }
 
@@ -76,6 +75,40 @@ export class WikiTitleService extends Service {
     } finally {
       if (this.pendingTitles.get(key) === request) this.pendingTitles.delete(key)
     }
+  }
+
+  private async fetchTitleById(kind: 'pageid' | 'revid', id: number): Promise<string | null> {
+    const response = await this.ctx.api.get<{
+      query?: {
+        pages?: Array<{ pageid?: number; title?: string; missing?: boolean }>
+        badrevids?: Record<string, { revid?: number; missing?: boolean }>
+      }
+    }>({
+      action: 'query',
+      formatversion: 2,
+      [kind === 'pageid' ? 'pageids' : 'revids']: id,
+    })
+    const { data } = response
+    // A caller may have chosen a WikiSaikou client without automatic API errors.
+    const errors = data?.errors?.length ? data.errors : data?.error ? [data.error] : []
+    if (errors.length) throw new MediaWikiApiError(errors, response)
+
+    // The API may omit query.pages entirely when it cannot resolve a revision.
+    const badRevision = data?.query?.badrevids?.[String(id)]
+    if (kind === 'revid' && badRevision?.revid === id && badRevision.missing === true) return null
+
+    const page = data?.query?.pages?.[0]
+    if (kind === 'pageid' && page?.pageid === id && page.missing === true) return null
+    if (
+      page?.pageid &&
+      Number.isSafeInteger(page.pageid) &&
+      page.pageid > 0 &&
+      (kind === 'revid' || page.pageid === id) &&
+      !page.missing &&
+      typeof page.title === 'string' &&
+      page.title
+    ) return page.title
+    throw new Error('Invalid title lookup response', { cause: { kind, id } })
   }
 
   async newTitleFromPageId(pageId: number) {
