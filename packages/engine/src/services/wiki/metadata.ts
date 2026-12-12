@@ -274,7 +274,7 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
       if (typeof titleOrPageId === 'number') searchParams.set('curid', String(titleOrPageId))
       url = new URL(this.getScriptUrl('index'))
     }
-    url.search = searchParams.toString()
+    searchParams.forEach((value, key) => url.searchParams.append(key, value))
     return url.toString()
   }
 }
