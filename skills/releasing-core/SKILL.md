@@ -149,8 +149,11 @@ missing version right after a green run is not a failed publish.
 
 A stable release also moves `canary` to it: prerelease testers load `@canary`, and left on the old
 prerelease they would stay there for good. The publish workflow does this in its "Move canary"
-step, unless `canary` already holds a newer prerelease. Check `canary` in the `dist-tags` output;
-if that step failed, run `npm dist-tag add <package>@<version> canary` after `npm login`.
+step, unless `canary` already holds a newer prerelease; it authenticates through the package's
+OIDC trusted publisher, which needs the dist-tag permission on npm. Check `canary` in the
+`dist-tags` output; if it was not moved, run
+`npm dist-tag add <package>@<version> canary --registry https://registry.npmjs.org` after
+`npm login` (the repo's `.npmrc` points at a mirror).
 
 Report each npm version and Release link. On failure show `gh run view <run-id> --log-failed` and
 ask before deleting or re-pushing any tag: a published npm version can never be republished.
