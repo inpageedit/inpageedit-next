@@ -299,7 +299,10 @@ export class QuickPreviewUIService extends Service {
         },
         1
       )
-      const offKey = onKeyCombo(view.modal.get$window(), this.prefs.get('keyshortcut'), preview)
+      // The shortcut toggles: pressed on its own tab it returns to the editor
+      const offKey = onKeyCombo(view.modal.get$window(), this.prefs.get('keyshortcut'), () =>
+        view.activeTab() === 'preview' ? view.activateTab('edit') : preview()
+      )
       return () => {
         offKey()
         view.modal.removeButton(buttonId)

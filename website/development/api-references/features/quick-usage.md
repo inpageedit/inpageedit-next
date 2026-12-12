@@ -20,7 +20,7 @@ title: 使用情况 Quick Usage
 
 ## `quickUsageUI`（core，界面）
 
-- `show(kind, target)`：打开独立的列表窗口（无遮罩、可拖动，标题带页面名），`kind` 为 `'templates'`、`'images'` 或 `'backlinks'`，返回窗口。快速编辑窗口里的「模板」「图片」「链入」选项卡由本插件通过 [`view.addTab`](/development/api-references/features/quick-edit#选项卡) 注册，不经过此方法。
+- `show(kind, target)`：打开独立的列表窗口（无遮罩、可拖动，标题带页面名），`kind` 为 `'templates'`、`'images'` 或 `'backlinks'`，返回窗口。快速编辑窗口里的「模板」「文件」「链入」选项卡由本插件通过 [`view.addTab`](/development/api-references/features/quick-edit#选项卡) 注册，不经过此方法。
 - `showTemplates(target)`、`showImages(target)`、`showBacklinks(target)`：分别等价于以对应的 `kind` 调用 `show`。
 
 快速编辑在编辑旧版本时，传给使用情况的 `target` 带上 `revision`（官方实现仍显示页面当前的使用情况，与 MediaWiki 一致）。
@@ -31,7 +31,7 @@ title: 使用情况 Quick Usage
 | ------------------ | --------- | ------------------------------------------------------------------------ |
 | `quick-usage/load` | `payload` | **拦截**。`templates`、`images`、`filesPage`、`backlinks` 取数据之前触发 |
 
-`payload` 为 `{ kind, target, load }`，`kind` 是 `'templates'`、`'images'`、`'files'` 或 `'backlinks'`；`files` 另有 `cursor`、`limit`，`backlinks` 另有 `limit`。`load()` 负责取数据，返回值与对应方法相同。官方界面里，「模板」选项卡对应 `templates`，「图片」选项卡（图集）对应 `files`，「链入」选项卡对应 `backlinks`；`images`（只有文件标题的列表）不在官方界面中使用。监听器可以：
+`payload` 为 `{ kind, target, load }`，`kind` 是 `'templates'`、`'images'`、`'files'` 或 `'backlinks'`；`files` 另有 `cursor`、`limit`，`backlinks` 另有 `limit`。`load()` 负责取数据，返回值与对应方法相同。官方界面里，「模板」选项卡对应 `templates`，「文件」选项卡（图集）对应 `files`，「链入」选项卡对应 `backlinks`；`images`（只有文件标题的列表）不在官方界面中使用。监听器可以：
 
 - 替换 `payload.load`，用自己的方式取数据（不再请求官方接口）；
 - 包装原来的 `load`，在官方结果上加工；

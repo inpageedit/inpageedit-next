@@ -13,6 +13,24 @@ describe('ctx.getUrl', () => {
     expect(ipe.getUrl('A/B', { action: 'edit' })).toBe(`${base}A/B?action=edit`)
     expect(ipe.wikiTitle.newTitle('C#').getURL().toString()).toBe(`${base}C%23`)
   })
+
+  it('preserves the page title in query-style article URLs', async () => {
+    const wiki = new MockWiki()
+    wiki.siteInfo = {
+      ...wiki.siteInfo,
+      general: { ...wiki.siteInfo.general, articlepath: '/w/index.php?title=$1' },
+    }
+    const { ipe } = await bootEngine({ wiki })
+    try {
+      const view = new URL(ipe.getUrl('Help:Foo bar'))
+      expect(view.searchParams.get('title')).toBe('Help:Foo_bar')
+      const edit = new URL(ipe.getUrl('Help:Foo bar', { action: 'edit' }))
+      expect(edit.searchParams.get('title')).toBe('Help:Foo_bar')
+      expect(edit.searchParams.get('action')).toBe('edit')
+    } finally {
+      await ipe.stop()
+    }
+  })
 })
 
 describe('ctx.wikiTitle.parseWikiLink', () => {

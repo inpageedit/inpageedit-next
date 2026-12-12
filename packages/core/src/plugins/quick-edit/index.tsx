@@ -699,7 +699,7 @@ export class QuickEditUIService extends Service {
         saving = false
         modal.setLoadingState(false)
         if (error instanceof QuickEditConflictError) {
-          if (!error.refreshError) setVersion((v) => v + 1)
+          if (!error.requiresReopen) setVersion((v) => v + 1)
           const toast = this.ctx.modal.notify('warning', {
             title: $('conflict.title'),
             content: '',
@@ -712,13 +712,13 @@ export class QuickEditUIService extends Service {
                   <p>
                     <strong>{error.message}</strong>
                   </p>
-                  <p>{error.refreshError?.message ?? $('conflict.content')}</p>
+                  <p>{$(error.requiresReopen ? 'conflict.reopenSection' : 'conflict.content')}</p>
                 </div>
               ),
               toast
             )
           )
-          if (!error.refreshError) this.ctx.emit('quick-edit-ui/conflict', view, { text: view.getText() })
+          if (!error.requiresReopen) this.ctx.emit('quick-edit-ui/conflict', view, { text: view.getText() })
           return
         }
         if (error instanceof QuickEditAbortError) {

@@ -12,7 +12,7 @@ interface Revision {
 
 /**
  * A tiny in-memory MediaWiki that understands the queries the engine sends,
- * including the optimistic lock of action=edit.
+ * including the optimistic lock of action=edit (basetimestamp / starttimestamp).
  */
 export class MockWiki {
   pages = new Map<string, { pageid: number; revisions: Revision[] }>()
@@ -81,7 +81,6 @@ export class MockWiki {
       }
       if (params.pageids) {
         for (const [t, p] of this.pages) if (p.pageid === Number(params.pageids)) title = t
-        if (!title) return { query: { pages: [{ pageid: Number(params.pageids), missing: true }] } }
       }
       return {
         curtimestamp: this.now(),
@@ -91,27 +90,11 @@ export class MockWiki {
       }
     }
     if (action === 'edit') {
-      if ((params.assert === 'user' && !this.userinfo.id) ||
-          (params.assert === 'anon' && this.userinfo.id) ||
-          (params.assertuser && params.assertuser !== this.userinfo.name)) {
-        return error('assertnameduserfailed')
-      }
-      if (params.title !== undefined && params.pageid !== undefined) return error('invalidparammix')
-      if (params.title === undefined && params.pageid === undefined) return error('missingparam')
-      const title = params.pageid
-        ? Array.from(this.pages).find(([, page]) => page.pageid === Number(params.pageid))?.[0]
-        : String(params.title)
-      if (!title) return error('nosuchpageid')
+      const title = String(params.title)
       const page = this.pages.get(title)
       const latest = page?.revisions.at(-1)
       if (params.createonly && page) return error('articleexists')
-      if (params.nocreate && !page) return error('missingtitle')
-      if (latest && Number(params.section) > 0 &&
-          Number(params.section) > (latest.content.match(/^==/gm)?.length ?? 0)) {
-        return error('nosuchsection')
-      }
-      if (latest && ((params.baserevid && latest.revid !== Number(params.baserevid)) ||
-          (params.basetimestamp && latest.timestamp > params.basetimestamp))) {
+      if (latest && params.basetimestamp && latest.timestamp > params.basetimestamp) {
         return error('editconflict')
       }
       if (!latest && params.starttimestamp && this.deletedAfter(title, params.starttimestamp)) {

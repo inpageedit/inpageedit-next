@@ -341,7 +341,10 @@ export class QuickDiffUIService extends Service {
         label: this.$('diff'),
         method: diff,
       })
-      const offKey = onKeyCombo(view.modal.get$window(), this.prefs.get('keyshortcut'), diff)
+      // The shortcut toggles: pressed on its own tab it returns to the editor
+      const offKey = onKeyCombo(view.modal.get$window(), this.prefs.get('keyshortcut'), () =>
+        view.activeTab() === 'diff' ? view.activateTab('edit') : diff()
+      )
       return () => {
         offKey()
         view.modal.removeButton(buttonId)

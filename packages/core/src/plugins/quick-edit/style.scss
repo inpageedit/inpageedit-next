@@ -22,6 +22,19 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  // On a preview or diff tab, in the default window where the whole content box scrolls, the bar
+  // sticks to its top so a long panel can be left without scrolling back. Not on the edit tab:
+  // there it would cover the top of the editor. The backing reaches over the content box's 14px
+  // padding (and the form's 14px gap above it), then fades out below. Floating, resized and
+  // full-screen windows scroll the panel instead, where this stays inert.
+  &:has(~ .ipe-quick-edit__panels:not([hidden])) {
+    position: sticky;
+    top: -14px;
+    z-index: 1;
+    margin: -14px -14px -8px;
+    padding: 14px 14px 8px;
+    background: linear-gradient(var(--ipe-color-bg) calc(100% - 8px), transparent);
+  }
   &:not(:has(.ipe-tabs__tab + .ipe-tabs__tab, .ipe-quick-edit__slot--tabActions > *)) {
     display: none;
   }

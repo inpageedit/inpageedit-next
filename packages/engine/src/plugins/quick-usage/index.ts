@@ -181,8 +181,9 @@ export class QuickUsageService extends Service {
         },
         {
           cursor: cursor ? { gimcontinue: cursor, continue: 'gimcontinue||' } : undefined,
-          // Not iistart: that walks a lone file's older versions, the gallery shows the current one
           follow: ['iicontinue'],
+          // iistart normally walks a lone file's history, not the next gallery batch.
+          skip: ['iistart'],
         }
       )
     )

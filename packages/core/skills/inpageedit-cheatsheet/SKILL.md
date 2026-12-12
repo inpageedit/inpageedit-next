@@ -616,8 +616,8 @@ Built-in button ids: `quick-edit`, `quick-move`, `quick-redirect`, `quick-upload
 | Method                                                 | Note                                                                                                                                         |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `load(options)`                                        | `Promise<QuickEditSession>`. `options`: `{ title?, pageId?, revision?, section?: number \| 'new', summary?, minor? }`                        |
-| `submit(session, { text, summary, minor, watchlist })` | saves once per unchanged session. On conflict throws `QuickEditConflictError` and refreshes in place only if safe; do not resubmit if `refreshError` is present |
-| `refresh(session)`                                     | reload latest revision into the same session when its page and section targets can be confirmed                                                                                                      |
+| `submit(session, { text, summary, minor, watchlist })` | saves once per session. On conflict refreshes `session` in place and throws `QuickEditConflictError`; submitting again saves over the latest unless `requiresReopen` is set (numbered non-lead section conflict; keep the draft and reopen the section) |
+| `refresh(session)`                                     | reload latest revision into the session                                                                                                      |
 | `renderSummary(session)`                               | default summary from preferences                                                                                                             |
 | `resolveTarget(target)`                                | resolves `Special:Edit/…` etc.                                                                                                               |
 | `prefs`                                                | handle of `quickEdit`                                                                                                                        |
@@ -649,7 +649,7 @@ interface QuickEditSubmission {
 | `quick-edit/loaded`        | `session`                     |                                                          |
 | `quick-edit/before-submit` | `session, submission`         | **intercept**; a returned string is shown as the warning |
 | `quick-edit/submitted`     | `session, submission, result` |                                                          |
-| `quick-edit/conflict`      | `session, submission, error, refreshError?` | `session` only updated when `refreshError` is absent                                 |
+| `quick-edit/conflict`      | `session, submission, error`  | `session` already latest                                 |
 
 ## ctx.quickEditUI (feature: quick-edit)
 
