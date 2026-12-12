@@ -17,7 +17,7 @@ interface ApiGet {
 export async function queryBatch(
   api: ApiGet,
   params: MwApiParams,
-  options: { cursor?: Record<string, string>; follow: string[] }
+  options: { cursor?: Record<string, string>; follow: string[]; skip?: string[] }
 ): Promise<{ pages: any[]; cursor?: Record<string, string> }> {
   const byTitle = new Map<string, any>()
   let next = options.cursor ?? {}
@@ -30,6 +30,18 @@ export async function queryBatch(
     if (!data?.batchcomplete && more && options.follow.some((key) => key in more)) {
       next = more
       continue
+    }
+    const currentImageCursor = options.cursor?.gimcontinue
+    if (!data?.batchcomplete && more && currentImageCursor &&
+        more.gimcontinue === currentImageCursor && options.skip?.some((key) => key in more)) {
+      // The server echoed the current image batch, not the next. Retry only this case without
+      // the skipped property, so the initial lone-file batch incurs no additional request.
+      const { prop: _prop, iiprop: _iiprop, iiurlwidth: _iiurlwidth, ...generatorParams } = params
+      const response = await api.get({ action: 'query', ...generatorParams, ...options.cursor })
+      return {
+        pages: [...byTitle.values()],
+        cursor: generatorCursor(response.data?.continue, params.generator),
+      }
     }
     return { pages: [...byTitle.values()], cursor: generatorCursor(more, params.generator) }
   }
