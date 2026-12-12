@@ -168,5 +168,8 @@
     "fun": "お楽しみ",
     "other": "その他",
     "filterBy": "「{category}」のプラグインを表示"
+  },
+  "source": {
+    "official": "公式"
   }
 }

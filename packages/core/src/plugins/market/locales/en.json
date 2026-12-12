@@ -171,5 +171,8 @@
     "fun": "Fun",
     "other": "Other",
     "filterBy": "Show {category} plugins"
+  },
+  "source": {
+    "official": "Official"
   }
 }

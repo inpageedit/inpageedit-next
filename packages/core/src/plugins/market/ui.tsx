@@ -355,8 +355,13 @@ function PluginList(props: {
       if (installed() && s?.status === 'blocked') return (s.problems ?? []).map(describeProblem)
       return incompatible().map(describeProblem)
     }
+    // The official index's full name repeats on every row: a short label instead
     const registryLabel = () =>
-      row.registryUrl === NPM_SOURCE ? 'npm' : row.registry?.name || hostname(row.registryUrl)
+      row.registryUrl === NPM_SOURCE
+        ? 'npm'
+        : row.registryUrl === store.officialRegistry
+          ? $('source.official')
+          : row.registry?.name || hostname(row.registryUrl)
     /** The version actually loaded wins over what the registry lists */
     const shown = () => state()?.pkg ?? row.pkg
     const upgrade = () => (installed() ? state()?.npm?.upgrade : undefined)
