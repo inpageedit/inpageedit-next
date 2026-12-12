@@ -4,7 +4,7 @@ title: 页内链 In-Article Links
 
 # 页内链 In-Article Links
 
-**页内链**在页面正文（`#mw-content-text`）的链接旁加上小按钮，点击后直接用 IPE 打开，而不是跳转：
+**页内链**在页面正文（`#mw-content-text`）的链接旁加上小按钮，点击后直接用 IPE 打开，而不是跳转。查看旧版本时，页面顶部「上一版本 / 下一版本」一行中的差异链接也会加上按钮：
 
 - **编辑链接**旁加上[快速编辑](./quick-edit.md)按钮：包括段落编辑链接、`action=edit` 链接、`Special:Edit/…`、`Special:NewSection/…` 以及红链。段落编辑只编辑该段落；带 `oldid` 的链接基于该版本编辑；嵌入模板的段落会编辑那个模板。带 `preload`、`redo` 参数的链接需要真正的编辑页面，不加按钮。
 - **差异链接**旁加上[快速差异](./quick-diff.md)按钮：包括 `?diff=…&oldid=…`、`?diff=123` 和 `Special:Diff/…`。
