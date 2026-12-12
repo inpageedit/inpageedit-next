@@ -2,7 +2,7 @@
 
 站点信息、当前用户与地址。engine 层，在 Node.js 中同样可用。
 
-数据来自 `action=query&meta=siteinfo|filerepoinfo|userinfo`，并缓存在 `ctx.storage` 中：站点信息缓存 3 天；用户信息超过 30 分钟时先使用缓存，再在后台刷新。宿主告知的当前用户（浏览器中来自 `mw.config`）与缓存不一致时，不使用缓存。
+数据来自 `action=query&meta=siteinfo|filerepoinfo|userinfo`，并缓存在 `ctx.storage` 中。站点信息缓存 3 天；用户信息仅在 30 分钟内且与宿主提供的已登录账号相符时复用（浏览器中来自 `mw.config`），否则先向 API 确认身份，再初始化偏好和插件。切换账号后，应重新加载页面或创建新的引擎实例。
 
 ## 站点
 
@@ -62,5 +62,5 @@ const sitename = ctx.wiki.general.sitename
 
 | 事件 | 参数 | 说明 |
 | --- | --- | --- |
-| `wiki/user-changed` | `{ previous, current }` | 后台刷新发现 API 已经以另一个用户的身份应答（例如在其他标签页中切换了账号）。`userInfo` 已更新为 `current` |
+| `wiki/user-changed` | `{ previous, current }` | 启动时重新验证过期用户缓存，发现 API 以不同账号应答。其他服务按事件里的 `current` 账号初始化；运行中的实例不会后台切换账号 |
 | `clear-cache` | — | 要求丢弃缓存，监听者各自清理。`ctx.wiki` 和快速上传会响应它。设置面板「关于」页的「清除缓存并重新加载」按钮会触发它；插件也可以自己触发：`await ctx.parallel('clear-cache')` |

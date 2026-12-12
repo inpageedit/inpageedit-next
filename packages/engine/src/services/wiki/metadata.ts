@@ -30,7 +30,7 @@ declare module '@inpageedit/engine' {
   interface Events {
     /** Caches should be dropped. Listeners clear their own caches. */
     'clear-cache'(): void | Promise<void>
-    /** The API now answers for another user than the one IPE started with (e.g. switched account in another tab). */
+    /** Startup revalidation found that the API answers for a user different from the cached user. */
     'wiki/user-changed'(payload: { previous: WikiUserInfo; current: WikiUserInfo }): void
   }
 }
@@ -76,10 +76,12 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
     const [siteinfo, user] = await Promise.all([this.loadSiteInfo(), this.loadUserInfo()])
     this._siteinfo = siteinfo
     this._userinfo = user.info
-    // Only after the assignment: a revalidation finishing first would be overwritten by stale data
-    if (user.stale) void this.revalidateUserInfo()
     this.ctx.set('getUrl', this.getUrl.bind(this))
     this.ctx.on('clear-cache', () => this.db.clear())
+    // Preferences and other consumers bind to the identity only after this service startup.
+    if (user.previous) {
+      this.ctx.emit('wiki/user-changed', { previous: user.previous, current: user.info })
+    }
   }
 
   private async fetchFromApi<T>(kind: Kind): Promise<T> {
@@ -98,37 +100,21 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
     return fresh
   }
 
-  /**
-   * The bootstrap user (what the page was rendered for) is authoritative:
-   * a cache written for another account is refetched, never used.
-   * Otherwise stale-while-revalidate: `stale` asks the caller to revalidate in the background.
-   */
-  private async loadUserInfo(): Promise<{ info: WikiUserInfo; stale: boolean }> {
-    const entry = await this.db.getEntry('userinfo')
+  /** Only a fresh entry for the explicitly asserted startup identity can skip the API read. */
+  private async loadUserInfo(): Promise<{ info: WikiUserInfo; previous?: WikiUserInfo }> {
     const expected = this.config.bootstrap?.user
+    // Anonymous clients all have ID 0, but their block status and API identity can differ.
+    const entry = expected?.id ? await this.db.getEntry('userinfo') : undefined
     const cached = entry?.value as WikiUserInfo | undefined
-    if (cached && expected && cached.id !== expected.id) {
-      this.logger.info('Cached user differs from the current one, refetching userinfo')
-    } else if (cached && entry) {
-      return { info: cached, stale: Date.now() - entry.time > TTL.userinfo }
+    const matches = cached && cached.id === expected?.id && cached.name === expected?.name
+    if (matches && entry && Date.now() - entry.time <= TTL.userinfo) {
+      return { info: cached }
     }
+    // Resolve the authoritative identity before publishing the service. Updating it in the
+    // background would leave preferences and plugin switches bound to the old account.
     const fresh = await this.fetchFromApi<WikiUserInfo>('userinfo')
     await this.db.set('userinfo', fresh)
-    return { info: fresh, stale: false }
-  }
-
-  private async revalidateUserInfo() {
-    try {
-      const fresh = await this.fetchFromApi<WikiUserInfo>('userinfo')
-      await this.db.set('userinfo', fresh)
-      const previous = this._userinfo
-      this._userinfo = fresh
-      if (previous.id !== fresh.id) {
-        this.ctx.emit('wiki/user-changed', { previous, current: fresh })
-      }
-    } catch (e) {
-      this.logger.warn('Failed to revalidate userinfo', e)
-    }
+    return { info: fresh, previous: matches && cached.id !== fresh.id ? cached : undefined }
   }
 
   async invalidateCache() {
