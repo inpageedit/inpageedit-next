@@ -55,6 +55,66 @@ describe('quick-upload 全流程（Node + mock 外部文件仓库）', () => {
     })
   })
 
+  it('uses the target wiki identity for recent uploads, never a primary-wiki fallback', async () => {
+    const { ipe, repo } = await boot()
+    await ipe.quickUpload.getRecentUploads()
+    expect(repo.requests.find((params) => params.generator === 'allimages')?.gaiuser)
+      .toBe('Foreign Uploader')
+
+    repo.userInfo = { id: 0, name: 'Anonymous' }
+    repo.requests.length = 0
+    await expect(ipe.quickUpload.getRecentUploads()).resolves.toEqual({ files: [] })
+    expect(repo.requests.some((params) => params.generator === 'allimages')).toBe(false)
+  })
+
+  it('asks the repository for the file URL when a successful upload omits imageinfo', async () => {
+    const { ipe, repo } = await boot()
+    repo.uploadImageInfo = false
+    repo.fileUrl = 'https://upload.example.com/custom/files/Actual.png'
+    await expect(ipe.quickUpload.upload({ filename: 'Ok.png', file: png('a') }))
+      .resolves.toMatchObject({ result: 'Success', fileUrl: repo.fileUrl })
+    expect(repo.requests).toContainEqual(expect.objectContaining({
+      action: 'query', prop: 'imageinfo', titles: 'File:Ok.png',
+    }))
+    expect(repo.files.size).toBe(1)
+  })
+
+  it('keeps the current target promise when an older lookup rejects after clearing cache', async () => {
+    const { ipe, repo } = await boot()
+    let rejectOld!: (error: Error) => void
+    let started!: () => void
+    const startedOld = new Promise<void>((resolve) => { started = resolve })
+    const oldResponse = new Promise<void>((_, reject) => { rejectOld = reject })
+    repo.beforeSiteInfo = () => { started(); return oldResponse }
+    const oldTarget = ipe.quickUpload.getTarget()
+    const oldOutcome = oldTarget.catch(() => undefined)
+    await startedOld
+    await ipe.parallel('clear-cache')
+    repo.beforeSiteInfo = undefined
+    const current = ipe.quickUpload.getTarget()
+    rejectOld(new Error('old siteinfo lookup failed'))
+    await oldOutcome
+    expect(ipe.quickUpload.getTarget()).toBe(current)
+    await current
+  })
+
+  it('does not persist in-flight foreign siteinfo after clearing cache', async () => {
+    const { ipe, repo } = await boot()
+    let allowOld!: () => void
+    let started!: () => void
+    const startedOld = new Promise<void>((resolve) => { started = resolve })
+    const oldResponse = new Promise<void>((resolve) => { allowOld = resolve })
+    repo.beforeSiteInfo = () => { started(); return oldResponse }
+    const oldTarget = ipe.quickUpload.getTarget()
+    await startedOld
+    await ipe.parallel('clear-cache')
+    repo.beforeSiteInfo = undefined
+    repo.extensions = ['webp']
+    allowOld()
+    await expect(oldTarget).resolves.toMatchObject({ extensions: ['png', 'jpg'] })
+    await expect(ipe.quickUpload.getTarget()).resolves.toMatchObject({ extensions: ['webp'] })
+  })
+
   it('重名与重复文件返回警告，用 filekey + ignoreWarnings 重试成功', async () => {
     const { ipe, repo } = await boot()
     await ipe.quickUpload.upload({ filename: 'A.png', file: png('same') })

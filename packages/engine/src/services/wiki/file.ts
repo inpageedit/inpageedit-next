@@ -118,17 +118,30 @@ export class WikiFileService extends Service {
     path.push(fileName)
     return path.join('/')
   }
-  getFileUrl(title: string | IWikiTitle, repo?: WikiFileRepo) {
+  /** Compute a URL for a repository with a known public hash layout. For other repos, use lookupFileUrl. */
+  getFileUrl(title: string | IWikiTitle, repo?: WikiFileRepo, hashLevel = 2) {
     repo = repo || this.defaultFileRepo
     if (!repo) {
       throw new Error('No file repository found')
     }
-    const hashPath = this.getHashPath(title)
-    const url = new URL(
-      `${resolveServer(repo.rootUrl, this.ctx.apiService.endpoint)}/${hashPath}`,
-      this.ctx.wiki.baseUrl
-    )
+    const hashPath = this.getHashPath(title, hashLevel).split('/').map(encodeURIComponent).join('/')
+    const url = new URL(resolveServer(repo.rootUrl, this.ctx.apiService.endpoint), this.ctx.wiki.baseUrl)
+    url.pathname = `${url.pathname.replace(/\/$/, '')}/${hashPath}`
     return url.toString()
+  }
+
+  /** Read the file URL from the wiki rather than guessing the repository's layout. */
+  async lookupFileUrl(title: string | IWikiTitle, repo?: WikiFileRepo): Promise<string | undefined> {
+    const filename = this.getFileName(title)
+    const api = repo ? this.ctx.apiService.getClientByFileRepo(repo) : this.ctx.api
+    const { data } = await api.get({
+      action: 'query',
+      titles: `File:${filename}`,
+      prop: 'imageinfo',
+      iiprop: 'url',
+    })
+    const url = data?.query?.pages?.[0]?.imageinfo?.[0]?.url
+    return typeof url === 'string' ? url : undefined
   }
 
   async upload(params: Partial<UploadFileParams>, repo?: WikiFileRepo) {

@@ -163,6 +163,8 @@ export class QuickUploadService extends Service {
   private readonly db: Database<ForeignSiteInfo>
   private targetPromise?: Promise<QuickUploadTarget>
   private licensesPromise?: Promise<QuickUploadLicenses>
+  private cacheEpoch = 0
+  private cacheWrites: Promise<unknown> = Promise.resolve()
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickUpload', false)
@@ -187,9 +189,10 @@ export class QuickUploadService extends Service {
     })
     this.db = ctx.storage.createDatabase('quick-upload-siteinfo', { ttl: SITEINFO_TTL })
     ctx.on('clear-cache', async () => {
+      this.cacheEpoch++
       this.targetPromise = undefined
       this.licensesPromise = undefined
-      await this.db.clear()
+      await this.writeCache(() => this.db.clear())
     })
   }
 
@@ -199,14 +202,23 @@ export class QuickUploadService extends Service {
 
   /** The repo uploads go to, with its limits. Cached; rejected lookups are retried next call. */
   getTarget(): Promise<QuickUploadTarget> {
-    this.targetPromise ??= this.resolveTarget().catch((e) => {
-      this.targetPromise = undefined
-      throw e
-    })
+    if (!this.targetPromise) {
+      const request = this.resolveTarget(this.cacheEpoch).catch((error) => {
+        if (this.targetPromise === request) this.targetPromise = undefined
+        throw error
+      })
+      this.targetPromise = request
+    }
     return this.targetPromise
   }
 
-  private async resolveTarget(): Promise<QuickUploadTarget> {
+  private writeCache<T>(write: () => Promise<T>): Promise<T> {
+    const result = this.cacheWrites.then(write)
+    this.cacheWrites = result.catch(() => undefined)
+    return result
+  }
+
+  private async resolveTarget(epoch: number): Promise<QuickUploadTarget> {
     const repo = this.ctx.wikiFile.writableFileRepo
     if (!repo) throw new Error(this.ctx.$('quickUpload.error.noRepo'))
     const client = this.ctx.apiService.getClientByFileRepo(repo)
@@ -217,7 +229,7 @@ export class QuickUploadService extends Service {
           extensions: this.ctx.wiki.allowedFileExtensions,
           maxUploadSize: this.ctx.wiki.general.maxuploadsize,
         }
-      : await this.fetchSiteInfo(client)
+      : await this.fetchSiteInfo(client, epoch)
     return {
       repo,
       client,
@@ -228,10 +240,14 @@ export class QuickUploadService extends Service {
     }
   }
 
-  private async fetchSiteInfo(client: ApiClient): Promise<ForeignSiteInfo> {
+  private async fetchSiteInfo(client: ApiClient, epoch: number): Promise<ForeignSiteInfo> {
     const key = client.config.baseURL
-    const cached = await this.db.get(key)
-    if (cached) return cached
+    // A lookup started after clear-cache must not see the pre-clear persistent value.
+    await this.cacheWrites
+    if (epoch === this.cacheEpoch) {
+      const cached = await this.db.get(key)
+      if (cached) return cached
+    }
     const { data } = await client.get({
       action: 'query',
       meta: 'siteinfo',
@@ -244,16 +260,21 @@ export class QuickUploadService extends Service {
       extensions: ((data.query.fileextensions ?? []) as { ext: string }[]).map((e) => e.ext),
       maxUploadSize: general.maxuploadsize,
     }
-    await this.db.set(key, info)
+    await this.writeCache(async () => {
+      if (epoch === this.cacheEpoch) await this.db.set(key, info)
+    })
     return info
   }
 
   /** License choices and heading of the target repo's wiki (MediaWiki:Licenses). Cached. */
   getLicenses(): Promise<QuickUploadLicenses> {
-    this.licensesPromise ??= this.fetchLicenses().catch((e) => {
-      this.licensesPromise = undefined
-      throw e
-    })
+    if (!this.licensesPromise) {
+      const request = this.fetchLicenses().catch((error) => {
+        if (this.licensesPromise === request) this.licensesPromise = undefined
+        throw error
+      })
+      this.licensesPromise = request
+    }
     return this.licensesPromise
   }
 
@@ -280,11 +301,15 @@ export class QuickUploadService extends Service {
     options: { continue?: Record<string, string>; limit?: number } = {}
   ): Promise<QuickUploadRecentUploads> {
     const target = await this.getTarget()
+    const user = target.isPrimary
+      ? this.ctx.wiki.userInfo
+      : (await target.client.get({ action: 'query', meta: 'userinfo' })).data?.query?.userinfo
+    if (!user?.id || !user.name) return { files: [] }
     const { data } = await withThumbFallback({ iiurlwidth: 320 }, (thumb) =>
       target.client.get({
         action: 'query',
         generator: 'allimages',
-        gaiuser: this.ctx.wiki.userInfo.name,
+        gaiuser: user.name,
         gaisort: 'timestamp',
         gaidir: 'older',
         gailimit: options.limit ?? 30,
@@ -352,7 +377,7 @@ export class QuickUploadService extends Service {
     let outcome: { result: QuickUploadResult } | { error: unknown }
     try {
       const { data } = await this.ctx.wikiFile.upload(params, target.repo)
-      outcome = { result: this.toResult(data, params.filename!, target) }
+      outcome = { result: await this.toResult(data, params.filename!, target) }
     } catch (error) {
       outcome = { error }
     }
@@ -376,16 +401,22 @@ export class QuickUploadService extends Service {
     return result
   }
 
-  private toResult(data: any, filename: string, target: QuickUploadTarget): QuickUploadResult {
+  private async toResult(data: any, filename: string, target: QuickUploadTarget): Promise<QuickUploadResult> {
     const upload = data?.upload
     if (upload?.result === 'Success') {
       const name: string = upload.filename || filename
+      let fileUrl: string = upload.imageinfo?.url || ''
+      if (!fileUrl) {
+        try {
+          fileUrl = (await this.ctx.wikiFile.lookupFileUrl(`File:${name}`, target.repo)) ?? ''
+        } catch (error) {
+          this.ctx.logger('ENGINE').warn('Upload succeeded, but the file URL could not be read', error)
+        }
+      }
       return {
         result: 'Success',
         filename: name,
-        fileUrl: upload.imageinfo?.url || afterWikiWrite(
-          this.ctx, 'Upload', () => this.ctx.wikiFile.getFileUrl(`File:${name}`, target.repo), ''
-        ),
+        fileUrl,
         pageUrl: afterWikiWrite(
           this.ctx, 'Upload', () => this.ctx.wiki.getUrl(`File:${name}`), ''
         ),
