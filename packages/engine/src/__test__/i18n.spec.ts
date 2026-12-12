@@ -125,4 +125,148 @@ describe('i18n', () => {
     await ipe.i18n.setLanguage('zh-classical')
     expect(ctx.$('.n', { count: 2 })).toBe('2 字节')
   })
+
+  it('waits for a shared lazy locale and emits only for the latest language', async () => {
+    const { ipe } = await bootEngine()
+    try {
+      let requests = 0
+      const shared = deferred<{ title: string }>()
+      const stale = deferred<{ title: string }>()
+      await ipe.i18n.define('asyncLocales', {
+        'zh-hans': () => { requests++; return shared.promise },
+        ja: () => stale.promise,
+      })
+      const events: string[] = []
+      ipe.on('i18n/changed', ({ language }) => events.push(language))
+      const outdated = ipe.i18n.setLanguage('ja')
+      const first = ipe.i18n.setLanguage('zh-cn')
+      const latest = ipe.i18n.setLanguage('zh-hans')
+      let finished = false
+      void latest.then(() => { finished = true })
+      await firstTick()
+      expect(requests).toBe(1)
+      expect(finished).toBe(false)
+      expect(events).toEqual([])
+      shared.resolve({ title: '简体' })
+      await Promise.all([first, latest])
+      expect(ipe.$('asyncLocales.title')).toBe('简体')
+      expect(events).toEqual(['zh-hans'])
+      stale.resolve({ title: '日本語' })
+      await outdated
+      expect(ipe.i18n.language).toBe('zh-hans')
+      expect(events).toEqual(['zh-hans'])
+    } finally {
+      await ipe.stop()
+    }
+  })
+
+  it('does not put translations back after their namespace is unloaded', async () => {
+    const { ipe } = await bootEngine()
+    try {
+      await ipe.i18n.setLanguage('en')
+      let registered!: Promise<void>
+      const pending = deferred<{ old: string }>()
+      const started = deferred<void>()
+      const fork = ipe.plugin((ctx: Context) => {
+        registered = (ctx as InPageEdit).i18n.define('gone', {
+          en: () => { started.resolve(); return pending.promise },
+        })
+      })
+      await started.promise
+      fork.dispose()
+      pending.resolve({ old: 'old' })
+      await registered
+      expect(ipe.i18n.has('gone.old')).toBe(false)
+    } finally {
+      await ipe.stop()
+    }
+  })
+
+  it('replacing a namespace gives it new messages and independent load state', async () => {
+    const { ipe } = await bootEngine()
+    try {
+      await ipe.i18n.setLanguage('en')
+      let oldLoad!: Promise<void>
+      const old = deferred<{ key: string }>()
+      const started = deferred<void>()
+      const original = ipe.plugin((ctx: Context) => {
+        oldLoad = (ctx as InPageEdit).i18n.define('replaceable', {
+          en: { title: 'old title', obsolete: 'old only' },
+          ja: () => { started.resolve(); return old.promise },
+        })
+      })
+      expect(ipe.$('replaceable.title')).toBe('old title')
+      await oldLoad
+      const oldLanguage = ipe.i18n.setLanguage('ja')
+      await started.promise
+      let replacementLoad!: Promise<void>
+      const replacement = ipe.plugin((ctx: Context) => {
+        replacementLoad = (ctx as InPageEdit).i18n.define('replaceable', {
+          en: { title: 'new title' },
+          ja: async () => ({ key: 'new' }),
+        })
+      })
+      await replacementLoad
+      old.resolve({ key: 'old' })
+      await oldLanguage
+      original.dispose()
+      expect(ipe.$('replaceable.key')).toBe('new')
+      expect(ipe.$('replaceable.title')).toBe('new title')
+      expect(ipe.i18n.has('replaceable.obsolete')).toBe(false)
+      replacement.dispose()
+      expect(ipe.i18n.has('replaceable.key')).toBe(false)
+    } finally {
+      await ipe.stop()
+    }
+  })
+
+  it('allows a failed lazy locale to be retried', async () => {
+    const { ipe } = await bootEngine()
+    try {
+      await ipe.i18n.setLanguage('en')
+      let calls = 0
+      await ipe.i18n.define('flaky', {
+        ja: async () => {
+          if (++calls === 1) throw new Error('temporary failure')
+          return { title: 'loaded' }
+        },
+      })
+      await ipe.i18n.setLanguage('ja')
+      expect(ipe.i18n.has('flaky.title')).toBe(false)
+      await ipe.i18n.setLanguage('ja')
+      expect(ipe.$('flaky.title')).toBe('loaded')
+      expect(calls).toBe(2)
+    } finally {
+      await ipe.stop()
+    }
+  })
+
+  it('unloads locale overrides independently, out of registration order', async () => {
+    const { ipe } = await bootEngine()
+    try {
+      await ipe.i18n.setLanguage('en')
+      const a = ipe.plugin((ctx: Context) => {
+        void (ctx as InPageEdit).i18n.define('$en', { 'std.cancel': 'first', 'custom.first': 'first' })
+      })
+      const b = ipe.plugin((ctx: Context) => {
+        void (ctx as InPageEdit).i18n.define('$en', { 'std.cancel': 'second' })
+      })
+      expect(ipe.$('std.cancel')).toBe('second')
+      a.dispose()
+      expect(ipe.$('std.cancel')).toBe('second')
+      expect(ipe.i18n.has('custom.first')).toBe(false)
+      b.dispose()
+      expect(ipe.$('std.cancel')).toBe('Cancel')
+    } finally {
+      await ipe.stop()
+    }
+  })
 })
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => { resolve = done })
+  return { promise, resolve }
+}
+
+const firstTick = () => new Promise<void>((resolve) => setTimeout(resolve))

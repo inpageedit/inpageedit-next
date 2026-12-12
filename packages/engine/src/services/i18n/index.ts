@@ -36,6 +36,12 @@ declare module '@inpageedit/engine' {
   }
 }
 
+interface NamespaceDefinition {
+  sources: Map<string, MessageSource>
+  messages: Map<string, Map<string, string>>
+  pending: Map<string, Promise<void>>
+}
+
 const RESERVED_NAMESPACES = ['std']
 
 /** MediaWiki language codes → the locale our message files use, plus their own fallbacks. */
@@ -68,13 +74,12 @@ const PreferencesSchema = Schema.object({
 export class I18nService extends Service {
   static inject = ['wiki', 'preferences']
 
-  /** locale (or `$locale` override layer) → full key → message */
-  private readonly messages = new Map<string, Map<string, string>>()
-  /** namespace → locale → source still to load */
-  private readonly sources = new Map<string, Map<string, MessageSource>>()
+  private readonly definitions = new Map<string, NamespaceDefinition>()
+  /** Each override registration owns a layer; the newest value wins for each key. */
+  private readonly overrides = new Map<string, Array<Map<string, string>>>()
   /** plugin scope → namespace defined by it */
   private readonly scopeNamespaces = new WeakMap<object, string>()
-  private readonly loaded = new Set<string>()
+  private languageGeneration = 0
   private readonly warned = new Set<string>()
   private chain: string[] = ['en']
   language = 'en'
@@ -89,6 +94,7 @@ export class I18nService extends Service {
   }
 
   protected async start() {
+    this.ctx.effect(() => () => { ++this.languageGeneration })
     this.defineNamespace('std', { en: stdEn, ...STD_LOCALES }, true)
     const prefs = this.ctx.preferences.define('i18n', {
       schema: PreferencesSchema,
@@ -136,11 +142,16 @@ export class I18nService extends Service {
   }
 
   async setLanguage(language: string) {
+    const generation = ++this.languageGeneration
     this.language = language
-    this.chain = resolveLocaleChain(language)
+    const chain = (this.chain = resolveLocaleChain(language))
     // One event once every namespace has loaded: listeners may read any of them
-    await Promise.all([...this.sources.keys()].map((ns) => this.loadNamespace(ns, false)))
-    this.ctx.emit('i18n/changed', { language })
+    await Promise.all([...this.definitions].map(([ns, definition]) =>
+      this.loadNamespace(ns, definition, chain)
+    ))
+    if (this.languageGeneration === generation) {
+      this.ctx.emit('i18n/changed', { language })
+    }
   }
 
   /** Locales in lookup order for the current language, e.g. ["zh-tw", "zh-hant", "zh-hans", "en"] */
@@ -155,7 +166,7 @@ export class I18nService extends Service {
    *   relative keys (".x") of the caller resolve in it. Resolves once the current language is loaded.
    * - `define('$zh-hans', { 'quickEdit.title': '…' })` adds overrides (highest priority) for a locale.
    *
-   * Both are removed with the caller.
+   * Both are removed with the caller. A new definition for the same namespace replaces the old one.
    */
   define(target: string, sources: Record<string, MessageSource> | Messages): Promise<void> {
     if (target.startsWith('$')) {
@@ -176,86 +187,82 @@ export class I18nService extends Service {
     if (!namespace || namespace.includes('.')) {
       throw new Error(`[InPageEdit] Invalid i18n namespace "${namespace}"`)
     }
-    const map = new Map<string, MessageSource>()
-    for (const [locale, source] of Object.entries(sources)) map.set(toMediaWikiLanguageCode(locale), source)
+    const definition: NamespaceDefinition = { sources: new Map(), messages: new Map(), pending: new Map() }
+    for (const [locale, source] of Object.entries(sources)) {
+      definition.sources.set(toMediaWikiLanguageCode(locale), source)
+    }
     if (!internal) this.scopeNamespaces.set(this.ctx.scope, namespace)
+    const replaced = this.definitions.has(namespace)
     this.ctx.effect(() => {
-      this.sources.set(namespace, map)
+      this.definitions.set(namespace, definition)
       return () => {
-        if (this.sources.get(namespace) !== map) return
-        this.sources.delete(namespace)
-        for (const locale of map.keys()) {
-          this.loaded.delete(`${namespace}@${locale}`)
-          const dict = this.messages.get(locale)
-          if (!dict) continue
-          for (const key of [...dict.keys()]) {
-            if (key.startsWith(namespace + '.')) dict.delete(key)
-          }
-        }
+        if (this.definitions.get(namespace) !== definition) return
+        this.definitions.delete(namespace)
+        this.ctx.emit('i18n/changed', { language: this.language })
       }
     })
-    return this.loadNamespace(namespace)
-  }
-
-  private defineOverride(locale: string, messages: Messages) {
-    const flat = flattenMessages(messages)
-    const layer = '$' + toMediaWikiLanguageCode(locale.slice(1))
-    this.ctx.effect(() => {
-      const dict = this.dict(layer)
-      const previous = new Map<string, string | undefined>()
-      for (const [key, value] of Object.entries(flat)) {
-        previous.set(key, dict.get(key))
-        dict.set(key, value)
-      }
-      this.ctx.emit('i18n/changed', { language: this.language })
-      return () => {
-        for (const [key, value] of previous) {
-          if (value === undefined) dict.delete(key)
-          else dict.set(key, value)
-        }
+    const chain = this.chain
+    return this.loadNamespace(namespace, definition, chain).then(() => {
+      if (this.definitions.get(namespace) !== definition) return
+      if (replaced || this.chain.some((locale) =>
+        chain.includes(locale) && typeof definition.sources.get(locale) === 'function'
+      )) {
         this.ctx.emit('i18n/changed', { language: this.language })
       }
     })
   }
 
-  private dict(locale: string) {
-    let dict = this.messages.get(locale)
-    if (!dict) this.messages.set(locale, (dict = new Map()))
-    return dict
+  private defineOverride(locale: string, messages: Messages) {
+    const flat = new Map(Object.entries(flattenMessages(messages)))
+    const code = toMediaWikiLanguageCode(locale.slice(1))
+    this.ctx.effect(() => {
+      let layers = this.overrides.get(code)
+      if (!layers) this.overrides.set(code, (layers = []))
+      layers.push(flat)
+      this.ctx.emit('i18n/changed', { language: this.language })
+      return () => {
+        const index = layers.indexOf(flat)
+        if (index < 0) return
+        layers.splice(index, 1)
+        if (!layers.length) this.overrides.delete(code)
+        this.ctx.emit('i18n/changed', { language: this.language })
+      }
+    })
   }
 
-  private async loadNamespace(namespace: string, announce = true) {
-    const sources = this.sources.get(namespace)
-    if (!sources) return
-    let lazyLoaded = false
-    await Promise.all(
-      this.chain.map(async (locale) => {
-        const id = `${namespace}@${locale}`
-        const source = sources.get(locale)
-        if (!source || this.loaded.has(id)) return
-        this.loaded.add(id)
-        if (typeof source === 'function') lazyLoaded = true
-        try {
-          let messages = typeof source === 'function' ? await source() : source
-          if (isPlainObject(messages) && isPlainObject(messages.default)) {
-            messages = messages.default as Messages
-          }
-          const dict = this.dict(locale)
-          for (const [key, value] of Object.entries(flattenMessages(messages as Messages))) {
-            const full = `${namespace}.${key}`
-            if (dict.has(full) && dict.get(full) !== value) {
-              this.logger.warn('override', locale, full)
-            }
-            dict.set(full, value)
-          }
-        } catch (e) {
-          this.loaded.delete(id)
-          this.logger.error(`Failed to load ${id}`, e)
-        }
-      })
-    )
-    // UI rendered with the fallback text before an async locale arrived must re-render
-    if (lazyLoaded && announce) this.ctx.emit('i18n/changed', { language: this.language })
+  private async loadNamespace(namespace: string, definition: NamespaceDefinition, chain: readonly string[]) {
+    await Promise.all(chain.map((locale) => this.loadLocale(namespace, definition, locale)))
+  }
+
+  private loadLocale(namespace: string, definition: NamespaceDefinition, locale: string) {
+    const source = definition.sources.get(locale)
+    if (!source || definition.messages.has(locale)) return
+    const existing = definition.pending.get(locale)
+    if (existing) return existing
+
+    const current = () => this.definitions.get(namespace) === definition
+    const store = (messages: Messages) => {
+      if (!current()) return
+      if (isPlainObject(messages) && isPlainObject(messages.default)) {
+        messages = messages.default as Messages
+      }
+      definition.messages.set(locale, new Map(Object.entries(flattenMessages(messages))))
+    }
+    const fail = (error: unknown) => {
+      if (current()) this.logger.error(`Failed to load ${namespace}@${locale}`, error)
+    }
+    if (typeof source !== 'function') {
+      // Eager dictionaries are observable synchronously even when define() is not awaited.
+      try { store(source) } catch (error) { fail(error) }
+      return
+    }
+    // Defer the call until pending is installed, so even a reentrant loader shares this promise.
+    const pending = Promise.resolve().then(() => current() ? source() : undefined)
+      .then((messages) => { if (messages !== undefined) store(messages) })
+      .catch(fail)
+      .finally(() => { if (current()) definition.pending.delete(locale) })
+    definition.pending.set(locale, pending)
+    return pending
   }
 
   // ====== translate ======
@@ -284,19 +291,25 @@ export class I18nService extends Service {
   }
 
   private lookup(full: string, count?: number): string | undefined {
+    const separator = full.indexOf('.')
+    const definition = this.definitions.get(full.slice(0, separator))
     for (const locale of this.chain) {
       const candidates = [full]
       if (typeof count === 'number') {
         const form = pluralForm(locale, count)
         candidates.unshift(...(form ? [`${full}_${form}`] : []), `${full}_other`)
       }
-      for (const layer of ['$' + locale, locale]) {
-        const dict = this.messages.get(layer)
-        if (!dict) continue
-        for (const key of candidates) {
-          const value = dict.get(key)
+      const layers = this.overrides.get(locale) ?? []
+      for (const key of candidates) {
+        for (let i = layers.length - 1; i >= 0; i--) {
+          const value = layers[i].get(key)
           if (value !== undefined) return value
         }
+      }
+      const dict = definition?.messages.get(locale)
+      for (const key of candidates) {
+        const value = dict?.get(key.slice(separator + 1))
+        if (value !== undefined) return value
       }
     }
   }
