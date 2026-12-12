@@ -23,6 +23,27 @@ async function bootAt(endpoint: string, driver: MemoryStorageDriver) {
 }
 
 describe('storage 按 wiki 隔离', () => {
+  it('memory reads and iteration return independent structured clones', async () => {
+    const store = new MemoryStorageDriver().open('namespace', 'store')
+    const value = { labels: ['original'], when: new Date(0) }
+    await store.set('key', { time: 42, value, version: 1 })
+    value.labels.push('mutated input')
+
+    const fromGet = (await store.get('key'))!
+    ;(fromGet.value as typeof value).labels.push('mutated get')
+    fromGet.time = 11
+    for await (const [, entry] of store.entries()) {
+      ;(entry.value as typeof value).labels.push('mutated entries')
+      entry.version = 2
+    }
+
+    expect(await store.get('key')).toEqual({
+      time: 42,
+      value: { labels: ['original'], when: new Date(0) },
+      version: 1,
+    })
+  })
+
   it('同一 driver 下不同 wiki 的同名库互不可见，scope: global 的库共享', async () => {
     const driver = new MemoryStorageDriver()
     const a = await bootAt('https://a.example.org/w/api.php', driver)

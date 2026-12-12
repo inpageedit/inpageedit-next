@@ -3,7 +3,8 @@ import type { KVStore, StorageDriver, StorageEntry } from './index.js'
 export class MemoryKVStore implements KVStore {
   private readonly map = new Map<string, StorageEntry>()
   async get(key: string) {
-    return this.map.get(key)
+    const entry = this.map.get(key)
+    return entry && structuredClone(entry)
   }
   async set(key: string, entry: StorageEntry) {
     this.map.set(key, structuredClone(entry))
@@ -12,7 +13,7 @@ export class MemoryKVStore implements KVStore {
     this.map.delete(key)
   }
   async *entries(): AsyncIterable<[string, StorageEntry]> {
-    yield* [...this.map.entries()]
+    for (const [key, entry] of [...this.map.entries()]) yield [key, structuredClone(entry)]
   }
   async clear() {
     this.map.clear()
