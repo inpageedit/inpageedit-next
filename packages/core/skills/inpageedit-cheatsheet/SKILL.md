@@ -582,12 +582,14 @@ Event `current-page/changed` (no args): the URL switched to another page without
 
 ## ctx.toolbox (feature: toolbox)
 
-| Member              | Note                                                   |
-| ------------------- | ------------------------------------------------------ |
-| `addButton(button)` | → remover; same `id` replaces; removed with the caller |
-| `toggle(force?)`    | pin open/closed (saved to `toolbox.alwaysShow`)        |
-| `isOpened`          | pinned or hovered                                      |
-| `container`         | root element `#ipe-edit-toolbox`                       |
+| Member                            | Note                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------- |
+| `addButton(button)`               | → remover; same `id` replaces; removed with the caller                                       |
+| `toggle(force?)`                  | pin open/closed (saved to `toolbox.alwaysShow`)                                              |
+| `isOpened`                        | pinned or hovered                                                                            |
+| `container`                       | root element `#ipe-edit-toolbox`                                                             |
+| `buttons()`                       | `{ id, group, index?, tooltip }[]` in display order, arrangements applied                    |
+| `arrange(id, { group?, index? })` | override any button's place, also one added later; removed with the caller, latest call wins |
 
 ```ts
 interface ToolboxButton {
@@ -613,14 +615,14 @@ Built-in button ids: `quick-edit`, `quick-move`, `quick-redirect`, `quick-upload
 
 ## ctx.quickEdit (feature: quick-edit, logic)
 
-| Method                                                 | Note                                                                                                                                         |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `load(options)`                                        | `Promise<QuickEditSession>`. `options`: `{ title?, pageId?, revision?, section?: number \| 'new', summary?, minor? }`                        |
+| Method                                                 | Note                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `load(options)`                                        | `Promise<QuickEditSession>`. `options`: `{ title?, pageId?, revision?, section?: number \| 'new', summary?, minor? }`                                                                                                                                   |
 | `submit(session, { text, summary, minor, watchlist })` | saves once per session. On conflict refreshes `session` in place and throws `QuickEditConflictError`; submitting again saves over the latest unless `requiresReopen` is set (numbered non-lead section conflict; keep the draft and reopen the section) |
-| `refresh(session)`                                     | reload latest revision into the session                                                                                                      |
-| `renderSummary(session)`                               | default summary from preferences                                                                                                             |
-| `resolveTarget(target)`                                | resolves `Special:Edit/…` etc.                                                                                                               |
-| `prefs`                                                | handle of `quickEdit`                                                                                                                        |
+| `refresh(session)`                                     | reload latest revision into the session                                                                                                                                                                                                                 |
+| `renderSummary(session)`                               | default summary from preferences                                                                                                                                                                                                                        |
+| `resolveTarget(target)`                                | resolves `Special:Edit/…` etc.                                                                                                                                                                                                                          |
+| `prefs`                                                | handle of `quickEdit`                                                                                                                                                                                                                                   |
 
 Throws `QuickEditAbortError` (`.reason`) when a listener aborts.
 

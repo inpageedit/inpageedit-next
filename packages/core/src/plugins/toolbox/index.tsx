@@ -26,6 +26,20 @@ interface Entry extends ToolboxButton {
   seq: number
 }
 
+/** Overrides a button's place, whoever added it; see {@link ToolboxService.arrange}. */
+export interface ToolboxArrangement {
+  group?: 'group1' | 'group2'
+  index?: number
+}
+
+/** A button as {@link ToolboxService.buttons} lists it, with any arrangement applied. */
+export interface ToolboxButtonInfo {
+  id: string
+  group: 'group1' | 'group2'
+  index?: number
+  tooltip: string
+}
+
 declare module '@inpageedit/engine' {
   interface InPageEdit {
     toolbox: ToolboxService
@@ -62,6 +76,7 @@ export class ToolboxService extends Service {
   static inject = ['preferences', 'i18n', 'dom']
 
   private readonly entries = createSignal<Entry[]>([])
+  private readonly arrangements = createSignal<{ id: string; place: ToolboxArrangement }[]>([])
   private readonly persistent = createSignal(false)
   private readonly hovered = createSignal(false)
   /** Bumped on language change so tooltips re-evaluate */
@@ -95,12 +110,11 @@ export class ToolboxService extends Service {
   }
 
   private render() {
-    const [entries] = this.entries
     const [persistent] = this.persistent
     const [hovered, setHovered] = this.hovered
     let hoverTimer: number | undefined
     const group = (name: 'group1' | 'group2') => () =>
-      entries()
+      this.placed()
         .filter((e) => e.group === name)
         .sort(compareEntries)
 
@@ -201,6 +215,48 @@ export class ToolboxService extends Service {
       flush()
       return () => {
         setEntries((list) => list.filter((e) => e !== entry))
+        flush()
+      }
+    })
+  }
+
+  /** Entries with arrangements applied; the latest arrangement of an id wins. */
+  private placed(): Entry[] {
+    const places = new Map(this.arrangements[0]().map((a) => [a.id, a.place]))
+    return this.entries[0]().map((entry) => {
+      const place = places.get(entry.id)
+      if (!place) return entry
+      return {
+        ...entry,
+        group: place.group ?? entry.group,
+        index: 'index' in place ? place.index : entry.index,
+      }
+    })
+  }
+
+  /** Every button in display order (group1, then group2), with arrangements applied. */
+  buttons(): ToolboxButtonInfo[] {
+    const list = this.placed()
+    return (['group1', 'group2'] as const).flatMap((name) =>
+      list
+        .filter((e) => e.group === name)
+        .sort(compareEntries)
+        .map((e) => ({ id: e.id, group: e.group, index: e.index, tooltip: this.text(e.tooltip) }))
+    )
+  }
+
+  /**
+   * Override the group and/or index of the button `id`, also one added later. For layout plugins
+   * that let users reorder the toolbox. Removed with the caller; the latest call for an id wins.
+   */
+  arrange(id: string, place: ToolboxArrangement) {
+    const [, setArrangements] = this.arrangements
+    return this.ctx.effect(() => {
+      const item = { id, place }
+      setArrangements((list) => [...list, item])
+      flush()
+      return () => {
+        setArrangements((list) => list.filter((a) => a !== item))
         flush()
       }
     })
