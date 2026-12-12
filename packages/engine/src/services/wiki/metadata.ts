@@ -198,7 +198,7 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
     if (!this.isUserBlocked) return null
     const u = this.userInfo
     return {
-      blockid: u.blockid!,
+      blockid: u.blockid ?? null,
       blockedby: u.blockedby!,
       blockedbyid: u.blockedbyid ?? 0,
       blockreason: u.blockreason!,

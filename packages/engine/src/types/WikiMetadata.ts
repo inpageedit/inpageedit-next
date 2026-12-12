@@ -119,7 +119,8 @@ export interface WikiUserInfo extends Partial<Omit<WikiUserBlockInfo, 'blockpart
 }
 
 export interface WikiUserBlockInfo {
-  blockid: number
+  /** System or composite blocks may have no local block ID. */
+  blockid: number | null
   blockedby: string
   /** Zero identifies a block without an associated user account. */
   blockedbyid: number

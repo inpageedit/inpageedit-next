@@ -14,7 +14,8 @@ describe('wiki 用户封禁', () => {
 
   it.each([
     ['permanent', { ...block, blockexpiry: 'infinite' }, false],
-    ['system', { ...block, blockedbyid: 0, blockexpiry: '2999-01-01T00:00:00Z' }, false],
+    ['system (no ID)', { ...block, blockid: undefined, blockedbyid: 0, blockexpiry: '2999-01-01T00:00:00Z' }, false],
+    ['composite (null ID)', { ...block, blockid: null, blockedbyid: 0, blockexpiry: 'infinite' }, false],
     ['partial', { ...block, blockpartial: true, blockexpiry: '2999-01-01T00:00:00Z' }, true],
     ['legacy partial', { ...block, blockpartial: '' as const, blockexpiry: '2999-01-01T00:00:00Z' }, true],
   ] as const)('recognizes an active %s block', async (_name, detail, partial) => {
@@ -22,7 +23,11 @@ describe('wiki 用户封禁', () => {
     wiki.userinfo = { ...MOCK_USER_INFO, ...detail }
     const { ipe } = await bootEngine({ wiki })
     expect(ipe.wiki.isUserBlocked).toBe(true)
-    expect(ipe.wiki.getBlockInfo()).toMatchObject({ ...detail, blockpartial: partial })
+    expect(ipe.wiki.getBlockInfo()).toMatchObject({
+      ...detail,
+      blockid: detail.blockid ?? null,
+      blockpartial: partial,
+    })
     await ipe.stop()
   })
 

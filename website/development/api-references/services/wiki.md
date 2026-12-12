@@ -30,7 +30,7 @@
 | `inGroup(name): boolean` | 是否属于某个用户组 |
 | `inAnyGroup(...names): boolean` | 是否属于其中任意一个用户组 |
 | `isUserBlocked: boolean` | 是否有仍生效的封禁（包括部分封禁；不表示所有页面禁止编辑） |
-| `getBlockInfo(): WikiUserBlockInfo \| null` | 封禁信息，含 `blockpartial` 和数字 `blockedbyid`（0 表示无对应用户）；未被封禁时为 `null` |
+| `getBlockInfo(): WikiUserBlockInfo \| null` | 封禁信息，含 `blockpartial` 和数字 `blockedbyid`（0 表示无对应用户）；无本地封禁 ID 时 `blockid` 为 `null`，未被封禁时返回 `null` |
 
 ## 地址
 
