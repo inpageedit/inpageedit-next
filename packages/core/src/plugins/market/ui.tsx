@@ -612,18 +612,39 @@ function RegistryManager(props: {
     }
   }
 
-  const sourceInput = (key: 'registryMirror' | 'npmRegistry' | 'npmCdn') => (
-    <label class="ipeps-npm-source">
-      {/* The CDN label shows the template placeholders literally */}
-      <span>{$(`sources.${key}`, { name: '{name}', version: '{version}', path: '{path}' })}</span>
-      <input
-        class="ipeps-input"
-        type="text"
-        value={(props.tick, store.prefs.get(key))}
-        onChange={(e) => void store.prefs.set(key, e.currentTarget.value.trim())}
-      />
-    </label>
-  )
+  const sourceInput = (key: 'registryMirror' | 'npmRegistry' | 'npmCdn') => {
+    // A site that locks a source (preferences.lock) decides it: preferences.set would throw
+    const lock = () => (props.tick, ctx.preferences.getLock('market', key))
+    const lockNote = () => {
+      const l = lock()
+      if (!l) return
+      return fromScript(l.source)
+        ? ctx.$('preferencesUI.lockedByScript')
+        : ctx.$('preferencesUI.lockedBy', { source: l.source })
+    }
+    return (
+      <>
+        <label class="ipeps-npm-source">
+          {/* The CDN label shows the template placeholders literally */}
+          <span>
+            {$(`sources.${key}`, { name: '{name}', version: '{version}', path: '{path}' })}
+          </span>
+          <input
+            class="ipeps-input"
+            type="text"
+            value={(props.tick, store.prefs.get(key))}
+            readonly={!!lock()}
+            onChange={(e) => void store.prefs.set(key, e.currentTarget.value.trim())}
+          />
+        </label>
+        <Show when={lockNote()}>
+          <div class="ipe-pref-locked ipeps-builtin-note">
+            <IconLock class="ipe-icon" /> {lockNote()}
+          </div>
+        </Show>
+      </>
+    )
+  }
 
   const remove = (url: string) => {
     const installed = store.installed.filter((p) => p.registry === url)
