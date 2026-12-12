@@ -22,7 +22,8 @@
    Why：`en.json` 是唯一的英文源；复数 key 的调用方传的是去掉后缀的 key。
 
 4. `params` 保持 `Record<string, unknown>`（含 `count`）。
-   Why：词条来自 JSON import，TypeScript 把 JSON 里的字符串值推成 `string`，拿不到模板字面量，无法推出占位符。
+   Why：词条来自 JSON import，TypeScript 把 JSON 里的字符串值推成 `string`，拿不到模板字面量，无法推出占位符。TypeScript 将来能保留 JSON 字面量类型时，再从占位符推断参数；需要更严参数类型的插件自己包一层。
+   Rejected：词条改写成 `.ts` 加 `as const` 以拿到字面量——放弃 JSON 源文件，维护成本高于收益。
 
 5. 以 `$` 开头的覆盖层定义（`define('$zh-hans', …)`）返回值保持 `Promise<void>`，通过重载区分。
    Why：覆盖层不是命名空间，没有可绑定的 key 空间。
