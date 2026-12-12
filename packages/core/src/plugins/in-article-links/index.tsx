@@ -55,6 +55,8 @@ const Preferences = Schema.object({
 /** Class of the links this plugin inserts */
 export const IN_ARTICLE_LINK_CLASS = 'ipe-in-article-link'
 const CONTENT_SELECTOR = '#mw-content-text'
+/** Where buttons go: the content, and the revision navigation above an old revision */
+const DECORATE_SELECTOR = `${CONTENT_SELECTOR}, #mw-revision-nav`
 
 /**
  * Adds quick-edit links after edit links and quick-diff links after diff links in the page
@@ -232,7 +234,9 @@ export class InArticleLinksService extends Service {
     const refresh = () => {
       clear()
       if (!this.prefs.get('enable') || !this.prefs.get(action)) return
-      for (const info of this.scanAnchors()) {
+      for (const info of [...document.querySelectorAll(DECORATE_SELECTOR)].flatMap((parent) =>
+        this.scanAnchors(parent)
+      )) {
         const link = create(info)
         if (!link) continue
         link.classList.add(IN_ARTICLE_LINK_CLASS)
