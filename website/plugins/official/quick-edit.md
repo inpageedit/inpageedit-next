@@ -70,7 +70,7 @@ title: 快速编辑 Quick Edit
 | `{page.isNew}` | 页面是否不存在（将被创建） |
 | `{section.number}` | 段落编号，`0` 是首段 |
 | `{section.heading}` | 段落标题 |
-| `{section.autocomment}` | 段落自动摘要，形如 `/* 段落标题 */`；编辑首段时为空 |
+| `{section.autocomment}` | 段落自动摘要，形如 `/* 段落标题 */`；编辑首段时为 `/* */`，编辑整页或新建段落时为空 |
 | `{revision.id}` | 被编辑的修订版本号 |
 | `{revision.isOld}` | 是否在编辑历史版本 |
 | `{revision.permalink}` | 该版本的固定链接，形如 `[[Special:Permalink/123|#123]]` |
