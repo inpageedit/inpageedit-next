@@ -62,6 +62,18 @@ title: 插件市场 Plugin Market
 })
 ```
 
+锁定 `marketPlugins` 只锁「已安装」，用户仍可以在「功能」中关闭这个插件。要让它一直启用，再锁定它的 loader 开关：
+
+```js twoslash
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function SitePlugins(ctx) {
+  const id = 'https://registry.ipe.wiki/registry.v2.json#some-plugin'
+  ctx.preferences.lock('marketPlugins', { [id]: {} })
+  ctx.preferences.lock('loader', { [`market:${id}`]: true })
+})
+```
+
+偏好同步生成的锁定代码只包含已保存的值。安装时打开的开关等于默认值、没有保存，所以生成的代码只锁安装；需要锁定启用时，照上面手动加一行 `loader`。
+
 ## 愚人节彩蛋
 
 每年 4 月 1 日（按你的本地日期），IPE 会从官方注册表载入当年的愚人节插件，只运行这一天，不会安装。它出现在插件市场的已安装列表中，点「今天不再加载」可以立即关掉，今年不再出现。
