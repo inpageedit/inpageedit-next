@@ -91,7 +91,7 @@ describe('ctx.wikiTitle resolves ID links', () => {
     const { ipe } = await bootEngine({ wiki })
     const lookup = () => ipe.wikiTitle.newTitleFromPageId(page.pageid)
     const [first, second] = await Promise.all([lookup(), lookup()])
-    expect(wiki.requests.filter((params) => params.pageids === page.pageid)).toHaveLength(1)
+    expect(wiki.requests.filter((params) => params.pageids === String(page.pageid))).toHaveLength(1)
     first?.setTitle('Local change')
     expect(second?.getPrefixedText()).toBe('Original')
 
