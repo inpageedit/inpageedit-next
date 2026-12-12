@@ -20,8 +20,6 @@ title.getSubjectPage().getPrefixedDBKey() // "Template:Hello_world"
 title.getURL({ action: 'edit' }).toString()
 ```
 
-标题模型会合并用于页面名的空格和下划线，并规范化 Unicode。构造和修改都拒绝规范化后的空标题或非法命名空间 ID；修改失败时保留原值。完整的标题合法性仍以 MediaWiki 服务端为准。
-
 ## `IWikiTitle`
 
 | 方法 | 说明 |

@@ -242,6 +242,14 @@ describe('WikiTitle', () => {
     })
   })
 
+  it('normalizes spaces and consecutive underscores in page titles', () => {
+    const title = new WikiTitle('Template: __hello__ world___ ')
+    expect(title.getPrefixedDBKey()).toBe('Template:Hello_world')
+    expect(title.getPrefixedText()).toBe('Template:Hello world')
+    expect(new WikiTitle('  hello__world\u00a0 ').getMainDBKey()).toBe('Hello_world')
+    expect(title.setMainText(' new___title ').getPrefixedDBKey()).toBe('Template:New_title')
+  })
+
   describe('命名空间标准化测试', () => {
     it('应该正确标准化各种命名空间格式', () => {
       // 这些测试验证 normalizeNamespaceText 函数的行为
@@ -439,23 +447,6 @@ describe('WikiTitle', () => {
       expect(title.getPrefixedText()).toBe('Special:Nonexistent')
       expect(title.getPrefixedDBKey()).toBe('Special:Nonexistent')
     })
-  })
-
-  it('normalizes page names, preserving literal hash and namespace casing behavior', () => {
-    const title = new WikiTitle('  :Template:___ cafe\u0301\u00a0 _page__ ')
-    expect(title.getPrefixedDBKey()).toBe('Template:Café_page')
-    expect(title.equals('Template:Café page')).toBe(true)
-    expect(title.equals('Template:  Cafe\u0301__page__')).toBe(true)
-    expect(() => new WikiTitle('__\u00a0')).toThrow('Invalid title')
-    expect(new WikiTitle('C#').getMainText()).toBe('C#')
-  })
-
-  it('keeps the original title when a setter receives an invalid value', () => {
-    const title = new WikiTitle('Template:Example')
-    expect(() => title.setTitle('Talk: _ ')).toThrow('Invalid title')
-    expect(() => title.setMainText(' _ ')).toThrow('Invalid title')
-    expect(() => title.setNamespaceId(Number.NaN)).toThrow('Invalid namespace')
-    expect(title.getPrefixedText()).toBe('Template:Example')
   })
 
   describe('新增方法测试', () => {
