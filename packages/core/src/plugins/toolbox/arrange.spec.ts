@@ -84,3 +84,25 @@ it('applies an arrangement to a button added later', async () => {
   await addButtons()
   expect(ours().map((b) => b.id)).toEqual(['t-b', 't-c', 't-a'])
 })
+
+it('keeps the button element when an unrelated arrangement changes', async () => {
+  await addButtons()
+  const fork = ipe.plugin({
+    inject: ['toolbox'],
+    apply(ctx: InPageEdit) {
+      ctx.toolbox.arrange('t-a', { index: 0 })
+    },
+  })
+  await new Promise((r) => setTimeout(r))
+  const before = ipe.toolbox.container!.querySelector('li[data-id="t-a"]')
+  const other = ipe.plugin({
+    inject: ['toolbox'],
+    apply(ctx: InPageEdit) {
+      ctx.toolbox.arrange('t-c', { index: 5 })
+    },
+  })
+  await new Promise((r) => setTimeout(r))
+  expect(ipe.toolbox.container!.querySelector('li[data-id="t-a"]')).toBe(before)
+  other.dispose()
+  fork.dispose()
+})

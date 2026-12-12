@@ -220,17 +220,25 @@ export class ToolboxService extends Service {
     })
   }
 
+  /** Arranged copies, reused while entry and arrangement are unchanged: `<For>` keys by object, and
+   * a fresh copy would rebuild the button and replay its open animation. */
+  private readonly placedCache = new WeakMap<Entry, { place: ToolboxArrangement; value: Entry }>()
+
   /** Entries with arrangements applied; the latest arrangement of an id wins. */
   private placed(): Entry[] {
     const places = new Map(this.arrangements[0]().map((a) => [a.id, a.place]))
     return this.entries[0]().map((entry) => {
       const place = places.get(entry.id)
       if (!place) return entry
-      return {
+      const cached = this.placedCache.get(entry)
+      if (cached?.place === place) return cached.value
+      const value = {
         ...entry,
         group: place.group ?? entry.group,
         index: 'index' in place ? place.index : entry.index,
       }
+      this.placedCache.set(entry, { place, value })
+      return value
     })
   }
 
