@@ -165,7 +165,7 @@ function formatTime(iso: string) {
 }
 
 export class QuickUploadUIService extends Service {
-  static inject = ['quickUpload', 'modal', 'i18n']
+  static inject = ['quickUpload', 'modal', 'i18n', 'wiki']
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickUploadUI', true)
@@ -187,7 +187,10 @@ export class QuickUploadUIService extends Service {
       const rest = this.recentCache.files.filter((f) => fileTitleKey(f.filename) !== key)
       this.recentCache = { ...this.recentCache, files: [file, ...rest] }
     })
-    ctx.on('clear-cache', () => void (this.recentCache = undefined))
+    ctx.on('clear-cache', () => {
+      this.recentCache = undefined
+      this.urlUploadPermissions = new WeakMap()
+    })
     ctx.i18n.define(
       'quickUploadUI',
       withLocales(
@@ -252,6 +255,33 @@ export class QuickUploadUIService extends Service {
 
   /** Loaded pages of "My recent uploads", shared by every window until the page reloads */
   private recentCache?: { files: QuickUploadRecentFile[]; next?: Record<string, string> }
+
+  /** Share foreign-repo permission lookups across windows, until the cache is cleared. */
+  private urlUploadPermissions = new WeakMap<QuickUploadTarget['client'], Promise<boolean>>()
+
+  private canUploadByUrl(target: QuickUploadTarget): boolean | Promise<boolean> {
+    if (target.isPrimary) {
+      return this.ctx.wiki.hasRight('upload') && this.ctx.wiki.hasRight('upload_by_url')
+    }
+    const { client } = target
+    const cache = this.urlUploadPermissions
+    const cached = cache.get(client)
+    if (cached) return cached
+    const pending = client
+      .get({ action: 'query', meta: 'userinfo', uiprop: 'rights' })
+      .then(({ data }) => {
+        const rights = data?.query?.userinfo?.rights
+        if (!Array.isArray(rights)) throw new Error('Invalid userinfo of the file repository')
+        return rights.includes('upload') && rights.includes('upload_by_url')
+      })
+      .catch(() => {
+        // A transient lookup failure must not affect local uploads or be cached.
+        cache.delete(client)
+        return false
+      })
+    cache.set(client, pending)
+    return pending
+  }
 
   private $(key: string, params?: Record<string, unknown>) {
     return this.ctx.$(`quickUploadUI.${key}`, params)
@@ -426,12 +456,7 @@ export class QuickUploadUIService extends Service {
       const parsed = parsedUrl()
       if (!parsed) return void setUrlError($('remote.invalid'))
       const name = sanitizeFilename(presetName() ?? (urlFilename().trim() || parsed.suggestedName))
-      if (
-        !name ||
-        name.lastIndexOf('.') === 0 ||
-        /[\/\\]/.test(name) ||
-        !isExtensionAllowed(name, target.extensions)
-      ) {
+      if (!isExtensionAllowed(name, target.extensions)) {
         return void setUrlError($('remote.invalidName'))
       }
       appendItems([createItem({ url: parsed.url, sourceName: name })])
@@ -1313,18 +1338,13 @@ export class QuickUploadUIService extends Service {
       .catch((e) => this.ctx.logger('QUICK_UPLOAD_UI').warn('Failed to fetch upload licenses', e))
 
     if (this.ctx.quickUpload.prefs.get('allowUrlUploads')) {
-      void target.client
-        .get({ action: 'query', meta: 'userinfo', uiprop: 'rights' })
-        .then(({ data }) => {
-          if (modal.isDestroyed) return
-          const rights = data?.query?.userinfo?.rights
-          setCanAddUrl(
-            Array.isArray(rights) && rights.includes('upload') && rights.includes('upload_by_url')
-          )
+      const allowed = this.canUploadByUrl(target)
+      if (typeof allowed === 'boolean') setCanAddUrl(allowed)
+      else {
+        void allowed.then((value) => {
+          if (!modal.isDestroyed) setCanAddUrl(value)
         })
-        .catch(() => {
-          // An unavailable permission check must not affect local file uploads.
-        })
+      }
     }
 
     if (options.files?.length) addFiles(options.files)

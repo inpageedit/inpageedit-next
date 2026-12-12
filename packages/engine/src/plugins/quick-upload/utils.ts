@@ -79,6 +79,7 @@ export interface UploadErrorInfo {
   retryable: boolean
 }
 
+const PERMANENT_URL_CODES = ['copyuploaddisabled', 'copyuploadbaddomain']
 const TOO_LARGE_CODES = ['file-too-large', 'filetoolarge', 'file-exceeds-max-size']
 
 /** Classify an upload failure: too large files are not worth retrying, network errors are. */
@@ -102,6 +103,9 @@ export function classifyUploadError(error: unknown): UploadErrorInfo {
     lower.includes('maximum upload size')
   ) {
     return { kind: 'tooLarge', reasons: unique, retryable: false }
+  }
+  if (MediaWikiApiError.is(error) && PERMANENT_URL_CODES.includes(error.code)) {
+    return { kind: 'other', reasons: unique, retryable: false }
   }
   if (lower.includes('network') || lower.includes('timeout') || lower.includes('timed out')) {
     return { kind: 'network', reasons: unique, retryable: true }

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, it, vi } from 'vitest'
+import { flush } from 'solid-js'
 import { setupMockWiki } from '../../../dev/mock'
 import { createBrowserInPageEdit, OfficialFeatures, readPageContext } from '../../browser'
 import { parseUploadUrl } from './url'
@@ -20,6 +21,39 @@ it.each([
 ])('rejects invalid or credentialed URL %s', (url) => {
   expect(parseUploadUrl(url)).toBeUndefined()
 })
+
+it.each([
+  { rights: ['upload'], shown: false },
+  { rights: ['upload', 'upload_by_url'], shown: true },
+])(
+  'uses the loaded rights without requesting userinfo on the primary wiki ($shown)',
+  async ({ rights, shown }) => {
+    const fetch = window.fetch
+    setupMockWiki()
+    const ipe = createBrowserInPageEdit({ page: readPageContext() })
+    try {
+      ipe.plugin(OfficialFeatures)
+      await ipe.start()
+      await ipe.ready
+      ipe.preferences.setDefaults('quickUpload', { allowUrlUploads: true })
+      const target = await ipe.quickUpload.getTarget()
+      await ipe.quickUpload.getLicenses()
+      vi.spyOn(ipe.quickUpload, 'getTarget').mockResolvedValue({
+        ...target,
+        client: ipe.api,
+        isPrimary: true,
+      })
+      vi.spyOn(ipe.wiki, 'hasRight').mockImplementation((right) => rights.includes(right))
+      const get = vi.spyOn(ipe.api, 'get')
+      const view = await ipe.quickUploadUI.open()
+      expect(!!view?.root.querySelector('.ipe-quick-upload__remote form')).toBe(shown)
+      expect(get.mock.calls.some(([params]) => params.meta === 'userinfo')).toBe(false)
+    } finally {
+      await ipe.stop()
+      window.fetch = fetch
+    }
+  }
+)
 
 it.each([
   { enabled: false, rights: ['upload', 'upload_by_url'], shown: false },
@@ -44,16 +78,23 @@ it.each([
       }
       return targetGet(params)
     }) as typeof target.client.get)
-    const view = await ipe.quickUploadUI.open()
-    if (!view) throw new Error('Quick Upload did not open')
-    const remote = () => view.root.querySelector<HTMLFormElement>('.ipe-quick-upload__remote form')
-    if (!scenario.shown) {
-      expect(remote()).toBeNull()
-      expect(get.mock.calls.some(([params]) => params.meta === 'userinfo')).toBe(scenario.enabled)
-      return
-    }
+    expect(target.isPrimary).toBe(false)
+    const [view, otherView] = await Promise.all([
+      ipe.quickUploadUI.open(),
+      ipe.quickUploadUI.open(),
+    ])
+    if (!view || !otherView) throw new Error('Quick Upload did not open')
+    const selector = '.ipe-quick-upload__remote form'
+    const remote = () => view.root.querySelector<HTMLFormElement>(selector)
+    await vi.waitFor(() => {
+      expect(!!otherView.root.querySelector(selector)).toBe(scenario.shown)
+      expect(!!remote()).toBe(scenario.shown)
+    })
+    expect(get.mock.calls.filter(([params]) => params.meta === 'userinfo')).toHaveLength(
+      scenario.enabled ? 1 : 0
+    )
+    if (!scenario.shown) return
 
-    await vi.waitFor(() => expect(remote()).not.toBeNull())
     const reqs = vi.spyOn(ipe.quickUpload, 'upload').mockImplementation(async (request) => {
       if (request.filekey === 'remote-stash') throw new Error('Stash expired')
       return {
@@ -63,31 +104,23 @@ it.each([
         filekey: 'remote-stash',
       }
     })
-    const input = remote()!.querySelector<HTMLInputElement>('input[type=url]')!
-    const name = remote()!.querySelector<HTMLInputElement>('input[type=text]')!
+    const input = () => remote()!.querySelector<HTMLInputElement>('input[type=url]')!
+    const name = () => remote()!.querySelector<HTMLInputElement>('input[type=text]')!
     const change = (field: HTMLInputElement, value: string) => {
       field.value = value
       field.dispatchEvent(new Event('input', { bubbles: true }))
+      flush()
     }
     const submit = () =>
       remote()!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
 
-    change(input, 'https://example.test/.png')
-    await vi.waitFor(() => expect(name.placeholder).toBe('.png'))
+    change(input(), 'https://example.test/.hidden.png?download=1')
+    change(name(), 'tool.exe')
     submit()
     await vi.waitFor(() => expect(remote()!.querySelector('.ipe-alert')).not.toBeNull())
     expect(view.queueItems()).toHaveLength(0)
 
-    change(input, 'https://example.test/.hidden.png?download=1')
-    await vi.waitFor(() => expect(name.placeholder).toBe('.hidden.png'))
-    change(name, '.png')
-    await vi.waitFor(() => expect(remote()!.querySelector('.ipe-alert')).toBeNull())
-    submit()
-    await vi.waitFor(() => expect(remote()!.querySelector('.ipe-alert')).not.toBeNull())
-    expect(view.queueItems()).toHaveLength(0)
-
-    change(name, '')
-    await vi.waitFor(() => expect(remote()!.querySelector('.ipe-alert')).toBeNull())
+    change(name(), '')
     submit()
     expect(view.items()).toHaveLength(0)
     await vi.waitFor(() => expect(view.queueItems()).toHaveLength(1))
@@ -132,6 +165,15 @@ it.each([
     expect(reqs.mock.calls[1][0]).toMatchObject({ filekey: 'remote-stash', ignoreWarnings: true })
     expect(reqs.mock.calls[1][0]).not.toHaveProperty('url')
     expect(reqs.mock.calls[2][0]).toMatchObject({ url: item.url, ignoreWarnings: false })
+
+    await vi.waitFor(() => expect(item.state().status).toBe('warning'))
+    for (const filename of ['.png', 'a/b.png']) {
+      change(input(), 'https://example.test/photo.png')
+      change(name(), filename)
+      submit()
+      await vi.waitFor(() => expect(view.queueItems().at(-1)?.state().filename).toBe(filename))
+    }
+    expect(view.queueItems()).toHaveLength(4)
   } finally {
     await ipe.stop()
     window.fetch = fetch
