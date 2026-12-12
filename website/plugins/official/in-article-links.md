@@ -15,11 +15,11 @@ title: 页内链 In-Article Links
 
 在设置面板的「页内链」分页中（命名空间 `inArticleLinks`）。改动后立即生效，不需要刷新页面。分页底部有一段示例，随开关即时显示正文链接后会出现哪些按钮。
 
-| 键 | 默认值 | 说明 |
-| --- | --- | --- |
-| `enable` | `true` | 启用页内链 |
+| 键          | 默认值 | 说明                         |
+| ----------- | ------ | ---------------------------- |
+| `enable`    | `true` | 启用页内链                   |
 | `quickEdit` | `true` | 在编辑链接旁显示快速编辑按钮 |
-| `redlinks` | `true` | 在红链旁也显示快速编辑按钮 |
+| `redlinks`  | `true` | 在红链旁也显示快速编辑按钮   |
 | `quickDiff` | `true` | 在差异链接旁显示快速差异按钮 |
 
 ```js twoslash
@@ -27,6 +27,27 @@ title: 页内链 In-Article Links
   ctx.preferences.setDefaults('inArticleLinks', { redlinks: false })
 })
 ```
+
+## 样式 {#style}
+
+站点可以在 CSS 中设置下面这些变量来调整按钮的样式，任意选择器都能生效：
+
+| 变量                                    | 默认值        |
+| --------------------------------------- | ------------- |
+| `--ipe-page-link-margin`                | `0 0 0 0.2em` |
+| `--ipe-page-link-padding`               | `0`           |
+| `--ipe-page-link-font-weight`           | `inherit`     |
+| `--ipe-page-link-text-decoration`       | `none`        |
+| `--ipe-page-link-hover-text-decoration` | `underline`   |
+
+```css [MediaWiki:Common.css]
+/* 段落编辑链接旁的快速编辑按钮：去掉左边距 */
+.mw-editsection .ipe-in-article-link {
+  --ipe-page-link-margin: 0;
+}
+```
+
+按钮的颜色跟随皮肤的链接颜色。其余属性（边框、背景等）被 IPE 重置过，以免皮肤的链接样式影响按钮；确实要改它们或颜色时，选择器要带上 `:not(#ipe-_)`，例如 `.mw-editsection .ipe-in-article-link:not(#ipe-_)`，才能达到 IPE 自身规则的优先级。
 
 ## 开发者参考
 

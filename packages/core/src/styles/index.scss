@@ -342,23 +342,26 @@ svg.ipe-icon {
 
 // Links IPE puts into page content (`createLink()`, in-article links). Skins style `#content a`
 // and `.mw-body a`; `:not(#ipe-_)` lifts the rule to id specificity so it wins without !important.
+// That also outranks site CSS, so values a site may want to tune are read from `--ipe-page-link-*`
+// custom properties (documented in plugins/official/in-article-links.md): sites set those with
+// any selector. Do not ask sites to copy `:not(#ipe-_)` for these properties.
 // The colour stays the skin's: the link belongs to the page, whose theme may differ from IPE's.
 a.ipe-page-link:not(#ipe-_) {
   display: inline;
-  margin: 0 0 0 0.2em;
-  padding: 0;
+  margin: var(--ipe-page-link-margin, 0 0 0 0.2em);
+  padding: var(--ipe-page-link-padding, 0);
   border: 0;
   outline: none;
   background: none;
   box-shadow: none;
-  font-weight: inherit;
-  text-decoration: none;
+  font-weight: var(--ipe-page-link-font-weight, inherit);
+  text-decoration: var(--ipe-page-link-text-decoration, none);
   text-shadow: none;
   text-transform: none;
   letter-spacing: normal;
   user-select: none;
   &:hover {
-    text-decoration: underline;
+    text-decoration: var(--ipe-page-link-hover-text-decoration, underline);
   }
 }
 
