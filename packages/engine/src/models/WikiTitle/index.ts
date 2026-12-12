@@ -389,7 +389,10 @@ export function createWikiTitleModel(
     private formatMainForOutput(mode: 'text' | 'db'): string {
       const nsInfo = this.getNamespaceInfo()
       const resolved = this.resolveSpecialFullTitle()
-      const base = resolved ?? this.#title
+      // Collapse MediaWiki title spaces and underscores before formatting the main text.
+      const base = (resolved ?? this.#title)
+        .replace(/[ _\u00a0\u1680\u180e\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/g, ' ')
+        .replace(/^ | $/g, '')
       const converted = mode === 'db' ? titleUtils.toDBKey(base) : titleUtils.toNormalText(base)
       return titleUtils.ensureCase(converted, nsInfo.case)
     }

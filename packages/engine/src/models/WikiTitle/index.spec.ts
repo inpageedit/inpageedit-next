@@ -242,6 +242,14 @@ describe('WikiTitle', () => {
     })
   })
 
+  it('normalizes spaces and consecutive underscores in page titles', () => {
+    const title = new WikiTitle('Template: __hello__ world___ ')
+    expect(title.getPrefixedDBKey()).toBe('Template:Hello_world')
+    expect(title.getPrefixedText()).toBe('Template:Hello world')
+    expect(new WikiTitle('  hello__world\u00a0 ').getMainDBKey()).toBe('Hello_world')
+    expect(title.setMainText(' new___title ').getPrefixedDBKey()).toBe('Template:New_title')
+  })
+
   describe('命名空间标准化测试', () => {
     it('应该正确标准化各种命名空间格式', () => {
       // 这些测试验证 normalizeNamespaceText 函数的行为
