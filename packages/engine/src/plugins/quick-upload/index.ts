@@ -6,6 +6,7 @@ import type { Database } from '../../services/storage/index.js'
 import type { UploadFileParams, WikiImageInfo } from '../../services/wiki/file.js'
 import type { WikiFileRepo } from '../../types/WikiMetadata.js'
 import { buildFilePageText, parseLicenses, sanitizeFilename, type LicenseOption } from './utils.js'
+import { withThumbFallback } from '../../utils/query.js'
 import en from './locales/en.json'
 
 export * from './utils.js'
@@ -278,18 +279,20 @@ export class QuickUploadService extends Service {
     options: { continue?: Record<string, string>; limit?: number } = {}
   ): Promise<QuickUploadRecentUploads> {
     const target = await this.getTarget()
-    const { data } = await target.client.get({
-      action: 'query',
-      generator: 'allimages',
-      gaiuser: this.ctx.wiki.userInfo.name,
-      gaisort: 'timestamp',
-      gaidir: 'older',
-      gailimit: options.limit ?? 30,
-      prop: 'imageinfo',
-      iiprop: 'url|timestamp|size|mime',
-      iiurlwidth: 320,
-      ...options.continue,
-    })
+    const { data } = await withThumbFallback({ iiurlwidth: 320 }, (thumb) =>
+      target.client.get({
+        action: 'query',
+        generator: 'allimages',
+        gaiuser: this.ctx.wiki.userInfo.name,
+        gaisort: 'timestamp',
+        gaidir: 'older',
+        gailimit: options.limit ?? 30,
+        prop: 'imageinfo',
+        iiprop: 'url|timestamp|size|mime',
+        ...thumb,
+        ...options.continue,
+      })
+    )
     const files: QuickUploadRecentFile[] = []
     for (const page of data?.query?.pages ?? []) {
       const info = page.imageinfo?.[0]
