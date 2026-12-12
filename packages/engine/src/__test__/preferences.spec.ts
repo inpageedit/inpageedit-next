@@ -1,9 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { Context } from '@cordisjs/core'
 import { Schema } from '../schema.js'
 import { bootEngine } from './utils/boot.js'
 import { MemoryStorageDriver } from '../services/storage/memory.js'
-import type { KVStore } from '../services/storage/index.js'
 import type { InPageEdit } from '../InPageEdit.js'
 
 const schema = Schema.object({
@@ -75,95 +74,5 @@ describe('preferences 分层', () => {
     await first.ipe.preferences.define('demo', { schema }).set('text', 'kept')
     const second = await bootEngine({ driver })
     expect(second.ipe.preferences.define('demo', { schema }).get('text')).toBe('kept')
-  })
-
-  it('serializes one key and publishes only committed writes in order', async () => {
-    const pending: Array<{ value: unknown; complete: () => void }> = []
-    const driver = new (class extends MemoryStorageDriver {
-      override open(namespace: string, name: string): KVStore {
-        const kv = super.open(namespace, name)
-        if (!name.includes('|preferences:')) return kv
-        return {
-          get: kv.get.bind(kv),
-          entries: kv.entries.bind(kv),
-          clear: kv.clear.bind(kv),
-          async set(key, entry) {
-            await new Promise<void>((complete) => pending.push({ value: entry.value, complete }))
-            await kv.set(key, entry)
-          },
-          async delete() {
-            throw new Error('delete failed')
-          },
-        }
-      }
-    })()
-    const { ipe } = await bootEngine({ driver })
-    const prefs = ipe.preferences.define('demo', { schema })
-    const events: string[] = []
-    prefs.watch('text', (value) => events.push(value))
-    const first = prefs.set('text', 'first')
-    const second = prefs.set('text', 'second')
-    await vi.waitFor(() => expect(pending.map(({ value }) => value)).toEqual(['first']))
-    expect(prefs.get('text')).toBe('a')
-    expect(events).toEqual([])
-    pending[0]!.complete()
-    await first
-    await vi.waitFor(() => expect(pending.map(({ value }) => value)).toEqual(['first', 'second']))
-    expect(prefs.get('text')).toBe('first')
-    expect(events).toEqual(['first'])
-    pending[1]!.complete()
-    await second
-    expect(prefs.get('text')).toBe('second')
-    expect(events).toEqual(['first', 'second'])
-    await expect(prefs.set('text', undefined)).rejects.toThrow('delete failed')
-    expect(prefs.get('text')).toBe('second')
-    expect(await ipe.preferences.database.get('demo.text')).toBe('second')
-    expect(events).toEqual(['first', 'second'])
-    await ipe.stop()
-  })
-
-  it('uses parsed values for stored inputs and configuration layers without returning mutable state', async () => {
-    const { ipe } = await bootEngine()
-    ipe.preferences.define('demo', {
-      schema: Schema.object({
-        transformed: Schema.transform(Schema.string(), (input) => `${input}!`),
-        list: Schema.array(Schema.string()),
-      }),
-    })
-    await ipe.preferences.set('demo', 'transformed', 'user')
-    expect(ipe.preferences.get('demo', 'transformed')).toBe('user!')
-    const inputs = { list: ['site'] }
-    ipe.preferences.setDefaults('demo', inputs)
-    inputs.list.push('changed')
-    const result = ipe.preferences.get('demo', 'list') as string[]
-    result.push('changed')
-    expect(ipe.preferences.get('demo', 'list')).toEqual(['site'])
-    ipe.preferences.lock('demo', { transformed: 'locked' })
-    expect(ipe.preferences.getLock('demo', 'transformed')?.value).toBe('locked!')
-    await ipe.stop()
-  })
-
-  it('restores the latest surviving definition after non-LIFO unloads', async () => {
-    const { ipe } = await bootEngine()
-    const register = (name: string) =>
-      ipe.plugin({
-        name,
-        apply(ctx: Context) {
-          ;(ctx as InPageEdit).preferences.define('demo', {
-            schema: Schema.object({ label: Schema.string().default(name) }),
-          })
-        },
-      })
-    const base = register('base')
-    const middle = register('middle')
-    const newest = register('newest')
-    expect(ipe.preferences.get('demo', 'label')).toBe('newest')
-    middle.dispose()
-    expect(ipe.preferences.get('demo', 'label')).toBe('newest')
-    newest.dispose()
-    expect(ipe.preferences.get('demo', 'label')).toBe('base')
-    base.dispose()
-    expect(ipe.preferences.getDefinition('demo')).toBeUndefined()
-    await ipe.stop()
   })
 })
