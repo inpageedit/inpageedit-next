@@ -21,7 +21,7 @@ title: 快速上传 Quick Upload
 
 - `open({ files?, editor?, filename?, overwrite? })`：打开上传窗口，可预先放入文件；`filename` 指定下一个加入的文件使用的文件名，并自动弹出文件选择框；`overwrite: true` 表示要覆盖最初指定的文件；仅当目标文件名未变且只出现「已存在」警告时自动忽略；传入快速编辑的 `QuickEditView` 作为 `editor` 时，已上传的文件可以「插入到光标处」，插入时调用它的 `insertText()`。确定目标仓库后返回 `QuickUploadView`，失败或用户提前关闭时返回 `undefined`。
 
-`QuickUploadView` 包含 `modal`、`target`、`items()`（上传队列）、`editableSelection()`（按队列顺序返回当前选中且可编辑的文件）、`addFiles(files)` 和 `slots`。`root` 的内部结构不是稳定接口。
+`QuickUploadView` 包含 `modal`、`target`、`items()`（本地文件队列）、`queueItems()`（包括直链在内的完整队列）、`editableSelection()`（按队列顺序返回当前选中且可编辑的本地文件和直链）、`addFiles(files)` 和 `slots`。`root` 的内部结构不是稳定接口。完整队列的条目要么是包含 `file` 的本地文件，要么是包含 `url` 和 `sourceName` 的直链；两者均可通过 `state()` 访问编辑状态。
 
 ## Slots
 

@@ -1,4 +1,12 @@
 {
+  "remote": {
+    "add": "從網址加入",
+    "address": "檔案直接連結",
+    "queue": "加入隊列",
+    "source": "來源：{host}",
+    "invalid": "請輸入不含登入憑證的 HTTP 或 HTTPS 檔案直接連結。",
+    "invalidName": "請輸入檔案名稱，並使用本站允許的副檔名。"
+  },
   "quickUpload": "快速上載",
   "status": {
     "queued": "待上載",

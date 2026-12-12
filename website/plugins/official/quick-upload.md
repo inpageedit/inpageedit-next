@@ -16,6 +16,7 @@ title: 快速上传 Quick Upload
 左边是文件卡片，右边是编辑区；窄屏上两者上下排列。
 
 - **添加文件**：点击「添加文件」卡片，或把文件拖放到窗口中。不在 wiki 允许的扩展名之内的文件会被跳过并提示；超过大小上限的文件直接标为失败，并写明上限。
+- **从网址添加**：站点启用后，拥有目标仓库上传权限的用户可把 HTTP(S) 文件直链加入同一队列。目标 Wiki 在提交时抓取文件，IPE 不预先下载或预览远程文件。可使用从网址推断的文件名，也可自行指定名称。
 - **选择文件**：单击卡片选中一个；Ctrl/⌘ 单击或勾选卡片左上角的复选框加选；Shift 单击选中一段；「全选」选中全部。
 - **编辑区**：
   - 选中一个文件时，显示预览、大小和类型，可以修改目标文件名；上传成功后可以打开文件或文件页面。
@@ -54,6 +55,16 @@ title: 快速上传 Quick Upload
   ctx.preferences.setDefaults('quickUpload', {
     defaultDescription: '{{文件信息\n|来源=\n|作者=\n}}',
   })
+})
+```
+
+### 启用从网址添加
+
+站点管理员确认**目标仓库**已启用 [MediaWiki 的 URL 上传](https://www.mediawiki.org/wiki/Manual:$wgAllowCopyUploads)后，可以在站点脚本启用入口。只有在目标仓库同时拥有 `upload` 和 `upload_by_url` 权限的用户才会看到；实际提交仍受目标站点的来源域名限制、文件大小和其他上传规则约束。
+
+```js twoslash
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
+  ctx.preferences.setDefaults('quickUpload', { allowUrlUploads: true })
 })
 ```
 
