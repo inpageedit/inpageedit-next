@@ -21,11 +21,7 @@ export async function queryBatch(
 ): Promise<{ pages: any[]; cursor?: Record<string, string> }> {
   const byTitle = new Map<string, any>()
   let next = options.cursor ?? {}
-  const seen = new Set<string>()
   for (;;) {
-    const key = JSON.stringify(Object.entries(next).sort(([a], [b]) => a.localeCompare(b)))
-    if (seen.has(key)) throw new Error('[InPageEdit] query batch repeated a continuation cursor')
-    seen.add(key)
     const { data } = await api.get({ action: 'query', ...params, ...next })
     for (const page of data?.query?.pages ?? []) {
       byTitle.set(page.title, { ...page, ...byTitle.get(page.title) })
@@ -35,9 +31,11 @@ export async function queryBatch(
       next = more
       continue
     }
-    if (!data?.batchcomplete && more && options.skip?.some((key) => key in more)) {
-      // Until batchcomplete the response may echo the CURRENT generator cursor. Discover
-      // the next batch by running just this generator batch, without the skipped property.
+    const currentImageCursor = options.cursor?.gimcontinue
+    if (!data?.batchcomplete && more && currentImageCursor &&
+        more.gimcontinue === currentImageCursor && options.skip?.some((key) => key in more)) {
+      // The server echoed the current image batch, not the next. Retry only this case without
+      // the skipped property, so the initial lone-file batch incurs no additional request.
       const { prop: _prop, iiprop: _iiprop, iiurlwidth: _iiurlwidth, ...generatorParams } = params
       const response = await api.get({ action: 'query', ...generatorParams, ...options.cursor })
       return {

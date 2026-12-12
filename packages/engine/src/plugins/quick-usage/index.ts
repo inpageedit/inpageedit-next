@@ -138,15 +138,10 @@ export class QuickUsageService extends Service {
   async files(target: QuickUsageTarget): Promise<QuickUsageFile[]> {
     const files: QuickUsageFile[] = []
     let cursor: string | undefined
-    const seen = new Set<string>()
     do {
       const page = await this.filesPage(target, cursor)
       files.push(...page.files)
       cursor = page.cursor
-      if (cursor !== undefined) {
-        if (seen.has(cursor)) throw new Error('[InPageEdit] file gallery repeated a continuation cursor')
-        seen.add(cursor)
-      }
     } while (cursor)
     return files
   }

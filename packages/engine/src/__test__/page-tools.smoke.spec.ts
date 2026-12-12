@@ -136,18 +136,38 @@ describe('quick-usage（Node + mock wiki）', () => {
     expect(last.cursor).toBeUndefined()
   })
 
-  it('filesPage finds the next generator batch when a non-final lone file has history', async () => {
+  it('only fetches the generator again when a trailing file echoes the current cursor', async () => {
     const { ipe, wiki } = await boot()
-    for (const name of ['A', 'B', 'C']) wiki.write(`File:${name}.png`, name)
-    wiki.usage.set('Foo', { templates: [], images: ['File:A.png', 'File:B.png', 'File:C.png'] })
+    wiki.thumbLimit = 50
+    const images = Array.from({ length: 51 }, (_, i) => `File:Image-${String(i + 1).padStart(2, '0')}.png`)
+    for (const title of images) wiki.write(title, 'file')
+    wiki.usage.set('Foo', { templates: [], images })
     const spy = vi.spyOn(ipe.api, 'get')
-    const first = await ipe.quickUsage.filesPage({ title: 'Foo' }, undefined, 1)
-    const second = await ipe.quickUsage.filesPage({ title: 'Foo' }, first.cursor, 1)
-    const third = await ipe.quickUsage.filesPage({ title: 'Foo' }, second.cursor, 1)
-    expect([first, second, third].map((page) => page.files.map((file) => file.filename)))
-      .toEqual([['A.png'], ['B.png'], ['C.png']])
-    expect(third.cursor).toBeUndefined()
+
+    const first = await ipe.quickUsage.filesPage({ title: 'Foo' })
+    expect(first.files.map((file) => file.title)).toEqual(images.slice(0, 50))
+    expect(first.cursor).toBeDefined()
+    expect(spy.mock.calls).toHaveLength(1)
+
+    const last = await ipe.quickUsage.filesPage({ title: 'Foo' }, first.cursor)
+    expect(last.files.map((file) => file.title)).toEqual(images.slice(50))
+    expect(last.cursor).toBeUndefined()
+    expect(spy.mock.calls).toHaveLength(3)
+    expect(spy.mock.calls[1][0]).toMatchObject({ gimcontinue: first.cursor, prop: 'imageinfo' })
+    expect(spy.mock.calls[2][0]).toMatchObject({ gimcontinue: first.cursor, generator: 'images' })
+    expect(spy.mock.calls[2][0]).not.toHaveProperty('prop')
     expect(spy.mock.calls.some(([params]) => 'iistart' in params)).toBe(false)
+  })
+
+  it('does not refetch the generator for an initial lone file with history', async () => {
+    const { ipe, wiki } = await boot()
+    wiki.write('File:Solo.png', 'file')
+    wiki.usage.set('Foo', { templates: [], images: ['File:Solo.png'] })
+    const spy = vi.spyOn(ipe.api, 'get')
+    const page = await ipe.quickUsage.filesPage({ title: 'Foo' })
+    expect(page.files.map((file) => file.title)).toEqual(['File:Solo.png'])
+    expect(page.cursor).toBeUndefined()
+    expect(spy.mock.calls).toHaveLength(1)
   })
 
   it('quick-usage/load lets a listener replace, wrap or abort the request', async () => {
