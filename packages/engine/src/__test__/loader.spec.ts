@@ -56,6 +56,7 @@ describe('插件加载器', () => {
     ipe.loader.add({ id: 'core', required: true, plugin: () => {} })
     await ipe.preferences.set('loader', 'core', false)
     expect(ipe.loader.isEnabled('core')).toBe(true)
+    await expect(ipe.loader.setEnabled('core', true)).resolves.toBeUndefined()
     await expect(ipe.loader.setEnabled('core', false)).rejects.toThrow()
   })
 
@@ -140,5 +141,82 @@ describe('插件加载器', () => {
     await tick()
     expect(imports).toBe(1)
     expect(state.alive).toBe(true)
+  })
+
+  it('waits for nested Cordis dependencies and async initialization', async () => {
+    const { ipe } = await bootEngine()
+    ipe.provide('loaderProbe')
+    let complete!: () => void
+    const dependency = {
+      inject: ['loaderProbe'],
+      async apply() {
+        await new Promise<void>((resolve) => {
+          complete = resolve
+        })
+      },
+    }
+    ipe.loader.add({
+      id: 'feature',
+      plugin: lazy(async () => dependency),
+    })
+    await tick()
+    expect(ipe.loader.state('feature')?.status).toBe('loading')
+    ipe.set('loaderProbe', true)
+    await tick()
+    expect(ipe.loader.state('feature')?.status).toBe('loading')
+    complete()
+    await tick()
+    expect(ipe.loader.state('feature')?.status).toBe('active')
+    await ipe.stop()
+  })
+
+  it('handles rejected Cordis startup, sync loaders and invalid resolved plugins', async () => {
+    const { ipe } = await bootEngine()
+    const failure = new Error('expected test failure')
+    let shouldFail = true
+    ipe.loader.add({
+      id: 'startup',
+      plugin: async () => {
+        if (shouldFail) throw failure
+      },
+    })
+    ipe.loader.add({
+      id: 'sync',
+      required: true,
+      load: () => {
+        if (shouldFail) throw failure
+        return Promise.resolve(() => {})
+      },
+    })
+    ipe.loader.add({
+      id: 'invalid',
+      load: async () => ({}) as never,
+    })
+    expect(ipe.loader.state('sync')).toEqual({ status: 'error', error: failure })
+    await tick()
+    expect(ipe.loader.state('startup')).toEqual({ status: 'error', error: failure })
+    expect(ipe.loader.state('invalid')?.status).toBe('error')
+
+    shouldFail = false
+    await ipe.loader.setEnabled('startup', true)
+    await ipe.loader.setEnabled('sync', true)
+    await tick()
+    expect(ipe.loader.state('startup')?.status).toBe('active')
+    expect(ipe.loader.state('sync')?.status).toBe('active')
+    await ipe.stop()
+  })
+
+  it('rejects missing or ambiguous plugin sources without registering them', async () => {
+    const { ipe } = await bootEngine()
+    expect(() => ipe.loader.add({ id: 'missing' } as never)).toThrow('exactly one')
+    expect(() =>
+      ipe.loader.add({
+        id: 'both',
+        plugin: () => {},
+        load: async () => () => {},
+      } as never)
+    ).toThrow('exactly one')
+    expect(ipe.loader.list()).toEqual([])
+    await ipe.stop()
   })
 })

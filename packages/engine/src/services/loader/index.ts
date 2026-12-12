@@ -1,4 +1,4 @@
-import { Service, type Context, type ForkScope } from '@cordisjs/core'
+import { ScopeStatus, Service, type Context, type ForkScope } from '@cordisjs/core'
 import type { InPageEdit, IPEPlugin } from '../../InPageEdit.js'
 import { callerName } from '../../utils/caller.js'
 
@@ -25,13 +25,9 @@ export function lazy(load: () => Promise<IPEPlugin | { default: IPEPlugin }>): L
   }
 }
 
-export interface LoaderEntry {
+interface LoaderEntryInfo {
   /** Preference key of the switch: unique, e.g. "quickEdit" */
   id: string
-  /** The plugin. Give this or `load`. */
-  plugin?: IPEPlugin
-  /** Fetches the plugin, each time the entry is turned on (e.g. a market plugin's download) */
-  load?: () => Promise<IPEPlugin>
   /** i18n key or literal text */
   title?: string
   description?: string
@@ -41,11 +37,15 @@ export interface LoaderEntry {
   group?: string
 }
 
+/** Provide a plugin or a function that fetches it on enable, not both. */
+export type LoaderEntry = LoaderEntryInfo &
+  ({ plugin: IPEPlugin; load?: never } | { plugin?: never; load: () => Promise<IPEPlugin> })
+
 export type LoaderStatus = 'disabled' | 'loading' | 'active' | 'error'
 
 export interface LoaderState {
   status: LoaderStatus
-  /** `error`: what `plugin()` threw */
+  /** `error`: download, registration or initialization failure */
   error?: unknown
 }
 
@@ -83,6 +83,8 @@ export class LoaderService extends Service {
   static inject = ['preferences']
 
   private readonly slots = new Map<string, Slot>()
+  private refreshQueued = false
+  private forkChanged = false
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'loader', true)
@@ -99,11 +101,13 @@ export class LoaderService extends Service {
     // A plugin pack installing or dropping a loaded plugin changes `loadedBy`. Cordis reports a
     // disposed fork before removing it from its runtime, so read the result after this tick.
     this.ctx.on('internal/fork', (fork) => {
-      const plugin = fork.runtime.plugin
-      if ([...this.slots.values()].some((slot) => slot.plugin === plugin)) {
-        queueMicrotask(() => this.changed())
+      if ([...this.slots.values()].some((slot) => slot.plugin === fork.runtime.plugin)) {
+        this.forkChanged = true
       }
+      this.queueRefresh()
     })
+    this.ctx.on('internal/status', () => this.queueRefresh())
+    this.ctx.on('internal/service', () => this.queueRefresh())
   }
 
   private changed() {
@@ -112,6 +116,9 @@ export class LoaderService extends Service {
 
   /** Add a switchable plugin and install it if its switch is on. Removed with the caller. */
   add(entry: LoaderEntry) {
+    if ((entry.plugin === undefined) === (entry.load === undefined)) {
+      throw new Error(`[InPageEdit] Loader entry "${entry.id}" needs exactly one of plugin or load`)
+    }
     const caller = this.ctx
     return caller.effect(() => {
       if (this.slots.has(entry.id))
@@ -162,9 +169,15 @@ export class LoaderService extends Service {
   }
 
   async setEnabled(id: string, enabled: boolean) {
-    if (this.slots.get(id)?.entry.required) {
+    const slot = this.slots.get(id)
+    if (!enabled && slot?.entry.required) {
       throw new Error(`[InPageEdit] "${id}" cannot be turned off`)
     }
+    if (enabled && slot?.state.status === 'error' && this.isEnabled(id)) {
+      this.sync(id, true)
+      return
+    }
+    if (slot?.entry.required) return
     const fallback = this.ctx.preferences.getEffectiveDefault(NAMESPACE, id) !== false
     // Store nothing when the choice equals the default, so later site defaults still apply
     await this.ctx.preferences.set(NAMESPACE, id, enabled === fallback ? undefined : enabled)
@@ -187,15 +200,64 @@ export class LoaderService extends Service {
   }
 
   private setState(slot: Slot, state: LoaderState) {
+    if (slot.state.status === state.status && slot.state.error === state.error) return
     slot.state = state
     this.changed()
   }
 
-  private sync(id: string) {
+  private queueRefresh() {
+    if (this.refreshQueued) return
+    this.refreshQueued = true
+    queueMicrotask(() => {
+      this.refreshQueued = false
+      if (!this.ctx.scope.isActive) return
+      for (const slot of this.slots.values()) this.refreshState(slot)
+      if (this.forkChanged) {
+        this.forkChanged = false
+        this.changed()
+      }
+    })
+  }
+
+  /** A feature can install other Cordis plug-ins; track scopes owned by its fork/runtime. */
+  private refreshState(slot: Slot) {
+    if (!slot.fork || !this.isEnabled(slot.entry.id)) return
+    const children = new Map<object, ForkScope[]>()
+    for (const runtime of this.ctx.registry.values()) {
+      for (const child of runtime.children) {
+        const owner = child.parent.scope
+        const list = children.get(owner)
+        if (list) list.push(child)
+        else children.set(owner, [child])
+      }
+    }
+    const scopes = new Set<Context['scope']>()
+    const visit = (fork: ForkScope) => {
+      if (scopes.has(fork)) return
+      scopes.add(fork)
+      for (const child of children.get(fork) ?? []) visit(child)
+      if (!fork.runtime.isReusable && !scopes.has(fork.runtime)) {
+        scopes.add(fork.runtime)
+        for (const child of children.get(fork.runtime) ?? []) visit(child)
+      }
+    }
+    visit(slot.fork)
+    const failed = [...scopes].find((scope) => scope.status === ScopeStatus.FAILED)
+    if (failed) this.setState(slot, { status: 'error', error: failed.error })
+    else if (
+      [...scopes].some(
+        (scope) => scope.status !== ScopeStatus.ACTIVE || !scope.isActive || !scope.ready
+      )
+    )
+      this.setState(slot, { status: 'loading' })
+    else this.setState(slot, { status: 'active' })
+  }
+
+  private sync(id: string, retry = false) {
     const slot = this.slots.get(id)
     if (!slot) return
     const enabled = this.isEnabled(id)
-    if (enabled === (slot.state.status !== 'disabled')) return
+    if (enabled === (slot.state.status !== 'disabled') && !retry) return
     const run = ++slot.run
     if (!enabled) {
       slot.fork?.dispose()
@@ -203,27 +265,43 @@ export class LoaderService extends Service {
       this.setState(slot, { status: 'disabled' })
       return
     }
+    if (retry) {
+      slot.fork?.dispose()
+      slot.fork = undefined
+    }
+    const current = () => slot.run === run && this.slots.get(id) === slot
+    const fail = (error: unknown) => {
+      if (!current()) return
+      this.logger.error(`Failed to load ${id}`, error)
+      this.setState(slot, { status: 'error', error })
+    }
+    this.setState(slot, { status: 'loading' })
+    if (!current()) return
     const { plugin, load } = slot.entry
-    if (plugin) {
-      this.install(slot, plugin)
-    } else if (load) {
-      this.setState(slot, { status: 'loading' })
-      load().then(
-        (resolved) => {
-          if (slot.run === run && this.slots.get(id) === slot) this.install(slot, resolved)
-        },
-        (error) => {
-          if (slot.run !== run || this.slots.get(id) !== slot) return
-          this.logger.error(`Failed to load ${id}`, error)
-          this.setState(slot, { status: 'error', error })
-        }
-      )
+    try {
+      if (plugin !== undefined) {
+        this.install(slot, plugin)
+      } else {
+        void Promise.resolve(load!())
+          .then((resolved) => {
+            if (current()) this.install(slot, resolved)
+          })
+          .catch(fail)
+      }
+    } catch (error) {
+      fail(error)
     }
   }
 
   private install(slot: Slot, plugin: IPEPlugin) {
     slot.plugin = plugin
-    slot.fork = slot.ctx.plugin(plugin as any)
-    this.setState(slot, { status: 'active' })
+    const run = slot.run
+    const fork = slot.ctx.plugin(plugin as any)
+    if (slot.run !== run || this.slots.get(slot.entry.id) !== slot) {
+      fork.dispose()
+      return
+    }
+    slot.fork = fork
+    this.refreshState(slot)
   }
 }
