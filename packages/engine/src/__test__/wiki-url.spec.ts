@@ -17,10 +17,13 @@ describe('ctx.getUrl', () => {
 
   it('preserves query-style article and script parameters', async () => {
     const wiki = new MockWiki()
-    wiki.siteInfo.general = {
-      ...wiki.siteInfo.general,
-      articlepath: '/w/index.php?title=$1&mode=default&tag=original&lang=zh',
-      script: '/w/index.php?tenant=example',
+    wiki.siteInfo = {
+      ...wiki.siteInfo,
+      general: {
+        ...wiki.siteInfo.general,
+        articlepath: '/w/index.php?title=$1&mode=default&tag=original&lang=zh',
+        script: '/w/index.php?tenant=example',
+      },
     }
     const { ipe } = await bootEngine({ wiki })
     const params = { action: 'edit', tag: ['a', 'b'], mode: 'new' }
@@ -40,6 +43,7 @@ describe('ctx.getUrl', () => {
     )
     expect(titleUrl.searchParams.get('title')).toBe('Help:Foo_bar')
     expect(titleUrl.searchParams.getAll('tag')).toEqual(['a', 'b'])
+    await ipe.stop()
   })
 
   it('replaces supplied keys without dropping repeated URL parameters', () => {
