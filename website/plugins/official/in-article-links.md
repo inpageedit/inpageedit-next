@@ -28,6 +28,27 @@ title: 页内链 In-Article Links
 })
 ```
 
+## 样式 {#style}
+
+站点可以在 CSS 中设置下面这些变量来调整按钮的样式，任意选择器都能生效：
+
+| 变量 | 默认值 |
+| --- | --- |
+| `--ipe-page-link-margin` | `0 0 0 0.2em` |
+| `--ipe-page-link-padding` | `0` |
+| `--ipe-page-link-font-weight` | `inherit` |
+| `--ipe-page-link-text-decoration` | `none` |
+| `--ipe-page-link-hover-text-decoration` | `underline` |
+
+```css [MediaWiki:Common.css]
+/* 段落编辑链接旁的快速编辑按钮：去掉左边距 */
+.mw-editsection .ipe-in-article-link {
+  --ipe-page-link-margin: 0;
+}
+```
+
+按钮的颜色跟随皮肤的链接颜色。其余属性（边框、背景等）被 IPE 重置过，以免皮肤的链接样式影响按钮；确实要改它们或颜色时，选择器要带上 `:not(#ipe-_)`，例如 `.mw-editsection .ipe-in-article-link:not(#ipe-_)`，才能达到 IPE 自身规则的优先级。
+
 ## 开发者参考
 
 本功能的服务接口、slots 与事件见 [API 参考：页内链 In-Article Links](/development/api-references/features/in-article-links)。
