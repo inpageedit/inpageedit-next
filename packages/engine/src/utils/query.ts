@@ -17,11 +17,15 @@ interface ApiGet {
 export async function queryBatch(
   api: ApiGet,
   params: MwApiParams,
-  options: { cursor?: Record<string, string>; follow: string[] }
+  options: { cursor?: Record<string, string>; follow: string[]; skip?: string[] }
 ): Promise<{ pages: any[]; cursor?: Record<string, string> }> {
   const byTitle = new Map<string, any>()
   let next = options.cursor ?? {}
+  const seen = new Set<string>()
   for (;;) {
+    const key = JSON.stringify(Object.entries(next).sort(([a], [b]) => a.localeCompare(b)))
+    if (seen.has(key)) throw new Error('[InPageEdit] query batch repeated a continuation cursor')
+    seen.add(key)
     const { data } = await api.get({ action: 'query', ...params, ...next })
     for (const page of data?.query?.pages ?? []) {
       byTitle.set(page.title, { ...page, ...byTitle.get(page.title) })
@@ -30,6 +34,16 @@ export async function queryBatch(
     if (!data?.batchcomplete && more && options.follow.some((key) => key in more)) {
       next = more
       continue
+    }
+    if (!data?.batchcomplete && more && options.skip?.some((key) => key in more)) {
+      // Until batchcomplete the response may echo the CURRENT generator cursor. Discover
+      // the next batch by running just this generator batch, without the skipped property.
+      const { prop: _prop, iiprop: _iiprop, iiurlwidth: _iiurlwidth, ...generatorParams } = params
+      const response = await api.get({ action: 'query', ...generatorParams, ...options.cursor })
+      return {
+        pages: [...byTitle.values()],
+        cursor: generatorCursor(response.data?.continue, params.generator),
+      }
     }
     return { pages: [...byTitle.values()], cursor: generatorCursor(more, params.generator) }
   }

@@ -136,6 +136,20 @@ describe('quick-usage（Node + mock wiki）', () => {
     expect(last.cursor).toBeUndefined()
   })
 
+  it('filesPage finds the next generator batch when a non-final lone file has history', async () => {
+    const { ipe, wiki } = await boot()
+    for (const name of ['A', 'B', 'C']) wiki.write(`File:${name}.png`, name)
+    wiki.usage.set('Foo', { templates: [], images: ['File:A.png', 'File:B.png', 'File:C.png'] })
+    const spy = vi.spyOn(ipe.api, 'get')
+    const first = await ipe.quickUsage.filesPage({ title: 'Foo' }, undefined, 1)
+    const second = await ipe.quickUsage.filesPage({ title: 'Foo' }, first.cursor, 1)
+    const third = await ipe.quickUsage.filesPage({ title: 'Foo' }, second.cursor, 1)
+    expect([first, second, third].map((page) => page.files.map((file) => file.filename)))
+      .toEqual([['A.png'], ['B.png'], ['C.png']])
+    expect(third.cursor).toBeUndefined()
+    expect(spy.mock.calls.some(([params]) => 'iistart' in params)).toBe(false)
+  })
+
   it('quick-usage/load lets a listener replace, wrap or abort the request', async () => {
     const wiki = new MockWikiPageTools()
     wiki.write('Foo', 'x')

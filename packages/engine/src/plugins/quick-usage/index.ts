@@ -138,10 +138,15 @@ export class QuickUsageService extends Service {
   async files(target: QuickUsageTarget): Promise<QuickUsageFile[]> {
     const files: QuickUsageFile[] = []
     let cursor: string | undefined
+    const seen = new Set<string>()
     do {
       const page = await this.filesPage(target, cursor)
       files.push(...page.files)
       cursor = page.cursor
+      if (cursor !== undefined) {
+        if (seen.has(cursor)) throw new Error('[InPageEdit] file gallery repeated a continuation cursor')
+        seen.add(cursor)
+      }
     } while (cursor)
     return files
   }
@@ -181,8 +186,9 @@ export class QuickUsageService extends Service {
         },
         {
           cursor: cursor ? { gimcontinue: cursor, continue: 'gimcontinue||' } : undefined,
-          // Not iistart: that walks a lone file's older versions, the gallery shows the current one
           follow: ['iicontinue'],
+          // iistart normally walks a lone file's history, not the next gallery batch.
+          skip: ['iistart'],
         }
       )
     )

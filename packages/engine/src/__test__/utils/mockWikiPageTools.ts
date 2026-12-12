@@ -66,6 +66,16 @@ export class MockWikiPageTools extends MockWiki {
     const limit = params.gimlimit === 'max' ? all.length : Number(params.gimlimit)
     const offset = Number(params.gimcontinue ?? 0)
     const batch = all.slice(offset, offset + limit)
+    const end = offset + limit
+    if (params.prop !== 'imageinfo') {
+      return {
+        batchcomplete: true,
+        ...(end < all.length && {
+          continue: { gimcontinue: String(end), continue: 'gimcontinue||' },
+        }),
+        query: { pages: batch.map((title) => ({ ns: 6, title })) },
+      }
+    }
     const from = Number(params.iicontinue ?? 0)
     const pages = batch.map((title, i) => {
       const info = this.fileInfo(title)
@@ -81,9 +91,15 @@ export class MockWikiPageTools extends MockWiki {
         query: { pages },
       }
     }
-    const end = offset + limit
-    if (end >= all.length && batch.length === 1 && 'imageinfo' in pages[0]) {
-      return { continue: { iistart: '2013-03-02T10:36:29Z', continue: '||' }, query: { pages } }
+    if (batch.length === 1 && 'imageinfo' in pages[0]) {
+      return {
+        continue: {
+          iistart: '2013-03-02T10:36:29Z',
+          ...(params.gimcontinue && { gimcontinue: params.gimcontinue }),
+          continue: params.gimcontinue ? 'gimcontinue||' : '||',
+        },
+        query: { pages },
+      }
     }
     return {
       batchcomplete: true,
