@@ -51,6 +51,18 @@ describe('quick-move（Node + mock wiki）', () => {
     expect(wiki.moves).toHaveLength(0)
   })
 
+  it('checks the final move titles after before-submit changes them', async () => {
+    const { ipe, wiki } = await boot()
+    wiki.write('Foo', 'content')
+    const stop = ipe.on('quick-move/before-submit', (options) => { options.to = ' foo ' })
+    await expect(ipe.quickMove.move({ from: 'Foo', to: 'Bar' })).rejects.toThrow()
+    expect(wiki.moves).toHaveLength(0)
+    stop()
+    ipe.on('quick-move/before-submit', (options) => { options.to = '  Bar  ' })
+    await expect(ipe.quickMove.move({ from: 'Foo', to: 'Other' }))
+      .resolves.toMatchObject({ from: 'Foo', to: 'Bar' })
+  })
+
   it('before-submit 监听器可以中止移动', async () => {
     const wiki = new MockWikiPageTools()
     wiki.write('Foo', 'x')
@@ -64,6 +76,17 @@ describe('quick-move（Node + mock wiki）', () => {
 })
 
 describe('quick-redirect（Node + mock wiki）', () => {
+  it('checks the final redirect titles after before-submit changes them', async () => {
+    const { ipe, wiki } = await boot()
+    const stop = ipe.on('quick-redirect/before-submit', (options) => { options.to = ' alias ' })
+    await expect(ipe.quickRedirect.create({ from: 'Alias', to: 'Bar' })).rejects.toThrow()
+    expect(wiki.pages.has('Alias')).toBe(false)
+    stop()
+    ipe.on('quick-redirect/before-submit', (options) => { options.to = '  Bar  ' })
+    await ipe.quickRedirect.create({ from: 'Alias', to: 'Other' })
+    expect(wiki.pages.get('Alias')!.revisions[0].content).toBe('#REDIRECT [[:Bar]]')
+  })
+
   it('创建重定向；来源已存在时默认不覆盖', async () => {
     const wiki = new MockWikiPageTools()
     const { ipe } = await boot(wiki)

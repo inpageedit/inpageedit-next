@@ -124,9 +124,10 @@ export class QuickMoveService extends Service {
    * options left out are off.
    */
   async move(input: QuickMoveOptions): Promise<QuickMoveResult> {
-    const options = this.normalize(input)
-    const aborted = await this.ctx.serial('quick-move/before-submit', options)
+    const draft = this.normalize(input)
+    const aborted = await this.ctx.serial('quick-move/before-submit', draft)
     if (aborted !== undefined) throw new QuickMoveAbortError(aborted)
+    const options = this.normalize(draft)
 
     const { from, to, reason, ...flags } = options
     // moveTo() turns movetalk/movesubpages on unless told otherwise: pass every flag explicitly

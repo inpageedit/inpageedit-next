@@ -98,9 +98,10 @@ export class QuickRedirectService extends Service {
 
   /** Create the page `from` as a redirect to `to`. */
   async create(input: QuickRedirectOptions): Promise<WikiPageActionEditResult> {
-    const options = this.normalize(input)
-    const aborted = await this.ctx.serial('quick-redirect/before-submit', options)
+    const draft = this.normalize(input)
+    const aborted = await this.ctx.serial('quick-redirect/before-submit', draft)
     if (aborted !== undefined) throw new QuickRedirectAbortError(aborted)
+    const options = this.normalize(draft)
 
     const { data } = await this.ctx.wikiPage.newBlankPage({ title: options.from }).edit({
       text: redirectText(options.to),
