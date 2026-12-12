@@ -201,6 +201,11 @@ quick-edit tab. The shapes here (form fields, label keys, tab hooks) are the one
 - `ctx.i18n.define('myPlugin', { en: {…}, 'zh-hans': {…} })`; `en` is the source and final fallback.
   Read with `ctx.$('.key', params)` (relative to the namespace this plugin defined) or
   `ctx.$('ns.key')`. A bare `ctx.$('key')` throws.
+- `define` returns a handle whose `$` is bound to the namespace and typed from `en`:
+  `const i18n = ctx.i18n.define('myPlugin', { en, 'zh-hans': zhHans })`, then `i18n.$('title')`.
+  It is also the load promise (`await` it to wait for lazy locales). Narrow the params of some keys
+  with `.typed<{ progress: { count: number; total: number }; title: void }>()`; only keys of `en`
+  are accepted. Prefer this to hand-written `t` wrappers.
 - Templates: `{name}`, `{a.b}`, `{#x}…{/x}` (if truthy), `{^x}…{/x}` (if falsy), `\{` for a literal
   brace. No expressions, no positional `{{ $1 }}`. Plurals via `key_one` / `key_other` and a
   numeric `count` param.

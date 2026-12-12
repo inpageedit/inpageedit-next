@@ -18,6 +18,48 @@ export interface TranslateOptions {
   fallback?: string
 }
 
+type PluralSuffix = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other'
+type StripPlural<K extends string> = K extends `${infer Base}_${PluralSuffix}` ? Base : K
+
+/** Keys of a message object as `$` takes them: nested objects become dot paths, plural suffixes merge. */
+export type MessageKeys<M> = string extends keyof M
+  ? string
+  : {
+      [K in keyof M & string]: M[K] extends Record<string, unknown>
+        ? `${K}.${MessageKeys<M[K]>}`
+        : StripPlural<K>
+    }[keyof M & string]
+
+/** Keys of a namespace, inferred from its `en` source; `string` when that cannot be read statically. */
+export type SourceKeys<S> = S extends { en: infer E }
+  ? E extends (...args: any[]) => any
+    ? string
+    : MessageKeys<E>
+  : string
+
+type TranslateArgs<P, Key> = Key extends keyof P
+  ? [P[Key]] extends [void]
+    ? []
+    : [params: P[Key]]
+  : [params?: Record<string, unknown>]
+
+/**
+ * What `define(namespace, …)` returns: the promise that settles once the current language is
+ * loaded, plus `$` bound to the namespace. Messages given as objects are usable at once.
+ */
+export interface I18nHandle<K extends string = string, P = {}> extends Promise<void> {
+  readonly namespace: string
+  /** `handle.$('title')` is `ctx.$('<namespace>.title')`. */
+  $<Key extends K>(key: Key, ...params: TranslateArgs<P, Key>): string
+  /**
+   * Narrows the params of some keys (`void`: no params); unlisted keys keep loose params.
+   * Types only: returns this same handle.
+   */
+  typed<
+    Q extends { [Key in K]?: Record<string, unknown> | void } & Record<Exclude<keyof Q, K>, never>,
+  >(): I18nHandle<K, Q>
+}
+
 declare module '@inpageedit/engine' {
   interface InPageEdit {
     i18n: I18nService
@@ -157,7 +199,12 @@ export class I18nService extends Service {
    *
    * Both are removed with the caller.
    */
-  define(target: string, sources: Record<string, MessageSource> | Messages): Promise<void> {
+  define(target: `$${string}`, messages: Messages): Promise<void>
+  define<const S extends Record<string, MessageSource>>(
+    namespace: string,
+    sources: S
+  ): I18nHandle<SourceKeys<S>>
+  define(target: string, sources: Record<string, MessageSource> | Messages) {
     if (target.startsWith('$')) {
       this.defineOverride(target, sources as Messages)
       return Promise.resolve()
@@ -165,7 +212,14 @@ export class I18nService extends Service {
     if (RESERVED_NAMESPACES.includes(target)) {
       throw new Error(`[InPageEdit] i18n namespace "${target}" is reserved`)
     }
-    return this.defineNamespace(target, sources as Record<string, MessageSource>)
+    const ready = this.defineNamespace(target, sources as Record<string, MessageSource>)
+    const handle: I18nHandle = Object.assign(ready, {
+      namespace: target,
+      $: (key: string, params?: Record<string, unknown>) =>
+        this.translate(`.${key}`, params, { namespace: target }),
+      typed: () => handle as any,
+    })
+    return handle
   }
 
   private defineNamespace(
@@ -177,7 +231,8 @@ export class I18nService extends Service {
       throw new Error(`[InPageEdit] Invalid i18n namespace "${namespace}"`)
     }
     const map = new Map<string, MessageSource>()
-    for (const [locale, source] of Object.entries(sources)) map.set(toMediaWikiLanguageCode(locale), source)
+    for (const [locale, source] of Object.entries(sources))
+      map.set(toMediaWikiLanguageCode(locale), source)
     if (!internal) this.scopeNamespaces.set(this.ctx.scope, namespace)
     this.ctx.effect(() => {
       this.sources.set(namespace, map)
