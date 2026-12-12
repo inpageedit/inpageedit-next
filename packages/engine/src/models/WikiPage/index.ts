@@ -93,30 +93,32 @@ export function createWikiPageModel(api: ApiClient): WikiPageConstructor {
       rvslots: 'main',
       curtimestamp: 1,
     }
-    static readonly DEFAULT_PAGE_INFO: PageInfo = {
-      pageid: 0,
-      ns: 0,
-      title: '',
-      contentmodel: 'wikitext',
-      pagelanguage: '',
-      pagelanguagehtmlcode: '',
-      pagelanguagedir: 'ltr',
-      lastrevid: 0,
-      length: 0,
-      protection: [],
-      restrictiontypes: [],
-      fullurl: '',
-      canonicalurl: '',
-      editurl: '',
-      varianttitles: {},
-      actions: {
-        edit: true,
-        move: false,
-        delete: false,
-      },
-      revisions: [],
-      templates: [],
-      images: [],
+    private static makeDefaultPageInfo(): PageInfo {
+      return {
+        pageid: 0,
+        ns: 0,
+        title: '',
+        contentmodel: 'wikitext',
+        pagelanguage: '',
+        pagelanguagehtmlcode: '',
+        pagelanguagedir: 'ltr',
+        lastrevid: 0,
+        length: 0,
+        protection: [],
+        restrictiontypes: [],
+        fullurl: '',
+        canonicalurl: '',
+        editurl: '',
+        varianttitles: {},
+        actions: {
+          edit: true,
+          move: false,
+          delete: false,
+        },
+        revisions: [],
+        templates: [],
+        images: [],
+      }
     }
 
     constructor(
@@ -131,7 +133,7 @@ export function createWikiPageModel(api: ApiClient): WikiPageConstructor {
         }
       })
       this.pageInfo = {
-        ...WikiPage.DEFAULT_PAGE_INFO,
+        ...WikiPage.makeDefaultPageInfo(),
         ...pageInfo,
       }
     }

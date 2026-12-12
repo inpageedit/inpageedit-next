@@ -11,6 +11,11 @@ describe('模板引擎', () => {
     expect(renderTemplate('你好，{user.name}', { user: { name: 'Foo' } })).toBe('你好，Foo')
   })
 
+  it('reads public own data, including dictionaries without prototypes', () => {
+    const page = Object.assign(Object.create(null), { title: 'Example' })
+    expect(renderTemplate('{page.title} ({page.unknown})', { page })).toBe('Example ()')
+  })
+
   it('未定义变量渲染为空字符串', () => {
     expect(renderTemplate('a{nope}b')).toBe('ab')
     expect(renderTemplate('a{x.y.z}b', { x: null })).toBe('ab')

@@ -77,7 +77,9 @@ function lookup(scope: unknown, path: string): unknown {
   let cur: any = scope
   for (const part of path.split('.')) {
     if (cur === null || cur === undefined) return undefined
-    cur = cur[part]
+    const property = Object.getOwnPropertyDescriptor(cur, part)
+    if (!property || !Object.prototype.hasOwnProperty.call(property, 'value')) return undefined
+    cur = property.value
   }
   return cur
 }

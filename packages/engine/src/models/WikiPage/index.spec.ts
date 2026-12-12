@@ -73,3 +73,17 @@ describe('WikiPage 编辑时间戳', () => {
     expect(edit.basetimestamp).toBeUndefined()
   })
 })
+
+describe('WikiPage defaults', () => {
+  it('keeps mutable default page fields local to each instance', () => {
+    const { api } = createFakeApi()
+    const WikiPage = createWikiPageModel(api)
+    const first = WikiPage.newBlankPage({ title: 'First' })
+    const second = WikiPage.newBlankPage({ title: 'Second' })
+    first.pageInfo.actions.move = true
+    first.pageInfo.restrictiontypes.push('edit')
+    expect(second.pageInfo.actions.move).toBe(false)
+    expect(second.pageInfo.restrictiontypes).toEqual([])
+    expect(second.revisions).not.toBe(first.revisions)
+  })
+})
