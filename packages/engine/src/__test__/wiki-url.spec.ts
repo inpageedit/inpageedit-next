@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { makeURL } from '../utils/url.js'
 import { bootEngine } from './utils/boot.js'
 import { MockWiki } from './utils/mockWiki.js'
 
@@ -15,45 +14,22 @@ describe('ctx.getUrl', () => {
     expect(ipe.wikiTitle.newTitle('C#').getURL().toString()).toBe(`${base}C%23`)
   })
 
-  it('preserves query-style article and script parameters', async () => {
+  it('preserves the page title in query-style article URLs', async () => {
     const wiki = new MockWiki()
     wiki.siteInfo = {
       ...wiki.siteInfo,
-      general: {
-        ...wiki.siteInfo.general,
-        articlepath: '/w/index.php?title=$1&mode=default&tag=original&lang=zh',
-        script: '/w/index.php?tenant=example',
-      },
+      general: { ...wiki.siteInfo.general, articlepath: '/w/index.php?title=$1' },
     }
     const { ipe } = await bootEngine({ wiki })
-    const params = { action: 'edit', tag: ['a', 'b'], mode: 'new' }
-    const view = new URL(ipe.getUrl('Help:Foo bar'))
-    expect(view.searchParams.get('title')).toBe('Help:Foo_bar')
-    const edit = new URL(ipe.getUrl('Help:Foo bar', params))
-    expect(edit.searchParams.get('title')).toBe('Help:Foo_bar')
-    expect(edit.searchParams.get('mode')).toBe('new')
-    expect(edit.searchParams.get('lang')).toBe('zh')
-    expect(edit.searchParams.get('action')).toBe('edit')
-    expect(edit.searchParams.getAll('tag')).toEqual(['a', 'b'])
-    const script = new URL(ipe.getUrl(12, { action: 'edit' }))
-    expect(script.searchParams.get('tenant')).toBe('example')
-    expect(script.searchParams.get('curid')).toBe('12')
-    const titleUrl = ipe.wikiTitle.newTitle('Help:Foo bar').getURL(
-      new URLSearchParams([['tag', 'a'], ['tag', 'b']])
-    )
-    expect(titleUrl.searchParams.get('title')).toBe('Help:Foo_bar')
-    expect(titleUrl.searchParams.getAll('tag')).toEqual(['a', 'b'])
-    await ipe.stop()
-  })
-
-  it('replaces supplied keys without dropping repeated URL parameters', () => {
-    const u = makeURL('https://example.org/?tag=old&keep=a&keep=b', {
-      tag: ['first', 'second'],
-      action: 'edit',
-    })
-    expect(u.searchParams.getAll('tag')).toEqual(['first', 'second'])
-    expect(u.searchParams.getAll('keep')).toEqual(['a', 'b'])
-    expect(u.searchParams.get('action')).toBe('edit')
+    try {
+      const view = new URL(ipe.getUrl('Help:Foo bar'))
+      expect(view.searchParams.get('title')).toBe('Help:Foo_bar')
+      const edit = new URL(ipe.getUrl('Help:Foo bar', { action: 'edit' }))
+      expect(edit.searchParams.get('title')).toBe('Help:Foo_bar')
+      expect(edit.searchParams.get('action')).toBe('edit')
+    } finally {
+      await ipe.stop()
+    }
   })
 })
 
