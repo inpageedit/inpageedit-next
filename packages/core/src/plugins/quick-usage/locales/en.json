@@ -1,12 +1,12 @@
 {
   "templates": "Templates Used",
-  "images": "Images Used",
+  "images": "Files Used",
   "backlinks": "Pages Linking Here",
   "loadMore": "Load more",
   "empty": "None.",
   "tab": {
     "templates": "Templates",
-    "images": "Images",
+    "images": "Files",
     "backlinks": "Links here"
   },
   "missing": "Missing",

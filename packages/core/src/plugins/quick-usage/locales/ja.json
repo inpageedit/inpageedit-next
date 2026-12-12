@@ -1,12 +1,12 @@
 {
   "templates": "使用されているテンプレート",
-  "images": "使用された画像",
+  "images": "使用されているファイル",
   "backlinks": "リンク元",
   "loadMore": "さらに読み込む",
   "empty": "ありません。",
   "tab": {
     "templates": "テンプレート",
-    "images": "画像",
+    "images": "ファイル",
     "backlinks": "リンク元"
   },
   "missing": "見つかりません",

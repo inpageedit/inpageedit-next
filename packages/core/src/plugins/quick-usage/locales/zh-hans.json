@@ -1,12 +1,12 @@
 {
   "templates": "使用的模板",
-  "images": "使用的图片",
+  "images": "使用的文件",
   "backlinks": "链入页面",
   "loadMore": "加载更多",
   "empty": "无。",
   "tab": {
     "templates": "模板",
-    "images": "图片",
+    "images": "文件",
     "backlinks": "链入"
   },
   "missing": "缺失",
