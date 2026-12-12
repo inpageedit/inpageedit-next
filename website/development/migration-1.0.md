@@ -830,7 +830,7 @@ mw.hook('InPageEdit.ready').add(() => {
 - **③ 给链接加样式**：
   - 类名 `ipe__in-article-link` 在 1.0 中改为 `ipe-in-article-link`，见[样式类名对照](#css-classes)。
   - `ipe.on(...)` 挂在根实例上，副作用无法被回收；要监听事件，请在 `__IPE_MODULES__` 的模块里用 `ctx.on(...)`。
-  - `in-article-links/anchor-parsed` 只在一个链接**第一次**被解析时触发。用户修改相关设置后，IPE 会重建快速编辑链接，但不会再次触发这个事件，新建的链接就拿不到这些类。只想改外观时，更可靠的做法是在站点 CSS 中直接为 `.mw-editsection .ipe-in-article-link` 写样式。
+  - `in-article-links/anchor-parsed` 只在一个链接**第一次**被解析时触发。用户修改相关设置后，IPE 会重建快速编辑链接，但不会再次触发这个事件，新建的链接就拿不到这些类。只想改外观时，更可靠的做法是在站点 CSS 中直接为 `.mw-editsection .ipe-in-article-link:not(#ipe-_)` 写样式。IPE 给页面中的链接设置的默认样式用了 `a.ipe-page-link:not(#ipe-_)`，带上 `:not(#ipe-_)` 才能达到 id 级别的优先级并覆盖它，无需 `!important`。
 
 改写为 1.0：
 
@@ -860,8 +860,9 @@ document.body.append(
 ```
 
 ```css [MediaWiki:Gadget-InPageEditNext.css]
-/* Style the quick-edit links next to section edit links */
-.mw-editsection .ipe-in-article-link {
+/* Style the quick-edit links next to section edit links.
+   :not(#ipe-_) outranks IPE's own a.ipe-page-link:not(#ipe-_) */
+.mw-editsection .ipe-in-article-link:not(#ipe-_) {
   /* …… */
 }
 ```
