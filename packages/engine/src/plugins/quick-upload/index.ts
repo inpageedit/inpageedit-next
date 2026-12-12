@@ -76,9 +76,9 @@ export type QuickUploadResult =
   | {
       result: 'Success'
       filename: string
-      /** Direct URL of the uploaded file */
+      /** Direct URL of the uploaded file, or empty when unavailable */
       fileUrl: string
-      /** URL of the file page on this wiki */
+      /** URL of the file page on this wiki, or empty when unavailable */
       pageUrl: string
       imageinfo?: WikiImageInfo
     }
@@ -356,12 +356,17 @@ export class QuickUploadService extends Service {
     } catch (error) {
       outcome = { error }
     }
-    const rewritten = await this.ctx.serial('quick-upload/upload-result', {
-      request,
-      target,
-      ...outcome,
-    })
-    if (rewritten) outcome = { result: rewritten }
+    try {
+      const rewritten = await this.ctx.serial('quick-upload/upload-result', {
+        request,
+        target,
+        ...outcome,
+      })
+      if (rewritten) outcome = { result: rewritten }
+    } catch (error) {
+      if (!('result' in outcome) || outcome.result.result !== 'Success') throw error
+      this.ctx.logger('InPageEdit').warn('Upload succeeded, but an upload-result listener failed', error)
+    }
     if ('error' in outcome) throw outcome.error
 
     const { result } = outcome
@@ -373,6 +378,15 @@ export class QuickUploadService extends Service {
     return result
   }
 
+  private uploadLink(resolve: () => string): string {
+    try {
+      return resolve()
+    } catch (error) {
+      this.ctx.logger('InPageEdit').warn('Upload succeeded, but a file link could not be constructed', error)
+      return ''
+    }
+  }
+
   private toResult(data: any, filename: string, target: QuickUploadTarget): QuickUploadResult {
     const upload = data?.upload
     if (upload?.result === 'Success') {
@@ -380,8 +394,10 @@ export class QuickUploadService extends Service {
       return {
         result: 'Success',
         filename: name,
-        fileUrl: upload.imageinfo?.url || this.ctx.wikiFile.getFileUrl(`File:${name}`, target.repo),
-        pageUrl: this.ctx.wiki.getUrl(`File:${name}`),
+        fileUrl: upload.imageinfo?.url || this.uploadLink(
+          () => this.ctx.wikiFile.getFileUrl(`File:${name}`, target.repo)
+        ),
+        pageUrl: this.uploadLink(() => this.ctx.wiki.getUrl(`File:${name}`)),
         imageinfo: upload.imageinfo,
       }
     }
