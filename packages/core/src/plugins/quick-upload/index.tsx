@@ -172,7 +172,7 @@ export class QuickUploadUIService extends Service {
     // Optimistic update of "My recent uploads". Pending files stay out: allimages lists only
     // published files, so a refresh would drop them again.
     ctx.on('quick-upload/uploaded', (request, result) => {
-      if (!this.recentCache || result.result !== 'Success') return
+      if (!this.recentCache || !result.fileUrl || !result.pageUrl) return
       const mime = result.imageinfo?.mime || request.file?.type || ''
       const file: QuickUploadRecentFile = {
         filename: result.filename,
@@ -839,6 +839,8 @@ export class QuickUploadUIService extends Service {
               <a href={s().fileUrl} target="_blank" rel="noopener noreferrer">
                 {$('openFileUrl')}
               </a>
+            </Show>
+            <Show when={s().pageUrl}>
               <a href={s().pageUrl} target="_blank" rel="noopener noreferrer">
                 {$('openFilePage')}
               </a>

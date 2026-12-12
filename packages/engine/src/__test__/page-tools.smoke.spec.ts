@@ -43,6 +43,16 @@ describe('quick-move（Node + mock wiki）', () => {
     expect(sent.reason).toBe('[IPE-NEXT] Quick move')
   })
 
+  it('does not report a committed move as failed when a moved observer throws', async () => {
+    const { ipe, wiki } = await boot()
+    wiki.write('Foo', 'content')
+    ipe.on('quick-move/moved', () => { throw new Error('observer failed') })
+    await expect(ipe.quickMove.move({ from: 'Foo', to: 'Bar' }))
+      .resolves.toMatchObject({ from: 'Foo', to: 'Bar' })
+    expect(wiki.moves).toHaveLength(1)
+    expect(wiki.pages.get('Bar')!.revisions[0].content).toBe('content')
+  })
+
   it('来源与目标为同一标题（仅下划线/首字母大小写不同）时拒绝', async () => {
     const { ipe, wiki } = await boot()
     expect(() => ipe.quickMove.normalize({ from: 'foo_bar', to: 'Foo bar' })).toThrow()
@@ -64,6 +74,14 @@ describe('quick-move（Node + mock wiki）', () => {
 })
 
 describe('quick-redirect（Node + mock wiki）', () => {
+  it('does not report a committed redirect as failed when a created observer throws', async () => {
+    const { ipe, wiki } = await boot()
+    ipe.on('quick-redirect/created', () => { throw new Error('observer failed') })
+    await expect(ipe.quickRedirect.create({ from: 'Alias', to: 'Target' }))
+      .resolves.toMatchObject({ result: 'Success' })
+    expect(wiki.pages.get('Alias')!.revisions).toHaveLength(1)
+  })
+
   it('创建重定向；来源已存在时默认不覆盖', async () => {
     const wiki = new MockWikiPageTools()
     const { ipe } = await boot(wiki)

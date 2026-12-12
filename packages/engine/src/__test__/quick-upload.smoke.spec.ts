@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { LoggerLevel } from '@inpageedit/logger'
 import { InPageEdit } from '../InPageEdit.js'
 import { QuickUploadService, QuickUploadAbortError } from '../plugins/quick-upload/index.js'
@@ -85,6 +85,19 @@ describe('quick-upload 全流程（Node + mock 外部文件仓库）', () => {
       ipe.quickUpload.upload({ filename: 'Stop.png', file: png('y') })
     ).rejects.toBeInstanceOf(QuickUploadAbortError)
     dispose()
+  })
+
+  it('preserves a committed upload when local URL or plugin callbacks fail', async () => {
+    const { ipe, repo } = await boot()
+    vi.spyOn(ipe.wiki, 'getUrl').mockImplementation(() => { throw new Error('cannot build URL') })
+    const published: string[] = []
+    ipe.on('quick-upload/upload-result', async () => { throw new Error('result listener failed') })
+    ipe.on('quick-upload/uploaded', (_, result) => void published.push(result.filename))
+    ipe.on('quick-upload/uploaded', () => { throw new Error('observer failed') })
+    await expect(ipe.quickUpload.upload({ filename: 'Ok.png', file: png('a') }))
+      .resolves.toMatchObject({ result: 'Success', filename: 'Ok.png', pageUrl: '' })
+    expect(published).toEqual(['Ok.png'])
+    expect(repo.files.size).toBe(1)
   })
 
   it('API 错误直接抛出', async () => {

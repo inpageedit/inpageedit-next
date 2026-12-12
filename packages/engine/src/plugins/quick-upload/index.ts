@@ -1,5 +1,6 @@
 import { Service } from '@cordisjs/core'
 import { Schema } from '../../schema.js'
+import { afterWikiWrite } from '../../utils/afterWikiWrite.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { ApiClient } from '../../services/api.js'
 import type { Database } from '../../services/storage/index.js'
@@ -355,16 +356,23 @@ export class QuickUploadService extends Service {
     } catch (error) {
       outcome = { error }
     }
-    const rewritten = await this.ctx.serial('quick-upload/upload-result', {
-      request,
-      target,
-      ...outcome,
-    })
-    if (rewritten) outcome = { result: rewritten }
+    try {
+      const rewritten = await this.ctx.serial('quick-upload/upload-result', {
+        request,
+        target,
+        ...outcome,
+      })
+      if (rewritten) outcome = { result: rewritten }
+    } catch (error) {
+      if (!('result' in outcome) || outcome.result.result !== 'Success') throw error
+      this.ctx.logger('ENGINE').warn('Upload succeeded, but an upload-result listener failed', error)
+    }
     if ('error' in outcome) throw outcome.error
 
     const { result } = outcome
-    if (result.result === 'Success') this.ctx.emit('quick-upload/uploaded', request, result)
+    if (result.result === 'Success') {
+      afterWikiWrite(this.ctx, 'Upload', () => this.ctx.emit('quick-upload/uploaded', request, result), undefined)
+    }
     return result
   }
 
@@ -375,8 +383,12 @@ export class QuickUploadService extends Service {
       return {
         result: 'Success',
         filename: name,
-        fileUrl: upload.imageinfo?.url || this.ctx.wikiFile.getFileUrl(`File:${name}`, target.repo),
-        pageUrl: this.ctx.wiki.getUrl(`File:${name}`),
+        fileUrl: upload.imageinfo?.url || afterWikiWrite(
+          this.ctx, 'Upload', () => this.ctx.wikiFile.getFileUrl(`File:${name}`, target.repo), ''
+        ),
+        pageUrl: afterWikiWrite(
+          this.ctx, 'Upload', () => this.ctx.wiki.getUrl(`File:${name}`), ''
+        ),
         imageinfo: upload.imageinfo,
       }
     }

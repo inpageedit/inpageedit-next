@@ -1,5 +1,6 @@
 import { Service } from '@cordisjs/core'
 import { Schema } from '../../schema.js'
+import { afterWikiWrite } from '../../utils/afterWikiWrite.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { IWikiTitle } from '../../models/WikiTitle/index.js'
 import type { WikiPageActionEditResult } from '../../models/WikiPage/types/WikiPageActionEdit.js'
@@ -106,10 +107,12 @@ export class QuickRedirectService extends Service {
       summary: options.reason,
       createonly: !options.overwrite || undefined,
     })
-    this.ctx.emit('quick-redirect/created', options, data.edit, {
-      from: this.ctx.wikiTitle.newTitle(data.edit.title),
-      to: this.ctx.wikiTitle.newTitle(options.to),
-    })
+    afterWikiWrite(this.ctx, 'Redirect', () => {
+      this.ctx.emit('quick-redirect/created', options, data.edit, {
+        from: this.ctx.wikiTitle.newTitle(data.edit.title),
+        to: this.ctx.wikiTitle.newTitle(options.to),
+      })
+    }, undefined)
     return data.edit
   }
 }
