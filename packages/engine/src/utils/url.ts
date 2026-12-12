@@ -48,6 +48,18 @@ export const makeSearchParams = (params?: Record<string, any>): URLSearchParams 
   return sp
 }
 
+/** Overlay supplied values without discarding unrelated defaults or collapsing repeated keys. */
+export function mergeSearchParams(target: URLSearchParams, supplied: URLSearchParams): void {
+  const overridden = new Set<string>()
+  for (const [key, value] of supplied) {
+    if (!overridden.has(key)) {
+      target.delete(key)
+      overridden.add(key)
+    }
+    target.append(key, value)
+  }
+}
+
 /**
  * Create a URL object with the given parameters.
  *
@@ -58,13 +70,7 @@ export const makeSearchParams = (params?: Record<string, any>): URLSearchParams 
 export const makeURL = (url: string | URL, params?: Record<string, any>, hash?: string): URL => {
   const u = new URL(url)
 
-  const existingParams = new URLSearchParams(u.search)
-  const newParams = makeSearchParams(params)
-  for (const [key, value] of newParams.entries()) {
-    existingParams.set(key, value)
-  }
-
-  u.search = existingParams.toString()
+  mergeSearchParams(u.searchParams, makeSearchParams(params))
   u.hash = hash || ''
   return u
 }

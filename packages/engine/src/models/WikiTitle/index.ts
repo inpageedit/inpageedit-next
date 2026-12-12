@@ -1,5 +1,5 @@
 import { WikiSiteInfo } from '../../types/WikiMetadata'
-import { wikiUrlencode } from '../../utils/url.js'
+import { mergeSearchParams, wikiUrlencode } from '../../utils/url.js'
 
 // 使用 WeakMap 避免内存泄漏
 const caches = new WeakMap<WikiSiteInfo, WikiTitleConstructor>()
@@ -483,9 +483,7 @@ export function createWikiTitleModel(
       if (params) {
         const searchParams =
           params instanceof URLSearchParams ? params : new URLSearchParams(params)
-        searchParams.forEach((value, key) => {
-          url.searchParams.set(key, value)
-        })
+        mergeSearchParams(url.searchParams, searchParams)
       }
       return url
     }
