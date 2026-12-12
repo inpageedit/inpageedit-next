@@ -57,3 +57,37 @@ it('keeps minor edit checked after a failed shortcut submission and uses it on n
     window.fetch = fetch
   }
 })
+
+it('keeps an unsafe section conflict draft open without refreshing or sending another edit', async () => {
+  const fetch = window.fetch
+  const wiki = setupMockWiki()
+  const ipe = createBrowserInPageEdit({ page: readPageContext() })
+  try {
+    ipe.plugin(OfficialFeatures)
+    await ipe.start()
+    await ipe.ready
+    const view = await ipe.quickEditUI.open({ title: 'Example', section: 2, reloadAfterSave: false })
+    if (!view) throw new Error('Quick Edit did not open')
+    const originalText = view.session.originalText
+    const originalRevision = view.session.revision
+    const safeRefresh = vi.fn()
+    ipe.on('quick-edit-ui/conflict', safeRefresh)
+    view.setText('Unsaved section draft')
+    wiki.write('Example', 'lead\n== History ==\nOnly one section now.\n')
+
+    pressSave(view.textarea)
+    await vi.waitFor(() => expect(document.body.textContent).toContain(ipe.$('quickEdit.error.sectionChanged')))
+    expect(view.getText()).toBe('Unsaved section draft')
+    expect(view.session.originalText).toBe(originalText)
+    expect(view.session.revision).toBe(originalRevision)
+    expect(safeRefresh).not.toHaveBeenCalled()
+
+    pressSave(view.textarea)
+    await vi.waitFor(() => expect(document.body.textContent).toContain(ipe.$('quickEdit.error.refreshRequired')))
+    expect(wiki.requests.filter(({ action }) => action === 'edit')).toHaveLength(1)
+    expect(view.getText()).toBe('Unsaved section draft')
+  } finally {
+    await ipe.stop()
+    window.fetch = fetch
+  }
+})

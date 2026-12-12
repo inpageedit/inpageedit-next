@@ -157,13 +157,16 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     const { ipe } = await boot(wiki)
     const session = await ipe.quickEdit.load({ title: 'Foo' })
     wiki.delete('Foo')
+    const start = wiki.requests.length
     const error = await ipe.quickEdit
       .submit(session, { ...session.defaults, text: 'x' })
       .catch((e) => e)
     expect(error).toBeInstanceOf(QuickEditConflictError)
     expect(error.cause.code).toBe('nosuchpageid')
-    expect(error.refreshError).toBeInstanceOf(Error)
+    expect(error.refreshError.message).toBe(ipe.$('quickEdit.error.targetChanged'))
+    expect(wiki.requests.slice(start).some((entry) => entry.prop?.includes('revisions'))).toBe(false)
     expect(session.page.isNew).toBe(false)
+    await expect(ipe.quickEdit.refresh(session)).rejects.toThrow(ipe.$('quickEdit.error.targetChanged'))
     await expect(ipe.quickEdit.submit(session, { ...session.defaults, text: 'mine' })).rejects.toThrow(
       ipe.$('quickEdit.error.refreshRequired')
     )
@@ -175,12 +178,14 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     const session = await ipe.quickEdit.load({ title: 'Foo' })
     expect(session.page.isNew).toBe(true)
     wiki.write('Foo', 'someone else')
+    const start = wiki.requests.length
 
     const submission = { ...session.defaults, text: 'mine' }
     const error = await ipe.quickEdit.submit(session, submission).catch((e) => e)
     expect(error).toBeInstanceOf(QuickEditConflictError)
     expect(error.cause.code).toBe('articleexists')
-    expect(error.refreshError).toBeInstanceOf(Error)
+    expect(error.refreshError.message).toBe(ipe.$('quickEdit.error.targetChanged'))
+    expect(wiki.requests.slice(start).some((entry) => entry.prop?.includes('revisions'))).toBe(false)
     expect(session.page.isNew).toBe(true)
     expect(session.originalText).toBe('')
 
@@ -207,6 +212,24 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     await expect(ipe.quickEdit.submit(session, submission)).rejects.toThrow(
       ipe.$('quickEdit.error.refreshRequired')
     )
+  })
+
+  it('preserves a deleted-section error from MediaWiki without trying the old section number', async () => {
+    const wiki = new MockWiki()
+    wiki.write('Foo', 'lead\n== A ==\na\n== B ==\nb\n')
+    const { ipe } = await boot(wiki)
+    const session = await ipe.quickEdit.load({ title: 'Foo', section: 2 })
+    wiki.write('Foo', 'lead\n== A ==\na\n')
+    const start = wiki.requests.length
+    ipe.on('quick-edit/conflict', () => { throw new Error('listener failure') })
+    const error = await ipe.quickEdit
+      .submit(session, { ...session.defaults, text: '== B ==\nmine\n' })
+      .catch((e) => e)
+    expect(error).toBeInstanceOf(QuickEditConflictError)
+    expect(error.cause.code).toBe('nosuchsection')
+    expect(error.refreshError.message).toBe(ipe.$('quickEdit.error.sectionChanged'))
+    expect(wiki.requests.slice(start).some((entry) => entry.prop?.includes('revisions'))).toBe(false)
+    expect(session.originalText).toBe('== B ==\nb\n')
   })
 
   it('rejects overlapping submit and refresh before a write can start', async () => {

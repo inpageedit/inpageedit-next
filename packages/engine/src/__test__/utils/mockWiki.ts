@@ -81,6 +81,7 @@ export class MockWiki {
       }
       if (params.pageids) {
         for (const [t, p] of this.pages) if (p.pageid === Number(params.pageids)) title = t
+        if (!title) return { query: { pages: [{ pageid: Number(params.pageids), missing: true }] } }
       }
       return {
         curtimestamp: this.now(),
@@ -95,6 +96,8 @@ export class MockWiki {
           (params.assertuser && params.assertuser !== this.userinfo.name)) {
         return error('assertnameduserfailed')
       }
+      if (params.title !== undefined && params.pageid !== undefined) return error('invalidparammix')
+      if (params.title === undefined && params.pageid === undefined) return error('missingparam')
       const title = params.pageid
         ? Array.from(this.pages).find(([, page]) => page.pageid === Number(params.pageid))?.[0]
         : String(params.title)
@@ -102,6 +105,11 @@ export class MockWiki {
       const page = this.pages.get(title)
       const latest = page?.revisions.at(-1)
       if (params.createonly && page) return error('articleexists')
+      if (params.nocreate && !page) return error('missingtitle')
+      if (latest && Number(params.section) > 0 &&
+          Number(params.section) > (latest.content.match(/^==/gm)?.length ?? 0)) {
+        return error('nosuchsection')
+      }
       if (latest && ((params.baserevid && latest.revid !== Number(params.baserevid)) ||
           (params.basetimestamp && latest.timestamp > params.basetimestamp))) {
         return error('editconflict')

@@ -377,18 +377,32 @@ export class QuickEditService extends Service {
         })
         result = data.edit
       } catch (error) {
-        if (!MediaWikiApiError.is(error) ||
-            (!CONFLICT_CODES.includes(error.code) &&
-              !(state.pageId && ['nosuchpageid', 'missingtitle'].includes(error.code)))) throw error
+        if (!MediaWikiApiError.is(error)) throw error
+        const targetChanged = error.code === 'pagedeleted' ||
+          (state.pageId ? ['nosuchpageid', 'missingtitle'].includes(error.code) : error.code === 'articleexists')
+        const sectionChanged = typeof state.section === 'number' && state.section > 0 &&
+          error.code === 'nosuchsection'
+        if (!targetChanged && !sectionChanged && !CONFLICT_CODES.includes(error.code)) throw error
         state.needsRefresh = true
         let refreshError: Error | undefined
-        try {
-          await this.refreshState(session, state)
-        } catch (e) {
-          refreshError = e instanceof Error ? e : new Error(String(e))
+        if (targetChanged || sectionChanged) {
+          // The server already established that the original target no longer exists.
+          refreshError = new Error(this.ctx.$(targetChanged
+            ? 'quickEdit.error.targetChanged'
+            : 'quickEdit.error.sectionChanged'))
+        } else {
+          try {
+            await this.refreshState(session, state)
+          } catch (e) {
+            refreshError = e instanceof Error ? e : new Error(String(e))
+          }
         }
-        this.ctx.emit('quick-edit/conflict', session, submission, error, refreshError)
-        throw new QuickEditConflictError(error, session, refreshError)
+        const conflict = new QuickEditConflictError(error, session, refreshError)
+        // Listener failures must not replace the original MediaWiki conflict.
+        void this.ctx.parallel('quick-edit/conflict', session, submission, error, refreshError).catch(
+          (e) => this.ctx.logger('QUICK_EDIT').warn('Quick edit conflict listener failed', e)
+        )
+        throw conflict
       }
 
       state.saved = true
@@ -414,9 +428,24 @@ export class QuickEditService extends Service {
   private async refreshState(session: QuickEditSession, state: EditState) {
     this.getState(session)
     const section = typeof state.section === 'number' ? state.section : undefined
-    const latest = state.pageId
-      ? await this.ctx.wikiPage.newFromPageId(state.pageId, section)
-      : await this.ctx.wikiPage.newFromTitle(state.title, false, section)
+    let latest: IWikiPage
+    try {
+      latest = state.pageId
+        ? await this.ctx.wikiPage.newFromPageId(state.pageId, section)
+        : await this.ctx.wikiPage.newFromTitle(state.title, false, section)
+    } catch (error) {
+      // MediaWiki returns a missing page ID without a title; WikiPage preserves that response as the cause.
+      const data = error instanceof Error
+        ? error.cause as { query?: { pages?: { pageid?: number; missing?: boolean }[] } } | undefined
+        : undefined
+      const pages = data?.query?.pages
+      if (state.pageId && Array.isArray(pages) &&
+          pages.some((page) => page?.pageid === state.pageId && page.missing === true)) {
+        state.needsRefresh = true
+        throw new Error(this.ctx.$('quickEdit.error.targetChanged'), { cause: error })
+      }
+      throw error
+    }
     this.getState(session)
     if (latest.pageid !== state.pageId || latest.title !== state.title) {
       state.needsRefresh = true
