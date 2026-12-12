@@ -108,10 +108,14 @@ jobs:
       - name: Move canary to the stable release
         if: steps.npm-tag.outputs.tag == 'latest'
         env:
+          # The repo's .npmrc points at a read-only mirror; tags live on npmjs.
+          NPM_REGISTRY: https://registry.npmjs.org
+          # OIDC trusted publishing covers `npm publish` only, not `npm dist-tag`.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           PKG: '@inpageedit/vite-plugin'
           VERSION: ${{ steps.package-version.outputs.version }}
         run: |
-          CANARY=$(npm view "$PKG" dist-tags.canary 2>/dev/null || true)
+          CANARY=$(npm view "$PKG" dist-tags.canary --registry "$NPM_REGISTRY" 2>/dev/null || true)
           if [[ -z "$CANARY" ]]; then
             echo "$PKG has no canary"
             exit 0
@@ -122,7 +126,11 @@ jobs:
             echo "canary stays on the newer $CANARY"
             exit 0
           fi
-          npm dist-tag add "$PKG@$VERSION" canary
+          if [[ -z "$NODE_AUTH_TOKEN" ]]; then
+            echo "::warning::NPM_TOKEN is not set; move canary by hand: npm dist-tag add $PKG@$VERSION canary"
+            exit 0
+          fi
+          npm dist-tag add "$PKG@$VERSION" canary --registry "$NPM_REGISTRY"
 
   release-notes:
     needs: publish
