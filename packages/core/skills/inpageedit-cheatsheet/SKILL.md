@@ -859,7 +859,8 @@ type QuickUploadResult =
 
 UI: `open({ files?, editor?: QuickEditView, filename?, overwrite? }) →
 Promise<QuickUploadView | undefined>`. `editor` enables "insert at cursor" (calls its
-`insertText`). `QuickUploadView`: `modal`, `target`, `items()` (queue), `addFiles(files)`,
+`insertText`). `QuickUploadView`: `modal`, `target`, `items()` (queue),
+`editableSelection()` (selected files with editable fields, in queue order), `addFiles(files)`,
 `slots`, `root` (unstable).
 
 Slots: `notices` (top), `fileFields` (below the selected file's fields), `footer` (end of shared

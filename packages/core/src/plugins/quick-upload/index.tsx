@@ -91,6 +91,8 @@ export interface QuickUploadView {
   root: HTMLElement
   slots: QuickUploadSlots
   items: Accessor<QuickUploadItem[]>
+  /** The selected files whose fields may be edited, in queue order. */
+  editableSelection: Accessor<readonly QuickUploadItem[]>
   addFiles(files: File[]): void
 }
 
@@ -1179,7 +1181,15 @@ export class QuickUploadUIService extends Service {
       },
     })
 
-    const view: QuickUploadView = { modal, target, root, slots, items, addFiles }
+    const view: QuickUploadView = {
+      modal,
+      target,
+      root,
+      slots,
+      items,
+      editableSelection: editable,
+      addFiles,
+    }
     // Destroy, not Close: disposing the plugin destroys the window without closing it
     modal.on(modal.Event.Destroy, () => {
       for (const id of [...objectUrls.keys()]) revoke(id)
