@@ -382,7 +382,8 @@ ignored.
 
 Summary templates (`quickEdit.summary*`) use the template syntax below with variables `page`
 (`title`, `isNew`), `section` (`number`, `heading`, `autocomment`), `revision` (`id`, `isOld`,
-`permalink`), `user.name`, `site.name`.
+`permalink`), `user.name`, `site.name`. For an explicit lead edit (`section: 0`),
+`section.autocomment` is `/* */`.
 
 ---
 

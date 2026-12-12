@@ -246,7 +246,7 @@ export class QuickEditService extends Service {
       session.section = {
         number: target.section,
         heading,
-        autocomment: sectionAutocomment(heading),
+        autocomment: target.section === 0 ? '/* */' : sectionAutocomment(heading),
       }
     }
     session.revision = rev?.revid

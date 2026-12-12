@@ -34,6 +34,27 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('lead\n== 历史 ==\nnew\n')
   })
 
+  it('uses an empty section marker only when editing the lead', async () => {
+    const wiki = new MockWiki()
+    wiki.write('Foo', 'lead\n== History ==\nbody\n')
+    const { ipe } = await boot(wiki)
+
+    const lead = await ipe.quickEdit.load({ title: 'Foo', section: 0 })
+    expect(lead.originalText).toBe('lead\n')
+    expect(lead.defaults.summary).toBe('/* */ [IPE-NEXT] Quick edit')
+
+    const full = await ipe.quickEdit.load({ title: 'Foo' })
+    expect(full.defaults.summary).toBe('[IPE-NEXT] Quick edit')
+    const next = await ipe.quickEdit.load({ title: 'Foo', section: 'new' })
+    expect(next.defaults.summary).toBe('[IPE-NEXT] Quick edit')
+
+    await ipe.preferences.set('quickEdit', 'summary', 'Custom {section.autocomment}')
+    expect(ipe.quickEdit.renderSummary(lead)).toBe('Custom /* */')
+    const explicit = await ipe.quickEdit.load({ title: 'Foo', section: 0, summary: 'Explicit' })
+    expect(explicit.defaults.summary).toBe('Explicit')
+    await ipe.stop()
+  })
+
   it('保存成功的会话不能再次提交，refresh 后可以继续', async () => {
     const wiki = new MockWiki()
     wiki.write('Foo', 'base')
