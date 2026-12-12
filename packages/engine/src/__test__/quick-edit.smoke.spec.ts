@@ -184,19 +184,28 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('mine')
   })
 
-  it('段落编辑冲突后重新获取的是同一段落', async () => {
+  it('does not submit the old section number again after an inserted section causes a conflict', async () => {
     const wiki = new MockWiki()
     wiki.write('Foo', 'lead\n== A ==\na\n== B ==\nb\n')
     const { ipe } = await boot(wiki)
     const session = await ipe.quickEdit.load({ title: 'Foo', section: 2 })
-    wiki.write('Foo', 'lead\n== A ==\na\n== B ==\nb2\n')
+    const newer = 'lead\n== A ==\na\n== X ==\nx\n== B ==\nb\n'
+    wiki.write('Foo', newer)
 
-    const error = await ipe.quickEdit
-      .submit(session, { ...session.defaults, text: '== B ==\nmine\n' })
-      .catch((e) => e)
-    expect(error).toBeInstanceOf(QuickEditConflictError)
-    expect(session.originalText).toBe('== B ==\nb2\n')
+    const submission = { ...session.defaults, text: '== B ==\nb edited\n' }
+    const first = await ipe.quickEdit.submit(session, submission).catch((e) => e)
+    const second = await ipe.quickEdit.submit(session, submission).catch((e) => e)
+    expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe(newer)
+    expect(wiki.requests.filter(({ action }) => action === 'edit')).toHaveLength(1)
+    expect(first).toBeInstanceOf(QuickEditConflictError)
+    expect(first.cause.code).toBe('editconflict')
+    expect(first.requiresReopen).toBe(true)
+    expect(second).toBe(first)
+    const requestCount = wiki.requests.length
+    await expect(ipe.quickEdit.refresh(session)).rejects.toBe(first)
+    expect(wiki.requests).toHaveLength(requestCount)
     expect(session.section?.heading).toBe('B')
+    expect(session.originalText).toBe('== B ==\nb\n')
   })
 
   it('before-submit 监听器可以修改提交内容或中止', async () => {

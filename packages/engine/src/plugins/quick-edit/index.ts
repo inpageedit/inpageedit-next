@@ -59,12 +59,13 @@ export class QuickEditAbortError extends Error {
   }
 }
 
-/** The page changed after it was loaded. `session` already holds the latest version. */
+/** The page changed. `session` was refreshed unless `requiresReopen` is true. */
 export class QuickEditConflictError extends Error {
   readonly name = 'QuickEditConflictError'
   constructor(
     readonly cause: MediaWikiApiError,
-    readonly session: QuickEditSession
+    readonly session: QuickEditSession,
+    readonly requiresReopen = false
   ) {
     super(cause.message)
   }
@@ -132,6 +133,7 @@ export class QuickEditService extends Service {
   private readonly i18nReady: Promise<void>
   /** Sessions saved successfully; their timestamps are stale until `refresh()` */
   private readonly saved = new WeakSet<QuickEditSession>()
+  private readonly sectionConflicts = new WeakMap<QuickEditSession, QuickEditConflictError>()
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'quickEdit', false)
@@ -271,13 +273,16 @@ export class QuickEditService extends Service {
    * Save the edit. Uses the timestamps from when the page was loaded, so MediaWiki
    * reports conflicts instead of overwriting newer changes.
    *
-   * On a conflict the session is refreshed to the latest version in place and a
-   * {@link QuickEditConflictError} is thrown: submitting again saves over the latest version.
+   * On a conflict, throw {@link QuickEditConflictError}. Existing numbered sections beyond
+   * the lead require reopening because their ordinal can point at a different section.
+   * Other edits keep the existing in-place refresh and retry flow.
    *
    * A session saves once. Submitting it again throws until it is `refresh()`ed or a new one
    * is loaded: its timestamps would report the session's own save as a conflict.
    */
   async submit(session: QuickEditSession, input: QuickEditSubmission) {
+    const conflict = this.sectionConflicts.get(session)
+    if (conflict) throw conflict
     if (this.saved.has(session)) {
       throw new Error('This session was already saved; refresh() it or load the page again')
     }
@@ -286,13 +291,14 @@ export class QuickEditService extends Service {
     if (aborted !== undefined) throw new QuickEditAbortError(aborted)
 
     const { wikiPage, target } = session
+    const section = target.section
     try {
       const { data } = await wikiPage.edit({
         text: submission.text,
         summary: submission.summary,
         minor: submission.minor,
         watchlist: submission.watchlist,
-        section: target.section,
+        section,
         // Read at submit time: a conflict refresh may have changed whether the page exists
         createonly: wikiPage.pageid === 0 || undefined,
       })
@@ -301,6 +307,13 @@ export class QuickEditService extends Service {
       return data.edit
     } catch (error) {
       if (MediaWikiApiError.is(error) && CONFLICT_CODES.includes(error.code)) {
+        if (error.code === 'editconflict' && typeof section === 'number' && section > 0) {
+          // An ordinal can now refer to a different section. Keep the original session
+          // and draft rather than refreshing its edit baseline under that ordinal.
+          const conflict = new QuickEditConflictError(error, session, true)
+          this.sectionConflicts.set(session, conflict)
+          throw conflict
+        }
         await this.refresh(session)
         this.ctx.emit('quick-edit/conflict', session, submission, error)
         throw new QuickEditConflictError(error, session)
@@ -314,6 +327,8 @@ export class QuickEditService extends Service {
    * instance (diff, unsaved-changes check, next submit) works against it.
    */
   async refresh(session: QuickEditSession) {
+    const conflict = this.sectionConflicts.get(session)
+    if (conflict) throw conflict
     const { wikiPage, target } = session
     const section = typeof target.section === 'number' ? target.section : undefined
     const latest = await this.ctx.wikiPage.newFromTitle(wikiPage.title, false, section)

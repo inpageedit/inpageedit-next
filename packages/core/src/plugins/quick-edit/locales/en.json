@@ -34,7 +34,8 @@
   },
   "conflict": {
     "title": "Edit Conflict",
-    "content": "The latest version has been loaded. Review the differences; submitting again will save your text over the latest version."
+    "content": "The latest version has been loaded. Review the differences; submitting again will save your text over the latest version.",
+    "reopenSection": "The section number may have changed. Copy your unsaved text, then reopen the intended section on the current page."
   },
   "prefs": {
     "title": "Quick edit window",
