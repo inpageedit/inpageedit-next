@@ -157,5 +157,16 @@
     "submitPrompt": "想讓你的外掛出現在這裡？",
     "submitGuide": "閱讀上架指南",
     "website": "在網頁上瀏覽全部外掛"
+  },
+  "category": {
+    "label": "分類",
+    "all": "全部分類",
+    "editor": "編輯器",
+    "toolbox": "工具盒",
+    "administration": "管理",
+    "theme": "主題",
+    "fun": "娛樂",
+    "other": "其他",
+    "filterBy": "只看「{category}」插件"
   }
 }

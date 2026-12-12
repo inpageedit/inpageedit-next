@@ -214,6 +214,9 @@ function npmPackage(info: NpmPluginInfo): MarketPackage {
     repository: info.repository,
     package_name: info.name,
     peer_dependencies: info.peerDependencies,
+    category: info.categories?.[0],
+    categories: info.categories,
+    i18n: info.i18n,
     source: { type: 'npm', package: info.name, manifest: info.manifest },
   }
 }

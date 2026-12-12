@@ -160,5 +160,16 @@
     "submitPrompt": "Want your plugin here?",
     "submitGuide": "Read the submission guide",
     "website": "Browse all plugins on the web"
+  },
+  "category": {
+    "label": "Category",
+    "all": "All categories",
+    "editor": "Editor",
+    "toolbox": "Toolbox",
+    "administration": "Administration",
+    "theme": "Theme",
+    "fun": "Fun",
+    "other": "Other",
+    "filterBy": "Show {category} plugins"
   }
 }

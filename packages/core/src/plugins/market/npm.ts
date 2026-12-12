@@ -5,6 +5,9 @@ export interface IPEPackageManifest {
   /** ESM module whose default export is the Cordis plugin, relative to the package root */
   entry: string
   styles?: string[]
+  categories?: string[]
+  /** Localized `name` and `description`, by locale */
+  i18n?: Record<string, { name?: string; description?: string }>
 }
 
 /** An npm plugin resolved to one version. Reading it runs none of the plugin's code. */
@@ -18,6 +21,8 @@ export interface NpmPluginInfo {
   homepage?: string
   repository?: string
   peerDependencies?: Record<string, string>
+  categories?: string[]
+  i18n?: IPEPackageManifest['i18n']
   /** Newest stable version, when it is newer than `version` but outside the followed range */
   upgrade?: string
 }
@@ -136,5 +141,7 @@ export function readPluginPackage(pkg: any, label: string): NpmPluginInfo {
     homepage: pkg.homepage,
     repository: urlOf(pkg.repository),
     peerDependencies: pkg.peerDependencies,
+    categories: Array.isArray(manifest.categories) ? manifest.categories : undefined,
+    i18n: manifest.i18n && typeof manifest.i18n === 'object' ? manifest.i18n : undefined,
   }
 }

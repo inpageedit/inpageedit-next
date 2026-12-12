@@ -1034,10 +1034,12 @@ export default defineConfig({ plugins: [ipePlugin()] }) // ipePlugin({ entry: 's
 
 Registry v2 (for your own market index): `{ manifest_version: 2, name, base_url?, homepage?,
 maintainers?, repository?, packages: [{ id, name, version, description?, author?, license?,
-homepage?, repository?, category?, verified?, insecure?, deprecated?, package_name?,
+homepage?, repository?, category?, categories?, i18n?, verified?, insecure?, deprecated?, package_name?,
 peer_dependencies?, source }] }`; `source` is `{ type: 'npm', package, manifest: { entry, styles? } }`
 or `{ type: 'files', loader: { kind: 'autoload' | 'module' | 'umd' | 'styles', entry?, styles?,
-main_export? } }`.
+main_export? } }`. `categories` filter the market (`editor`, `toolbox`, `administration`, `theme`
+(`skin` too), `fun`); `i18n` is `{ [locale]: { name?, description? } }`. A package declares both in
+`$ipe.categories` and `$ipe.i18n`.
 
 ---
 

@@ -589,7 +589,7 @@ npm publish
 
    **你可以只维护 monorepo 中的自托管插件，不必把每个插件发成 npm 包。** 官方索引也是这样做的：它只由官方仓库构建出的自托管插件组成；某个官方插件改发 npm 后，用 npm 条目替换它的自托管条目。
 4. **把 v2 放在 v1 旁边**。1.0 迁移用户设置时，官方 v1 地址换成官方 v2 索引；第三方 v1 地址移到「过期」列表，并在用户每次打开插件市场时重查：原地址或同目录的 `registry.v2.json` 返回 v2 索引时自动恢复（[用户看到的说明](../guide/migration-1.0.md#expired-registries)）。原地址直接改成 v2 也能恢复，但仍在 0.19 上的用户会读不了你的注册表，所以推荐同目录的 `registry.v2.json`。
-5. **标记**。每个条目可以带 `verified`、`insecure`、`deprecated`、`category`，由注册表维护者写进索引（字段见[下表](#registry-v2-fields)）。`insecure` 的插件在插件市场中显示红色警告，安装前要求用户确认：插件代码以当前用户账号的权限运行。`verified` 的认证标记只在官方索引中显示。
+5. **标记**。每个条目可以带 `verified`、`insecure`、`deprecated`，由注册表维护者写进索引（字段见[下表](#registry-v2-fields)）。`insecure` 的插件在插件市场中显示红色警告，安装前要求用户确认：插件代码以当前用户账号的权限运行。`verified` 的认证标记只在官方索引中显示。
 
 ### registry v2 字段参考 {#registry-v2-fields}
 
@@ -615,7 +615,10 @@ npm publish
 | `id` | string | 必填，在本注册表内唯一。已安装的插件以“注册表地址 + id”记录，发布后不要改 |
 | `name` | string | 必填，显示名称 |
 | `version` | string | 必填 |
-| `description`、`author`、`license`、`homepage`、`repository`、`category` | string? | 展示用 |
+| `description`、`author`、`license`、`homepage`、`repository` | string? | 展示用 |
+| `categories` | string[]? | 分类，取自 `$ipe.categories`。插件市场按 `editor`（编辑器）、`toolbox`（工具盒）、`administration`（管理）、`theme`（主题，`skin` 同义）、`fun`（娱乐）筛选，一个插件可以出现在多个分类中；其他值照原样显示，归入「其他」 |
+| `category` | string? | `categories` 的第一项，供只读单个分类的 1.0.x 使用 |
+| `i18n` | `Record<string, { name?, description? }>`? | 名称和描述的翻译，按语言代码，取自 `$ipe.i18n`。插件市场按界面语言的回退链（如 `zh-tw` → `zh-hant` → `zh-hans`）选取，没有时用 `name`、`description` |
 | `verified` | boolean? | 精选。只有官方索引的包会显示认证标记 |
 | `insecure` | boolean? | 不安全，安装前要求用户确认 |
 | `deprecated` | boolean? | 已弃用 |
