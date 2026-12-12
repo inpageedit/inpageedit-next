@@ -4,8 +4,8 @@ title: 用户指南
 
 # InPageEdit 种草指南
 
-::: tip InPageEdit 1.0 即将到来
-1.0 是一次不向后兼容的重写，目前处于预发布阶段。了解变化和试用方法，见[1.0 预告](./v1.md)。
+::: tip InPageEdit 1.0 正式发布
+1.0 是一次不向后兼容的重写。了解变化和安装方法，见[1.0 有什么新变化](./v1.md)。
 :::
 
 <img src="/images/logo/ipe-next-uwu.svg" alt="InPageEdit NEXT Logo" width="360" style="display: block; margin: 0 auto">

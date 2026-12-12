@@ -32,7 +32,7 @@ export default defineConfig({
           {
             text: 'InPageEdit 1.0',
             items: [
-              { text: '1.0 预告', link: '/guide/v1' },
+              { text: '1.0 有什么新变化', link: '/guide/v1' },
               { text: '从 0.19 升级', link: '/guide/migration-1.0' },
             ],
           },
