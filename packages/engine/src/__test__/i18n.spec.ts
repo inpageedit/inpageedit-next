@@ -129,6 +129,7 @@ describe('i18n', () => {
   it('waits for a shared lazy locale and emits only for the latest language', async () => {
     const { ipe } = await bootEngine()
     try {
+      await ipe.i18n.setLanguage('en')
       let requests = 0
       const shared = deferred<{ title: string }>()
       const stale = deferred<{ title: string }>()
