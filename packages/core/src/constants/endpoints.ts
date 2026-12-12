@@ -7,6 +7,8 @@ export enum Endpoints {
   HOME_URL = 'https://www.ipe.wiki/',
   UPDATE_LOGS_URL = 'https://www.ipe.wiki/changelogs/',
   SDK_GUIDE_URL = 'https://www.ipe.wiki/development/sdk',
+  PLUGIN_SUBMIT_GUIDE_URL = 'https://www.ipe.wiki/plugins/thirdparty/contributing',
+  PLUGIN_STORE_WEBSITE_URL = 'https://registry.ipe.wiki/',
   PLUGIN_REGISTRY_URL = 'https://registry.ipe.wiki/registry.v2.json',
   /** Frozen for 0.19; 1.0 only maps it to PLUGIN_REGISTRY_URL when migrating preferences */
   PLUGIN_REGISTRY_V1_URL = 'https://registry.ipe.wiki/registry.v1.json',

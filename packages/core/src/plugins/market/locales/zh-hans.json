@@ -152,5 +152,10 @@
   "seasonal": {
     "note": "节日限定：只在今天出现，明天自动消失。",
     "dismiss": "今天不再加载"
+  },
+  "links": {
+    "submitPrompt": "想让你的插件出现在这里？",
+    "submitGuide": "阅读上架指南",
+    "website": "在网页上浏览全部插件"
   }
 }

@@ -152,5 +152,10 @@
   "seasonal": {
     "note": "節日限定：只在今天出現，明天自動消失。",
     "dismiss": "今天不再載入"
+  },
+  "links": {
+    "submitPrompt": "想讓你的外掛出現在這裡？",
+    "submitGuide": "閱讀上架指南",
+    "website": "在網頁上瀏覽全部外掛"
   }
 }
