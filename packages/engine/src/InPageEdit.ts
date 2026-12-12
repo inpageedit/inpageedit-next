@@ -65,8 +65,9 @@ export class InPageEdit extends Context {
   readonly previousVersion?: string
   readonly logger: Logger
   readonly config: InPageEditConfig
-  /** Resolves when every builtin service is ready; rejects with the first service failure */
+  /** Resolves once; rejects on builtin failure or if stopped before initialization completes. */
   readonly ready: Promise<this>
+  private _stopped = false
 
   constructor(config: InPageEditConfig) {
     super({ name: 'InPageEdit' })
@@ -93,7 +94,13 @@ export class InPageEdit extends Context {
       ].map((fork) => fork.runtime)
     )
     this.ready = new Promise((resolve, reject) => {
-      this.inject([...BUILTIN_SERVICES], () => resolve(this))
+      this.on('dispose', () => {
+        this._stopped = true
+        reject(new Error('[InPageEdit] stopped before it was ready'))
+      })
+      this.inject([...BUILTIN_SERVICES], () => {
+        if (!this._stopped) resolve(this)
+      })
       // A failed service only cancels its own scope (the plugin's main scope, not the fork):
       // `start()` still resolves and the inject above never fires, so `ready` would hang forever.
       this.on('internal/status', (scope) => {
@@ -102,6 +109,15 @@ export class InPageEdit extends Context {
         }
       })
     })
+    // Hosts may await start() first, or stop before they start waiting for ready.
+    // Keep ready rejected for callers without creating an unhandled rejection in that gap.
+    void this.ready.catch(() => undefined)
+  }
+
+  override async start(): Promise<void> {
+    // Cordis stop() disposes builtin registrations; a stopped engine is not restartable.
+    if (this._stopped) throw new Error('[InPageEdit] cannot restart a stopped instance')
+    await this.lifecycle.start()
   }
 
   /**

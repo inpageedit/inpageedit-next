@@ -21,6 +21,39 @@ describe('引擎生命周期', () => {
     await expect(ipe.ready).rejects.toBe(failure)
   })
 
+  it('初始化期间停止会拒绝 ready，晚到的请求不会填充缓存', async () => {
+    const wiki = new MockWiki()
+    const fetch = wiki.fetch
+    let unblock!: () => void
+    const release = new Promise<void>((resolve) => { unblock = resolve })
+    let requested!: () => void
+    const requestStarted = new Promise<void>((resolve) => { requested = resolve })
+    wiki.fetch = async (...args) => {
+      requested()
+      await release
+      return fetch(...args)
+    }
+    const client = wiki.createClient()
+    const driver = new MemoryStorageDriver()
+    const ipe = new InPageEdit({ api: { client }, storage: { driver }, logLevel: LoggerLevel.silent })
+    ipe.on('internal/error', () => {})
+    const start = ipe.start()
+    await requestStarted
+    await ipe.stop()
+    await expect(ipe.ready).rejects.toThrow('stopped before it was ready')
+    unblock()
+    await start
+    const store = driver.open('InPageEdit', 'example.com/w|wiki-metadata')
+    expect(await store.get('userinfo')).toBeUndefined()
+    expect(await store.get('siteinfo')).toBeUndefined()
+  })
+
+  it('停止后的同一实例不会假装重新启动成功', async () => {
+    const { ipe } = await bootEngine()
+    await ipe.stop()
+    await expect(ipe.start()).rejects.toThrow('cannot restart a stopped instance')
+  })
+
   it('ready 之后，所有内置服务都带 builtin 标记（包括声明了 inject 的服务）', async () => {
     const { ipe } = await bootEngine()
     for (const name of BUILTIN_SERVICES) {

@@ -74,6 +74,7 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
 
   protected async start() {
     const [siteinfo, user] = await Promise.all([this.loadSiteInfo(), this.loadUserInfo()])
+    this.assertActive()
     this._siteinfo = siteinfo
     this._userinfo = user.info
     // Only after the assignment: a revalidation finishing first would be overwritten by stale data
@@ -82,7 +83,12 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
     this.ctx.on('clear-cache', () => this.db.clear())
   }
 
+  private assertActive() {
+    if (!this.ctx.scope.isActive) throw new Error('[InPageEdit] wiki metadata service is inactive')
+  }
+
   private async fetchFromApi<T>(kind: Kind): Promise<T> {
+    this.assertActive()
     const { data } = await this.ctx.api.get({ action: 'query', ...QUERY[kind] })
     if (typeof data?.query !== 'object' || data.query === null) {
       throw new Error('Invalid query data', { cause: data })
@@ -94,6 +100,7 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
     const cached = await this.db.get('siteinfo', TTL.siteinfo)
     if (cached) return cached
     const fresh = await this.fetchFromApi<WikiSiteInfo>('siteinfo')
+    this.assertActive()
     await this.db.set('siteinfo', fresh)
     return fresh
   }
@@ -113,6 +120,7 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
       return { info: cached, stale: Date.now() - entry.time > TTL.userinfo }
     }
     const fresh = await this.fetchFromApi<WikiUserInfo>('userinfo')
+    this.assertActive()
     await this.db.set('userinfo', fresh)
     return { info: fresh, stale: false }
   }
@@ -120,14 +128,16 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
   private async revalidateUserInfo() {
     try {
       const fresh = await this.fetchFromApi<WikiUserInfo>('userinfo')
+      this.assertActive()
       await this.db.set('userinfo', fresh)
+      this.assertActive()
       const previous = this._userinfo
       this._userinfo = fresh
       if (previous.id !== fresh.id) {
         this.ctx.emit('wiki/user-changed', { previous, current: fresh })
       }
     } catch (e) {
-      this.logger.warn('Failed to revalidate userinfo', e)
+      if (this.ctx.scope.isActive) this.logger.warn('Failed to revalidate userinfo', e)
     }
   }
 
