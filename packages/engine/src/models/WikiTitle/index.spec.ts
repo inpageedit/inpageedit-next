@@ -441,6 +441,23 @@ describe('WikiTitle', () => {
     })
   })
 
+  it('normalizes page names, preserving literal hash and namespace casing behavior', () => {
+    const title = new WikiTitle('  :Template:___ cafe\u0301\u00a0 _page__ ')
+    expect(title.getPrefixedDBKey()).toBe('Template:Café_page')
+    expect(title.equals('Template:Café page')).toBe(true)
+    expect(title.equals('Template:  Cafe\u0301__page__')).toBe(true)
+    expect(() => new WikiTitle('__\u00a0')).toThrow('Invalid title')
+    expect(new WikiTitle('C#').getMainText()).toBe('C#')
+  })
+
+  it('keeps the original title when a setter receives an invalid value', () => {
+    const title = new WikiTitle('Template:Example')
+    expect(() => title.setTitle('Talk: _ ')).toThrow('Invalid title')
+    expect(() => title.setMainText(' _ ')).toThrow('Invalid title')
+    expect(() => title.setNamespaceId(Number.NaN)).toThrow('Invalid namespace')
+    expect(title.getPrefixedText()).toBe('Template:Example')
+  })
+
   describe('新增方法测试', () => {
     describe('setTitle 方法', () => {
       it('应该重置标题和命名空间', () => {

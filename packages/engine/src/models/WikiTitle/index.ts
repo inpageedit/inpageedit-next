@@ -130,9 +130,18 @@ export interface WikiTitleConstructor {
 const titleUtils = {
   toDBKey: (text: string): string => text.replace(/ /g, '_'),
   toNormalText: (text: string): string => text.replace(/_/g, ' '),
+  // Match MediaWiki's core title whitespace set rather than treating every control as a space.
+  normalize: (text: string): string => text
+    .normalize('NFC')
+    .replace(/[\u200e\u200f\u202a-\u202e]+/g, '')
+    .replace(/[ _\u00a0\u1680\u180e\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/g, ' ')
+    .replace(/^ | $/g, ''),
   ensureCase: (text: string, caseType: string): string => {
     if (caseType === 'first-letter') {
-      return text.charAt(0).toUpperCase() + text.slice(1)
+      const code = text.codePointAt(0)
+      if (code === undefined) return text
+      const first = String.fromCodePoint(code)
+      return first.toUpperCase() + text.slice(first.length)
     } else {
       return text
     }
@@ -287,29 +296,11 @@ export function createWikiTitleModel(
     static readonly _namespaceIndex = namespaceIndex
     static readonly _specialPageIndex = specialPageIndex
 
-    /** 缓存的 main title，不包含命名空间前缀，大小写和空格状态不确定 */
-    #title: string
-    /** 缓存的 namespace ID */
-    #ns: number
+    #title = ''
+    #ns = 0
 
     constructor(title: string, namespace?: number) {
-      this.#title = title || ''
-      this.#ns = namespace ?? 0
-
-      // 只有在没有显式命名空间参数时才解析标题中的命名空间前缀
-      if (namespace === void 0) {
-        this.fixNSByTitle()
-      } else {
-        // 显式传入命名空间时：仅当标题中的前缀与显式命名空间一致时才移除前缀
-        const parsed = this.parseTitlePrefix(this.#title)
-        if (parsed && parsed.namespaceId === this.#ns) {
-          this.#title = parsed.mainTitle
-        }
-      }
-
-      if (this.getMainText() === '') {
-        throw new Error('Invalid title')
-      }
+      this.assignTitle(title, namespace)
     }
 
     static create(title: string, namespace?: number): WikiTitle {
@@ -317,48 +308,43 @@ export function createWikiTitleModel(
     }
     newTitle = WikiTitle.create.bind(WikiTitle)
 
-    /**
-     * 解析标题前缀，返回匹配到的命名空间 ID 与剥离后的主标题
-     */
     private parseTitlePrefix(rawTitle: string): { namespaceId: number; mainTitle: string } | null {
       const colonIndex = rawTitle.indexOf(':')
-      if (colonIndex <= 0) {
-        return null
-      }
-      const potentialNamespace = rawTitle.substring(0, colonIndex)
-      const mainTitle = rawTitle.substring(colonIndex + 1)
+      if (colonIndex <= 0) return null
       const namespaceId = namespaceUtils.findNamespaceId(
-        potentialNamespace,
+        rawTitle.substring(0, colonIndex),
         WikiTitle._namespaceIndex
       )
       if (namespaceId === null) return null
-      return { namespaceId, mainTitle }
+      return { namespaceId, mainTitle: rawTitle.substring(colonIndex + 1) }
     }
 
-    /**
-     * 如果标题包含可识别命名空间，则采用该命名空间并剥离前缀
-     */
-    private adoptNamespaceFromTitle(): void {
-      const parsed = this.parseTitlePrefix(this.#title)
-      if (!parsed) return
-      this.#title = parsed.mainTitle
-      this.#ns = parsed.namespaceId
+    private validateNamespace(namespace: number): void {
+      if (!Number.isSafeInteger(namespace) ||
+          (namespace !== 0 && !Object.prototype.hasOwnProperty.call(WikiTitle._meta.namespaces, namespace))) {
+        throw new Error('Invalid namespace')
+      }
     }
 
-    private fixNSByTitle(): void {
-      const colonIndex = this.#title.indexOf(':')
-      if (colonIndex === -1) {
-        return // 没有命名空间前缀
-      }
+    private assignMain(title: string, namespace: number): void {
+      const normalized = titleUtils.normalize(title)
+      if (!normalized) throw new Error('Invalid title')
+      this.validateNamespace(namespace)
+      this.#title = normalized
+      this.#ns = namespace
+    }
 
-      if (colonIndex === 0) {
-        // 只有冒号，将冒号后的部分作为标题
-        this.#title = this.#title.substring(1)
-        return
+    private assignTitle(title: string, namespace?: number): void {
+      let normalized = titleUtils.normalize(title)
+      if (namespace === undefined && normalized.startsWith(':')) {
+        normalized = normalized.slice(1)
       }
-
-      // 查找匹配的命名空间并采用
-      this.adoptNamespaceFromTitle()
+      const parsed = this.parseTitlePrefix(normalized)
+      if (parsed && (namespace === undefined || parsed.namespaceId === namespace)) {
+        this.assignMain(parsed.mainTitle, parsed.namespaceId)
+      } else {
+        this.assignMain(normalized, namespace ?? 0)
+      }
     }
 
     private getNamespaceInfo() {
@@ -490,51 +476,24 @@ export function createWikiTitleModel(
       return url
     }
 
-    /**
-     * 设置标题，重置当前实例的 dbkey 和 ns
-     * 行为：
-     * - 如果标题包含可识别的命名空间前缀，则以该前缀为准更新 ns，并移除前缀
-     * - 如果标题前缀与当前 ns 相同，则仅移除冗余前缀并保留当前 ns
-     * - 否则（无前缀），重置为主命名空间
-     */
     setTitle(title: string): this {
-      this.#title = title
-      const previousNs = this.#ns
-      // 默认重置为主命名空间
-      this.#ns = 0
-
-      const parsed = this.parseTitlePrefix(this.#title)
-      if (parsed) {
-        // 如果与之前的 ns 一致，则视为冗余前缀，仅剥离前缀并保持 ns
-        if (previousNs !== 0 && parsed.namespaceId === previousNs) {
-          this.#title = parsed.mainTitle
-          this.#ns = previousNs
-        } else {
-          // 使用标题中的命名空间
-          this.#title = parsed.mainTitle
-          this.#ns = parsed.namespaceId
-        }
-        return this
-      }
-
-      // 无可识别前缀，保持主命名空间
+      this.assignTitle(title)
       return this
     }
 
     setMainText(text: string): this {
-      this.#title = text
+      this.assignMain(text, this.#ns)
       return this
     }
 
     setNamespaceText(namespaceText: string): this {
       const namespaceId = namespaceUtils.findNamespaceId(namespaceText, WikiTitle._namespaceIndex)
-      if (namespaceId !== null) {
-        this.#ns = namespaceId
-      }
+      if (namespaceId !== null) this.setNamespaceId(namespaceId)
       return this
     }
 
     setNamespaceId(namespaceId: number): this {
+      this.validateNamespace(namespaceId)
       this.#ns = namespaceId
       return this
     }
