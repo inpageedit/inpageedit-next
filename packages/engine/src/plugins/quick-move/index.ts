@@ -131,7 +131,10 @@ export class QuickMoveService extends Service {
     const { from, to, reason, ...flags } = options
     // moveTo() turns movetalk/movesubpages on unless told otherwise: pass every flag explicitly
     const { data } = await this.ctx.wikiPage.newBlankPage({ title: from }).moveTo(to, reason, flags)
-    const result = (data as unknown as { move: QuickMoveResult }).move
+    const result = (data as unknown as { move?: QuickMoveResult } | undefined)?.move
+    if (!result || typeof result.from !== 'string' || typeof result.to !== 'string') {
+      throw new Error('Missing or malformed MediaWiki move result', { cause: data })
+    }
     afterWikiWrite(this.ctx, 'Move', () => {
       this.ctx.emit('quick-move/moved', options, result, {
         from: this.ctx.wikiTitle.newTitle(result.from),

@@ -53,6 +53,14 @@ describe('quick-move（Node + mock wiki）', () => {
     expect(wiki.pages.get('Bar')!.revisions[0].content).toBe('content')
   })
 
+  it('does not treat an unconfirmed MediaWiki move response as a success', async () => {
+    const { ipe } = await boot()
+    vi.spyOn(ipe.api, 'postWithEditToken').mockResolvedValue({ data: {} } as never)
+    await expect(ipe.quickMove.move({ from: 'Foo', to: 'Bar' })).rejects.toThrow(
+      'Missing or malformed MediaWiki move result'
+    )
+  })
+
   it('来源与目标为同一标题（仅下划线/首字母大小写不同）时拒绝', async () => {
     const { ipe, wiki } = await boot()
     expect(() => ipe.quickMove.normalize({ from: 'foo_bar', to: 'Foo bar' })).toThrow()
