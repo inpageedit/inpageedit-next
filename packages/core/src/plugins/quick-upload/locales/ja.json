@@ -1,4 +1,12 @@
 {
+  "remote": {
+    "add": "URLから追加",
+    "address": "ファイルの直接URL",
+    "queue": "キューに追加",
+    "source": "取得元：{host}",
+    "invalid": "認証情報を含まない HTTP または HTTPS のファイル URL を入力してください。",
+    "invalidName": "このウィキで許可されている拡張子を含むファイル名を入力してください。"
+  },
   "quickUpload": "クイックアップロード",
   "addFiles": "ファイルを追加",
   "dropHint": "ここにファイルをドロップ、またはクリックして追加",

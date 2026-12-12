@@ -34,6 +34,7 @@ import { IconUpload, IconUploadFilled } from '../../ui/icons'
 import { createSlots, modalNode } from '../../ui/modal-content'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
+import { parseUploadUrl } from './url'
 import './style.scss'
 
 export type QuickUploadItemStatus =
@@ -64,14 +65,28 @@ interface ItemState {
   overwrite?: string
 }
 
-/** One file in the upload queue. */
-export interface QuickUploadItem {
+interface QueueItemState {
   readonly id: string
-  readonly file: File
   state: Accessor<ItemState>
   /** Applied at once: callers may read the state back right after updating */
   update(patch: Partial<ItemState>): void
 }
+
+/** One local file in the upload queue. */
+export interface QuickUploadItem extends QueueItemState {
+  readonly file: File
+}
+
+/** One URL in the upload queue; the target wiki fetches it on submission. */
+export interface QuickUploadUrlItem extends QueueItemState {
+  readonly url: string
+  readonly sourceName: string
+}
+
+export type QuickUploadQueueItem = QuickUploadItem | QuickUploadUrlItem
+
+const sourceName = (item: QuickUploadQueueItem) =>
+  'file' in item ? item.file.name : item.sourceName
 
 /** Stable, always-empty containers for other plugins to fill. Never re-rendered. */
 export interface QuickUploadSlots {
@@ -90,7 +105,10 @@ export interface QuickUploadView {
   /** The window content. Its inner structure is not a stable API: use `slots`. */
   root: HTMLElement
   slots: QuickUploadSlots
+  /** Local files, as in the original upload view API. */
   items: Accessor<QuickUploadItem[]>
+  /** The complete queue, including entries added by URL. */
+  queueItems: Accessor<QuickUploadQueueItem[]>
   addFiles(files: File[]): void
 }
 
@@ -288,7 +306,7 @@ export class QuickUploadUIService extends Service {
     const accept = target.extensions.map((e) => `.${e}`).join(',')
     const defaultSummary = () => this.ctx.quickUpload.prefs.get('summary')
 
-    const [items, setItems] = createSignal<QuickUploadItem[]>([])
+    const [items, setItems] = createSignal<QuickUploadQueueItem[]>([])
     const [selection, setSelection] = createSignal<ReadonlySet<string>>(new Set())
     let anchorId: string | null = null
     const [summary, setSummary] = createSignal(defaultSummary())
@@ -297,10 +315,16 @@ export class QuickUploadUIService extends Service {
     const [progress, setProgress] = createSignal({ done: 0, total: 0 })
     const [licenses, setLicenses] = createSignal<LicenseOption[]>([])
     const [dragover, setDragover] = createSignal(false)
+    const [canAddUrl, setCanAddUrl] = createSignal(false)
+    const [urlText, setUrlText] = createSignal('')
+    const [urlFilename, setUrlFilename] = createSignal('')
+    const [urlError, setUrlError] = createSignal('')
+    const parsedUrl = createMemo(() => parseUploadUrl(urlText()))
 
     // ----- Object URLs for previews, released with their file -----
     const objectUrls = new Map<string, string>()
-    const objectUrl = (item: QuickUploadItem) => {
+    const objectUrl = (item: QuickUploadQueueItem) => {
+      if (!('file' in item)) return undefined
       let url = objectUrls.get(item.id)
       if (!url) objectUrls.set(item.id, (url = URL.createObjectURL(item.file)))
       return url
@@ -322,20 +346,25 @@ export class QuickUploadUIService extends Service {
       }
       return new Set([...byKey.values()].filter((ids) => ids.length > 1).flat())
     })
-    const isUploadable = (it: QuickUploadItem) => {
+    const isUploadable = (it: QuickUploadQueueItem) => {
       const { status, retryable } = it.state()
       if (clashing().has(it.id)) return false
       return status === 'queued' || status === 'paused' || (status === 'error' && retryable)
     }
     const uploadableCount = createMemo(() => items().filter(isUploadable).length)
     /** Uploaded and pending files are done: their fields are read-only */
-    const isLocked = (it: QuickUploadItem) =>
+    const isLocked = (it: QuickUploadQueueItem) =>
       ['success', 'pending', 'uploading'].includes(it.state().status)
 
-    const createItem = (file: File): QuickUploadItem => {
-      const tooLarge = target.maxUploadSize !== undefined && file.size > target.maxUploadSize
+    const createItem = (
+      source: { file: File } | { url: string; sourceName: string }
+    ): QuickUploadQueueItem => {
+      const tooLarge =
+        'file' in source &&
+        target.maxUploadSize !== undefined &&
+        source.file.size > target.maxUploadSize
       const [state, setState] = createSignal<ItemState>({
-        filename: file.name,
+        filename: 'file' in source ? source.file.name : source.sourceName,
         description: this.ctx.quickUpload.prefs.get('defaultDescription'),
         license: '',
         status: tooLarge ? 'error' : 'queued',
@@ -346,7 +375,7 @@ export class QuickUploadUIService extends Service {
       })
       return {
         id: `qu_${nextItemId++}`,
-        file,
+        ...source,
         state,
         update: (patch) => {
           setState((s) => ({ ...s, ...patch }))
@@ -368,8 +397,11 @@ export class QuickUploadUIService extends Service {
         content.textContent = $('rejected.content', { count: rejected, accept })
         this.notify('warning', $('rejected.title'), content)
       }
-      if (!accepted.length) return
-      const added = accepted.map(createItem)
+      appendItems(accepted.map((file) => createItem({ file })))
+    }
+
+    const appendItems = (added: QuickUploadQueueItem[]) => {
+      if (!added.length) return
       const preset = presetName()
       if (preset) {
         added[0].update({
@@ -385,6 +417,20 @@ export class QuickUploadUIService extends Service {
         setSelection(new Set([added[0].id]))
         anchorId = added[0].id
       }
+    }
+
+    const addUrl = () => {
+      if (!canAddUrl() || uploading()) return
+      const parsed = parsedUrl()
+      if (!parsed) return void setUrlError($('remote.invalid'))
+      const name = sanitizeFilename(presetName() ?? (urlFilename().trim() || parsed.suggestedName))
+      if (!name || /[\/\\]/.test(name) || !isExtensionAllowed(name, target.extensions)) {
+        return void setUrlError($('remote.invalidName'))
+      }
+      appendItems([createItem({ url: parsed.url, sourceName: name })])
+      setUrlText('')
+      setUrlFilename('')
+      setUrlError('')
     }
 
     const removeItem = (id: string) => {
@@ -411,7 +457,7 @@ export class QuickUploadUIService extends Service {
       })
       anchorId = id
     }
-    const onCardClick = (e: MouseEvent, item: QuickUploadItem) => {
+    const onCardClick = (e: MouseEvent, item: QuickUploadQueueItem) => {
       if (e.shiftKey && anchorId) {
         const ids = items().map((x) => x.id)
         const [a, b] = [ids.indexOf(anchorId), ids.indexOf(item.id)].sort((x, y) => x - y)
@@ -436,12 +482,7 @@ export class QuickUploadUIService extends Service {
     }
 
     const [pattern, setPattern] = createSignal('{name}.{ext}')
-    const patternPreview = createMemo(() =>
-      renameByPattern(
-        pattern(),
-        editable().map((it) => it.file.name)
-      )
-    )
+    const patternPreview = createMemo(() => renameByPattern(pattern(), editable().map(sourceName)))
     const applyPattern = () => {
       const names = patternPreview()
       editable().forEach((it, i) => it.update({ filename: names[i] }))
@@ -474,29 +515,34 @@ export class QuickUploadUIService extends Service {
       return { message: lines.join('\n'), retryable: info.retryable }
     }
 
-    const uploadOne = async (item: QuickUploadItem, ignoreWarnings = false) => {
+    const uploadOne = async (item: QuickUploadQueueItem, ignoreWarnings = false) => {
       item.update({ status: 'uploading', message: undefined })
       const state = item.state()
       const base: QuickUploadRequest = {
-        filename: state.filename || item.file.name,
+        filename: state.filename || sourceName(item),
         description: state.description,
         license: state.license,
         summary: summary().trim(),
-        ignoreWarnings,
       }
-      const send = (useStash: boolean) =>
-        this.ctx.quickUpload.upload(
-          useStash ? { ...base, filekey: state.filekey } : { ...base, file: item.file }
-        )
+      const send = (useStash: boolean, skipWarnings = ignoreWarnings) =>
+        this.ctx.quickUpload.upload({
+          ...base,
+          ignoreWarnings: skipWarnings,
+          ...(useStash
+            ? { filekey: state.filekey }
+            : 'file' in item
+              ? { file: item.file }
+              : { url: item.url }),
+        })
       try {
         let result
         try {
           result = await send(!!state.filekey)
         } catch (error) {
-          // The stash may have expired: send the file itself
+          // A newly fetched URL may serve different bytes: ask the server for fresh warnings.
           if (!state.filekey || error instanceof QuickUploadAbortError) throw error
           item.update({ filekey: undefined })
-          result = await send(false)
+          result = await send(false, 'file' in item && ignoreWarnings)
         }
         if (result.result === 'Success') {
           item.update({
@@ -584,7 +630,7 @@ export class QuickUploadUIService extends Service {
       report()
     }
 
-    const resolveWarning = async (item: QuickUploadItem, ignoreWarnings: boolean) => {
+    const resolveWarning = async (item: QuickUploadQueueItem, ignoreWarnings: boolean) => {
       if (uploading()) return
       setUploading(true)
       try {
@@ -628,7 +674,7 @@ export class QuickUploadUIService extends Service {
     let fileInput: HTMLInputElement | undefined
     let root!: HTMLElement
 
-    const statusLabel = (it: QuickUploadItem) => $(`status.${it.state().status}`)
+    const statusLabel = (it: QuickUploadQueueItem) => $(`status.${it.state().status}`)
 
     const STATUS_TONES: Partial<Record<QuickUploadItemStatus, FileCardTone>> = {
       uploading: 'primary',
@@ -637,21 +683,25 @@ export class QuickUploadUIService extends Service {
       error: 'danger',
     }
 
-    const Thumb = (props: { item: QuickUploadItem }) => (
+    const Thumb = (props: { item: QuickUploadQueueItem }) => (
       <FileThumb
-        name={props.item.file.name}
-        src={previewKind(props.item.file) === 'image' ? objectUrl(props.item) : undefined}
+        name={sourceName(props.item)}
+        src={
+          'file' in props.item && previewKind(props.item.file) === 'image'
+            ? objectUrl(props.item)
+            : undefined
+        }
       />
     )
 
-    const Card = (props: { item: QuickUploadItem }) => {
+    const Card = (props: { item: QuickUploadQueueItem }) => {
       const item = props.item
       const s = item.state
       const clash = () => clashing().has(item.id) && s().status === 'queued'
       return (
         <FileCard
           name={s().filename}
-          thumb={previewKind(item.file) === 'image' ? objectUrl(item) : undefined}
+          thumb={'file' in item && previewKind(item.file) === 'image' ? objectUrl(item) : undefined}
           selected={selection().has(item.id)}
           tone={clashing().has(item.id) ? 'warning' : undefined}
           dimmed={s().status === 'success' || s().status === 'pending'}
@@ -686,21 +736,21 @@ export class QuickUploadUIService extends Service {
       )
     }
 
-    const Preview = (props: { item: QuickUploadItem }) => {
+    const Preview = (props: { item: QuickUploadQueueItem }) => {
       const item = props.item
-      const kind = previewKind(item.file)
+      const kind = 'file' in item ? previewKind(item.file) : 'none'
       return (
         <div class="ipe-quick-upload__preview">
           {kind === 'image' ? (
             <Thumb item={item} />
           ) : kind === 'video' ? (
-            <video src={objectUrl(item)} controls aria-label={item.file.name} />
+            <video src={objectUrl(item)} controls aria-label={sourceName(item)} />
           ) : kind === 'audio' ? (
-            <audio src={objectUrl(item)} controls aria-label={item.file.name} />
+            <audio src={objectUrl(item)} controls aria-label={sourceName(item)} />
           ) : kind === 'pdf' ? (
-            <embed type="application/pdf" src={objectUrl(item)} aria-label={item.file.name} />
+            <embed type="application/pdf" src={objectUrl(item)} aria-label={sourceName(item)} />
           ) : (
-            <FileTypeIcon name={item.file.name} />
+            <FileTypeIcon name={sourceName(item)} />
           )}
         </div>
       )
@@ -738,15 +788,21 @@ export class QuickUploadUIService extends Service {
     )
 
     /** Status, links and warning actions of a single selected file */
-    const SingleInfo = (props: { item: QuickUploadItem }) => {
+    const SingleInfo = (props: { item: QuickUploadQueueItem }) => {
       const item = props.item
       const s = item.state
       return (
         <>
           <Preview item={item} />
           <div class="ipe-quick-upload__meta">
-            <span>{formatFileSize(item.file.size)}</span>
-            <span>{item.file.type || $('unknownType')}</span>
+            {'file' in item ? (
+              <>
+                <span>{formatFileSize(item.file.size)}</span>
+                <span>{item.file.type || $('unknownType')}</span>
+              </>
+            ) : (
+              <span>{$('remote.source', { host: new URL(item.url).hostname })}</span>
+            )}
             <Show when={s().fileUrl}>
               <a href={s().fileUrl} target="_blank" rel="noopener noreferrer">
                 {$('openFileUrl')}
@@ -815,7 +871,7 @@ export class QuickUploadUIService extends Service {
               </h4>
             }
           >
-            {(item: QuickUploadItem) => (
+            {(item: QuickUploadQueueItem) => (
               <>
                 <SingleInfo item={item} />
                 <Field label={$('targetFilename')} for={`${idPrefix}-filename`}>
@@ -1057,6 +1113,52 @@ export class QuickUploadUIService extends Service {
                     }
                   />
                 </FileGrid>
+                <Show when={canAddUrl()}>
+                  <details class="ipe-quick-upload__remote">
+                    <summary>{$('remote.add')}</summary>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        addUrl()
+                      }}
+                    >
+                      <Field label={$('remote.address')} for={`${idPrefix}-url`}>
+                        <input
+                          id={`${idPrefix}-url`}
+                          type="url"
+                          required
+                          disabled={uploading()}
+                          value={urlText()}
+                          onInput={(e) => {
+                            setUrlText(e.currentTarget.value)
+                            setUrlError('')
+                          }}
+                        />
+                      </Field>
+                      <Show when={!presetName()}>
+                        <Field label={$('targetFilename')} for={`${idPrefix}-url-filename`}>
+                          <input
+                            id={`${idPrefix}-url-filename`}
+                            type="text"
+                            disabled={uploading()}
+                            placeholder={parsedUrl()?.suggestedName}
+                            value={urlFilename()}
+                            onInput={(e) => {
+                              setUrlFilename(e.currentTarget.value)
+                              setUrlError('')
+                            }}
+                          />
+                        </Field>
+                      </Show>
+                      <button class="ipe-modal-btn" type="submit" disabled={uploading()}>
+                        {$('remote.queue')}
+                      </button>
+                      <Show when={urlError()}>
+                        <Alert type="warning">{urlError()}</Alert>
+                      </Show>
+                    </form>
+                  </details>
+                </Show>
               </section>
               <section class="ipe-quick-upload__editor">
                 <Editor />
@@ -1179,7 +1281,18 @@ export class QuickUploadUIService extends Service {
       },
     })
 
-    const view: QuickUploadView = { modal, target, root, slots, items, addFiles }
+    const localItems = createMemo(() =>
+      items().filter((item): item is QuickUploadItem => 'file' in item)
+    )
+    const view: QuickUploadView = {
+      modal,
+      target,
+      root,
+      slots,
+      items: localItems,
+      queueItems: items,
+      addFiles,
+    }
     // Destroy, not Close: disposing the plugin destroys the window without closing it
     modal.on(modal.Event.Destroy, () => {
       for (const id of [...objectUrls.keys()]) revoke(id)
@@ -1190,6 +1303,21 @@ export class QuickUploadUIService extends Service {
       .getLicenses()
       .then((data) => setLicenses(data.options))
       .catch((e) => this.ctx.logger('QUICK_UPLOAD_UI').warn('Failed to fetch upload licenses', e))
+
+    if (this.ctx.quickUpload.prefs.get('allowUrlUploads')) {
+      void target.client
+        .get({ action: 'query', meta: 'userinfo', uiprop: 'rights' })
+        .then(({ data }) => {
+          if (modal.isDestroyed) return
+          const rights = data?.query?.userinfo?.rights
+          setCanAddUrl(
+            Array.isArray(rights) && rights.includes('upload') && rights.includes('upload_by_url')
+          )
+        })
+        .catch(() => {
+          // An unavailable permission check must not affect local file uploads.
+        })
+    }
 
     if (options.files?.length) addFiles(options.files)
     // A preset name waits for its file: open the picker (browsers may block it without a click)
