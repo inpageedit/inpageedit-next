@@ -1,5 +1,6 @@
 import { Service } from '@cordisjs/core'
 import { MediaWikiApiError } from 'wiki-saikou/core'
+import { emitAfterWrite } from '../../utils/events.js'
 import { Schema } from '../../schema.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { IWikiPage } from '../../models/WikiPage/index.js'
@@ -297,6 +298,7 @@ export class QuickEditService extends Service {
 
     const { wikiPage, target } = session
     const section = target.section
+    let result: Awaited<ReturnType<typeof wikiPage.edit>>['data']['edit']
     try {
       const { data } = await wikiPage.edit({
         text: submission.text,
@@ -307,9 +309,7 @@ export class QuickEditService extends Service {
         // Read at submit time: a conflict refresh may have changed whether the page exists
         createonly: wikiPage.pageid === 0 || undefined,
       })
-      this.saved.add(session)
-      this.ctx.emit('quick-edit/submitted', session, submission, data.edit)
-      return data.edit
+      result = data.edit
     } catch (error) {
       if (MediaWikiApiError.is(error) && CONFLICT_CODES.includes(error.code)) {
         if (error.code === 'editconflict' && typeof section === 'number' && section > 0) {
@@ -325,6 +325,12 @@ export class QuickEditService extends Service {
       }
       throw error
     }
+    // Saved: from here on nothing may report the save as failed
+    this.saved.add(session)
+    emitAfterWrite(this.ctx, 'quick-edit/submitted', () =>
+      this.ctx.emit('quick-edit/submitted', session, submission, result)
+    )
+    return result
   }
 
   /**

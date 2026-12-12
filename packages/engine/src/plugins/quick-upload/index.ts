@@ -7,6 +7,7 @@ import type { UploadFileParams, WikiImageInfo } from '../../services/wiki/file.j
 import type { WikiFileRepo } from '../../types/WikiMetadata.js'
 import { buildFilePageText, parseLicenses, sanitizeFilename, type LicenseOption } from './utils.js'
 import { withThumbFallback } from '../../utils/query.js'
+import { emitAfterWrite } from '../../utils/events.js'
 import en from './locales/en.json'
 
 export * from './utils.js'
@@ -364,7 +365,11 @@ export class QuickUploadService extends Service {
     if ('error' in outcome) throw outcome.error
 
     const { result } = outcome
-    if (result.result === 'Success') this.ctx.emit('quick-upload/uploaded', request, result)
+    if (result.result === 'Success') {
+      emitAfterWrite(this.ctx, 'quick-upload/uploaded', () =>
+        this.ctx.emit('quick-upload/uploaded', request, result)
+      )
+    }
     return result
   }
 
