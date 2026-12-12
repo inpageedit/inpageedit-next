@@ -110,8 +110,6 @@ jobs:
         env:
           # The repo's .npmrc points at a read-only mirror; tags live on npmjs.
           NPM_REGISTRY: https://registry.npmjs.org
-          # OIDC trusted publishing covers `npm publish` only, not `npm dist-tag`.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           PKG: '@inpageedit/logger'
           VERSION: ${{ steps.package-version.outputs.version }}
         run: |
@@ -124,10 +122,6 @@ jobs:
           HIGHER=$(printf '%s\n%s\n' "${CANARY%%-*}" "$VERSION" | sort -V | tail -1)
           if [[ "$HIGHER" != "$VERSION" ]]; then
             echo "canary stays on the newer $CANARY"
-            exit 0
-          fi
-          if [[ -z "$NODE_AUTH_TOKEN" ]]; then
-            echo "::warning::NPM_TOKEN is not set; move canary by hand: npm dist-tag add $PKG@$VERSION canary"
             exit 0
           fi
           npm dist-tag add "$PKG@$VERSION" canary --registry "$NPM_REGISTRY"

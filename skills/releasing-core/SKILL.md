@@ -149,9 +149,9 @@ missing version right after a green run is not a failed publish.
 
 A stable release also moves `canary` to it: prerelease testers load `@canary`, and left on the old
 prerelease they would stay there for good. The publish workflow does this in its "Move canary"
-step, unless `canary` already holds a newer prerelease. OIDC trusted publishing does not cover
-`npm dist-tag`, so that step uses the `NPM_TOKEN` repository secret; without it the step leaves a
-warning instead. Check `canary` in the `dist-tags` output; if it was not moved, run
+step, unless `canary` already holds a newer prerelease; it authenticates through the package's
+OIDC trusted publisher, which needs the dist-tag permission on npm. Check `canary` in the
+`dist-tags` output; if it was not moved, run
 `npm dist-tag add <package>@<version> canary --registry https://registry.npmjs.org` after
 `npm login` (the repo's `.npmrc` points at a mirror).
 
