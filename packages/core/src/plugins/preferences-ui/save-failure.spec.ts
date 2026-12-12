@@ -12,8 +12,6 @@ it('reports an unsaved Minor edit preference and keeps the last saved value when
   const ipe = createBrowserInPageEdit({ page: readPageContext() })
   const failure = new DOMException('Storage is full', 'QuotaExceededError')
   let fail = true
-  let hold = false
-  let release: (() => void) | undefined
   try {
     ipe.plugin(OfficialFeatures)
     await ipe.start()
@@ -22,10 +20,6 @@ it('reports an unsaved Minor edit preference and keeps the last saved value when
     const setItem = storage.set.bind(storage)
     const write = vi.spyOn(storage, 'set').mockImplementation(async (key, value) => {
       if (fail && key === 'quickEdit.minor') throw failure
-      if (hold && key === 'quickEdit.minor')
-        await new Promise<void>((resolve) => {
-          release = resolve
-        })
       await setItem(key, value)
     })
     const notices = vi.spyOn(ipe.modal, 'notify')
@@ -58,26 +52,6 @@ it('reports an unsaved Minor edit preference and keeps the last saved value when
     expect(ipe.preferences.get('quickEdit', 'minor')).toBe(true)
     expect(await ipe.preferences.database.get('quickEdit.minor')).toBe(true)
     expect(toggle.checked).toBe(true)
-
-    const change = (checked: boolean) => {
-      toggle.checked = checked
-      toggle.dispatchEvent(new Event('change', { bubbles: true }))
-    }
-    change(false)
-    await vi.waitFor(() => expect(ipe.preferences.get('quickEdit', 'minor')).toBe(false))
-    saved.mockClear()
-
-    hold = true
-    change(true)
-    await vi.waitFor(() => expect(release).toBeDefined())
-    change(false)
-    hold = false
-    release!()
-    await vi.waitFor(() =>
-      expect(saved).toHaveBeenLastCalledWith({ changes: { 'quickEdit.minor': false } })
-    )
-    expect(ipe.preferences.get('quickEdit', 'minor')).toBe(false)
-    expect(await ipe.preferences.database.get('quickEdit.minor')).toBeUndefined()
   } finally {
     await ipe.stop()
     vi.restoreAllMocks()

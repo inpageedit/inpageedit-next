@@ -123,7 +123,6 @@ export class PreferencesService extends Service {
   private readonly lockLayers: Layer[] = []
   /** Stored user values, keyed by "namespace.key". Loaded once at start so reads are synchronous. */
   private readonly stored = new Map<string, unknown>()
-  private readonly writes = new Map<string, Promise<void>>()
   private db!: Database<unknown>
 
   constructor(public ctx: InPageEdit) {
@@ -298,21 +297,10 @@ export class PreferencesService extends Service {
    * so the field keeps following later default changes. `undefined` resets the field.
    */
   async set(namespace: string, key: string, value: unknown): Promise<void> {
-    const storageKey = `${namespace}.${key}`
-    const previous = this.writes.get(storageKey) ?? Promise.resolve()
-    const write = previous.catch(() => {}).then(() => this.write(namespace, key, storageKey, value))
-    this.writes.set(storageKey, write)
-    try {
-      await write
-    } finally {
-      if (this.writes.get(storageKey) === write) this.writes.delete(storageKey)
-    }
-  }
-
-  private async write(namespace: string, key: string, storageKey: string, value: unknown) {
     if (this.getLock(namespace, key)) {
       throw new Error(`[InPageEdit] ${namespace}.${key} is locked by code configuration`)
     }
+    const storageKey = `${namespace}.${key}`
     if (value === undefined || deepEqual(value, this.getEffectiveDefault(namespace, key))) {
       await this.db.delete(storageKey)
       this.stored.delete(storageKey)
