@@ -42,6 +42,7 @@ export default defineConfig({
         text: '插件',
         activeMatch: '/plugins/',
         items: [
+          { text: '浏览插件市场', link: 'https://registry.ipe.wiki/' },
           { text: '插件中心', link: '/plugins/' },
           {
             text: '使用插件',

@@ -18,6 +18,7 @@ InPageEdit 的每个功能都是插件。有的随 IPE 自带，有的从插件�
 
 - [插件市场的用法](./official/market.md)：安装、卸载、管理插件来源
 - [官方注册表的插件](./thirdparty/index.md)：现在能装哪些插件
+- [在网页上浏览插件市场](https://registry.ipe.wiki/)：不打开 wiki 也能搜索、查看全部插件
 
 ## 写一个插件
 
