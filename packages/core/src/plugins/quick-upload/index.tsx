@@ -109,6 +109,8 @@ export interface QuickUploadView {
   items: Accessor<QuickUploadItem[]>
   /** The complete queue, including entries added by URL. */
   queueItems: Accessor<QuickUploadQueueItem[]>
+  /** The selected local files and URL entries whose fields may be edited, in queue order. */
+  editableSelection: Accessor<readonly QuickUploadQueueItem[]>
   addFiles(files: File[]): void
 }
 
@@ -424,7 +426,12 @@ export class QuickUploadUIService extends Service {
       const parsed = parsedUrl()
       if (!parsed) return void setUrlError($('remote.invalid'))
       const name = sanitizeFilename(presetName() ?? (urlFilename().trim() || parsed.suggestedName))
-      if (!name || /[\/\\]/.test(name) || !isExtensionAllowed(name, target.extensions)) {
+      if (
+        !name ||
+        name.lastIndexOf('.') === 0 ||
+        /[\/\\]/.test(name) ||
+        !isExtensionAllowed(name, target.extensions)
+      ) {
         return void setUrlError($('remote.invalidName'))
       }
       appendItems([createItem({ url: parsed.url, sourceName: name })])
@@ -1291,6 +1298,7 @@ export class QuickUploadUIService extends Service {
       slots,
       items: localItems,
       queueItems: items,
+      editableSelection: editable,
       addFiles,
     }
     // Destroy, not Close: disposing the plugin destroys the window without closing it
