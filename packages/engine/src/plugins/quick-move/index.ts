@@ -2,6 +2,7 @@ import { Service } from '@cordisjs/core'
 import { Schema } from '../../schema.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { IWikiTitle } from '../../models/WikiTitle/index.js'
+import { emitAfterWrite } from '../../utils/events.js'
 import en from './locales/en.json'
 
 export interface QuickMoveOptions {
@@ -131,10 +132,12 @@ export class QuickMoveService extends Service {
     // moveTo() turns movetalk/movesubpages on unless told otherwise: pass every flag explicitly
     const { data } = await this.ctx.wikiPage.newBlankPage({ title: from }).moveTo(to, reason, flags)
     const result = (data as unknown as { move: QuickMoveResult }).move
-    this.ctx.emit('quick-move/moved', options, result, {
-      from: this.ctx.wikiTitle.newTitle(result.from),
-      to: this.ctx.wikiTitle.newTitle(result.to),
-    })
+    emitAfterWrite(this.ctx, 'quick-move/moved', () =>
+      this.ctx.emit('quick-move/moved', options, result, {
+        from: this.ctx.wikiTitle.newTitle(result.from),
+        to: this.ctx.wikiTitle.newTitle(result.to),
+      })
+    )
     return result
   }
 }

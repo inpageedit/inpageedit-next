@@ -55,6 +55,21 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     await ipe.stop()
   })
 
+  it('reports a save as saved even when a submitted listener throws', async () => {
+    const wiki = new MockWiki()
+    wiki.write('Foo', 'base')
+    const { ipe } = await boot(wiki)
+    ipe.on('quick-edit/submitted', () => {
+      throw new Error('listener bug')
+    })
+    const session = await ipe.quickEdit.load({ title: 'Foo' })
+
+    const result = await ipe.quickEdit.submit(session, { ...session.defaults, text: 'saved' })
+    expect(result.result).toBe('Success')
+    expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('saved')
+    await ipe.stop()
+  })
+
   it('保存成功的会话不能再次提交，refresh 后可以继续', async () => {
     const wiki = new MockWiki()
     wiki.write('Foo', 'base')

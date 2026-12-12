@@ -3,6 +3,7 @@ import { Schema } from '../../schema.js'
 import type { InPageEdit } from '../../InPageEdit.js'
 import type { IWikiTitle } from '../../models/WikiTitle/index.js'
 import type { WikiPageActionEditResult } from '../../models/WikiPage/types/WikiPageActionEdit.js'
+import { emitAfterWrite } from '../../utils/events.js'
 import en from './locales/en.json'
 
 export interface QuickRedirectOptions {
@@ -106,10 +107,12 @@ export class QuickRedirectService extends Service {
       summary: options.reason,
       createonly: !options.overwrite || undefined,
     })
-    this.ctx.emit('quick-redirect/created', options, data.edit, {
-      from: this.ctx.wikiTitle.newTitle(data.edit.title),
-      to: this.ctx.wikiTitle.newTitle(options.to),
-    })
+    emitAfterWrite(this.ctx, 'quick-redirect/created', () =>
+      this.ctx.emit('quick-redirect/created', options, data.edit, {
+        from: this.ctx.wikiTitle.newTitle(data.edit.title),
+        to: this.ctx.wikiTitle.newTitle(options.to),
+      })
+    )
     return data.edit
   }
 }
