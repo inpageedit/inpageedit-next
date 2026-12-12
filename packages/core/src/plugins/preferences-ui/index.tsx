@@ -452,11 +452,21 @@ export class PreferencesUIService extends Service {
         const dot = storageKey.indexOf('.')
         const ns = storageKey.slice(0, dot)
         const key = storageKey.slice(dot + 1)
-        if (prefs.getLock(ns, key) || deepEqual(prefs.get(ns, key), value)) continue
-        if (storageKey === LANGUAGE_KEY) await this.switchLanguage(value)
-        else await prefs.set(ns, key, value)
+        if (prefs.getLock(ns, key)) continue
+        try {
+          if (storageKey === LANGUAGE_KEY) {
+            if (!deepEqual(prefs.get(ns, key), value)) await this.switchLanguage(value)
+          } else {
+            await prefs.set(ns, key, value)
+          }
+        } catch (error) {
+          found[storageKey] = error instanceof Error ? error.message : String(error)
+          ctx.modal.notify('error', { content: found[storageKey] })
+          bump()
+        }
       }
-      if (valid.length) ctx.emit('preferences-ui/saved', { changes: Object.fromEntries(valid) })
+      const saved = valid.filter(([key]) => !(key in found))
+      if (saved.length) ctx.emit('preferences-ui/saved', { changes: Object.fromEntries(saved) })
       return !Object.keys(found).length
     }
     props.bindSave(() => commit())

@@ -302,8 +302,8 @@ export class PreferencesService extends Service {
     }
     const storageKey = `${namespace}.${key}`
     if (value === undefined || deepEqual(value, this.getEffectiveDefault(namespace, key))) {
-      this.stored.delete(storageKey)
       await this.db.delete(storageKey)
+      this.stored.delete(storageKey)
     } else {
       const schema = this.fieldSchema(namespace, key)
       if (schema) {
@@ -311,8 +311,8 @@ export class PreferencesService extends Service {
         if (!parsed.success) throw parsed.error
         value = parsed.data
       }
-      this.stored.set(storageKey, value)
       await this.db.set(storageKey, value)
+      this.stored.set(storageKey, value)
     }
     this.notify(namespace, key)
   }
