@@ -108,7 +108,9 @@ export interface WikiMagicWord {
   'case-sensitive': boolean
 }
 
-export interface WikiUserInfo extends Partial<WikiUserBlockInfo> {
+export interface WikiUserInfo extends Partial<Omit<WikiUserBlockInfo, 'blockpartial'>> {
+  /** MediaWiki formatversion=1 uses an empty string for a present flag. */
+  blockpartial?: boolean | ''
   id: number
   name: string
   groups: string[]
@@ -119,10 +121,13 @@ export interface WikiUserInfo extends Partial<WikiUserBlockInfo> {
 export interface WikiUserBlockInfo {
   blockid: number
   blockedby: string
-  blockedbyid: string
+  /** Zero identifies a block without an associated user account. */
+  blockedbyid: number
   blockreason: string
   blockedtimestamp: string
   blockexpiry: string
+  /** Only some pages, namespaces or actions are blocked. */
+  blockpartial: boolean
 }
 
 type IntBool = 0 | 1
