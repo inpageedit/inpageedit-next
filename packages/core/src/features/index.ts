@@ -1,5 +1,6 @@
 import {
   lazy,
+  trackLoaderDependency,
   QuickDiffService,
   QuickEditService,
   QuickMoveService,
@@ -29,7 +30,7 @@ function feature(name: string, services: IPEPlugin[], ui: () => Promise<unknown>
   return {
     name,
     apply(ctx) {
-      for (const plugin of plugins) ctx.plugin(plugin as any)
+      for (const plugin of plugins) trackLoaderDependency(ctx.plugin(plugin as any))
     },
   }
 }

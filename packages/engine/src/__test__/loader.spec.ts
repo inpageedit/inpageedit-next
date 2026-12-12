@@ -170,6 +170,30 @@ describe('插件加载器', () => {
     await ipe.stop()
   })
 
+  it('stays active without an optional toolbox integration', async () => {
+    const { ipe } = await bootEngine()
+    ipe.provide('toolboxProbe')
+    let installed = false
+    ipe.loader.add({
+      id: 'editor',
+      plugin: lazy(async () => ({
+        apply(ctx) {
+          ctx.inject(['toolboxProbe'], () => {
+            installed = true
+          })
+        },
+      })),
+    })
+    await tick()
+    expect(ipe.loader.state('editor')?.status).toBe('active')
+    expect(installed).toBe(false)
+    ipe.set('toolboxProbe', true)
+    await tick()
+    expect(ipe.loader.state('editor')?.status).toBe('active')
+    expect(installed).toBe(true)
+    await ipe.stop()
+  })
+
   it('handles rejected Cordis startup, sync loaders and invalid resolved plugins', async () => {
     const { ipe } = await bootEngine()
     const failure = new Error('expected test failure')

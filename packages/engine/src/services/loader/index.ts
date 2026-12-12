@@ -7,6 +7,13 @@ export interface LazyPlugin {
   apply(ctx: Context, config?: unknown): void
 }
 
+const trackedDependencies = new WeakSet<object>()
+
+/** Include a child plugin in its parent's Loader status. Optional integrations should not use this. */
+export function trackLoaderDependency<C extends Context>(fork: ForkScope<C>) {
+  trackedDependencies.add(fork)
+}
+
 /**
  * A plugin that imports its implementation when installed:
  * `ctx.plugin(lazy(() => import('./quick-edit')))`. The module's default export is the plugin.
@@ -19,7 +26,7 @@ export function lazy(load: () => Promise<IPEPlugin | { default: IPEPlugin }>): L
       ctx.scope.ensure(async () => {
         const mod = await load()
         const plugin = (mod as any)?.default ?? mod
-        if (ctx.scope.isActive) ctx.plugin(plugin, config as any)
+        if (ctx.scope.isActive) trackLoaderDependency(ctx.plugin(plugin, config as any))
       })
     },
   }
@@ -211,7 +218,8 @@ export class LoaderService extends Service {
     queueMicrotask(() => {
       this.refreshQueued = false
       if (!this.ctx.scope.isActive) return
-      for (const slot of this.slots.values()) this.refreshState(slot)
+      const children = this.getTrackedDependencies()
+      for (const slot of this.slots.values()) this.refreshState(slot, children)
       if (this.forkChanged) {
         this.forkChanged = false
         this.changed()
@@ -219,18 +227,23 @@ export class LoaderService extends Service {
     })
   }
 
-  /** A feature can install other Cordis plug-ins; track scopes owned by its fork/runtime. */
-  private refreshState(slot: Slot) {
-    if (!slot.fork || !this.isEnabled(slot.entry.id)) return
+  private getTrackedDependencies() {
     const children = new Map<object, ForkScope[]>()
     for (const runtime of this.ctx.registry.values()) {
       for (const child of runtime.children) {
+        if (!trackedDependencies.has(child)) continue
         const owner = child.parent.scope
         const list = children.get(owner)
         if (list) list.push(child)
         else children.set(owner, [child])
       }
     }
+    return children
+  }
+
+  /** Optional integrations may legitimately stay pending forever; track only explicit child dependencies. */
+  private refreshState(slot: Slot, children = this.getTrackedDependencies()) {
+    if (!slot.fork || !this.isEnabled(slot.entry.id)) return
     const scopes = new Set<Context['scope']>()
     const visit = (fork: ForkScope) => {
       if (scopes.has(fork)) return
