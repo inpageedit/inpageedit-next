@@ -2,7 +2,7 @@ import { WikiSiteInfo } from '../../types/WikiMetadata'
 import { wikiUrlencode } from '../../utils/url.js'
 
 // 使用 WeakMap 避免内存泄漏
-const caches = new WeakMap<WikiSiteInfo, WikiTitleConstructor>()
+const caches = new WeakMap<WikiSiteInfo, Map<string, WikiTitleConstructor>>()
 
 // 命名空间查找索引
 interface NamespaceIndex {
@@ -272,7 +272,8 @@ export function createWikiTitleModel(
   metadata: WikiSiteInfo,
   baseUrl: string
 ): WikiTitleConstructor {
-  const exists = caches.get(metadata)
+  const byBaseUrl = caches.get(metadata) ?? new Map<string, WikiTitleConstructor>()
+  const exists = byBaseUrl.get(baseUrl)
   if (exists) {
     return exists
   }
@@ -566,6 +567,7 @@ export function createWikiTitleModel(
     }
   }
 
-  caches.set(metadata, WikiTitle)
+  byBaseUrl.set(baseUrl, WikiTitle)
+  caches.set(metadata, byBaseUrl)
   return WikiTitle
 }

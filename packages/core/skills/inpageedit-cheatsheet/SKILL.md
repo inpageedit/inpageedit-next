@@ -241,7 +241,7 @@ a page id gives `index.php?curid=…`, `''` gives `index.php`).
 | `newTitle(title: string \| IWikiTitle, namespace?)`  | `IWikiTitle` (throws on empty main text)                                                                      |
 | `newMainPageTitle()`                                 | `IWikiTitle`                                                                                                  |
 | `newTitleFromUrl(url)`                               | `Promise<IWikiTitle \| null>`                                                                                 |
-| `newTitleFromPageId(id)`, `newTitleFromRevision(id)` | `Promise<IWikiTitle \| null>` (API, cached)                                                                   |
+| `newTitleFromPageId(id)`, `newTitleFromRevision(id)` | `Promise<IWikiTitle \| null>` (API; concurrent requests coalesce)                                                                   |
 | `Title`                                              | class; `new ctx.wikiTitle.Title(title, ns?)`                                                                  |
 | `parseWikiLink(link: string \| URL)`                 | `WikiLinkMetadata \| null`                                                                                    |
 | `isWikiLink(url)`                                    | `boolean`                                                                                                     |

@@ -8,9 +8,9 @@
 | --- | --- |
 | `newTitle(title: string \| IWikiTitle, namespace?: number): IWikiTitle` | 从文本创建标题。传入 `namespace` 时，文本中的同名前缀会被去掉，其他前缀视为标题的一部分；传入 `IWikiTitle` 时原样返回。主标题为空时抛错 |
 | `newMainPageTitle(): IWikiTitle` | 首页的标题 |
-| `newTitleFromUrl(url: string \| URL): Promise<IWikiTitle \| null>` | 从站内链接获取标题；链接只带 `curid` 时请求 API |
-| `newTitleFromPageId(pageId: number): Promise<IWikiTitle \| null>` | 按页面 ID 获取标题（请求 API，结果缓存） |
-| `newTitleFromRevision(revId: number): Promise<IWikiTitle \| null>` | 按版本 ID 获取标题（请求 API，结果缓存） |
+| `newTitleFromUrl(url: string \| URL): Promise<IWikiTitle \| null>` | 从站内链接获取标题；存在 `oldid` 或 `curid` 时，按 MediaWiki 参数优先级请求 API |
+| `newTitleFromPageId(pageId: number): Promise<IWikiTitle \| null>` | 按页面 ID 获取标题（只合并并发请求，不缓存已完成结果） |
+| `newTitleFromRevision(revId: number): Promise<IWikiTitle \| null>` | 按版本 ID 获取标题（只合并并发请求，不缓存已完成结果） |
 | `Title` | 标题类：`new ctx.wikiTitle.Title(title, namespace?)` 与 `newTitle` 相同 |
 
 ```ts twoslash

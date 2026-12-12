@@ -1,12 +1,10 @@
 import { Service } from '@cordisjs/core'
 import type { InPageEdit } from '../../InPageEdit.js'
-import type { IWikiPage } from '../../models/WikiPage/index.js'
 import {
   createWikiTitleModel,
   type IWikiTitle,
   type WikiTitleConstructor,
 } from '../../models/WikiTitle/index.js'
-import { promiseWithResolvers } from '../../utils/object.js'
 
 declare module '@inpageedit/engine' {
   interface InPageEdit {
@@ -31,6 +29,7 @@ export class WikiTitleService extends Service {
   constructor(public ctx: InPageEdit) {
     super(ctx, 'wikiTitle', true)
     this.Title = createWikiTitleModel(this.ctx.wiki.siteInfo, this.ctx.wiki.baseUrl)
+    this.ctx.on('clear-cache', () => this.pendingTitles.clear())
   }
   private get logger() {
     return this.ctx.logger('WikiTitleService')
@@ -48,63 +47,42 @@ export class WikiTitleService extends Service {
   }
   async newTitleFromUrl(url: string | URL) {
     const linkInfo = this.parseWikiLink(url)
-    if (linkInfo?.title) {
-      return linkInfo.title
-    } else if (linkInfo?.pageId) {
-      return this.newTitleFromPageId(linkInfo.pageId)
-    } else {
-      return null
-    }
+    if (linkInfo?.title) return linkInfo.title
+    if (linkInfo?.revId && linkInfo.revId > 0) return this.newTitleFromRevision(linkInfo.revId)
+    if (linkInfo?.pageId && linkInfo.pageId > 0) return this.newTitleFromPageId(linkInfo.pageId)
+    return null
   }
-  private _cachedTitles = new Map<string, Promise<IWikiTitle | null>>()
-  private async newTitleFromAnyId(
-    payload: { title?: string; pageId?: number; revId?: number },
-    noCache = false
-  ) {
-    const { title, pageId, revId } = payload ?? {}
-    if (typeof title === 'string') {
-      return this.newTitle(title)
+
+  // Coalesce only in-flight resolutions. A page can move or be deleted after any lookup.
+  private readonly pendingTitles = new Map<string, Promise<string | null>>()
+
+  private async newTitleFromAnyId(kind: 'pageid' | 'revid', id: number) {
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new Error('Invalid page or revision ID', { cause: { kind, id } })
     }
-    let id: number | undefined = undefined
-    let kind: 'pageid' | 'revid' | undefined = undefined
-    if (revId) {
-      id = parseInt(revId.toString(), 10)
-      kind = 'revid'
-    } else if (pageId) {
-      id = parseInt(pageId.toString(), 10)
-      kind = 'pageid'
-    }
-    if (!id || !kind || isNaN(id) || id <= 0) {
-      throw new Error('Invalid id or kind', { cause: payload })
+    const key = `${kind}:${id}`
+    let request = this.pendingTitles.get(key)
+    if (!request) {
+      const { wikiPage } = this.ctx
+      request = (kind === 'pageid' ? wikiPage.newFromPageId(id) : wikiPage.newFromRevision(id))
+        .then((page) => page.pageid && page.title ? page.title : null)
+      this.pendingTitles.set(key, request)
     }
 
-    if (!noCache && this._cachedTitles.has(`${kind}:${id}`)) {
-      return await this._cachedTitles.get(`${kind}:${id}`)!
-    }
-    const { promise, resolve, reject } = promiseWithResolvers<IWikiTitle | null>()
-    this._cachedTitles.set(`${kind}:${id}`, promise)
     try {
-      const { wikiPage } = this.ctx
-      let page: IWikiPage | null = null
-      if (kind === 'pageid') {
-        page = await wikiPage.newFromPageId(id)
-      } else if (kind === 'revid') {
-        page = await wikiPage.newFromRevision(id)
-      } else {
-        throw new Error(`Invalid kind: ${kind}`)
-      }
-      resolve(this.newTitle(page.title))
-    } catch (e) {
-      this._cachedTitles.delete(`${kind}:${id}`)
-      reject(e)
+      const title = await request
+      // WikiTitle has setters; freshly construct it for each caller.
+      return title === null ? null : this.newTitle(title)
+    } finally {
+      if (this.pendingTitles.get(key) === request) this.pendingTitles.delete(key)
     }
-    return promise
   }
+
   async newTitleFromPageId(pageId: number) {
-    return this.newTitleFromAnyId({ pageId: pageId })
+    return this.newTitleFromAnyId('pageid', pageId)
   }
   async newTitleFromRevision(revId: number) {
-    return this.newTitleFromAnyId({ revId: revId })
+    return this.newTitleFromAnyId('revid', revId)
   }
 
   /**

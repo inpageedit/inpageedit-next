@@ -197,6 +197,14 @@ describe('WikiTitle', () => {
       expect(WikiTitle1).toBe(WikiTitle2)
     })
 
+    it('keeps constructors bound to their own base URLs', () => {
+      const first = createWikiTitleModel(metadata, 'https://example.test')
+      const second = createWikiTitleModel(metadata, 'https://other.example.test')
+      expect(first).not.toBe(second)
+      expect(new first('Example').getURL().origin).toBe('https://example.test')
+      expect(new second('Example').getURL().origin).toBe('https://other.example.test')
+    })
+
     it('应该为不同的 metadata 对象实例返回不同的构造函数', () => {
       const metadata2 = { ...getSiteMetadata() }
       metadata2.general.sitename = 'Different Wiki'

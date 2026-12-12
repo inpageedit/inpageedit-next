@@ -73,3 +73,33 @@ describe('MediaWiki script entry points', () => {
     expect(parse('action=history&veaction=editsource')?.action).toBe('history')
   })
 })
+
+describe('ctx.wikiTitle resolves ID links', () => {
+  it('uses oldid ahead of a title parameter', async () => {
+    const wiki = new MockWiki()
+    const page = wiki.write('Actual title', 'text')
+    const revid = page.revisions[0].revid
+    const { ipe } = await bootEngine({ wiki })
+    const url = ipe.getUrl('', { oldid: revid, title: 'Other' })
+    expect((await ipe.wikiTitle.newTitleFromUrl(url))?.getPrefixedText()).toBe('Actual title')
+    await ipe.stop()
+  })
+
+  it('coalesces requests without sharing mutable titles or keeping stale names', async () => {
+    const wiki = new MockWiki()
+    const page = wiki.write('Original', 'text')
+    const { ipe } = await bootEngine({ wiki })
+    const lookup = () => ipe.wikiTitle.newTitleFromPageId(page.pageid)
+    const [first, second] = await Promise.all([lookup(), lookup()])
+    expect(wiki.requests.filter((params) => params.pageids === page.pageid)).toHaveLength(1)
+    first?.setTitle('Local change')
+    expect(second?.getPrefixedText()).toBe('Original')
+
+    wiki.pages.delete('Original')
+    wiki.pages.set('Moved', page)
+    expect((await lookup())?.getPrefixedText()).toBe('Moved')
+    wiki.pages.delete('Moved')
+    expect(await lookup()).toBeNull()
+    await ipe.stop()
+  })
+})
