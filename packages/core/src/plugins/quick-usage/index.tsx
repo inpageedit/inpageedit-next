@@ -54,23 +54,42 @@ export class QuickUsageUIService extends Service {
     if (view.session.page.isNew) return
     const dispose = ctx.effect(() => {
       const title = view.session.page.title
-      const removers = (['templates', 'images', 'backlinks'] as const).map((kind, i) =>
+      const getOldRevision = () =>
+        view.session.revision?.isOld ? view.session.revision.id : undefined
+      const add = (kind: QuickUsageKind, index: number, revision?: number) =>
         view.addTab({
           name: kind,
           label: () => this.$(`tab.${kind}`),
-          index: 30 + i * 10,
-          // Lists the saved page, so it loads once: editing the text does not change it. The usage
-          // is the page's current one, as in MediaWiki; an old revision's id rides along for
-          // quick-usage/load listeners that show that revision's instead
+          index,
           render: (container) => {
             this.ctx.emit('analytics/event', { feature: 'quick-usage', subtype: `${kind}-used` })
-            const old = view.session.revision?.isOld ? view.session.revision.id : undefined
-            const target = { title, ...(old && { revision: old }) }
+            // As in MediaWiki, the built-in lists use the current saved page.
+            // The old revision ID is only supplied to quick-usage/load listeners.
+            const old = kind === 'backlinks' ? getOldRevision() : revision
+            const target = { title, ...(old !== undefined && { revision: old }) }
             return render(() => this.List({ kind, target, editor: view }), container)
           },
         })
-      )
-      return () => removers.forEach((remove) => remove())
+      let revision = getOldRevision()
+      const addRevisionTabs = () => [add('templates', 30, revision), add('images', 40, revision)]
+      let removeRevisionTabs = addRevisionTabs()
+      const removeBacklinks = add('backlinks', 50)
+      const offConflict = ctx.on('quick-edit-ui/conflict', (changed) => {
+        if (changed !== view) return
+        const next = getOldRevision()
+        if (next === revision) return
+        revision = next
+        // Removing a tab also disposes its mounted panel. Hidden tabs stay lazy.
+        const active = view.activeTab()
+        removeRevisionTabs.forEach((remove) => remove())
+        removeRevisionTabs = addRevisionTabs()
+        if (active === 'templates' || active === 'images') view.activateTab(active)
+      })
+      return () => {
+        offConflict()
+        removeRevisionTabs.forEach((remove) => remove())
+        removeBacklinks()
+      }
     })
     view.modal.on(view.modal.Event.Destroy, () => void dispose())
   }
