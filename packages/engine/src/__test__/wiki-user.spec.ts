@@ -9,7 +9,7 @@ import { MOCK_USER_INFO } from './utils/constants.js'
 async function boot(
   wiki: MockWiki,
   driver: MemoryStorageDriver,
-  user?: { id: number; name: string },
+  user?: { id: number; name: string | null },
   beforeStart?: (ipe: InPageEdit) => void
 ) {
   const ipe = new InPageEdit({
@@ -57,7 +57,10 @@ describe('wiki 用户身份', () => {
 
     let changed!: Promise<{ previous: WikiUserInfo; current: WikiUserInfo }>
     const second = await boot(wiki, driver, user, (ipe) => {
-      changed = new Promise((resolve) => ipe.on('wiki/user-changed', resolve))
+      changed = new Promise((resolve) => ipe.on('wiki/user-changed', (change) => {
+        expect(ipe.wiki.userInfo).toEqual(change.current)
+        resolve(change)
+      }))
     })
     const { previous, current } = await changed
     expect(previous.id).toBe(MOCK_USER_INFO.id)
@@ -85,5 +88,19 @@ describe('wiki 用户身份', () => {
     const third = await boot(wiki, driver)
     expect(third.loader.isEnabled('example')).toBe(false)
     await third.stop()
+  })
+
+  it('匿名账号不共用编号为 0 的用户信息缓存', async () => {
+    const driver = new MemoryStorageDriver()
+    const wiki = new MockWiki()
+    const anonymous = { id: 0, name: null }
+    wiki.userinfo = { ...MOCK_USER_INFO, id: 0, name: '192.0.2.1' }
+    const first = await boot(wiki, driver, anonymous)
+    await first.stop()
+
+    wiki.userinfo = { ...wiki.userinfo, name: '192.0.2.2' }
+    const second = await boot(wiki, driver, anonymous)
+    expect(second.wiki.userInfo.name).toBe('192.0.2.2')
+    await second.stop()
   })
 })

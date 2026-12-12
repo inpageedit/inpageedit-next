@@ -78,9 +78,15 @@ export class WikiMetadataService extends Service<WikiMetadataConfig> {
     this._userinfo = user.info
     this.ctx.set('getUrl', this.getUrl.bind(this))
     this.ctx.on('clear-cache', () => this.db.clear())
-    // Preferences and other consumers bind to the identity only after this service startup.
-    if (user.previous) {
-      this.ctx.emit('wiki/user-changed', { previous: user.previous, current: user.info })
+    // Publish the already-verified identity before notifying listeners of the startup change.
+    const previous = user.previous
+    if (previous) {
+      let notified = false
+      this.ctx.inject(['wiki'], (ctx) => {
+        if (notified) return
+        notified = true
+        ctx.emit('wiki/user-changed', { previous, current: user.info })
+      })
     }
   }
 

@@ -62,5 +62,5 @@ const sitename = ctx.wiki.general.sitename
 
 | 事件 | 参数 | 说明 |
 | --- | --- | --- |
-| `wiki/user-changed` | `{ previous, current }` | 启动时重新验证过期用户缓存，发现 API 以不同账号应答。其他服务按事件里的 `current` 账号初始化；运行中的实例不会后台切换账号 |
+| `wiki/user-changed` | `{ previous, current }` | 启动时重新验证过期用户缓存，发现 API 以不同账号应答。`ctx.wiki.userInfo` 已是 `current`，其他服务按该账号初始化；运行中的实例不会后台切换账号 |
 | `clear-cache` | — | 要求丢弃缓存，监听者各自清理。`ctx.wiki` 和快速上传会响应它。设置面板「关于」页的「清除缓存并重新加载」按钮会触发它；插件也可以自己触发：`await ctx.parallel('clear-cache')` |
