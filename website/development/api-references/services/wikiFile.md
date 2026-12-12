@@ -31,7 +31,8 @@ interface WikiFileRepo {
 | --- | --- |
 | `getFileName(title: string \| IWikiTitle): string` | 文件名（不含命名空间）。不带前缀的文本按 `File:` 处理；标题不在文件或媒体命名空间时抛错 |
 | `getHashPath(title, hashLevel = 2): string` | 哈希目录路径，例如 `a/ab/Example.png` |
-| `getFileUrl(title, repo?: WikiFileRepo): string` | 文件原图地址，默认使用 `defaultFileRepo`；没有仓库时抛错。假设仓库使用哈希目录 |
+| `getFileUrl(title, repo?: WikiFileRepo, hashLevel = 2): string` | 按已知哈希层级生成 URL，默认使用 `defaultFileRepo`；没有仓库时抛错。仓库路径不明确时使用 `lookupFileUrl` |
+| `lookupFileUrl(title, repo?: WikiFileRepo): Promise<string \| undefined>` | 用 `imageinfo` 查实际原图地址；默认查询主站可见的文件，传入仓库则直接查询仓库所在 Wiki |
 
 ## `upload(params, repo?)`
 

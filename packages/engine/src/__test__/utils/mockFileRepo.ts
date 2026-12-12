@@ -12,6 +12,10 @@ export class MockFileRepo {
     'license-header': 'Licensing',
   }
   extensions = ['png', 'jpg']
+  userInfo = { id: 900, name: 'Foreign Uploader' }
+  beforeSiteInfo?: () => Promise<void>
+  uploadImageInfo = true
+  fileUrl?: string
   private stash = new Map<string, { size: number; sha: string }>()
   private nextKey = 1
 
@@ -21,11 +25,18 @@ export class MockFileRepo {
     this.requests.push(params)
     if (params.action === 'query') {
       if (params.meta?.includes('tokens')) return { query: { tokens: { csrftoken: 'token+\\' } } }
+      if (params.meta === 'userinfo') return { query: { userinfo: this.userInfo } }
+      if (params.generator === 'allimages') return { query: { pages: [] } }
+      if (params.prop === 'imageinfo') {
+        return { query: { pages: [{ imageinfo: [{ url: this.fileUrl }] }] } }
+      }
       if (params.meta === 'siteinfo') {
+        const extensions = this.extensions.map((ext) => ({ ext }))
+        await this.beforeSiteInfo?.()
         return {
           query: {
             general: { lang: 'en', maxuploadsize: 1024 },
-            fileextensions: this.extensions.map((ext) => ({ ext })),
+            fileextensions: extensions,
           },
         }
       }
@@ -72,7 +83,7 @@ export class MockFileRepo {
         upload: {
           result: 'Success',
           filename,
-          imageinfo: { url: `https://upload.example.com/images/${filename}` },
+          imageinfo: this.uploadImageInfo ? { url: `https://upload.example.com/images/${filename}` } : undefined,
         },
       }
     }
