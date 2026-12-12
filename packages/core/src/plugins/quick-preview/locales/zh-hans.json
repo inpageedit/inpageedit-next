@@ -9,7 +9,7 @@
   "categories": "分类",
   "prefs": {
     "title": "快速预览选项",
-    "keyshortcut": "在快速编辑弹窗中打开快速预览的快捷键",
+    "keyshortcut": "在快速编辑弹窗中切到快速预览的快捷键，再按一次回到编辑",
     "linkBehavior": {
       "label": "预览链接",
       "block": "普通点击不打开",
