@@ -250,6 +250,8 @@ export class MarketService extends Service {
   private readonly entries = new Map<string, { from: string; dispose: () => void }>()
   /** The plugin each entry started, to find what it defined */
   private readonly started = new Map<string, IPEPlugin>()
+  /** The market wrapper handles assets; the module has its own Cordis lifecycle. */
+  private readonly modules = new WeakMap<object, ForkScope<InPageEdit>>()
   /** What resolving each installed plugin found; its status adds the loader state */
   private readonly resolutions = new Map<string, Resolution>()
   /** Bumped whenever `states` or `known` change, so UI can track them */
@@ -285,6 +287,15 @@ export class MarketService extends Service {
       if (namespace === 'loader' && key.startsWith('market:')) void this.reconcile()
     })
     this.ctx.on('loader/changed', () => this.touch())
+    this.ctx.on('internal/status', (scope) => {
+      for (const plugin of this.started.values()) {
+        const module = this.modules.get(plugin)
+        if (module && (scope === module || scope === module.runtime)) {
+          this.touch()
+          break
+        }
+      }
+    })
     void this.loadSeasonal().finally(() => void this.reconcile())
   }
 
@@ -654,9 +665,12 @@ export class MarketService extends Service {
   /** Runtime state of an installed plugin. Reactive in Solid UI. */
   getState(registry: string, id: string): PluginState | undefined {
     this.version[0]()
-    const r = this.resolutions.get(keyOf(registry, id))
+    const key = keyOf(registry, id)
+    const r = this.resolutions.get(key)
     if (!r) return
     const loaded = this.ctx.loader.state(loaderIdOf(registry, id))
+    const plugin = this.started.get(key)
+    const module = plugin && this.modules.get(plugin)
     let status: PluginStatus
     let error = r.error
     if (!this.ctx.loader.isEnabled(loaderIdOf(registry, id))) status = 'disabled'
@@ -666,7 +680,10 @@ export class MarketService extends Service {
     else if (loaded?.status === 'error') {
       status = 'error'
       error = toError(loaded.error).message
-    } else status = loaded?.status === 'active' ? 'active' : 'loading'
+      // A module waiting for a missing required service is installed but not running.
+      // It can stay this way indefinitely, so it must not hold up the install action.
+    } else if (module && !module.ready) status = 'blocked'
+    else status = loaded?.status === 'active' ? 'active' : 'loading'
     return { ...r, status, error }
   }
 
@@ -939,7 +956,8 @@ export class MarketService extends Service {
     load: { styles: string[]; script?: string; plugin?: Plugin }
   ): IPEPlugin {
     const logger = this.logger
-    return {
+    const modules = this.modules
+    const wrapper = {
       name: `market:${id}`,
       apply(ctx: InPageEdit) {
         for (const url of load.styles) {
@@ -952,9 +970,10 @@ export class MarketService extends Service {
             .loadScript(load.script, attrs)
             .catch((e) => logger.warn(`Script ${load.script} failed`, e))
         }
-        if (load.plugin) ctx.plugin(load.plugin as any)
+        if (load.plugin) modules.set(wrapper, ctx.plugin(load.plugin as any))
       },
     }
+    return wrapper
   }
 
   /** Today's seasonal plugin while it runs; `dismissSeasonal()` ends it */
