@@ -52,8 +52,11 @@ function UserLinks(props: { ctx: InPageEdit; user: string; userid?: number }) {
       <span class="mw-usertoollinks">
         ({tool('talk', `User_talk:${user}`, 'talk')}
         {anonymous ? null : [' | ', tool('contribs', `Special:Contributions/${user}`, 'contribs')]}
-        {' | '}
-        {tool('block', `Special:Block/${user}`, 'block')})
+        {/* MediaWiki shows the block link only to users who may block */}
+        {props.ctx.wiki.hasRight('block')
+          ? [' | ', tool('block', `Special:Block/${user}`, 'block')]
+          : null}
+        )
       </span>
     </span>
   )
