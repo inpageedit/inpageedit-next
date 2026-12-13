@@ -265,8 +265,13 @@ export class QuickEditService extends Service {
     const template = session.revision?.isOld
       ? this.prefs.get('summaryOldRevision')
       : this.prefs.get('summary')
-    // Same variables as the template preview in the settings panel: globals, then the session
-    return renderTemplate(template, { ...this.ctx.i18n.globals, ...session })
+    // Same variables as the template preview in the settings panel: globals, then the session.
+    // renderTemplate trims, which drops the gap an empty variable leaves; whitespace the user typed
+    // at either end of the template (`[IPE-NEXT] `) is kept, as move, redirect and upload keep it.
+    const rendered = renderTemplate(template, { ...this.ctx.i18n.globals, ...session })
+    const [lead] = /^\s*/.exec(template)!
+    const [trail] = /\s*$/.exec(template)!
+    return rendered && lead + rendered + trail
   }
 
   /**
