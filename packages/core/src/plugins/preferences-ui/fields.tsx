@@ -145,7 +145,14 @@ export function PreferenceFieldView(props: { model: FieldModel }) {
             ? m.ctx.$('preferencesUI.undoReset.title')
             : m.ctx.$('preferencesUI.resetToDefault')
         }
-        onClick={() => (m.canUndoReset() ? m.undoReset() : m.reset())}
+        // The button sits in the field's <label>, and a click swaps its icon out from under the
+        // pointer: the browser then also activates the labelled control (starting a shortcut
+        // recording, toggling a switch) unless the click's default is prevented.
+        onClick={(e) => {
+          e.preventDefault()
+          if (m.canUndoReset()) m.undoReset()
+          else m.reset()
+        }}
       >
         <Show when={m.canUndoReset()} fallback={<IconRestore class="ipe-icon" />}>
           <IconArrowBackUp class="ipe-icon" />
