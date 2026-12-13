@@ -265,8 +265,11 @@ export class QuickEditService extends Service {
     const template = session.revision?.isOld
       ? this.prefs.get('summaryOldRevision')
       : this.prefs.get('summary')
-    // Same variables as the template preview in the settings panel: globals, then the session
-    return renderTemplate(template, { ...this.ctx.i18n.globals, ...session })
+    // Same variables as the template preview in the settings panel: globals, then the session.
+    // renderTemplate trims, but whitespace the user typed at the end (`[IPE-NEXT] `) is there to
+    // type after: keep it, as the summary fields of move, redirect and upload do.
+    const rendered = renderTemplate(template, { ...this.ctx.i18n.globals, ...session })
+    return rendered + (/\s+$/.exec(template)?.[0] ?? '')
   }
 
   /**
