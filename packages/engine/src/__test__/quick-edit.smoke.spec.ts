@@ -50,8 +50,10 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
 
     await ipe.preferences.set('quickEdit', 'summary', 'Custom {section.autocomment}')
     expect(ipe.quickEdit.renderSummary(lead)).toBe('Custom /* */')
-    // Trailing whitespace the user typed stays, so typing continues after it
-    await ipe.preferences.set('quickEdit', 'summary', '[IPE-NEXT] ')
+    // Whitespace the user typed at either end stays; the gap of an empty variable does not
+    await ipe.preferences.set('quickEdit', 'summary', ' [IPE-NEXT] ')
+    expect(ipe.quickEdit.renderSummary(full)).toBe(' [IPE-NEXT] ')
+    await ipe.preferences.set('quickEdit', 'summary', '{section.autocomment} [IPE-NEXT] ')
     expect(ipe.quickEdit.renderSummary(full)).toBe('[IPE-NEXT] ')
     const explicit = await ipe.quickEdit.load({ title: 'Foo', section: 0, summary: 'Explicit' })
     expect(explicit.defaults.summary).toBe('Explicit')
