@@ -58,6 +58,16 @@ title: 快速上传 Quick Upload
 })
 ```
 
+### 授权协议标题
+
+选择授权协议后，快速上传在描述末尾写入 `== 授权协议 ==` 和协议模板。标题默认读取目标仓库内容语言的 `MediaWiki:License-header`。站点的 `$wgForceUIMsgAsContentMsg` 包含 `license-header` 时，`Special:Upload` 写入的是 `{{int:license-header}}`，按读者语言显示；快速上传可以这样对齐：
+
+```js twoslash
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
+  ctx.preferences.setDefaults('quickUpload', { licenseHeader: '{{int:license-header}}' })
+})
+```
+
 ### 启用从网址添加
 
 站点管理员确认**目标仓库**已启用 [MediaWiki 的 URL 上传](https://www.mediawiki.org/wiki/Manual:$wgAllowCopyUploads)后，可以在站点脚本启用入口。只有在目标仓库同时拥有 `upload` 和 `upload_by_url` 权限的用户才会看到；实际提交仍受目标站点的来源域名限制、文件大小和其他上传规则约束。

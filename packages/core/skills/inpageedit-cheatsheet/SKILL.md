@@ -371,7 +371,7 @@ ignored.
 | `quickDiffUI`    | `keyshortcut` (`'mod-d'`)                                                                                                                                                                                     |
 | `quickMove`      | `reason`, `movetalk`, `movesubpages`                                                                                                                                                                          |
 | `quickRedirect`  | `reason`                                                                                                                                                                                                      |
-| `quickUpload`    | `summary`, `defaultDescription` (`''`, text new files' descriptions start with)                                                                                                                               |
+| `quickUpload`    | `summary`, `defaultDescription` (`''`, text new files' descriptions start with), `allowUrlUploads` (`false`), `licenseHeader` (`''`: MediaWiki:License-header; site setting)                                  |
 | `toolbox`        | `alwaysShow` (`false`)                                                                                                                                                                                        |
 | `theme`          | `theme` (`'auto' \| 'light' \| 'dark' \| 'site'`)                                                                                                                                                             |
 | `i18n`           | `language` (`'@user' \| '@site' \|` a code)                                                                                                                                                                   |
@@ -613,14 +613,14 @@ Built-in button ids: `quick-edit`, `quick-move`, `quick-redirect`, `quick-upload
 
 ## ctx.quickEdit (feature: quick-edit, logic)
 
-| Method                                                 | Note                                                                                                                                         |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `load(options)`                                        | `Promise<QuickEditSession>`. `options`: `{ title?, pageId?, revision?, section?: number \| 'new', summary?, minor? }`                        |
+| Method                                                 | Note                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `load(options)`                                        | `Promise<QuickEditSession>`. `options`: `{ title?, pageId?, revision?, section?: number \| 'new', summary?, minor? }`                                                                                                                                   |
 | `submit(session, { text, summary, minor, watchlist })` | saves once per session. On conflict refreshes `session` in place and throws `QuickEditConflictError`; submitting again saves over the latest unless `requiresReopen` is set (numbered non-lead section conflict; keep the draft and reopen the section) |
-| `refresh(session)`                                     | reload latest revision into the session                                                                                                      |
-| `renderSummary(session)`                               | default summary from preferences                                                                                                             |
-| `resolveTarget(target)`                                | resolves `Special:Edit/…` etc.                                                                                                               |
-| `prefs`                                                | handle of `quickEdit`                                                                                                                        |
+| `refresh(session)`                                     | reload latest revision into the session                                                                                                                                                                                                                 |
+| `renderSummary(session)`                               | default summary from preferences                                                                                                                                                                                                                        |
+| `resolveTarget(target)`                                | resolves `Special:Edit/…` etc.                                                                                                                                                                                                                          |
+| `prefs`                                                | handle of `quickEdit`                                                                                                                                                                                                                                   |
 
 Throws `QuickEditAbortError` (`.reason`) when a listener aborts.
 
