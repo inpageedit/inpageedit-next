@@ -108,14 +108,17 @@ export class PreferencesUIService extends Service {
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'preferencesUI', true)
-    ctx.i18n.define(
-      'preferencesUI',
-      withLocales(
-        en,
-        import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
+    // Non-English locales load asynchronously: notify once the user's language is in,
+    // or the toast stays in English.
+    ctx.i18n
+      .define(
+        'preferencesUI',
+        withLocales(
+          en,
+          import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
+        )
       )
-    )
-    this.announceVersionChange()
+      .then(() => this.announceVersionChange())
     this.defineCategory({
       name: 'about',
       label: 'preferencesUI.category.about',
