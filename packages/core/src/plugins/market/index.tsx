@@ -12,6 +12,7 @@ import { Endpoints } from '../../constants/endpoints'
 import { withLocales } from '../../utils/locales'
 import { checkPeers, type PeerCandidate, type PeerProblem } from './peer-deps'
 import { findPackageOwner, packageNameOf } from './guards'
+import { loadRegistryFromSource } from './registry-source'
 import {
   followRange,
   npmFileUrl,
@@ -323,7 +324,8 @@ export class MarketService extends Service {
 
   /**
    * Registry manifest: from cache when younger than a day, else fetched. A failed fetch falls back
-   * to any cached copy. `refresh` skips the cache and the HTTP cache.
+   * to the official distribution mirror when applicable, then to a cached copy.
+   * `refresh` skips a fresh cache hit and the HTTP cache.
    */
   async getRegistry(url: string, options: { refresh?: boolean } = {}): Promise<MarketRegistry> {
     if (!options.refresh) {
@@ -354,32 +356,39 @@ export class MarketService extends Service {
     return registry
   }
 
+  private registryCacheKey(url: string, source: string) {
+    return url === source ? url : keyOf(url, source)
+  }
+
   private async readCache(url: string, ttl?: number) {
-    const data = ttl ? await this.cache.get(url, ttl) : (await this.cache.getEntry(url))?.value
+    const key = this.registryCacheKey(url, this.fetchUrlOf(url))
+    const data = ttl ? await this.cache.get(key, ttl) : (await this.cache.getEntry(key))?.value
     if (!data) return
     try {
       // A cache written by an older build may not match the current shape: validate it again
       return this.remember(url, MarketRegistrySchema(data as any))
     } catch (error) {
       this.logger.warn('Dropping invalid cached registry', url, error)
-      await this.cache.delete(url)
+      await this.cache.delete(key)
     }
   }
 
   private fetchRegistry(url: string, noCache: boolean): Promise<MarketRegistry> {
     const running = this.fetching.get(url)
     if (running && !noCache) return running
+    const primary = this.fetchUrlOf(url)
+    const canFallback = !import.meta.env.DEV && url === OFFICIAL_REGISTRY && primary === url
     const task = (async () => {
-      const response = await timedFetch(this.fetchUrlOf(url), {
-        cache: noCache ? 'no-store' : 'default',
+      const registry = await loadRegistryFromSource(primary, canFallback, async (source) => {
+        const response = await timedFetch(source, { cache: noCache ? 'no-store' : 'default' })
+        if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`)
+        const data = await response.json()
+        if (data?.manifest_version !== MARKET_REGISTRY_MANIFEST_VERSION) {
+          throw new RegistryVersionError(url, data?.manifest_version)
+        }
+        return MarketRegistrySchema(data)
       })
-      if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`)
-      const data = await response.json()
-      if (data?.manifest_version !== MARKET_REGISTRY_MANIFEST_VERSION) {
-        throw new RegistryVersionError(url, data?.manifest_version)
-      }
-      const registry = MarketRegistrySchema(data)
-      await this.cache.set(url, registry)
+      await this.cache.set(this.registryCacheKey(url, primary), registry)
       this.remember(url, registry)
       this.ctx.emit('market/registry-fetched', { url, registry })
       return registry
