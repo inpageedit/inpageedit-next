@@ -143,6 +143,12 @@ export const QuickUploadPreferences = Schema.object({
   summary: Schema.string().default('[IPE-NEXT] Quick upload'),
   /** Text each new file's description starts with, e.g. a site's file-page template */
   defaultDescription: Schema.string().default(''),
+  /**
+   * License template new files start with; ignored when the repo's MediaWiki:Licenses lacks it.
+   * A site setting, kept out of the settings panel: a free-text template name is a poor control
+   * for users, and a list of the repo's licenses needs a form that loads its options.
+   */
+  defaultLicense: Schema.string().default(''),
   /** Site opt-in for the URL entry point; the target wiki still enforces its own settings. */
   allowUrlUploads: Schema.boolean().default(false),
   /**
