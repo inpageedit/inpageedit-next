@@ -961,6 +961,7 @@ Its link buttons have class `ipe-in-article-link`. Add your own next to a link w
 `exportJSON()` → string; `exportToUserPage()` → `Promise<IWikiTitle>`; `importFromUserPage()`,
 `importFromUrl(url)`, `importJSON(text)` → `Promise<{ imported: string[], skipped: string[] }>`;
 `getUserPageTitle()` → `IWikiTitle | null`. No events.
+`exportToUserPage()` and the lock code leave out `secret` fields (the user page is public); `exportJSON()` keeps them.
 
 ---
 

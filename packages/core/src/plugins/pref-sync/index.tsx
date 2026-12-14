@@ -63,13 +63,31 @@ export class PrefSyncService extends Service {
   }
 
   /**
+   * Stored preferences fit for a public wiki page (the JSON subpage, common.js): without `secret`
+   * fields, which hold keys and tokens. A field counts as secret only while its plugin has defined
+   * it; the local export keeps everything, for moving to another browser.
+   */
+  private publicStored(): Record<string, unknown> {
+    const prefs = this.ctx.preferences
+    return Object.fromEntries(
+      Object.entries(prefs.exportStored()).filter(([storageKey]) => {
+        const dot = storageKey.indexOf('.')
+        const field = prefs
+          .getDefinition(storageKey.slice(0, dot))
+          ?.form?.fields.find((f) => f.key === storageKey.slice(dot + 1))
+        return field?.type !== 'secret'
+      })
+    )
+  }
+
+  /**
    * Code for the user's common.js that locks the preferences they changed to their current
    * values. Only fields shown in the settings panel: internal state stays unlocked.
    */
   lockCode(): string | null {
     const prefs = this.ctx.preferences
     const byNamespace = new Map<string, Record<string, unknown>>()
-    for (const [storageKey, value] of Object.entries(prefs.exportStored())) {
+    for (const [storageKey, value] of Object.entries(this.publicStored())) {
       const dot = storageKey.indexOf('.')
       const namespace = storageKey.slice(0, dot)
       const key = storageKey.slice(dot + 1)
@@ -104,7 +122,7 @@ export class PrefSyncService extends Service {
     if (!title) throw new Error('Anonymous users have no user page')
     const page = this.ctx.wikiPage.newBlankPage({ title: title.getPrefixedText(), ns: 2 })
     await page.edit({
-      text: this.exportJSON(),
+      text: JSON.stringify(this.publicStored(), null, 2),
       summary: 'Update InPageEdit preferences',
       watchlist: WatchlistAction.nochange,
     })
