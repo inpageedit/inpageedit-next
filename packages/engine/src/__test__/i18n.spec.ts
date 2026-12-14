@@ -23,6 +23,15 @@ describe('i18n', () => {
     expect(() => ctx.$('cancel')).toThrow()
   })
 
+  it('shows message keys and parameter names in qqx', async () => {
+    const { ipe } = await bootEngine()
+    await ipe.i18n.setLanguage('qqx')
+    expect(ipe.$('std.cancel')).toBe('(std.cancel)')
+    expect(ipe.$('std.cancel', { name: 'x', count: 2 })).toBe('(std.cancel: name, count)')
+    expect(ipe.i18n.text('std.cancel')).toBe('(std.cancel)')
+    expect(ipe.i18n.text('Literal label')).toBe('Literal label')
+  })
+
   it('保留 std 命名空间', async () => {
     const { ipe } = await bootEngine()
     expect(() => ipe.i18n.define('std', { en: {} })).toThrow()

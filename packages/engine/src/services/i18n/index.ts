@@ -66,6 +66,15 @@ declare module '@inpageedit/engine' {
 }
 
 const RESERVED_NAMESPACES = ['std']
+/**
+ * MediaWiki's debug language (`?uselang=qqx`): every message shows as its key, plus the names of
+ * the parameters it was given, `(namespace.key: name, count)`
+ */
+const QQX = 'qqx'
+const qqx = (key: string, params?: Record<string, unknown>) => {
+  const names = params ? Object.keys(params) : []
+  return names.length ? `(${key}: ${names.join(', ')})` : `(${key})`
+}
 
 /** MediaWiki language codes → the locale our message files use, plus their own fallbacks. */
 const LOCALE_FALLBACKS: Record<string, string[]> = {
@@ -354,6 +363,7 @@ export class I18nService extends Service {
 
   translate(key: string, params?: Record<string, unknown>, options: TranslateOptions = {}): string {
     const full = this.resolveKey(key, options.namespace ?? this.callerNamespace())
+    if (this.language === QQX) return qqx(full, params)
     const count = typeof params?.count === 'number' ? (params.count as number) : undefined
     const message = this.lookup(full, count)
     if (message === undefined) {
@@ -381,8 +391,9 @@ export class I18nService extends Service {
     }
     const count = typeof params?.count === 'number' ? (params.count as number) : undefined
     const message = this.lookup(full, count)
-    return message === undefined
-      ? keyOrText
+    if (message === undefined) return keyOrText
+    return this.language === QQX
+      ? qqx(full, params)
       : renderTemplate(message, { ...this.globals, ...params })
   }
 
