@@ -120,6 +120,11 @@ export class InPageEdit extends Context {
 }
 
 export interface Events<C extends InPageEdit = InPageEdit> extends CordisEvents<C> {}
+/**
+ * Messages between tabs, by type, for core's `ctx.broadcast`. Declared here, empty, so every
+ * package extends one interface with `declare module '@inpageedit/engine'`.
+ */
+export interface BroadcastMessages {}
 export type IPEPlugin<C = any> = CordisPlugin<InPageEdit, C>
 export interface InPageEdit {
   [Context.events]: Events<this>
