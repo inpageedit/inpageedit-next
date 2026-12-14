@@ -217,3 +217,43 @@
     font-family: Georgia, 'Noto Serif', 'Songti SC', serif;
   }
 }
+
+.ipe-diff .ipe-inline-fallback {
+  .ipe-inline-fallback-line {
+    display: grid;
+    grid-template-columns: 1em minmax(0, 1fr);
+    gap: 0.4em;
+    padding-inline: 0.35em;
+    white-space: normal;
+  }
+
+  .ipe-inline-fallback-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .ipe-inline-fallback-marker {
+    color: var(--ipe-color-muted);
+    user-select: none;
+  }
+
+  .mw-diff-inline-added {
+    border-inline-start: 3px solid var(--ipe-color-primary);
+    background: var(--ipe-color-primary-soft);
+
+    ins {
+      font-weight: bold;
+      background: color-mix(in srgb, var(--ipe-color-primary) 28%, transparent);
+    }
+  }
+
+  .mw-diff-inline-deleted {
+    border-inline-start: 3px solid var(--ipe-color-warning);
+    background: var(--ipe-color-warning-soft);
+
+    del {
+      font-weight: bold;
+      background: color-mix(in srgb, var(--ipe-color-warning) 38%, transparent);
+    }
+  }
+}

@@ -66,6 +66,7 @@ export class QuickDiffUIService extends Service {
   private readonly loadDiffStyles: () => Promise<unknown>
   /** The latest request of each window; a reused window shows only its latest response */
   private readonly requests = new WeakMap<CustomIPEModal, object>()
+  private nativeInline = true
 
   /** Bumped when the messages change, so labels rendered outside a modal re-translate */
   private languageVersion: () => number
@@ -136,12 +137,15 @@ export class QuickDiffUIService extends Service {
     return this.ctx.wiki.userOptions?.['diff-type'] === 'inline' ? 'inline' : 'table'
   }
 
-  private loadComparison(compare: Partial<CompareOptions>) {
-    return compareDiffLayout(
+  private async loadComparison(compare: Partial<CompareOptions>) {
+    const result = await compareDiffLayout(
       (options) => this.ctx.quickDiff.compare(options),
       compare,
-      this.preferredLayout()
+      this.preferredLayout(),
+      this.nativeInline
     )
+    if (result.inlineOptionRejected) this.nativeInline = false
+    return result
   }
 
   private rememberLayout(layout: DiffLayout) {

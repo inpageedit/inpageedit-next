@@ -67,3 +67,54 @@ it('switches the history diff and remembers the choice for unsaved edits', async
     window.fetch = fetch
   }
 })
+
+it('shows single-column source diffs when the MediaWiki API rejects native inline', async () => {
+  const fetch = window.fetch
+  const wiki = setupMockWiki()
+  const ipe = createBrowserInPageEdit({ page: readPageContext() })
+  try {
+    ipe.plugin(OfficialFeatures)
+    await ipe.start()
+    await ipe.ready
+    vi.spyOn(ipe.resourceLoader, 'loadStyle').mockResolvedValue(undefined as never)
+    await ipe.quickDiffUI.prefs.set('layout', 'inline')
+    const request = ipe.quickDiff.compare.bind(ipe.quickDiff)
+    const compare = vi.spyOn(ipe.quickDiff, 'compare').mockImplementation(async (options) => {
+      if (options.difftype === 'inline') {
+        throw Object.assign(new Error('Unrecognized value for parameter "difftype": inline.'), {
+          code: 'badvalue',
+        })
+      }
+      return request(options)
+    })
+    const [from, to] = wiki.pages.get('Example')!.revisions
+    const popup = ipe.quickDiffUI.open({ fromrev: from!.revid, torev: to!.revid })
+    await vi.waitFor(() =>
+      expect(
+        popup.get$window().querySelector('.ipe-inline-fallback .mw-diff-inline-added')?.textContent
+      ).toContain('{{Notice}}')
+    )
+    expect(
+      popup.get$window().querySelector<HTMLInputElement>('.ipe-diff-layout input')?.checked
+    ).toBe(true)
+
+    const view = await ipe.quickEditUI.open({ title: 'Example', reloadAfterSave: false })
+    if (!view) throw new Error('Quick Edit did not open')
+    view.setText('Preview without saving')
+    view.activateTab('diff')
+    await vi.waitFor(() =>
+      expect(
+        view.root.querySelector('.ipe-inline-fallback .mw-diff-inline-added')?.textContent
+      ).toContain('Preview without saving')
+    )
+    expect(compare.mock.calls.map(([options]) => options.difftype)).toEqual([
+      'inline',
+      'table',
+      'table',
+    ])
+    expect(view.getText()).toBe('Preview without saving')
+  } finally {
+    await ipe.stop()
+    window.fetch = fetch
+  }
+})
