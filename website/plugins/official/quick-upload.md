@@ -60,7 +60,7 @@ title: 快速上传 Quick Upload
 
 ### 授权协议标题
 
-选择授权协议后，快速上传在描述末尾写入 `== 授权协议 ==` 和协议模板。标题默认读取目标仓库内容语言的 `MediaWiki:License-header`。站点的 `$wgForceUIMsgAsContentMsg` 包含 `license-header` 时，`Special:Upload` 写入的是 `{{int:license-header}}`，按读者语言显示；快速上传可以这样对齐：
+选择授权协议后，快速上传在描述末尾写入 `== 授权协议 ==` 和协议模板。标题默认读取目标仓库内容语言的 `MediaWiki:License-header`。站点的 `$wgForceUIMsgAsContentMsg` 包含 `license-header` 时，`Special:Upload` 写入的是 <code v-pre>{{int:license-header}}</code>，按读者语言显示；快速上传可以这样对齐：
 
 ```js twoslash
 ;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
