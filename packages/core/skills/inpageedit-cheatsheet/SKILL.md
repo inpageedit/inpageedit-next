@@ -135,7 +135,6 @@ Feature services: provided by a feature that can be switched off. Must be in `in
 | Service                             | Layer         | Feature switch                                                                |
 | ----------------------------------- | ------------- | ----------------------------------------------------------------------------- |
 | `quickEdit` / `quickEditUI`         | engine / core | `quickEdit`                                                                   |
-| `reauth`                            | core          | `quickEdit` (installed with it)                                               |
 | `quickPreview` / `quickPreviewUI`   | engine / core | `quickPreview`                                                                |
 | `quickDiff` / `quickDiffUI`         | engine / core | `quickDiff`                                                                   |
 | `quickMove` / `quickMoveUI`         | engine / core | `quickMove`                                                                   |
@@ -578,26 +577,6 @@ Event `theme/changed` `{ theme }`.
 | `resolveEditRevision()`    | `Promise<number \| undefined>`: the revision to edit (right side of a diff)                                                    |
 
 Event `current-page/changed` (no args): the URL switched to another page without a reload.
-
----
-
-## ctx.reauth (feature: quick-edit)
-
-MediaWiki 1.47+ asks for a fresh login before some writes (`$wgReauthenticateForActions`: site and
-user JS/CSS by default); the API refuses them with the error `reauthenticate`.
-
-| Member                                               | Note                                                                                                                                           |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ReauthService.operationOf(error)` (static)          | `string \| undefined`: the `operation` of a `reauthenticate` API error                                                                         |
-| `prompt({ operation, retry })`                       | explains the refusal and offers the wiki's own login in a window; `retry` runs by itself once the API says the operation is allowed; → the modal |
-| `isVerified(operation)`                              | `Promise<boolean>`: the operation is allowed now (`amisecuritysensitiveoperation`)                                                                 |
-
-Quick edit already does this on save. To handle the error in your own write:
-
-```ts
-const operation = ReauthService.operationOf(error)
-if (operation) ctx.reauth.prompt({ operation, retry: () => save() })
-```
 
 ---
 
