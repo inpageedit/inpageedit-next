@@ -1,8 +1,9 @@
 {
   "title": "Verify your identity",
-  "content": "This wiki asks you to log in again before this change (for example, to site or user JavaScript and CSS). Verify in the window that opens; once you are done, saving continues by itself.",
-  "verify": "Verify identity",
-  "retry": "Try again",
+  "content": "This wiki asks you to log in again before this change (for example, to site or user JavaScript and CSS). Open the verification page, log in there, and come back: saving continues by itself.",
+  "open": "Open verification",
+  "verified": "I have verified",
+  "notYet": "Verification is not complete yet. Finish logging in in the window, then try again.",
   "done": "Your identity is verified. You can close this page and go back to InPageEdit.",
   "close": "Close this page"
 }

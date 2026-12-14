@@ -737,7 +737,9 @@ export class QuickEditUIService extends Service {
         }
         const operation = ReauthService.operationOf(error)
         if (operation) {
-          this.ctx.reauth.prompt({ operation, retry: () => submit(), retryLabel: $('reauthRetry') })
+          const prompt = this.ctx.reauth.prompt({ operation, retry: () => submit() })
+          // Closing the editor gives up the edit: never save it once verification comes back
+          modal.on(modal.Event.Destroy, () => void prompt.close())
           return
         }
         this.ctx.modal.notify('error', {

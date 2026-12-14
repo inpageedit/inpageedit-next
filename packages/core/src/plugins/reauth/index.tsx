@@ -1,6 +1,6 @@
 import { Service, type InPageEdit } from '@inpageedit/engine'
 import { MediaWikiApiError } from 'wiki-saikou/core'
-import { createSignal } from 'solid-js'
+import { createSignal, Show } from 'solid-js'
 import { modalNode } from '../../ui/modal-content'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
@@ -9,10 +9,6 @@ declare module '@inpageedit/engine' {
   interface InPageEdit {
     reauth: ReauthService
   }
-  interface BroadcastMessages {
-    /** A reauthentication window came back; `nonce` names the request it answers */
-    'reauth/done': { nonce: string }
-  }
 }
 
 export interface ReauthPromptOptions {
@@ -20,24 +16,27 @@ export interface ReauthPromptOptions {
   operation: string
   /** Run again once the user has verified their identity */
   retry: () => unknown
-  /** Label of the retry button; default "Try again" */
-  retryLabel?: string
 }
 
 /** URL parameter that marks the page a reauthentication window returns to */
 const RETURN_PARAM = 'ipe-reauth'
 const RETURN_PAGE = 'Special:BlankPage'
+/** While the login window is open; each check is one small `authmanagerinfo` query */
+const POLL_INTERVAL = 3000
+/** Stop polling after this; the "I have verified" button still works */
+const POLL_LIMIT = 10 * 60 * 1000
 
 /**
  * MediaWiki asks for a fresh login before security-sensitive writes ($wgReauthenticateForActions:
- * site and user JS/CSS by default since 1.47). The login itself stays on the wiki's own page,
- * which knows its captchas, 2FA, OAuth and SSO: a window opens it, comes back to
- * Special:BlankPage?ipe-reauth=<nonce>, and the IPE loaded there tells the waiting tab.
- * The tab is told through `broadcast`, not `window.opener`: a cross-origin login (SUL3) with COOP
- * severs the opener.
+ * site and user JS/CSS by default since 1.47). The login stays on the wiki's own page, which knows
+ * its captchas, 2FA, OAuth and SSO: a window opens Special:UserLogin?force=<operation>, and the
+ * waiting tab asks the API (`amisecuritysensitiveoperation`) whether the operation is allowed now.
+ * Ask the API, not the window: a cross-origin login (SUL3) with COOP severs `window.opener` and
+ * makes `popup.closed` read true at once. Do not use mediawiki.authenticationPopup either: it is
+ * unstable, 1.47+ only, and pulls Vue and Codex.
  */
 export class ReauthService extends Service {
-  static inject = ['modal', 'broadcast', 'wiki', 'currentPage', 'i18n', 'dom']
+  static inject = ['modal', 'api', 'wiki', 'currentPage', 'i18n', 'dom']
 
   constructor(public ctx: InPageEdit) {
     super(ctx, 'reauth', true)
@@ -48,8 +47,7 @@ export class ReauthService extends Service {
         import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
       )
     )
-    const nonce = this.returnNonce()
-    if (nonce) this.finishReturn(nonce)
+    if (this.isReturnPage()) this.renderReturnPage()
   }
 
   /** The `operation` of a `reauthenticate` API error, or undefined for any other error */
@@ -62,10 +60,26 @@ export class ReauthService extends Service {
     return typeof operation === 'string' ? operation : undefined
   }
 
-  /** Explain the refusal and offer to verify in a window; retries by itself once it comes back */
-  prompt({ operation, retry, retryLabel }: ReauthPromptOptions) {
+  /** Whether the user may perform `operation` now without logging in again */
+  async isVerified(operation: string) {
+    const { data } = await this.ctx.api.get<{
+      query?: { authmanagerinfo?: { securitysensitiveoperationstatus?: string } }
+    }>({
+      action: 'query',
+      meta: 'authmanagerinfo',
+      amisecuritysensitiveoperation: operation,
+    })
+    return data?.query?.authmanagerinfo?.securitysensitiveoperationstatus === 'ok'
+  }
+
+  /**
+   * Explain the refusal and offer the wiki's login in a window. Once the API says the operation is
+   * allowed (checked while the window is open, when this tab regains focus, or on "I have
+   * verified"), the prompt closes and `retry` runs. Close the returned modal to give up.
+   */
+  prompt({ operation, retry }: ReauthPromptOptions) {
     const $ = (key: string) => this.ctx.$(`reauth.${key}`)
-    const nonce = Math.random().toString(36).slice(2)
+    const [notYet, setNotYet] = createSignal(false)
     const modal = this.ctx.modal
       .createObject({
         title: $('title'),
@@ -74,50 +88,93 @@ export class ReauthService extends Service {
         center: true,
       })
       .init()
-    modal.setContent(modalNode(() => <p style={{ margin: 0 }}>{$('content')}</p>, modal))
+    modal.setContent(
+      modalNode(
+        () => (
+          <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.5rem' }}>
+            <p style={{ margin: 0 }}>{$('content')}</p>
+            <Show when={notYet()}>
+              <p style={{ margin: 0 }}>
+                <strong>{$('notYet')}</strong>
+              </p>
+            </Show>
+          </div>
+        ),
+        modal
+      )
+    )
+
+    let done = false
+    let checking = false
+    let pollTimer: ReturnType<typeof setInterval> | undefined
+    const stop = () => {
+      clearInterval(pollTimer)
+      window.removeEventListener('focus', onFocus)
+    }
+    const check = async (manual = false) => {
+      if (done || checking || modal.isDestroyed) return
+      checking = true
+      try {
+        const ok = await this.isVerified(operation)
+        if (!ok) {
+          if (manual) setNotYet(true)
+          return
+        }
+        if (done || modal.isDestroyed) return
+        done = true
+        modal.close()
+        void retry()
+      } catch (error) {
+        this.ctx.logger('REAUTH').warn('check', error)
+        if (manual) setNotYet(true)
+      } finally {
+        checking = false
+      }
+    }
+    const onFocus = () => void check()
+
     modal.addButton({
-      label: $('verify'),
+      label: $('open'),
       className: 'ipe-is-primary',
       // Open the window in the click itself: anything later is blocked as a popup
       method: () => {
         const url = this.ctx.wiki.getUrl('Special:UserLogin', {
           force: operation,
           returnto: RETURN_PAGE,
-          returntoquery: `${RETURN_PARAM}=${nonce}`,
+          returntoquery: `${RETURN_PARAM}=1`,
         })
-        window.open(url, `ipe-reauth-${nonce}`, 'popup,width=520,height=720')
+        window.open(url, 'ipe-reauth', 'popup,width=520,height=720')
+        setNotYet(false)
+        stop()
+        const started = Date.now()
+        pollTimer = setInterval(() => {
+          if (Date.now() - started > POLL_LIMIT) clearInterval(pollTimer)
+          else void check()
+        }, POLL_INTERVAL)
+        window.addEventListener('focus', onFocus)
       },
     })
-    modal.addButton({
-      label: retryLabel ?? $('retry'),
-      method: () => {
-        modal.close()
-        void retry()
-      },
-    })
+    modal.addButton({ label: $('verified'), method: () => void check(true) })
     modal.addButton({ label: this.ctx.$('std.cancel'), method: () => modal.close() })
-    const stop = this.ctx.broadcast.on('reauth/done', (data) => {
-      if (data?.nonce !== nonce || modal.isDestroyed) return
-      modal.close()
-      void retry()
-    })
-    modal.setOptions({ onClose: () => stop() })
+    modal.setOptions({ onClose: stop })
     modal.show()
     return modal
   }
 
-  private returnNonce() {
+  private isReturnPage() {
     const { currentPage } = this.ctx
-    if (currentPage.pageContext.wgCanonicalSpecialPageName !== 'Blankpage') return
-    return currentPage.params.get(RETURN_PARAM) || undefined
+    return (
+      currentPage.pageContext.wgCanonicalSpecialPageName === 'Blankpage' &&
+      currentPage.params.has(RETURN_PARAM)
+    )
   }
 
-  private finishReturn(nonce: string) {
+  /** Tell the user they are done here; the waiting tab finds out from the API on its own */
+  private renderReturnPage() {
     // Other locales load after this renders: read the messages again when they arrive
     const [language, setLanguage] = createSignal(0)
     this.ctx.on('i18n/changed', () => setLanguage((v) => v + 1))
     const $ = (key: string) => (language(), this.ctx.$(`reauth.${key}`))
-    this.ctx.broadcast.post('reauth/done', { nonce })
     const target = document.getElementById('mw-content-text')
     if (target) {
       this.ctx.mount(target, () => (
@@ -129,9 +186,9 @@ export class ReauthService extends Service {
         </div>
       ))
     }
-    // Leave the message time to go out; browsers refuse to close a window a script did not
-    // open (or one a COOP login moved to another browsing context): the button stays for that.
-    setTimeout(() => window.close(), 300)
+    // Browsers refuse to close a window a script did not open (or one a COOP login moved to
+    // another browsing context): the button stays for that.
+    window.close()
   }
 }
 

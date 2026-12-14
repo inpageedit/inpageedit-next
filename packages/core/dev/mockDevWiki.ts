@@ -55,6 +55,12 @@ export class MockDevWiki extends MockWikiPageTools {
       if (params.action === 'parse') return Response.json(this.parse(params))
       if (params.action === 'compare') return Response.json(this.compare(params))
       if (params.action === 'upload') return Response.json(this.upload(params))
+      if (params.action === 'query' && params.meta === 'authmanagerinfo') {
+        const status = isReauthenticated() ? 'ok' : 'reauth'
+        return Response.json({
+          query: { authmanagerinfo: { securitysensitiveoperationstatus: status } },
+        })
+      }
       if (
         params.action === 'edit' &&
         /^MediaWiki:.+\.(js|css)$/i.test(params.title ?? '') &&

@@ -13,7 +13,6 @@ import { ResourceLoaderService } from './services/resource-loader'
 import { ModalService } from './services/modal'
 import { ThemeService } from './services/theme'
 import { CurrentPageService } from './services/current-page'
-import { BroadcastService } from './services/broadcast'
 import './styles/index.scss'
 
 export * from '@inpageedit/engine'
@@ -29,7 +28,6 @@ export * from './services/resource-loader'
 export * from './services/modal'
 export * from './services/theme'
 export * from './services/current-page'
-export * from './services/broadcast'
 export * from './features'
 export { ReauthService, type ReauthPromptOptions } from './plugins/reauth'
 export { OfficialFeatures } from './features/official'
@@ -49,14 +47,7 @@ export type * from './plugins/analytics'
 // Type-only: a value export would pull the lazily loaded plugin into the main chunk
 export type { InArticleLinksService, InArticleLink } from './plugins/in-article-links'
 
-export const BROWSER_BUILTIN_SERVICES = [
-  'dom',
-  'resourceLoader',
-  'modal',
-  'theme',
-  'currentPage',
-  'broadcast',
-]
+export const BROWSER_BUILTIN_SERVICES = ['dom', 'resourceLoader', 'modal', 'theme', 'currentPage']
 
 export interface BrowserInPageEditOptions {
   page: PageContext
@@ -92,7 +83,6 @@ export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPa
   ipe.plugin(ModalService)
   ipe.plugin(ThemeService)
   ipe.plugin(CurrentPageService, { page })
-  ipe.plugin(BroadcastService)
   ipe.markBuiltin(BROWSER_BUILTIN_SERVICES)
   ipe.inject(['preferences', 'storage', 'wiki'], legacyPreferencesMigration)
   return ipe

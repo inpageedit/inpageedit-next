@@ -128,7 +128,6 @@ Built-in: present for the instance's lifetime, no `inject` needed.
 | `modal`                             | core   | windows, toasts                    |
 | `theme`                             | core   | light / dark                       |
 | `currentPage`                       | core   | the page in the browser            |
-| `broadcast`                         | core   | messages to the wiki's other tabs  |
 
 Feature services: provided by a feature that can be switched off. Must be in `inject` (or
 `ctx.inject([...], cb)` for optional use).
@@ -582,31 +581,6 @@ Event `current-page/changed` (no args): the URL switched to another page without
 
 ---
 
-## ctx.broadcast (built-in, core)
-
-Messages between the InPageEdit instances in other tabs of the same origin (`BroadcastChannel`
-`inpageedit@<major>`). The sending tab does not receive its own message.
-
-| Method                   | Note                                                      |
-| ------------------------ | --------------------------------------------------------- |
-| `post(type, data)`       | send to the other tabs                                    |
-| `on(type, listener)`     | listen until the calling plugin is disposed; → remover    |
-
-Declare each message type and its data; data must survive `structuredClone` (no functions, DOM
-nodes or class instances):
-
-```ts
-declare module '@inpageedit/engine' {
-  interface BroadcastMessages {
-    'my-plugin/refreshed': { title: string }
-  }
-}
-```
-
-Built-in type: `reauth/done` `{ nonce }`.
-
----
-
 ## ctx.reauth (feature: quick-edit)
 
 MediaWiki 1.47+ asks for a fresh login before some writes (`$wgReauthenticateForActions`: site and
@@ -615,7 +589,8 @@ user JS/CSS by default); the API refuses them with the error `reauthenticate`.
 | Member                                               | Note                                                                                                                                           |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ReauthService.operationOf(error)` (static)          | `string \| undefined`: the `operation` of a `reauthenticate` API error                                                                         |
-| `prompt({ operation, retry, retryLabel? })`          | explains the refusal and opens the wiki's own login in a window; `retry` runs by itself once the window comes back, or from the retry button |
+| `prompt({ operation, retry })`                       | explains the refusal and offers the wiki's own login in a window; `retry` runs by itself once the API says the operation is allowed; → the modal |
+| `isVerified(operation)`                              | `Promise<boolean>`: the operation is allowed now (`amisecuritysensitiveoperation`)                                                                 |
 
 Quick edit already does this on save. To handle the error in your own write:
 
