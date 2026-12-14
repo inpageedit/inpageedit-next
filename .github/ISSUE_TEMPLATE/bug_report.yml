@@ -14,6 +14,15 @@ body:
     validations:
       required: true
 
+  - type: input
+    id: url
+    attributes:
+      label: 出现问题的网址 / Page URL
+      description: 出问题的页面地址；无法公开访问的站点请写明 MediaWiki 版本 / The page where it happens; for a private wiki, give its MediaWiki version instead
+      placeholder: 'e.g. https://example.org/wiki/Main_Page'
+    validations:
+      required: true
+
   - type: textarea
     id: reproduce
     attributes:
@@ -90,10 +99,21 @@ body:
       placeholder: 'e.g. Brave'
 
   - type: textarea
+    id: console
+    attributes:
+      label: 控制台报错 / Console Errors
+      description: |
+        按 F12 打开开发者工具，切到「控制台 / Console」，重现一次问题，复制红色的报错（展开后连同调用栈一起复制）。没有报错请写「无」。
+        Press F12, open the Console tab, reproduce the bug and copy the red errors with their stack traces. Write "none" if there are none.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
     id: screenshots
     attributes:
-      label: 截图或日志 / Screenshots or Logs
-      description: 如有，请添加截图或日志以协助说明问题 / If applicable, add screenshots or logs
+      label: 截图 / Screenshots
+      description: 如有，请添加截图以协助说明问题 / If applicable, add screenshots
       placeholder: 'Drag images here or paste image links'
 
   - type: textarea
@@ -101,7 +121,7 @@ body:
     attributes:
       label: 补充说明 / Additional Context
       description: 添加任何其他上下文信息 / Add any additional context about the problem
-      placeholder: 'e.g. Console errors, network requests, stack traces'
+      placeholder: 'e.g. Network requests, related user scripts'
 
   - type: checkboxes
     id: confirmations
