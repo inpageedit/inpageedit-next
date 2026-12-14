@@ -164,7 +164,7 @@ export class QuickDiffUIService extends Service {
       await this.ctx.serial('quick-diff-ui/before-render', payload)
       return payload.result
     } catch (error) {
-      console.warn('[IPE] Quick Diff before-render hook failed', error)
+      this.ctx.logger('QUICK_DIFF').warn('Before-render hook failed', error)
       return result
     }
   }
