@@ -320,6 +320,8 @@ export class QuickUploadUIService extends Service {
     try {
       target = await this.ctx.quickUpload.getTarget()
     } catch (error) {
+      // The toast shows only the message; the console keeps the stack for bug reports
+      this.ctx.logger('QUICK_UPLOAD_UI').error('Failed to open quick upload', error)
       if (cancelled || modal.isDestroyed) return
       modal.close()
       this.notify('error', $('loadFailed'), error instanceof Error ? error.message : String(error))
