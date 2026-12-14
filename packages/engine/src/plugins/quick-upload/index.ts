@@ -144,6 +144,12 @@ export const QuickUploadPreferences = Schema.object({
   defaultDescription: Schema.string().default(''),
   /** Site opt-in for the URL entry point; the target wiki still enforces its own settings. */
   allowUrlUploads: Schema.boolean().default(false),
+  /**
+   * Heading written above the license template; empty reads MediaWiki:License-header in the
+   * repo's content language. Sites with `license-header` in `$wgForceUIMsgAsContentMsg` set
+   * `{{int:license-header}}`, as Special:Upload writes there.
+   */
+  licenseHeader: Schema.string().default(''),
 })
 
 const SITEINFO_TTL = 1000 * 60 * 60 * 24 * 3
@@ -315,7 +321,9 @@ export class QuickUploadService extends Service {
 
   /** Build the API parameters for a request (exposed for previews and other hosts). */
   async buildParams(request: QuickUploadRequest): Promise<Partial<UploadFileParams>> {
-    const header = request.license ? (await this.getLicenses()).header : ''
+    const header = request.license
+      ? this.prefs.get('licenseHeader') || (await this.getLicenses()).header
+      : ''
     return {
       filename: sanitizeFilename(request.filename),
       // UploadFileParams says File; any Blob is sent the same way

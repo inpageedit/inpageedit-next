@@ -55,6 +55,13 @@ describe('quick-upload 全流程（Node + mock 外部文件仓库）', () => {
     })
   })
 
+  it('uses the site license header instead of the repo message', async () => {
+    const { ipe, repo } = await boot()
+    ipe.preferences.setDefaults('quickUpload', { licenseHeader: '{{int:license-header}}' })
+    await ipe.quickUpload.upload({ filename: 'H.png', file: png('h'), license: 'cc-by-4.0' })
+    expect(repo.files.get('H.png')?.text).toBe('== {{int:license-header}} ==\n{{cc-by-4.0}}\n')
+  })
+
   it('重名与重复文件返回警告，用 filekey + ignoreWarnings 重试成功', async () => {
     const { ipe, repo } = await boot()
     await ipe.quickUpload.upload({ filename: 'A.png', file: png('same') })
