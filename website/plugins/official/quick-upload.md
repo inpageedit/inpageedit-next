@@ -68,6 +68,16 @@ title: 快速上传 Quick Upload
 })
 ```
 
+### 默认授权协议
+
+站点可以让新加入的文件默认选中某个授权协议，值是 `MediaWiki:Licenses` 中的模板名；目标仓库的协议列表里没有这一项时不预选。这一项不在设置面板中显示。
+
+```js twoslash
+;(window.__IPE_MODULES__ = window.__IPE_MODULES__ || []).push(function (ctx) {
+  ctx.preferences.setDefaults('quickUpload', { defaultLicense: 'CC-BY-SA-4.0' })
+})
+```
+
 ### 启用从网址添加
 
 站点管理员确认**目标仓库**已启用 [MediaWiki 的 URL 上传](https://www.mediawiki.org/wiki/Manual:$wgAllowCopyUploads)后，可以在站点脚本启用入口。只有在目标仓库同时拥有 `upload` 和 `upload_by_url` 权限的用户才会看到；实际提交仍受目标站点的来源域名限制、文件大小和其他上传规则约束。

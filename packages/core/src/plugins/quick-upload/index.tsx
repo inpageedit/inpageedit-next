@@ -387,6 +387,11 @@ export class QuickUploadUIService extends Service {
     /** Uploaded and pending files are done: their fields are read-only */
     const isLocked = (it: QuickUploadQueueItem) =>
       ['success', 'pending', 'uploading'].includes(it.state().status)
+    /** The preferred license, if the repo offers it; '' until its licenses have loaded */
+    const defaultLicense = () => {
+      const value = this.ctx.quickUpload.prefs.get('defaultLicense')
+      return licenses().some((o) => !o.disabled && o.value === value) ? value : ''
+    }
 
     const createItem = (
       source: { file: File } | { url: string; sourceName: string }
@@ -398,7 +403,7 @@ export class QuickUploadUIService extends Service {
       const [state, setState] = createSignal<ItemState>({
         filename: 'file' in source ? source.file.name : source.sourceName,
         description: this.ctx.quickUpload.prefs.get('defaultDescription'),
-        license: '',
+        license: defaultLicense(),
         status: tooLarge ? 'error' : 'queued',
         retryable: !tooLarge,
         message: tooLarge
@@ -1334,7 +1339,15 @@ export class QuickUploadUIService extends Service {
 
     this.ctx.quickUpload
       .getLicenses()
-      .then((data) => setLicenses(data.options))
+      .then((data) => {
+        setLicenses(data.options)
+        // Files added before the list arrived start without a license
+        const license = defaultLicense()
+        if (!license) return
+        for (const it of items()) {
+          if (!isLocked(it) && !it.state().license) it.update({ license })
+        }
+      })
       .catch((e) => this.ctx.logger('QUICK_UPLOAD_UI').warn('Failed to fetch upload licenses', e))
 
     if (this.ctx.quickUpload.prefs.get('allowUrlUploads')) {
