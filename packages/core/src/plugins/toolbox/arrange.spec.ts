@@ -106,3 +106,25 @@ it('keeps the button element when an unrelated arrangement changes', async () =>
   other.dispose()
   fork.dispose()
 })
+
+it('keeps the button element when the same place is arranged again', async () => {
+  await addButtons()
+  let ctx!: InPageEdit
+  ipe.plugin({
+    inject: ['toolbox'],
+    apply(c: InPageEdit) {
+      ctx = c
+    },
+  })
+  await new Promise((r) => setTimeout(r))
+  const undo = ctx.toolbox.arrange('t-a', { group: 'group1', index: -1e6 })
+  await new Promise((r) => setTimeout(r))
+  const before = ipe.toolbox.container!.querySelector(
+    '.ipe-toolbox__group--group1 li[data-id="t-a"]'
+  )
+  expect(before).not.toBeNull()
+  undo()
+  ctx.toolbox.arrange('t-a', { group: 'group1', index: -1e6 })
+  await new Promise((r) => setTimeout(r))
+  expect(ipe.toolbox.container!.querySelector('li[data-id="t-a"]')).toBe(before)
+})
