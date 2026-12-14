@@ -10,8 +10,9 @@ import { MOCK_SITE_INFO, MOCK_USER_INFO } from '../../engine/src/__test__/utils/
  * and URLs resolve like on a wiki; API calls to `<origin>/w/api.php` go to the mock.
  * Call before loading the autoloader.
  */
-export function setupMockWiki() {
+export function setupMockWiki(options: { blankPage?: boolean } = {}) {
   const wiki = new MockDevWiki()
+  wiki.write('MediaWiki:Common.js', '/* Site JavaScript: saving it asks for reauthentication */\n')
   wiki.write(
     'Example',
     'This is a simulated page. Feel free to save: nothing leaves your browser.\n\n== History ==\nSome history.\n\n== Usage ==\nSome usage.\n'
@@ -58,6 +59,17 @@ export function setupMockWiki() {
     wgUserName: MOCK_USER_INFO.name,
     wgUserLanguage: 'zh-cn',
     wgContentLanguage: 'zh',
+  }
+  if (options.blankPage) {
+    Object.assign(config, {
+      wgPageName: 'Special:BlankPage',
+      wgNamespaceNumber: -1,
+      wgCanonicalSpecialPageName: 'Blankpage',
+      wgArticleId: 0,
+      wgRevisionId: 0,
+      wgCurRevisionId: 0,
+      wgIsArticle: false,
+    })
   }
   const realFetch = window.fetch.bind(window)
   // The writable file repository in the mock siteinfo is a foreign one, as on most wiki farms:

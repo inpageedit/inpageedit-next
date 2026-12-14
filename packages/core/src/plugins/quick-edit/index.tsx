@@ -22,6 +22,7 @@ import { IconEditFilled, IconQuickEdit } from '../../ui/icons'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 import { onKeyCombo } from '../../utils/key-combo'
+import { isReauthReturnPage, promptReauth, reauthOperation, renderReauthReturnPage } from './reauth'
 
 export type QuickEditOpenOptions = QuickEditLoadOptions & {
   /**
@@ -178,6 +179,12 @@ export class QuickEditUIService extends Service {
         import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
       )
     )
+    if (isReauthReturnPage(ctx)) {
+      renderReauthReturnPage(
+        ctx,
+        (key) => (this.languageVersion(), ctx.$(`quickEditUI.reauth.${key}`))
+      )
+    }
     this.prefs = ctx.preferences.define('quickEditUI', {
       schema: Preferences,
       form: {
@@ -696,6 +703,20 @@ export class QuickEditUIService extends Service {
           watchlist: watchlist(),
         })
       } catch (error) {
+        const operation = reauthOperation(error)
+        if (operation) {
+          // The editor stays loading while the user verifies, so nothing starts a second save
+          const verified = await promptReauth(
+            this.ctx,
+            (key, params) => $(`reauth.${key}`, params),
+            { operation, target: session.page.title }
+          )
+          saving = false
+          if (modal.isDestroyed) return
+          if (verified) return submit()
+          modal.setLoadingState(false)
+          return
+        }
         saving = false
         modal.setLoadingState(false)
         if (error instanceof QuickEditConflictError) {

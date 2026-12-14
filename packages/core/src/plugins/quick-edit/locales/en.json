@@ -56,5 +56,21 @@
   },
   "tab": {
     "edit": "Edit"
+  },
+  "reauth": {
+    "title": "Verify your identity to save {target}",
+    "content": "This wiki asks you to log in again before this change. Your edit is kept.",
+    "step1": "Log in again in the window that opens",
+    "step2": "Come back here: saving continues by itself",
+    "open": "Open verification",
+    "reopen": "Open again",
+    "verified": "I have verified",
+    "waiting": "Waiting for you to finish logging in in the new window…",
+    "notYet": "Verification is not complete yet. Finish logging in in the window, then try again.",
+    "blocked": "Your browser blocked the verification window.",
+    "openLink": "Open it here",
+    "continue": "Your identity is verified. Saving continues.",
+    "done": "Your identity is verified. You can close this page and go back to InPageEdit.",
+    "close": "Close this page"
   }
 }
