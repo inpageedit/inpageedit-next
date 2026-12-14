@@ -24,8 +24,23 @@
     gap: 10px;
     margin-bottom: 12px;
   }
-  .ipeps-filter {
+  .ipeps-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     margin-bottom: 8px;
+  }
+  .ipeps-category-select {
+    width: auto;
+    max-width: 100%;
+  }
+  // A category tag filters by its category: a button that still looks like a tag
+  .ipeps-category-tag {
+    border: 0;
+    font: inherit;
+    cursor: pointer;
   }
   .ipeps-header-title {
     font-family: var(--ipe-font-display);

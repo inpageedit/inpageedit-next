@@ -46,7 +46,12 @@ export const MarketPackageSchema = Schema.object({
   license: optionalString,
   homepage: optionalString,
   repository: optionalString,
+  /** First of `categories`, kept for 1.0.x cores that read only one */
   category: optionalString,
+  /** All of `$ipe.categories`, in order */
+  categories: nullish(Schema.array(Schema.string())),
+  /** `$ipe.i18n`: localized `name` and `description`, by locale */
+  i18n: nullish(Schema.dict(Schema.object({ name: optionalString, description: optionalString }))),
   /** Official or curated by the registry maintainers */
   verified: nullish(Schema.boolean()),
   /** Flagged by the maintainers; installing asks for confirmation */

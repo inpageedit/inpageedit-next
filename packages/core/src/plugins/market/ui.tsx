@@ -8,6 +8,13 @@ import { fromScript, httpUrl, trustedHomepage } from './guards'
 import { NPM_SOURCE, type MarketService } from './index'
 import type { PeerProblem } from './peer-deps'
 import type { MarketPackage, MarketRegistry } from './schema'
+import {
+  categoryGroups,
+  KNOWN_CATEGORIES,
+  localizedField,
+  OTHER_CATEGORY,
+  packageCategories,
+} from './categories'
 import './style.scss'
 
 type Filter = 'all' | 'installed' | 'available'
@@ -145,6 +152,16 @@ function PluginList(props: {
 
   const [search, setSearch] = createSignal('')
   const [filter, setFilter] = createSignal<Filter>('all')
+  /** `all`, a known category or `other` */
+  const [category, setCategory] = createSignal('all')
+  const chain = () => (props.tick, ctx.i18n.localeChain)
+  const nameOf = (row: Row) => localizedField(row.pkg, 'name', chain()) || row.id
+  const descriptionOf = (row: Row) => localizedField(row.pkg, 'description', chain())
+  /** Known category key → its label; other values show as written */
+  const categoryLabel = (c: string) =>
+    (KNOWN_CATEGORIES as readonly string[]).includes(c) || c === OTHER_CATEGORY
+      ? $(`category.${c}`)
+      : c
   /** Rows with an action running, by row key: which action, so its button can spin */
   const [busy, setBusy] = createSignal<Map<string, string>>(new Map())
   // A plugin defines its settings once loaded, after its row may have rendered
@@ -175,19 +192,31 @@ function PluginList(props: {
     return [...orphans, ...list]
   })
 
+  /** Filter options: the groups present in the registries, with their counts */
+  const categoryOptions = createMemo(() => {
+    const counts = new Map<string, number>()
+    for (const row of rows()) {
+      for (const g of categoryGroups(row.pkg)) counts.set(g, (counts.get(g) ?? 0) + 1)
+    }
+    return [...KNOWN_CATEGORIES, OTHER_CATEGORY]
+      .filter((c) => counts.has(c))
+      .map((c) => ({ value: c, count: counts.get(c)! }))
+  })
+
   /**
    * Whether each row was installed when the list first showed it. Order and filter read this, not
    * the live state, so a row stays put while the user installs or removes it; the list re-sorts
    * on the next visit or filter change.
    */
   let seen = new Map<string, boolean>()
-  let seenFilter: Filter | undefined
+  let seenFilter: string | undefined
   const visible = createMemo(() => {
     const q = search().trim().toLowerCase()
     const f = filter()
-    if (f !== seenFilter) {
+    const filterKey = `${f}\n${category()}`
+    if (filterKey !== seenFilter) {
       seen = new Map()
-      seenFilter = f
+      seenFilter = filterKey
     }
     const isInstalled = (row: Row) => {
       if (!seen.has(row.key)) {
@@ -203,9 +232,20 @@ function PluginList(props: {
       const installed = isInstalled(row)
       if (f === 'installed' && !installed) return false
       if (f === 'available' && installed) return false
+      const c = category()
+      if (c !== 'all' && !categoryGroups(row.pkg).includes(c)) return false
       if (!q) return true
       const p = row.pkg
-      return [row.id, p?.name, p?.description, p?.author, row.registryUrl, p?.category]
+      return [
+        row.id,
+        nameOf(row),
+        p?.name,
+        descriptionOf(row),
+        p?.description,
+        p?.author,
+        row.registryUrl,
+        ...packageCategories(p).map(categoryLabel),
+      ]
         .filter(Boolean)
         .some((s) => s!.toLowerCase().includes(q))
     })
@@ -261,16 +301,16 @@ function PluginList(props: {
     run(
       row.key,
       async () => {
-        if (row.pkg?.insecure && !(await confirmInsecure(row.pkg.name))) return
+        if (row.pkg?.insecure && !(await confirmInsecure(nameOf(row)))) return
         const state = await store
           .install(row.registryUrl, row.id)
-          .catch(explainPeerError($('installBlocked', { name: row.pkg?.name ?? row.id })))
+          .catch(explainPeerError($('installBlocked', { name: nameOf(row) })))
         if (state === null) return
         if (state?.status === 'error') {
           ctx.modal.notify('error', { title: $('status.error'), content: state.error ?? '' })
         } else {
           ctx.modal.notify('success', {
-            content: $('installed', { name: row.pkg?.name ?? row.id }),
+            content: $('installed', { name: nameOf(row) }),
           })
         }
       },
@@ -316,8 +356,13 @@ function PluginList(props: {
       if (installed() && s?.status === 'blocked') return (s.problems ?? []).map(describeProblem)
       return incompatible().map(describeProblem)
     }
+    // The official index's full name repeats on every row: a short label instead
     const registryLabel = () =>
-      row.registryUrl === NPM_SOURCE ? 'npm' : row.registry?.name || hostname(row.registryUrl)
+      row.registryUrl === NPM_SOURCE
+        ? 'npm'
+        : row.registryUrl === store.officialRegistry
+          ? $('source.official')
+          : row.registry?.name || hostname(row.registryUrl)
     /** The version actually loaded wins over what the registry lists */
     const shown = () => state()?.pkg ?? row.pkg
     const upgrade = () => (installed() ? state()?.npm?.upgrade : undefined)
@@ -337,7 +382,7 @@ function PluginList(props: {
       >
         <div class="ipeps-plugin-info">
           <div class="ipeps-plugin-header">
-            <div class="ipeps-item-name">{row.pkg?.name || row.id}</div>
+            <div class="ipeps-item-name">{nameOf(row)}</div>
             <Show when={shown()?.version}>
               <span class="ipeps-version">v{shown()!.version}</span>
             </Show>
@@ -349,12 +394,33 @@ function PluginList(props: {
               )}
             </Show>
             <Show
-              when={row.pkg?.category || verified() || row.pkg?.insecure || row.pkg?.deprecated}
+              when={
+                packageCategories(row.pkg).length ||
+                verified() ||
+                row.pkg?.insecure ||
+                row.pkg?.deprecated
+              }
             >
               <div class="ipeps-tags">
-                <Show when={row.pkg?.category}>
-                  {(c) => <span class="ipe-tag ipeps-tag">{c()}</span>}
-                </Show>
+                <For each={packageCategories(row.pkg)}>
+                  {(c) => (
+                    // Only known categories filter: an unknown one maps to "other", which a row
+                    // that also lists a known category is not in, so clicking would hide the row
+                    <Show
+                      when={(KNOWN_CATEGORIES as readonly string[]).includes(c)}
+                      fallback={<span class="ipe-tag ipeps-tag">{categoryLabel(c)}</span>}
+                    >
+                      <button
+                        type="button"
+                        class="ipe-tag ipeps-tag ipeps-category-tag"
+                        title={$('category.filterBy', { category: categoryLabel(c) })}
+                        onClick={() => setCategory(c)}
+                      >
+                        {categoryLabel(c)}
+                      </button>
+                    </Show>
+                  )}
+                </For>
                 <Show when={verified()}>
                   <span class="ipe-tag ipeps-tag ipe-is-verified">{$('tag.verified')}</span>
                 </Show>
@@ -369,9 +435,7 @@ function PluginList(props: {
               </div>
             </Show>
           </div>
-          <Show when={row.pkg?.description}>
-            <div class="ipeps-plugin-desc">{row.pkg!.description}</div>
-          </Show>
+          <Show when={descriptionOf(row)}>{(d) => <div class="ipeps-plugin-desc">{d()}</div>}</Show>
           <Show when={seasonal()}>
             <div class="ipeps-plugin-desc ipeps-builtin-note">{$('seasonal.note')}</div>
           </Show>
@@ -399,7 +463,7 @@ function PluginList(props: {
                         .upgrade(row.registryUrl, row.id)
                         .catch(
                           explainPeerError(
-                            $('upgrade.blocked', { name: row.pkg?.name ?? row.id, version: v() })
+                            $('upgrade.blocked', { name: nameOf(row), version: v() })
                           )
                         )
                     )
@@ -465,7 +529,7 @@ function PluginList(props: {
                   class="ipe-modal-btn ipe-is-small ipe-is-ghost ipeps-button ipeps-icon-button"
                   title={$('settings')}
                   aria-label={$('settings')}
-                  onClick={() => prefsUI().openPlugin(row.pkg?.name || row.id, settings())}
+                  onClick={() => prefsUI().openPlugin(nameOf(row), settings())}
                 >
                   <IconSettings />
                 </button>
@@ -537,17 +601,36 @@ function PluginList(props: {
           <IconRefresh />
         </button>
       </div>
-      <Segmented
-        class="ipeps-filter"
-        name="ipeps-filter"
-        value={filter()}
-        options={[
-          { value: 'all', label: $('filter.all') },
-          { value: 'installed', label: $('filter.installed') },
-          { value: 'available', label: $('filter.available') },
-        ]}
-        onChange={setFilter}
-      />
+      <div class="ipeps-filters">
+        <Segmented
+          class="ipeps-filter"
+          name="ipeps-filter"
+          value={filter()}
+          options={[
+            { value: 'all', label: $('filter.all') },
+            { value: 'installed', label: $('filter.installed') },
+            { value: 'available', label: $('filter.available') },
+          ]}
+          onChange={setFilter}
+        />
+        <Show when={categoryOptions().length > 1}>
+          <select
+            class="ipeps-category-select"
+            aria-label={$('category.label')}
+            value={category()}
+            onChange={(e) => setCategory(e.currentTarget.value)}
+          >
+            <option value="all">{$('category.all')}</option>
+            <For each={categoryOptions()}>
+              {(o) => (
+                <option value={o.value}>
+                  {categoryLabel(o.value)} ({o.count})
+                </option>
+              )}
+            </For>
+          </select>
+        </Show>
+      </div>
       <Show
         when={props.loaded}
         fallback={

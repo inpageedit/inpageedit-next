@@ -31,7 +31,8 @@
           "main_export": null
         }
       },
-      "category": "sample"
+      "category": "toolbox",
+      "categories": ["toolbox"]
     },
     {
       "id": "module-plugin",
@@ -49,7 +50,17 @@
           "main_export": "PluginSample"
         }
       },
-      "category": "sample"
+      "category": "editor",
+      "categories": ["editor", "toolbox"],
+      "i18n": {
+        "zh-hans": {
+          "name": "模块插件",
+          "description": "一个 InPageEdit 示例插件"
+        },
+        "zh-hant": {
+          "name": "模組插件"
+        }
+      }
     },
     {
       "id": "umd-plugin",
@@ -67,7 +78,8 @@
           "main_export": "InPageEditPluginSample"
         }
       },
-      "category": "sample"
+      "category": "administration",
+      "categories": ["administration"]
     },
     {
       "id": "style-only-plugin",
@@ -81,13 +93,18 @@
         "loader": {
           "kind": "styles",
           "entry": null,
-          "styles": [
-            "sample/style.css"
-          ],
+          "styles": ["sample/style.css"],
           "main_export": "InPageEditPluginSample"
         }
       },
-      "category": "sample"
+      "category": "theme",
+      "categories": ["theme"],
+      "i18n": {
+        "zh-hans": {
+          "name": "纯样式主题",
+          "description": "只有样式的示例主题"
+        }
+      }
     },
     {
       "id": "hello",
@@ -96,7 +113,7 @@
       "description": "Adds an H button to the toolbox. Published on npm.",
       "author": "dragon-fish",
       "license": "MIT",
-      "category": "sample",
+      "category": "toolbox",
       "verified": true,
       "downloads": 1234,
       "package_name": "ipe-plugin-hello",
@@ -106,13 +123,12 @@
       "source": {
         "type": "npm",
         "package": "ipe-plugin-hello",
-                "manifest": {
+        "manifest": {
           "entry": "dist/index.js",
-          "styles": [
-            "dist/style.css"
-          ]
+          "styles": ["dist/style.css"]
         }
-      }
+      },
+      "categories": ["toolbox", "fun"]
     },
     {
       "id": "sus",

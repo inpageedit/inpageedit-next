@@ -157,5 +157,19 @@
     "submitPrompt": "想让你的插件出现在这里？",
     "submitGuide": "阅读上架指南",
     "website": "在网页上浏览全部插件"
+  },
+  "category": {
+    "label": "分类",
+    "all": "全部分类",
+    "editor": "编辑器",
+    "toolbox": "工具盒",
+    "administration": "管理",
+    "theme": "主题",
+    "fun": "娱乐",
+    "other": "其他",
+    "filterBy": "只看「{category}」插件"
+  },
+  "source": {
+    "official": "官方"
   }
 }

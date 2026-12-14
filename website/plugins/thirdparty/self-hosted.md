@@ -61,7 +61,7 @@ title: 自建注册表
 - **`files`（自托管）**：插件文件和注册表放在一起，`loader.entry`、`loader.styles` 相对 `base_url` 解析，`base_url` 本身相对注册表文件的地址解析。
 - **`npm`**：从 npm 加载。`manifest` 是该版本 `package.json#$ipe` 的快照，只用于展示。用户安装时记下版本范围 `^<version>`，之后自动跟随同一大版本内的新版本。
 
-`id` 是插件在注册表中的永久标识，用户的安装记录按「注册表地址 + id」保存，发布后不要改。`package_name` 和 `peer_dependencies` 用于兼容性检查，见[声明兼容的版本](./contributing.md#声明兼容的版本)。条目还可以带 `verified`、`insecure`（安装前要求用户确认）、`deprecated`、`category` 等标记。全部字段见 [registry v2 字段参考](/development/migration-1.0#registry-v2-fields)。
+`id` 是插件在注册表中的永久标识，用户的安装记录按「注册表地址 + id」保存，发布后不要改。`package_name` 和 `peer_dependencies` 用于兼容性检查，见[声明兼容的版本](./contributing.md#声明兼容的版本)。条目还可以带 `verified`、`insecure`（安装前要求用户确认）、`deprecated` 等标记，以及分类 `categories` 和名称、描述的翻译 `i18n`。全部字段见 [registry v2 字段参考](/development/migration-1.0#registry-v2-fields)。
 
 不想手写？fork [inpageedit/plugin-registry](https://github.com/inpageedit/plugin-registry)，它会从 `packages/` 下的插件构建出注册表和插件文件，fork 时要注意的地方见仓库 README。
 

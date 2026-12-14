@@ -157,5 +157,19 @@
     "submitPrompt": "あなたのプラグインもここに？",
     "submitGuide": "掲載ガイドを読む",
     "website": "すべてのプラグインをウェブで見る"
+  },
+  "category": {
+    "label": "カテゴリ",
+    "all": "すべてのカテゴリ",
+    "editor": "エディター",
+    "toolbox": "ツールボックス",
+    "administration": "管理",
+    "theme": "テーマ",
+    "fun": "お楽しみ",
+    "other": "その他",
+    "filterBy": "「{category}」のプラグインを表示"
+  },
+  "source": {
+    "official": "公式"
   }
 }
