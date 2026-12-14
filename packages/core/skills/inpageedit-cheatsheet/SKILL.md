@@ -759,11 +759,17 @@ UI: `open(compare, { modal?, modalOptions? }) → CustomIPEModal` (at once, fill
 Layout defaults to `'preferences'` (MediaWiki's `diff-type`, or side by side if absent).
 Example: `ctx.quickDiffUI.open({ fromrev: 123, torelative: 'prev' })`.
 
-| Event                       | Args                          |                                                           |
-| --------------------------- | ----------------------------- | --------------------------------------------------------- |
-| `quick-diff/before-compare` | `{ options }`                 | **intercept**                                             |
-| `quick-diff/compared`       | `{ options, compare }`        |                                                           |
-| `quick-diff-ui/loaded`      | `{ modal, options, compare }` | from the quick-edit tab, `modal` is the quick-edit window |
+| Event                         | Args                          |                                                                            |
+| ----------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
+| `quick-diff/before-compare`   | `{ options }`                 | **intercept**                                                              |
+| `quick-diff/compared`         | `{ options, compare }`        |                                                                            |
+| `quick-diff-ui/before-render` | `{ requestedLayout, result }` | Replace or update `result` before render in both history and editor views. |
+| `quick-diff-ui/loaded`        | `{ modal, options, compare }` | from the quick-edit tab, `modal` is the quick-edit window                  |
+
+The render result contains `data`, `options`, `layout`, and `inlineUnavailable`. The
+requested layout can differ from the result when the wiki rejects native inline. A plugin
+that provides an inline fallback sets the new body, `layout: 'inline'`, and
+`inlineUnavailable: false` without making another request.
 
 ---
 

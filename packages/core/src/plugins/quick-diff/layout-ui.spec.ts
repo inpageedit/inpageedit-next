@@ -68,7 +68,7 @@ it('switches the history diff and remembers the choice for unsaved edits', async
   }
 })
 
-it('shows single-column source diffs when the MediaWiki API rejects native inline', async () => {
+it('lets a plugin replace the fallback before rendering a revision or an unsaved edit', async () => {
   const fetch = window.fetch
   const wiki = setupMockWiki()
   const ipe = createBrowserInPageEdit({ page: readPageContext() })
@@ -88,27 +88,53 @@ it('shows single-column source diffs when the MediaWiki API rejects native inlin
       return request(options)
     })
     const [from, to] = wiki.pages.get('Example')!.revisions
-    const popup = ipe.quickDiffUI.open({ fromrev: from!.revid, torev: to!.revid })
+    const revisions = { fromrev: from!.revid, torev: to!.revid }
+    const initial = ipe.quickDiffUI.open(revisions).get$window()
+    await vi.waitFor(() => {
+      expect(initial.querySelector('.ipe-diff-body .diff-addedline')).not.toBeNull()
+      expect(initial.querySelector('.ipe-diff-layout [role="status"]')).not.toBeNull()
+    })
+
+    const calls: string[] = []
+    ipe.on('quick-diff-ui/before-render', async (payload) => {
+      expect(payload.requestedLayout).toBe('inline')
+      expect(payload.result.layout).toBe('table')
+      expect(payload.result.inlineUnavailable).toBe(true)
+      expect(payload.result.data.body).toContain('diff-addedline')
+      await Promise.resolve()
+      calls.push('before')
+      payload.result = {
+        ...payload.result,
+        data: {
+          ...payload.result.data,
+          body: '<div class="mw-diff-inline-added">Plugin inline</div>',
+        },
+        layout: 'inline',
+        inlineUnavailable: false,
+      }
+    })
+    ipe.on('quick-diff-ui/loaded', ({ compare }) => {
+      expect(compare.body).toContain('Plugin inline')
+      calls.push('loaded')
+    })
+
+    const popup = ipe.quickDiffUI.open(revisions).get$window()
     await vi.waitFor(() =>
-      expect(
-        popup.get$window().querySelector('.ipe-inline-fallback .mw-diff-inline-added')?.textContent
-      ).toContain('{{Notice}}')
+      expect(popup.querySelector('.ipe-diff-inline')?.textContent).toBe('Plugin inline')
     )
-    expect(
-      popup.get$window().querySelector<HTMLInputElement>('.ipe-diff-layout input')?.checked
-    ).toBe(true)
+    expect(popup.querySelector('.ipe-diff-layout [role="status"]')).toBeNull()
 
     const view = await ipe.quickEditUI.open({ title: 'Example', reloadAfterSave: false })
     if (!view) throw new Error('Quick Edit did not open')
     view.setText('Preview without saving')
     view.activateTab('diff')
     await vi.waitFor(() =>
-      expect(
-        view.root.querySelector('.ipe-inline-fallback .mw-diff-inline-added')?.textContent
-      ).toContain('Preview without saving')
+      expect(view.root.querySelector('.ipe-diff-inline')?.textContent).toBe('Plugin inline')
     )
+    expect(calls).toEqual(['before', 'loaded', 'before', 'loaded'])
     expect(compare.mock.calls.map(([options]) => options.difftype)).toEqual([
       'inline',
+      'table',
       'table',
       'table',
     ])

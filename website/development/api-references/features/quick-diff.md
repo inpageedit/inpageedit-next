@@ -23,8 +23,12 @@ title: 快速差异 Quick Diff
 
 ## 事件
 
-| 事件                        | 参数                          | 说明                                                                   |
-| --------------------------- | ----------------------------- | ---------------------------------------------------------------------- |
-| `quick-diff/before-compare` | `{ options }`                 | 可拦截。调用 API 之前，可原地修改 `options`；返回值表示中止原因        |
-| `quick-diff/compared`       | `{ options, compare }`        | 对比完成                                                               |
-| `quick-diff-ui/loaded`      | `{ modal, options, compare }` | 显示了对比结果；来自快速编辑的「差异」选项卡时，`modal` 是快速编辑窗口 |
+| 事件                          | 参数                          | 说明                                                                                    |
+| ----------------------------- | ----------------------------- | --------------------------------------------------------------------------------------- |
+| `quick-diff/before-compare`   | `{ options }`                 | 可拦截。调用 API 之前，可原地修改 `options`；返回值表示中止原因                         |
+| `quick-diff/compared`         | `{ options, compare }`        | 对比完成                                                                                |
+| `quick-diff-ui/before-render` | `{ requestedLayout, result }` | 渲染前调用，历史窗口和编辑差异选项卡共用；插件可修改或替换 `result`，不需要再次请求 API |
+| `quick-diff-ui/loaded`        | `{ modal, options, compare }` | 显示了对比结果；来自快速编辑的「差异」选项卡时，`modal` 是快速编辑窗口                  |
+
+`requestedLayout` 是用户本次选择的 `table` 或 `inline`。
+`result` 含 `data`（比较结果）、`options`（请求参数）、`layout`（实际显示布局）与 `inlineUnavailable`（原生单栏不可用）。插件补齐单栏结果后应同时把 `layout` 设为 `inline`、`inlineUnavailable` 设为 `false`。

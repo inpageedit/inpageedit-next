@@ -30,11 +30,18 @@ export interface QuickDiffOpenOptions {
   modalOptions?: Partial<IPEModalOptions>
 }
 
+export interface QuickDiffBeforeRenderPayload {
+  requestedLayout: DiffLayout
+  result: Omit<DiffComparison, 'inlineOptionRejected'>
+}
+
 declare module '@inpageedit/engine' {
   interface InPageEdit {
     quickDiffUI: QuickDiffUIService
   }
   interface Events {
+    /** Replace the result that will be rendered, without changing the API response. */
+    'quick-diff-ui/before-render'(payload: QuickDiffBeforeRenderPayload): void | Promise<void>
     /** The diff window shows the comparison */
     'quick-diff-ui/loaded'(payload: {
       modal: CustomIPEModal
@@ -138,14 +145,28 @@ export class QuickDiffUIService extends Service {
   }
 
   private async loadComparison(compare: Partial<CompareOptions>) {
-    const result = await compareDiffLayout(
+    const preference = this.preferredLayout()
+    const requestedLayout: DiffLayout =
+      (compare.difftype ?? preference) === 'inline' ? 'inline' : 'table'
+    const { inlineOptionRejected, ...result } = await compareDiffLayout(
       (options) => this.ctx.quickDiff.compare(options),
       compare,
-      this.preferredLayout(),
+      preference,
       this.nativeInline
     )
-    if (result.inlineOptionRejected) this.nativeInline = false
-    return result
+    if (inlineOptionRejected) this.nativeInline = false
+
+    const payload: QuickDiffBeforeRenderPayload = {
+      requestedLayout,
+      result: { ...result, data: { ...result.data }, options: { ...result.options } },
+    }
+    try {
+      await this.ctx.serial('quick-diff-ui/before-render', payload)
+      return payload.result
+    } catch (error) {
+      console.warn('[IPE] Quick Diff before-render hook failed', error)
+      return result
+    }
   }
 
   private rememberLayout(layout: DiffLayout) {
