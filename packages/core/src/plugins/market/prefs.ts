@@ -1,9 +1,17 @@
 import type { InPageEdit } from '@inpageedit/engine'
+import { Endpoints } from '../../constants/endpoints'
 
 /**
  * What both the market entry (always loaded) and its runtime need. Keep it small and free of
  * runtime imports: the entry ships in the startup bundle.
  */
+
+// Plain concatenation: `new URL` would percent-encode the `{…}` placeholders of the CDN template
+export const DEV_MOCK = (path: string) => `${globalThis.location?.origin}${path}`
+/** Identity of the official index: installed plugins record it, whichever mirror serves it. */
+export const OFFICIAL_REGISTRY = import.meta.env.DEV
+  ? DEV_MOCK('/src/__mock__/plugin-registry/registry.v2.json')
+  : Endpoints.PLUGIN_REGISTRY_URL
 
 /** `registry` of plugins installed straight from npm; their `id` is the package name. */
 export const NPM_SOURCE = 'npm:'

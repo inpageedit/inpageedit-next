@@ -3,7 +3,7 @@ import { createSignal, For, onSettled, Show } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import { mapLegacyPreferences } from '../../bootstrap/migrate-0.19'
 import { withoutNewPluginSources } from './plugin-sources'
-import { PLUGINS_NAMESPACE } from '../market/prefs'
+import { OFFICIAL_REGISTRY, PLUGINS_NAMESPACE } from '../market/prefs'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 
@@ -139,8 +139,12 @@ export class PrefSyncService extends Service {
       throw new Error(this.$('invalidJson'))
     }
     const prefs = this.ctx.preferences
+    // The market runtime defines `registries` only once it loads; until then fall back to the
+    // schema default, or every plugin of the official index is skipped as an unknown source.
     const { record, skipped: sources } = withoutNewPluginSources(mapLegacyPreferences(data), {
-      registries: (prefs.get('market', 'registries') as string[] | undefined) ?? [],
+      registries: (prefs.get('market', 'registries') as string[] | undefined) ?? [
+        OFFICIAL_REGISTRY,
+      ],
     })
     const { skipped } = await prefs.importStored(record)
     return {

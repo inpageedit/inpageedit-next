@@ -8,7 +8,6 @@ import {
   type Plugin,
 } from '@inpageedit/engine'
 import { createSignal } from 'solid-js'
-import { Endpoints } from '../../constants/endpoints'
 import { withLocales } from '../../utils/locales'
 import { checkPeers, type PeerCandidate, type PeerProblem } from './peer-deps'
 import { findPackageOwner, packageNameOf } from './guards'
@@ -30,7 +29,9 @@ import {
 } from './schema'
 import {
   FLAGS_DB,
+  DEV_MOCK,
   NPM_SOURCE,
+  OFFICIAL_REGISTRY,
   pluginKey,
   PLUGINS_NAMESPACE,
   readInstalled,
@@ -149,12 +150,6 @@ declare module '@inpageedit/engine' {
   }
 }
 
-// Plain concatenation: `new URL` would percent-encode the `{…}` placeholders of the CDN template
-const DEV_MOCK = (path: string) => `${globalThis.location?.origin}${path}`
-/** Identity of the official index: installed plugins record it, whichever mirror serves it. */
-const OFFICIAL_REGISTRY = import.meta.env.DEV
-  ? DEV_MOCK('/src/__mock__/plugin-registry/registry.v2.json')
-  : Endpoints.PLUGIN_REGISTRY_URL
 const DEFAULT_NPM_REGISTRY = import.meta.env.DEV
   ? DEV_MOCK('/src/__mock__/npm/registry')
   : 'https://registry.npmjs.org'
