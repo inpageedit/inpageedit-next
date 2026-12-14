@@ -209,13 +209,14 @@ function PluginList(props: {
    * on the next visit or filter change.
    */
   let seen = new Map<string, boolean>()
-  let seenFilter: Filter | undefined
+  let seenFilter: string | undefined
   const visible = createMemo(() => {
     const q = search().trim().toLowerCase()
     const f = filter()
-    if (f !== seenFilter) {
+    const filterKey = `${f}\n${category()}`
+    if (filterKey !== seenFilter) {
       seen = new Map()
-      seenFilter = f
+      seenFilter = filterKey
     }
     const isInstalled = (row: Row) => {
       if (!seen.has(row.key)) {
@@ -403,18 +404,21 @@ function PluginList(props: {
               <div class="ipeps-tags">
                 <For each={packageCategories(row.pkg)}>
                   {(c) => (
-                    <button
-                      type="button"
-                      class="ipe-tag ipeps-tag ipeps-category-tag"
-                      title={$('category.filterBy', { category: categoryLabel(c) })}
-                      onClick={() =>
-                        setCategory(
-                          (KNOWN_CATEGORIES as readonly string[]).includes(c) ? c : OTHER_CATEGORY
-                        )
-                      }
+                    // Only known categories filter: an unknown one maps to "other", which a row
+                    // that also lists a known category is not in, so clicking would hide the row
+                    <Show
+                      when={(KNOWN_CATEGORIES as readonly string[]).includes(c)}
+                      fallback={<span class="ipe-tag ipeps-tag">{categoryLabel(c)}</span>}
                     >
-                      {categoryLabel(c)}
-                    </button>
+                      <button
+                        type="button"
+                        class="ipe-tag ipeps-tag ipeps-category-tag"
+                        title={$('category.filterBy', { category: categoryLabel(c) })}
+                        onClick={() => setCategory(c)}
+                      >
+                        {categoryLabel(c)}
+                      </button>
+                    </Show>
                   )}
                 </For>
                 <Show when={verified()}>
