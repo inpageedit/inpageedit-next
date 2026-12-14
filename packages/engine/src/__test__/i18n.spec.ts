@@ -150,22 +150,13 @@ describe('i18n', () => {
     await new Promise((r) => setTimeout(r))
     expect(handle.$('a', { name: 'later' })).toBe('A later')
 
-    const strict = handle.typed<{ n: { count: number }; 'b.c': void }>()
-    expect(strict).toBe(handle)
-    expect(strict.$('n', { count: 1 })).toBe('1 item')
-    expect(strict.$('b.c')).toBe('C')
-
-    // Type checks: tsc fails if any of these lines stops being an error
+    // Type checks: tsc fails if an expected error disappears or loose params stop compiling
     const typeOnly = () => {
       // @ts-expect-error plural forms are called by their base key
       handle.$('n_one')
       // @ts-expect-error unknown key
       handle.$('zz')
-      // @ts-expect-error params narrowed by typed()
-      strict.$('n', {})
-      // @ts-expect-error typed() only takes keys inferred from en
-      handle.typed<{ n: { count: number }; zz: void }>()
-      strict.$('a', { anything: 1 })
+      handle.$('a', { anything: 1 })
     }
     expect(typeof typeOnly).toBe('function')
   })

@@ -37,27 +37,14 @@ export type SourceKeys<S> = S extends { en: infer E }
     : MessageKeys<E>
   : string
 
-type TranslateArgs<P, Key> = Key extends keyof P
-  ? [P[Key]] extends [void]
-    ? []
-    : [params: P[Key]]
-  : [params?: Record<string, unknown>]
-
 /**
  * What `define(namespace, …)` returns: the promise that settles once the current language is
  * loaded, plus `$` bound to the namespace. Messages given as objects are usable at once.
  */
-export interface I18nHandle<K extends string = string, P = {}> extends Promise<void> {
+export interface I18nHandle<K extends string = string> extends Promise<void> {
   readonly namespace: string
   /** `handle.$('title')` is `ctx.$('<namespace>.title')`. */
-  $<Key extends K>(key: Key, ...params: TranslateArgs<P, Key>): string
-  /**
-   * Narrows the params of some keys (`void`: no params); unlisted keys keep loose params.
-   * Types only: returns this same handle.
-   */
-  typed<
-    Q extends { [Key in K]?: Record<string, unknown> | void } & Record<Exclude<keyof Q, K>, never>,
-  >(): I18nHandle<K, Q>
+  $(key: K, params?: Record<string, unknown>): string
 }
 
 declare module '@inpageedit/engine' {
@@ -213,13 +200,11 @@ export class I18nService extends Service {
       throw new Error(`[InPageEdit] i18n namespace "${target}" is reserved`)
     }
     const ready = this.defineNamespace(target, sources as Record<string, MessageSource>)
-    const handle: I18nHandle = Object.assign(ready, {
+    return Object.assign(ready, {
       namespace: target,
       $: (key: string, params?: Record<string, unknown>) =>
         this.translate(`.${key}`, params, { namespace: target }),
-      typed: () => handle as any,
-    })
-    return handle
+    }) satisfies I18nHandle
   }
 
   private defineNamespace(
@@ -231,8 +216,7 @@ export class I18nService extends Service {
       throw new Error(`[InPageEdit] Invalid i18n namespace "${namespace}"`)
     }
     const map = new Map<string, MessageSource>()
-    for (const [locale, source] of Object.entries(sources))
-      map.set(toMediaWikiLanguageCode(locale), source)
+    for (const [locale, source] of Object.entries(sources)) map.set(toMediaWikiLanguageCode(locale), source)
     if (!internal) this.scopeNamespaces.set(this.ctx.scope, namespace)
     this.ctx.effect(() => {
       this.sources.set(namespace, map)
