@@ -571,6 +571,16 @@ function PluginList(props: {
           </div>
         </Show>
       </Show>
+      <p class="ipeps-links">
+        {$('links.submitPrompt')}{' '}
+        <a href={Endpoints.PLUGIN_SUBMIT_GUIDE_URL} target="_blank" rel="noopener">
+          {$('links.submitGuide')}
+        </a>
+        {' · '}
+        <a href={Endpoints.PLUGIN_STORE_WEBSITE_URL} target="_blank" rel="noopener">
+          {$('links.website')}
+        </a>
+      </p>
     </section>
   )
 }

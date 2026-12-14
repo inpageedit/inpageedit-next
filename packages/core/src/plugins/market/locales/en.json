@@ -155,5 +155,10 @@
   "seasonal": {
     "note": "Here for April Fools' Day only: it is gone tomorrow.",
     "dismiss": "Not today"
+  },
+  "links": {
+    "submitPrompt": "Want your plugin here?",
+    "submitGuide": "Read the submission guide",
+    "website": "Browse all plugins on the web"
   }
 }

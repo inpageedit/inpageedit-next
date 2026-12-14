@@ -299,6 +299,13 @@
     color: var(--ipe-color-warning);
     font-size: 13px;
   }
+  // "Want your plugin here? … · …": one muted line under the plugin list
+  .ipeps-links {
+    margin: 12px 0 0;
+    text-align: center;
+    color: var(--ipe-color-muted);
+    font-size: 12px;
+  }
   .ipeps-url {
     font-family: var(--ipe-font-code);
     font-size: 12px;
