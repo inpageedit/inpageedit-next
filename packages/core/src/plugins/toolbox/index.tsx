@@ -26,6 +26,20 @@ interface Entry extends ToolboxButton {
   seq: number
 }
 
+/** Overrides a button's place, whoever added it; see {@link ToolboxService.arrange}. */
+export interface ToolboxArrangement {
+  group?: 'group1' | 'group2'
+  index?: number
+}
+
+/** A button as {@link ToolboxService.buttons} lists it, with any arrangement applied. */
+export interface ToolboxButtonInfo {
+  id: string
+  group: 'group1' | 'group2'
+  index?: number
+  tooltip: string
+}
+
 declare module '@inpageedit/engine' {
   interface InPageEdit {
     toolbox: ToolboxService
@@ -62,6 +76,11 @@ export class ToolboxService extends Service {
   static inject = ['preferences', 'i18n', 'dom']
 
   private readonly entries = createSignal<Entry[]>([])
+  /** Plain list so `buttons()` sees a change at once; `arrangementsChanged` drives the render. Not
+   * flushed per call: a plugin that undoes and redoes its arrangements in one go must not render
+   * the gap in between, or every arranged button is rebuilt and replays its open animation. */
+  private arrangements: { id: string; place: ToolboxArrangement }[] = []
+  private readonly arrangementsChanged = createSignal(0)
   private readonly persistent = createSignal(false)
   private readonly hovered = createSignal(false)
   /** Bumped on language change so tooltips re-evaluate */
@@ -95,12 +114,11 @@ export class ToolboxService extends Service {
   }
 
   private render() {
-    const [entries] = this.entries
     const [persistent] = this.persistent
     const [hovered, setHovered] = this.hovered
     let hoverTimer: number | undefined
     const group = (name: 'group1' | 'group2') => () =>
-      entries()
+      this.placed()
         .filter((e) => e.group === name)
         .sort(compareEntries)
 
@@ -202,6 +220,60 @@ export class ToolboxService extends Service {
       return () => {
         setEntries((list) => list.filter((e) => e !== entry))
         flush()
+      }
+    })
+  }
+
+  /** Arranged copies, reused while the entry and the place's values are unchanged: `<For>` keys by
+   * object, and a fresh copy would rebuild the button and replay its open animation. Compare places
+   * by value, not identity: layout plugins pass a new place object on every re-arrange. */
+  private readonly placedCache = new WeakMap<Entry, { place: ToolboxArrangement; value: Entry }>()
+
+  /** Entries with arrangements applied; the latest arrangement of an id wins. */
+  private placed(): Entry[] {
+    this.arrangementsChanged[0]()
+    const places = new Map(this.arrangements.map((a) => [a.id, a.place]))
+    return this.entries[0]().map((entry) => {
+      const place = places.get(entry.id)
+      if (!place) return entry
+      const cached = this.placedCache.get(entry)
+      if (cached && cached.place.group === place.group && cached.place.index === place.index)
+        return cached.value
+      const value = {
+        ...entry,
+        group: place.group ?? entry.group,
+        index: place.index ?? entry.index,
+      }
+      this.placedCache.set(entry, { place, value })
+      return value
+    })
+  }
+
+  /** Every button in display order (group1, then group2), with arrangements applied. */
+  buttons(): ToolboxButtonInfo[] {
+    const list = this.placed()
+    return (['group1', 'group2'] as const).flatMap((name) =>
+      list
+        .filter((e) => e.group === name)
+        .sort(compareEntries)
+        .map((e) => ({ id: e.id, group: e.group, index: e.index, tooltip: this.text(e.tooltip) }))
+    )
+  }
+
+  /**
+   * Override the group and/or index of the button `id`, also one added later. For layout plugins
+   * that let users reorder the toolbox. Removed with the caller. The latest call for an id wins and
+   * replaces earlier placements wholesale (fields are not merged); call the returned function to undo.
+   */
+  arrange(id: string, place: ToolboxArrangement) {
+    const bump = () => this.arrangementsChanged[1]((v) => v + 1)
+    return this.ctx.effect(() => {
+      const item = { id, place }
+      this.arrangements = [...this.arrangements, item]
+      bump()
+      return () => {
+        this.arrangements = this.arrangements.filter((a) => a !== item)
+        bump()
       }
     })
   }

@@ -584,12 +584,19 @@ Event `current-page/changed` (no args): the URL switched to another page without
 
 ## ctx.toolbox (feature: toolbox)
 
-| Member              | Note                                                   |
-| ------------------- | ------------------------------------------------------ |
-| `addButton(button)` | → remover; same `id` replaces; removed with the caller |
-| `toggle(force?)`    | pin open/closed (saved to `toolbox.alwaysShow`)        |
-| `isOpened`          | pinned or hovered                                      |
-| `container`         | root element `#ipe-edit-toolbox`                       |
+| Member                            | Note                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------- |
+| `addButton(button)`               | → remover; same `id` replaces; removed with the caller                                       |
+| `toggle(force?)`                  | pin open/closed (saved to `toolbox.alwaysShow`)                                              |
+| `isOpened`                        | pinned or hovered                                                                            |
+| `container`                       | root element `#ipe-edit-toolbox`                                                             |
+| `buttons()`                       | `{ id, group, index?, tooltip }[]` in display order, arrangements applied                    |
+| `arrange(id, { group?, index? })` | override any button's place, also one added later; removed with the caller, latest call wins |
+
+`arrange()` returns an undo function. For one id the latest call wins and replaces the earlier
+placement wholesale (fields are not merged); to change or undo a placement, keep the returned
+function and call it. A very small negative `index` (e.g. `-1e6`) puts a button before all others
+in its group.
 
 ```ts
 interface ToolboxButton {
