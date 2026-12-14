@@ -125,4 +125,39 @@ describe('i18n', () => {
     await ipe.i18n.setLanguage('zh-classical')
     expect(ctx.$('.n', { count: 2 })).toBe('2 字节')
   })
+
+  it('define 返回的句柄绑定命名空间，并且仍是加载完成的 Promise', async () => {
+    const { ipe } = await bootEngine()
+    await ipe.i18n.setLanguage('en')
+    let ctx!: InPageEdit
+    let handle!: ReturnType<typeof define>
+    const define = (c: InPageEdit) =>
+      c.i18n.define('qux', {
+        en: { a: 'A {name}', b: { c: 'C' }, n_one: '{count} item', n_other: '{count} items' },
+      })
+    ipe.plugin({
+      name: 'qux',
+      apply(c: Context) {
+        ctx = c as InPageEdit
+        handle = define(ctx)
+      },
+    })
+    expect(handle.$('a', { name: 'x' })).toBe('A x')
+    await handle
+    expect(handle.namespace).toBe('qux')
+    expect(handle.$('b.c')).toBe(ctx.$('qux.b.c'))
+    expect(handle.$('n', { count: 2 })).toBe('2 items')
+    await new Promise((r) => setTimeout(r))
+    expect(handle.$('a', { name: 'later' })).toBe('A later')
+
+    // Type checks: tsc fails if an expected error disappears or loose params stop compiling
+    const typeOnly = () => {
+      // @ts-expect-error plural forms are called by their base key
+      handle.$('n_one')
+      // @ts-expect-error unknown key
+      handle.$('zz')
+      handle.$('a', { anything: 1 })
+    }
+    expect(typeof typeOnly).toBe('function')
+  })
 })
