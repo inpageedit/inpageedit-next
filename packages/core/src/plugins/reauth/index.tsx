@@ -105,33 +105,52 @@ export class ReauthService extends Service {
     )
 
     let done = false
-    let checking = false
+    /** A background check is in flight */
+    let polling = false
+    /** An "I have verified" check is in flight */
+    let confirming = false
     let pollTimer: ReturnType<typeof setInterval> | undefined
     const stop = () => {
       clearInterval(pollTimer)
       window.removeEventListener('focus', onFocus)
     }
-    const check = async (manual = false) => {
-      if (done || checking || modal.isDestroyed) return
-      checking = true
+    // Both kinds of check may come back ok: retry once
+    const finish = () => {
+      if (done || modal.isDestroyed) return
+      done = true
+      modal.close()
+      void retry()
+    }
+    const poll = async () => {
+      if (done || polling || confirming || modal.isDestroyed) return
+      polling = true
       try {
-        const ok = await this.isVerified(operation)
-        if (!ok) {
-          if (manual) setNotYet(true)
-          return
-        }
-        if (done || modal.isDestroyed) return
-        done = true
-        modal.close()
-        void retry()
+        if (await this.isVerified(operation)) finish()
       } catch (error) {
         this.ctx.logger('REAUTH').warn('check', error)
-        if (manual) setNotYet(true)
       } finally {
-        checking = false
+        polling = false
       }
     }
-    const onFocus = () => void check()
+    // Always a fresh request: a background check still in flight may have been sent before the
+    // login finished, and its "not yet" would be stale.
+    const confirm = async () => {
+      if (done || confirming || modal.isDestroyed) return
+      confirming = true
+      setNotYet(false)
+      modal.setLoadingState(true)
+      try {
+        if (await this.isVerified(operation)) return finish()
+        setNotYet(true)
+      } catch (error) {
+        this.ctx.logger('REAUTH').warn('check', error)
+        setNotYet(true)
+      } finally {
+        confirming = false
+        if (!modal.isDestroyed) modal.setLoadingState(false)
+      }
+    }
+    const onFocus = () => void poll()
 
     modal.addButton({
       label: $('open'),
@@ -149,12 +168,12 @@ export class ReauthService extends Service {
         const started = Date.now()
         pollTimer = setInterval(() => {
           if (Date.now() - started > POLL_LIMIT) clearInterval(pollTimer)
-          else void check()
+          else void poll()
         }, POLL_INTERVAL)
         window.addEventListener('focus', onFocus)
       },
     })
-    modal.addButton({ label: $('verified'), method: () => void check(true) })
+    modal.addButton({ label: $('verified'), method: () => void confirm() })
     modal.addButton({ label: this.ctx.$('std.cancel'), method: () => modal.close() })
     modal.setOptions({ onClose: stop })
     modal.show()
