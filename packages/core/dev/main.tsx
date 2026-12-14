@@ -3,6 +3,7 @@ import { createSignal, For } from 'solid-js'
 import loaderTemplateRaw from './loader.template.js?raw'
 import hostileSkin from './hostile-skin.css?raw'
 import { setupMockWiki } from './mock'
+import { MOCK_REAUTH_KEY } from './mockDevWiki'
 import logo from '../../../website/.vitepress/public/images/logo/ipe-uwu.png'
 
 const ENTRY_URL = new URL(import.meta.env.DEV ? '/src/index.ts' : '/index.js', location.href)
@@ -81,7 +82,31 @@ function Toolbar() {
   )
 }
 
-function App() {
+/** Special:UserLogin?force=…: stands in for the wiki's own reauthentication form */
+function MockLogin() {
+  const params = new URLSearchParams(location.search)
+  const login = () => {
+    localStorage.setItem(MOCK_REAUTH_KEY, String(Date.now()))
+    const query = params.get('returntoquery')
+    location.assign(`/wiki/${params.get('returnto') ?? 'Example'}${query ? `?${query}` : ''}`)
+  }
+  return (
+    <main class="dev-main">
+      <article class="mw-body" id="content">
+        <h1 class="firstHeading">Log in (mock)</h1>
+        <p>
+          Reauthenticating for <code>{params.get('force') ?? '-'}</code>. A real wiki shows its own
+          form here: password, 2FA, OAuth or SSO.
+        </p>
+        <button type="button" class="dev-btn" onClick={login}>
+          Log in
+        </button>
+      </article>
+    </main>
+  )
+}
+
+function App(props: { blankPage: boolean }) {
   return (
     <>
       <header class="dev-header">
@@ -97,9 +122,9 @@ function App() {
 
       <main class="dev-main">
         <article class="mw-body" id="content">
-          <h1 class="firstHeading">Example</h1>
+          <h1 class="firstHeading">{props.blankPage ? 'Blank page' : 'Example'}</h1>
           <div id="mw-content-text">
-            <div class="mw-parser-output">
+            <div class="mw-parser-output" hidden={props.blankPage}>
               <p>
                 This page fakes a MediaWiki page (<code>mw.config</code> and an in-memory API) and
                 loads the real autoloader. Nothing you save leaves the browser. Use the toolbox in
@@ -119,6 +144,10 @@ function App() {
                 </a>
                 {' · '}
                 <a href="/w/index.php?title=Example&diff=101&oldid=100">diff 100 → 101</a>
+                {' · '}
+                <a href="/w/index.php?title=MediaWiki:Common.js&action=edit">
+                  MediaWiki:Common.js (asks for reauthentication)
+                </a>
               </p>
               <p>
                 <button type="button">A bare page button</button>{' '}
@@ -152,6 +181,13 @@ function App() {
 
 const root = document.getElementById('app')!
 root.replaceChildren()
-render(() => <App />, root)
-;(window as any).mockWiki = setupMockWiki()
-import('../src/index')
+const special = decodeURIComponent(location.pathname).match(/^\/wiki\/Special:(\w+)$/)?.[1]
+if (special === 'UserLogin') {
+  // MediaWiki loads no user scripts on its login page
+  render(() => <MockLogin />, root)
+} else {
+  const blankPage = special === 'BlankPage'
+  render(() => <App blankPage={blankPage} />, root)
+  ;(window as any).mockWiki = setupMockWiki({ blankPage })
+  import('../src/index')
+}

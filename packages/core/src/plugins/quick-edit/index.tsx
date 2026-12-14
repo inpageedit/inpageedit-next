@@ -22,6 +22,7 @@ import { IconEditFilled, IconQuickEdit } from '../../ui/icons'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 import { onKeyCombo } from '../../utils/key-combo'
+import { ReauthService } from '../reauth'
 
 export type QuickEditOpenOptions = QuickEditLoadOptions & {
   /**
@@ -155,7 +156,16 @@ function sameText(a: QuickEditSession, b: QuickEditSession) {
 }
 
 export class QuickEditUIService extends Service {
-  static inject = ['quickEdit', 'modal', 'currentPage', 'wiki', 'dom', 'preferences', 'i18n']
+  static inject = [
+    'quickEdit',
+    'modal',
+    'currentPage',
+    'wiki',
+    'dom',
+    'preferences',
+    'i18n',
+    'reauth',
+  ]
 
   readonly prefs
   /** Open windows, for finding a second one of the same text */
@@ -723,6 +733,11 @@ export class QuickEditUIService extends Service {
         }
         if (error instanceof QuickEditAbortError) {
           this.ctx.modal.notify('warning', { content: error.message })
+          return
+        }
+        const operation = ReauthService.operationOf(error)
+        if (operation) {
+          this.ctx.reauth.prompt({ operation, retry: () => submit(), retryLabel: $('reauthRetry') })
           return
         }
         this.ctx.modal.notify('error', {

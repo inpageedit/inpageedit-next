@@ -1,5 +1,14 @@
 import { MockWikiPageTools } from '../../engine/src/__test__/utils/mockWikiPageTools'
 
+/** Set by the mock login page (dev/main.tsx), shared by every tab of the dev server */
+export const MOCK_REAUTH_KEY = 'ipe-dev:reauthenticated-at'
+/** Short, so the reauthentication flow can be tried again a minute later */
+const MOCK_REAUTH_TIME = 60_000
+
+function isReauthenticated() {
+  return Date.now() - Number(localStorage.getItem(MOCK_REAUTH_KEY) ?? 0) < MOCK_REAUTH_TIME
+}
+
 /**
  * Dev-page wiki: the test mocks plus rough `parse`, `compare` and `upload`, enough to click
  * through every official feature without a real wiki. The HTML is a stand-in, not MediaWiki's.
@@ -46,6 +55,22 @@ export class MockDevWiki extends MockWikiPageTools {
       if (params.action === 'parse') return Response.json(this.parse(params))
       if (params.action === 'compare') return Response.json(this.compare(params))
       if (params.action === 'upload') return Response.json(this.upload(params))
+      if (
+        params.action === 'edit' &&
+        /^MediaWiki:.+\.(js|css)$/i.test(params.title ?? '') &&
+        !isReauthenticated()
+      ) {
+        return Response.json({
+          errors: [
+            {
+              code: 'reauthenticate',
+              text: `You must [${location.origin}/wiki/Special:UserLogin?force=editsitejscss verify your identity] to perform this action.`,
+              module: 'edit',
+              data: { operation: 'editsitejscss' },
+            },
+          ],
+        })
+      }
       return base(req)
     }
   }

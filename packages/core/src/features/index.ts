@@ -10,6 +10,7 @@ import {
   type InPageEdit,
   type IPEPlugin,
 } from '@inpageedit/engine'
+import { ReauthService } from '../plugins/reauth'
 
 /** A feature: its logic services and lazily loaded UI, installed and disposed together */
 export interface Feature {
@@ -46,7 +47,7 @@ export const PreferencesUIFeature = /*#__PURE__*/ feature(
 )
 export const QuickEditFeature = /*#__PURE__*/ feature(
   'quickEdit',
-  [QuickEditService],
+  [QuickEditService, ReauthService],
   () => import('../plugins/quick-edit')
 )
 export const QuickPreviewFeature = /*#__PURE__*/ feature(
