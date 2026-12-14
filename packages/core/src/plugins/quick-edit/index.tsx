@@ -22,7 +22,7 @@ import { IconEditFilled, IconQuickEdit } from '../../ui/icons'
 import { withLocales } from '../../utils/locales'
 import en from './locales/en.json'
 import { onKeyCombo } from '../../utils/key-combo'
-import { ReauthService } from '../reauth'
+import { isReauthReturnPage, promptReauth, reauthOperation, renderReauthReturnPage } from './reauth'
 
 export type QuickEditOpenOptions = QuickEditLoadOptions & {
   /**
@@ -156,16 +156,7 @@ function sameText(a: QuickEditSession, b: QuickEditSession) {
 }
 
 export class QuickEditUIService extends Service {
-  static inject = [
-    'quickEdit',
-    'modal',
-    'currentPage',
-    'wiki',
-    'dom',
-    'preferences',
-    'i18n',
-    'reauth',
-  ]
+  static inject = ['quickEdit', 'modal', 'currentPage', 'wiki', 'dom', 'preferences', 'i18n']
 
   readonly prefs
   /** Open windows, for finding a second one of the same text */
@@ -188,6 +179,12 @@ export class QuickEditUIService extends Service {
         import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
       )
     )
+    if (isReauthReturnPage(ctx)) {
+      renderReauthReturnPage(
+        ctx,
+        (key) => (this.languageVersion(), ctx.$(`quickEditUI.reauth.${key}`))
+      )
+    }
     this.prefs = ctx.preferences.define('quickEditUI', {
       schema: Preferences,
       form: {
@@ -706,6 +703,20 @@ export class QuickEditUIService extends Service {
           watchlist: watchlist(),
         })
       } catch (error) {
+        const operation = reauthOperation(error)
+        if (operation) {
+          // The editor stays loading while the user verifies, so nothing starts a second save
+          const verified = await promptReauth(
+            this.ctx,
+            (key, params) => $(`reauth.${key}`, params),
+            { operation, target: session.page.title }
+          )
+          saving = false
+          if (modal.isDestroyed) return
+          if (verified) return submit()
+          modal.setLoadingState(false)
+          return
+        }
         saving = false
         modal.setLoadingState(false)
         if (error instanceof QuickEditConflictError) {
@@ -733,13 +744,6 @@ export class QuickEditUIService extends Service {
         }
         if (error instanceof QuickEditAbortError) {
           this.ctx.modal.notify('warning', { content: error.message })
-          return
-        }
-        const operation = ReauthService.operationOf(error)
-        if (operation) {
-          const prompt = this.ctx.reauth.prompt({ operation, retry: () => submit() })
-          // Closing the editor gives up the edit: never save it once verification comes back
-          modal.on(modal.Event.Destroy, () => void prompt.close())
           return
         }
         this.ctx.modal.notify('error', {
