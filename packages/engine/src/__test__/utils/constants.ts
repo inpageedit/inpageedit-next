@@ -3200,7 +3200,6 @@ export const MOCK_SITE_INFO: WikiSiteInfo = {
       url: 'https://example.com/images',
       thumbUrl: 'https://example.com/images/thumb',
       initialCapital: true,
-      scriptDirUrl: '',
       canUpload: false,
     },
     {

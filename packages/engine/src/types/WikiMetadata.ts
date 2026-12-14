@@ -149,6 +149,7 @@ export interface WikiFileRepo {
   url: string
   thumbUrl: string
   initialCapital: boolean
-  scriptDirUrl: string
+  /** Omitted when the repo config leaves it unset, e.g. a hand-written $wgLocalFileRepo */
+  scriptDirUrl?: string
   canUpload: boolean
 }
