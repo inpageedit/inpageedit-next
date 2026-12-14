@@ -591,6 +591,11 @@ Event `current-page/changed` (no args): the URL switched to another page without
 | `buttons()`                       | `{ id, group, index?, tooltip }[]` in display order, arrangements applied                    |
 | `arrange(id, { group?, index? })` | override any button's place, also one added later; removed with the caller, latest call wins |
 
+`arrange()` returns an undo function. For one id the latest call wins and replaces the earlier
+placement wholesale (fields are not merged); to change or undo a placement, keep the returned
+function and call it. A very small negative `index` (e.g. `-1e6`) puts a button before all others
+in its group.
+
 ```ts
 interface ToolboxButton {
   id: string
@@ -615,14 +620,14 @@ Built-in button ids: `quick-edit`, `quick-move`, `quick-redirect`, `quick-upload
 
 ## ctx.quickEdit (feature: quick-edit, logic)
 
-| Method                                                 | Note                                                                                                                                                                                                                                                    |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `load(options)`                                        | `Promise<QuickEditSession>`. `options`: `{ title?, pageId?, revision?, section?: number \| 'new', summary?, minor? }`                                                                                                                                   |
+| Method                                                 | Note                                                                                                                                         |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `load(options)`                                        | `Promise<QuickEditSession>`. `options`: `{ title?, pageId?, revision?, section?: number \| 'new', summary?, minor? }`                        |
 | `submit(session, { text, summary, minor, watchlist })` | saves once per session. On conflict refreshes `session` in place and throws `QuickEditConflictError`; submitting again saves over the latest unless `requiresReopen` is set (numbered non-lead section conflict; keep the draft and reopen the section) |
-| `refresh(session)`                                     | reload latest revision into the session                                                                                                                                                                                                                 |
-| `renderSummary(session)`                               | default summary from preferences                                                                                                                                                                                                                        |
-| `resolveTarget(target)`                                | resolves `Special:Edit/…` etc.                                                                                                                                                                                                                          |
-| `prefs`                                                | handle of `quickEdit`                                                                                                                                                                                                                                   |
+| `refresh(session)`                                     | reload latest revision into the session                                                                                                      |
+| `renderSummary(session)`                               | default summary from preferences                                                                                                             |
+| `resolveTarget(target)`                                | resolves `Special:Edit/…` etc.                                                                                                               |
+| `prefs`                                                | handle of `quickEdit`                                                                                                                        |
 
 Throws `QuickEditAbortError` (`.reason`) when a listener aborts.
 

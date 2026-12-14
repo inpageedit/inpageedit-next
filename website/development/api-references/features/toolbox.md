@@ -13,7 +13,7 @@ title: 工具盒 Toolbox
 - `isOpened`：工具盒当前是否展开（固定或悬停）。
 - `container`：工具盒的根元素。
 - `buttons()`：按显示顺序列出当前所有按钮（先 `group1` 后 `group2`），每项是 `{ id, group, index?, tooltip }`，已应用 `arrange()` 的调整。
-- `arrange(id, { group?, index? })`：覆盖某个按钮的分组和排序，不管它是谁添加的，之后才添加的按钮也生效。给让用户自定义工具盒布局的插件用；随调用方插件卸载自动撤销，同一个 `id` 以最后一次调用为准。
+- `arrange(id, { group?, index? })`：覆盖某个按钮的分组和排序，不管它是谁添加的，之后才添加的按钮也生效。给让用户自定义工具盒布局的插件用；随调用方插件卸载自动撤销，返回值是撤销函数。同一个 `id` 以最后一次调用为准，并整体取代之前的安排（字段不合并）；要修改或撤销某个安排，保留返回的函数并调用它。`index` 取很小的负数（如 `-1e6`）可让按钮排在本组所有按钮之前。
 
 ```ts
 interface ToolboxButton {
@@ -57,7 +57,7 @@ interface ToolboxButton {
 
 ## 事件
 
-| 事件                     | 参数            | 说明                   |
-| ------------------------ | --------------- | ---------------------- |
-| `toolbox/toggle`         | `{ opened }`    | 工具盒被固定或取消固定 |
-| `toolbox/button-clicked` | `{ id, event }` | 某个按钮被点击         |
+| 事件 | 参数 | 说明 |
+| --- | --- | --- |
+| `toolbox/toggle` | `{ opened }` | 工具盒被固定或取消固定 |
+| `toolbox/button-clicked` | `{ id, event }` | 某个按钮被点击 |
