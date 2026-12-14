@@ -20,17 +20,16 @@ it('switches the history diff and remembers the choice for unsaved edits', async
       expect(window.querySelector('.ipe-diff-body .diff-addedline')).not.toBeNull()
     )
 
-    const choose = (root: ParentNode, value: string) => {
-      const select = root.querySelector<HTMLSelectElement>('.ipe-diff-layout select')!
-      select.value = value
-      select.dispatchEvent(new Event('change', { bubbles: true }))
+    const choose = (root: ParentNode, inline: boolean) => {
+      const toggle = root.querySelector<HTMLInputElement>('.ipe-diff-layout [role="switch"]')!
+      toggle.checked = inline
+      toggle.dispatchEvent(new Event('change', { bubbles: true }))
     }
-    choose(window, 'inline')
+    choose(window, true)
     await vi.waitFor(() => {
       expect(window.querySelector('.ipe-diff-inline ins')?.textContent).toContain('{{Notice}}')
-      expect(window.querySelector<HTMLSelectElement>('.ipe-diff-layout select')?.value).toBe(
-        'inline'
-      )
+      expect(window.querySelector<HTMLInputElement>('.ipe-diff-layout input')?.checked).toBe(true)
+      expect(window.querySelector('.ipe-diff-inline td')?.getAttribute('colspan')).toBe('4')
       expect(ipe.quickDiffUI.prefs.get('layout')).toBe('inline')
     })
 
@@ -41,7 +40,7 @@ it('switches the history diff and remembers the choice for unsaved edits', async
     await vi.waitFor(() =>
       expect(view.root.querySelector('.ipe-diff-inline ins')?.textContent).toBe('An unsaved draft')
     )
-    choose(view.root, 'table')
+    choose(view.root, false)
     await vi.waitFor(() => {
       expect(view.root.querySelector('.ipe-diff-body .diff-addedline')?.textContent).toBe(
         'An unsaved draft'
@@ -50,6 +49,19 @@ it('switches the history diff and remembers the choice for unsaved edits', async
     })
     expect(view.getText()).toBe('An unsaved draft')
     expect(wiki.pages.get('Example')!.revisions.at(-1)!.content).not.toBe('An unsaved draft')
+
+    const wikiOptions = { ...ipe.wiki.userOptions, 'diff-type': 'inline' }
+    vi.spyOn(ipe.wiki, 'userOptions', 'get').mockReturnValue(wikiOptions)
+    await ipe.quickDiffUI.prefs.set('layout', 'preferences')
+    const followed = ipe.quickDiffUI.open({ fromrev: from!.revid, torev: to!.revid }).get$window()
+    await vi.waitFor(() => expect(followed.querySelector('.ipe-diff-inline ins')).not.toBeNull())
+    choose(followed, false)
+    await vi.waitFor(() => {
+      expect(followed.querySelector('.ipe-diff-body .diff-addedline')).not.toBeNull()
+      expect(ipe.quickDiffUI.prefs.get('layout')).toBe('table')
+    })
+    expect(ipe.wiki.userOptions?.['diff-type']).toBe('inline')
+    expect(wiki.requests.some(({ action }) => action === 'options')).toBe(false)
   } finally {
     await ipe.stop()
     window.fetch = fetch

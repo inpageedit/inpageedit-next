@@ -280,10 +280,11 @@ function diffRows(from: string, to: string) {
 function inlineDiff(from: string, to: string) {
   const before = from.split('\n')
   const after = to.split('\n')
-  return Array.from({ length: Math.max(before.length, after.length) }, (_, i) => {
+  const body = Array.from({ length: Math.max(before.length, after.length) }, (_, i) => {
     if (before[i] === after[i]) return ''
     return `<div class="mw-diff-inline-changed">${before[i] === undefined ? '' : `<del>${escape(before[i])}</del>`}${after[i] === undefined ? '' : `<ins>${escape(after[i])}</ins>`}</div>`
   }).join('')
+  return body ? `<tr><td colspan="4">${body}</td></tr>` : ''
 }
 
 async function readParams(req: Request): Promise<Record<string, any>> {

@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { compareDiffLayout } from './layout'
 
 const rows = { body: '<tr><td class="diff-addedline">New</td></tr>' }
-const inline = { body: '<div class="mw-diff-inline-changed"><del>Old</del><ins>New</ins></div>' }
+const inline = {
+  body: '<tr><td colspan="4"><div class="mw-diff-inline-changed"><del>Old</del><ins>New</ins></div></td></tr>',
+}
 const revisions = { fromrev: 1, torev: 2 }
 
 describe('compareDiffLayout', () => {

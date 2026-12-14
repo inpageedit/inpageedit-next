@@ -1,6 +1,12 @@
 import type { CompareOptions, CompareResult } from '@inpageedit/engine'
 
 export type DiffLayout = 'table' | 'inline'
+// MediaWiki wraps native inline HTML in a full-width table row (BaseTextDiffer::format).
+export const hasDiffRows = (body: string) => /^\s*(?:<!--[^]*?-->\s*)*<tr(?:\s|>)/i.test(body)
+
+const hasNativeInline = (body: string) =>
+  /class=["'][^"']*\bmw-diff-inline-(?:added|changed|context|deleted|header|moved)\b/i.test(body)
+
 type Request = Partial<CompareOptions>
 type Compare = (options: Request) => Promise<CompareResult>
 
@@ -35,7 +41,7 @@ export async function compareDiffLayout(
   try {
     const data = await compare(options)
     // Some wikis ignore difftype or return table markup for a content model without an inline diff.
-    if (/^\s*<(?:tr|tbody|table)(?:\s|>)/i.test(data.body)) {
+    if (hasDiffRows(data.body) && !hasNativeInline(data.body)) {
       return {
         data,
         options: { ...input, difftype: 'table' },

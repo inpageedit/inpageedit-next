@@ -25,6 +25,7 @@
   "commentHidden": "(edit summary removed)",
   "historyMissing": "Select two revisions to compare.",
   "layout": {
+    "preferences": "Follow MediaWiki preferences",
     "label": "Diff layout",
     "table": "Side by side",
     "inline": "Inline",

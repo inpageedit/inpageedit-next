@@ -46,7 +46,7 @@ declare module '@inpageedit/engine' {
 
 const Preferences = Schema.object({
   keyshortcut: Schema.string().default('mod-d'),
-  layout: Schema.union(['table', 'inline']).default('table'),
+  layout: Schema.union(['preferences', 'table', 'inline']).default('preferences'),
 })
 
 export class QuickDiffUIService extends Service {
@@ -94,7 +94,11 @@ export class QuickDiffUIService extends Service {
             key: 'layout',
             type: 'select',
             label: '.layout.label',
-            optionLabels: { table: '.layout.table', inline: '.layout.inline' },
+            optionLabels: {
+              preferences: '.layout.preferences',
+              table: '.layout.table',
+              inline: '.layout.inline',
+            },
           },
         ],
       },
@@ -126,11 +130,17 @@ export class QuickDiffUIService extends Service {
     return this.ctx.$(`quickDiffUI.${key}`, params)
   }
 
+  private preferredLayout(): DiffLayout {
+    const layout = this.prefs.get('layout')
+    if (layout !== 'preferences') return layout
+    return this.ctx.wiki.userOptions?.['diff-type'] === 'inline' ? 'inline' : 'table'
+  }
+
   private loadComparison(compare: Partial<CompareOptions>) {
     return compareDiffLayout(
       (options) => this.ctx.quickDiff.compare(options),
       compare,
-      this.prefs.get('layout')
+      this.preferredLayout()
     )
   }
 
@@ -142,16 +152,14 @@ export class QuickDiffUIService extends Service {
     return (
       <div class="ipe-diff-layout">
         <label>
-          {this.$('layout.label')}{' '}
-          <select
-            value={result.layout}
-            onChange={(event) =>
-              change(event.currentTarget.value === 'inline' ? 'inline' : 'table')
-            }
-          >
-            <option value="table">{this.$('layout.table')}</option>
-            <option value="inline">{this.$('layout.inline')}</option>
-          </select>
+          <input
+            class="ipe-diff-layout__switch"
+            type="checkbox"
+            role="switch"
+            checked={result.layout === 'inline'}
+            onChange={(event) => change(event.currentTarget.checked ? 'inline' : 'table')}
+          />
+          {this.$('layout.inline')}
         </label>
         <Show when={result.inlineUnavailable}>
           <span role="status">{this.$('layout.unavailable')}</span>
@@ -303,7 +311,7 @@ export class QuickDiffUIService extends Service {
       let request = {}
       const quickEditUI = this.ctx.get('quickEditUI')
 
-      const activate = (layout = this.prefs.get('layout'), force = false) => {
+      const activate = (layout = this.preferredLayout(), force = false) => {
         const fromtext = view.session.originalText
         const totext = view.getText()
         const pair = `${layout}\u0000${fromtext}\u0000${totext}`

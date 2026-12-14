@@ -24,6 +24,7 @@
   "commentHidden": "（編輯摘要已移除）",
   "historyMissing": "請選擇兩個要比較的版本。",
   "layout": {
+    "preferences": "跟隨 MediaWiki 偏好",
     "label": "差異版面",
     "table": "雙欄",
     "inline": "單欄",
