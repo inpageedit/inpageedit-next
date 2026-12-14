@@ -149,6 +149,7 @@ export interface WikiFileRepo {
   url: string
   thumbUrl: string
   initialCapital: boolean
-  scriptDirUrl: string
+  /** Omitted when empty, as for a local repo of a wiki served from the domain root */
+  scriptDirUrl?: string
   canUpload: boolean
 }
