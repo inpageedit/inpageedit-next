@@ -149,7 +149,7 @@ export interface WikiFileRepo {
   url: string
   thumbUrl: string
   initialCapital: boolean
-  /** Omitted when empty, as for a local repo of a wiki served from the domain root */
+  /** Omitted when the repo config leaves it unset, e.g. a hand-written $wgLocalFileRepo */
   scriptDirUrl?: string
   canUpload: boolean
 }

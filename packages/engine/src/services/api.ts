@@ -71,7 +71,7 @@ export class ApiService extends Service<ApiServiceConfig> {
   }
 
   getClientByFileRepo(repo: WikiFileRepo): ApiClient {
-    // A local repo is this wiki; its scriptDirUrl is missing when the wiki sits at the domain root
+    // A local repo is this wiki; a hand-written $wgLocalFileRepo may leave out scriptDirUrl
     if (repo.local) return this.client
     if (!repo.scriptDirUrl) throw new Error(`[InPageEdit] File repo "${repo.name}" has no api.php`)
     return this.getClient(`${resolveServer(repo.scriptDirUrl, this.endpoint)}/api.php`)
