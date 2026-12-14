@@ -23,6 +23,12 @@
   "userHidden": "（用户名已移除）",
   "commentHidden": "（编辑摘要已移除）",
   "historyMissing": "请选择两个要比较的版本。",
+  "layout": {
+    "label": "差异布局",
+    "table": "双栏",
+    "inline": "单栏",
+    "unavailable": "此对比不支持单栏，已显示双栏差异。"
+  },
   "prefs": {
     "title": "快速差异选项",
     "keyshortcut": "在快速编辑弹窗中切到快速差异的快捷键，再按一次回到编辑"

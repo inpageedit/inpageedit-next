@@ -157,7 +157,11 @@ export class MockDevWiki extends MockWikiPageTools {
       return { errors: [{ code: 'nosuchrevid', text: 'nosuchrevid', module: 'compare' }] }
     // `torelative=prev` compares the earlier revision on the left
     const [left, right] = params.torelative === 'prev' ? [to, from] : [from, to]
-    return { compare: { ...left.meta, ...right.meta, body: diffRows(left.text, right.text) } }
+    const body =
+      params.difftype === 'inline'
+        ? inlineDiff(left.text, right.text)
+        : diffRows(left.text, right.text)
+    return { compare: { ...left.meta, ...right.meta, body } }
   }
 
   /** Files are the uploads (and samples) of this mock */
@@ -270,6 +274,16 @@ function diffRows(from: string, to: string) {
     )
   }
   return rows.join('')
+}
+
+// The mock only tests the renderer and switch; a real wiki computes the edit script.
+function inlineDiff(from: string, to: string) {
+  const before = from.split('\n')
+  const after = to.split('\n')
+  return Array.from({ length: Math.max(before.length, after.length) }, (_, i) => {
+    if (before[i] === after[i]) return ''
+    return `<div class="mw-diff-inline-changed">${before[i] === undefined ? '' : `<del>${escape(before[i])}</del>`}${after[i] === undefined ? '' : `<ins>${escape(after[i])}</ins>`}</div>`
+  }).join('')
 }
 
 async function readParams(req: Request): Promise<Record<string, any>> {

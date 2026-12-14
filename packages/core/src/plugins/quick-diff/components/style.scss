@@ -124,3 +124,51 @@
 .ipe-quick-diff-history {
   margin-inline-start: 8px;
 }
+
+.ipe-diff-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0.5em;
+  color: var(--ipe-color-text);
+
+  select {
+    color: inherit;
+    background: var(--ipe-color-surface);
+  }
+}
+
+.ipe-diff .ipe-diff-inline {
+  font-size: 0.95em;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  :is(
+    .mw-diff-inline-added,
+    .mw-diff-inline-changed,
+    .mw-diff-inline-context,
+    .mw-diff-inline-deleted,
+    .mw-diff-inline-moved
+  ) {
+    white-space: pre-wrap;
+    font: inherit;
+  }
+
+  ins {
+    background: var(--ipe-color-primary-soft);
+  }
+  del {
+    background: var(--ipe-color-warning-soft);
+  }
+
+  .diff-editfont-monospace & {
+    font-family: var(--ipe-font-code);
+  }
+  .diff-editfont-sans-serif & {
+    font-family: var(--ipe-font-body);
+  }
+  .diff-editfont-serif & {
+    font-family: Georgia, 'Noto Serif', 'Songti SC', serif;
+  }
+}

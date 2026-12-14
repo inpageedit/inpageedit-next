@@ -19,7 +19,7 @@ title: 快速差异 Quick Diff
 
 - `open(compare, { modal?, modalOptions? })`：对比并在窗口中显示，立即返回窗口，结果加载后填入。`compare` 是任意 `action=compare` 参数，例如 `{ fromrev: 123, torelative: 'prev' }`。传入 `modal` 时复用该窗口。
 - `createLink(compare, { label?, icon? })`：生成一个点击后打开差异的链接，用于放进页面内容。
-- `prefs`：`quickDiffUI` 命名空间的偏好句柄。
+- `prefs`：`quickDiffUI` 命名空间的偏好句柄。布局偏好 `layout` 默认为 `table`，也可以设为 `inline`；`open()` 显式传入 `difftype` 时优先使用该参数。
 
 ## 事件
 

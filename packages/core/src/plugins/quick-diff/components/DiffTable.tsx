@@ -1,11 +1,13 @@
 import type { CompareResult, InPageEdit } from '@inpageedit/engine'
 import { Show } from 'solid-js'
 import { IconQuickEdit } from '../../../ui/icons'
+import type { DiffLayout } from '../layout'
 import './style.scss'
 
 export interface DiffTableProps {
   ctx: InPageEdit
   data: CompareResult
+  layout?: DiffLayout
   /** The side was compared as given text, not as a stored revision */
   fromIsText?: boolean
   toIsText?: boolean
@@ -248,7 +250,18 @@ export function DiffTable(props: DiffTableProps) {
           </tbody>
         }
       >
-        <tbody class="ipe-diff-body" innerHTML={data.body} />
+        <Show
+          when={props.layout === 'inline'}
+          fallback={<tbody class="ipe-diff-body" innerHTML={data.body} />}
+        >
+          <tbody class="ipe-diff-body">
+            <tr>
+              <td colspan={4}>
+                <div class="ipe-diff-inline" innerHTML={data.body} />
+              </td>
+            </tr>
+          </tbody>
+        </Show>
       </Show>
       <tbody>
         <tr class="diff-size">
