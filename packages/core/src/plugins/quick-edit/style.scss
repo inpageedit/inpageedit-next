@@ -263,5 +263,55 @@
     .cm-editor {
       resize: none;
     }
+    // Too short for the flex layout (soft keyboard on resizes-content browsers): stop the flex
+    // chain from giving way and let the content box scroll, with a 12em floor for the editor.
+    // A height media query follows the layout viewport, so browsers that resize only the visual
+    // viewport (Edge, iOS) never match. Keeping the .ipe-quick-edit__content segment makes these
+    // outrank the normal narrow-screen rules, not just follow them.
+    @media (max-height: 40em) {
+      .ipe-quick-edit__form,
+      .ipe-quick-edit__content:not([hidden]),
+      .ipe-quick-edit__content > .wikiEditor-ui,
+      .ipe-quick-edit__content > .wikiEditor-ui > .wikiEditor-ui-view-wikitext,
+      .ipe-quick-edit__content > .wikiEditor-ui > .wikiEditor-ui-view-wikitext > .wikiEditor-ui-left,
+      .ipe-quick-edit__content
+        > .wikiEditor-ui
+        > .wikiEditor-ui-view-wikitext
+        > .wikiEditor-ui-left
+        > .wikiEditor-ui-bottom,
+      .ipe-quick-edit__content > .wikiEditor-ui .wikiEditor-ui-text,
+      .ipe-quick-edit__content > .ext-codemirror-wrapper {
+        flex: none;
+        height: auto;
+        min-height: auto;
+      }
+      .ipe-quick-edit__textarea,
+      .ipe-quick-edit__content > .wikiEditor-ui .wikiEditor-ui-text > textarea,
+      .ipe-quick-edit__content > .cm-editor,
+      .ipe-quick-edit__content > .wikiEditor-ui .wikiEditor-ui-text > .cm-editor,
+      .ipe-quick-edit__content > .ext-codemirror-wrapper > .cm-editor,
+      .ipe-quick-edit__content
+        > .wikiEditor-ui
+        .wikiEditor-ui-text
+        > .ext-codemirror-wrapper
+        > .cm-editor {
+        flex: none;
+        height: 12em;
+        min-height: 12em;
+      }
+      .ipe-quick-edit__content > .cm-editor > .cm-scroller,
+      .ipe-quick-edit__content > .ext-codemirror-wrapper > .cm-editor > .cm-scroller,
+      .ipe-quick-edit__content > .wikiEditor-ui .wikiEditor-ui-text > .cm-editor > .cm-scroller,
+      .ipe-quick-edit__content
+        > .wikiEditor-ui
+        .wikiEditor-ui-text
+        > .ext-codemirror-wrapper
+        > .cm-editor
+        > .cm-scroller {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+      }
+    }
   }
 }
