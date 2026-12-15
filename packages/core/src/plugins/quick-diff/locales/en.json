@@ -24,6 +24,13 @@
   "userHidden": "(username removed)",
   "commentHidden": "(edit summary removed)",
   "historyMissing": "Select two revisions to compare.",
+  "layout": {
+    "preferences": "Follow MediaWiki preferences",
+    "label": "Diff layout",
+    "table": "Side by side",
+    "inline": "Inline",
+    "unavailable": "Inline diff is unavailable for this comparison. Showing side by side."
+  },
   "prefs": {
     "title": "Quick diff options",
     "keyshortcut": "Key shortcut to switch to quick diff in the quick edit modal; press again to return to the editor"

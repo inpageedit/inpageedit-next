@@ -362,23 +362,23 @@ ignored.
 
 ### Built-in namespaces (for `setDefaults` / `lock`)
 
-| Namespace        | Keys (default)                                                                                                                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `loader`         | feature switches, see "Feature switches"                                                                                                                                                                      |
-| `quickEdit`      | `summary` (`'{section.autocomment} [IPE-NEXT] Quick edit'`), `summaryOldRevision`, `minor` (`false`), `watchlist` (`'preferences' \| 'watch' \| 'unwatch' \| 'nochange'`)                                     |
-| `quickEditUI`    | `floatingWindow` (`true`), `outSideClose` (`true`), `editFont` (`'preferences'`, `'monospace'`, `'sans-serif'`, `'serif'` or a CSS font family), `keyshortcutSave` (`'mod-s'`), `keyshortcutSaveMinor` (`''`) |
-| `quickPreviewUI` | `keyshortcut` (`'mod-i'`), `linkBehavior` (`'block' \| 'new-tab'`)                                                                                                                                            |
-| `quickDiffUI`    | `keyshortcut` (`'mod-d'`)                                                                                                                                                                                     |
-| `quickMove`      | `reason`, `movetalk`, `movesubpages`                                                                                                                                                                          |
-| `quickRedirect`  | `reason`                                                                                                                                                                                                      |
-| `quickUpload`    | `summary`, `defaultDescription` (`''`, text new files' descriptions start with), `allowUrlUploads` (`false`), `licenseHeader` (`''`: MediaWiki:License-header; site setting), `defaultLicense` (`''`: a template from MediaWiki:Licenses; site setting)                                  |
-| `toolbox`        | `alwaysShow` (`false`)                                                                                                                                                                                        |
-| `theme`          | `theme` (`'auto' \| 'light' \| 'dark' \| 'site'`)                                                                                                                                                             |
-| `i18n`           | `language` (`'@user' \| '@site' \|` a code)                                                                                                                                                                   |
-| `inArticleLinks` | `enable`, `quickEdit`, `quickDiff`, `redlinks` (all `true`)                                                                                                                                                   |
-| `analytics`      | `enabled` (`false`; opt-in only)                                                                                                                                                                              |
-| `market`         | `registries`, `registryMirror`, `npmRegistry`, `npmCdn`                                                                                                                                                       |
-| `marketPlugins`  | `'<registryUrl>#<id>'` (`'npm:#<name>'` for npm): `{}` or `{ range }` installed, `false` uninstalled; `setDefaults` preinstalls, `lock` pins                                                                  |
+| Namespace        | Keys (default)                                                                                                                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loader`         | feature switches, see "Feature switches"                                                                                                                                                                                                                |
+| `quickEdit`      | `summary` (`'{section.autocomment} [IPE-NEXT] Quick edit'`), `summaryOldRevision`, `minor` (`false`), `watchlist` (`'preferences' \| 'watch' \| 'unwatch' \| 'nochange'`)                                                                               |
+| `quickEditUI`    | `floatingWindow` (`true`), `outSideClose` (`true`), `editFont` (`'preferences'`, `'monospace'`, `'sans-serif'`, `'serif'` or a CSS font family), `keyshortcutSave` (`'mod-s'`), `keyshortcutSaveMinor` (`''`)                                           |
+| `quickPreviewUI` | `keyshortcut` (`'mod-i'`), `linkBehavior` (`'block' \| 'new-tab'`)                                                                                                                                                                                      |
+| `quickDiffUI`    | `keyshortcut` (`'mod-d'`), `layout` (`'preferences'`, `'table'`, or `'inline'`)                                                                                                                                                                         |
+| `quickMove`      | `reason`, `movetalk`, `movesubpages`                                                                                                                                                                                                                    |
+| `quickRedirect`  | `reason`                                                                                                                                                                                                                                                |
+| `quickUpload`    | `summary`, `defaultDescription` (`''`, text new files' descriptions start with), `allowUrlUploads` (`false`), `licenseHeader` (`''`: MediaWiki:License-header; site setting), `defaultLicense` (`''`: a template from MediaWiki:Licenses; site setting) |
+| `toolbox`        | `alwaysShow` (`false`)                                                                                                                                                                                                                                  |
+| `theme`          | `theme` (`'auto' \| 'light' \| 'dark' \| 'site'`)                                                                                                                                                                                                       |
+| `i18n`           | `language` (`'@user' \| '@site' \|` a code)                                                                                                                                                                                                             |
+| `inArticleLinks` | `enable`, `quickEdit`, `quickDiff`, `redlinks` (all `true`)                                                                                                                                                                                             |
+| `analytics`      | `enabled` (`false`; opt-in only)                                                                                                                                                                                                                        |
+| `market`         | `registries`, `registryMirror`, `npmRegistry`, `npmCdn`                                                                                                                                                                                                 |
+| `marketPlugins`  | `'<registryUrl>#<id>'` (`'npm:#<name>'` for npm): `{}` or `{ range }` installed, `false` uninstalled; `setDefaults` preinstalls, `lock` pins                                                                                                            |
 
 Summary templates (`quickEdit.summary*`) use the template syntax below with variables `page`
 (`title`, `isNew`), `section` (`number`, `heading`, `autocomment`), `revision` (`id`, `isOld`,
@@ -389,19 +389,19 @@ Summary templates (`quickEdit.summary*`) use the template syntax below with vari
 
 ## ctx.i18n (built-in)
 
-| Call                                                 | Note                                                                                                                                                                                                                                             |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `define(ns, { en, 'zh-hans', … })`                   | handle (next rows). Each locale: messages object, or `() => Promise<messages \| { default }>`. Nested objects become dotted keys. Throws for empty/dotted `ns` or `std`. Removed with the caller                                                 |
-| `handle.$(key, params?)`                             | `ctx.$('ns.key')` bound to `ns`; `key` typed from `en` (nested → dotted, plural suffixes merged). Usable at once                                                                                                                                 |
-| `handle`, `handle.namespace`                         | the handle is a `Promise<void>` resolving when the current locale chain is loaded; `ns`                                                                                                                                                          |
-| `define('$<lang>', { 'ns.key': '…' })`               | override layer for a locale, highest priority, any namespace                                                                                                                                                                                     |
-| `$(key, params?)` / `ctx.$`                          | `.key` relative to the namespace the caller defined; `ns.key` absolute; a bare `key` throws. Missing → returns the full key, warns once                                                                                                          |
-| `translate(key, params?, { namespace?, fallback? })` | `$` with options                                                                                                                                                                                                                                 |
-| `text(keyOrText, params?, ns?)`                      | message if it exists, else the input; never throws                                                                                                                                                                                               |
-| `has(key, ns?)`                                      | `boolean`                                                                                                                                                                                                                                        |
-| `resolveKey(key, ns?)`                               | `.x` → `ns.x`                                                                                                                                                                                                                                    |
-| `language`, `localeChain`                            | e.g. `'zh-tw'`, `['zh-tw', 'zh-hant', 'zh-hans', 'en']`                                                                                                                                                                                          |
-| `setLanguage(lang)`                                  | `Promise<void>`; does not change the user's preference                                                                                                                                                                                           |
+| Call                                                 | Note                                                                                                                                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `define(ns, { en, 'zh-hans', … })`                   | handle (next rows). Each locale: messages object, or `() => Promise<messages \| { default }>`. Nested objects become dotted keys. Throws for empty/dotted `ns` or `std`. Removed with the caller |
+| `handle.$(key, params?)`                             | `ctx.$('ns.key')` bound to `ns`; `key` typed from `en` (nested → dotted, plural suffixes merged). Usable at once                                                                                 |
+| `handle`, `handle.namespace`                         | the handle is a `Promise<void>` resolving when the current locale chain is loaded; `ns`                                                                                                          |
+| `define('$<lang>', { 'ns.key': '…' })`               | override layer for a locale, highest priority, any namespace                                                                                                                                     |
+| `$(key, params?)` / `ctx.$`                          | `.key` relative to the namespace the caller defined; `ns.key` absolute; a bare `key` throws. Missing → returns the full key, warns once                                                          |
+| `translate(key, params?, { namespace?, fallback? })` | `$` with options                                                                                                                                                                                 |
+| `text(keyOrText, params?, ns?)`                      | message if it exists, else the input; never throws                                                                                                                                               |
+| `has(key, ns?)`                                      | `boolean`                                                                                                                                                                                        |
+| `resolveKey(key, ns?)`                               | `.x` → `ns.x`                                                                                                                                                                                    |
+| `language`, `localeChain`                            | e.g. `'zh-tw'`, `['zh-tw', 'zh-hant', 'zh-hans', 'en']`                                                                                                                                          |
+| `setLanguage(lang)`                                  | `Promise<void>`; does not change the user's preference                                                                                                                                           |
 
 Template syntax (messages and user templates; never runs code; result trimmed):
 
@@ -756,13 +756,20 @@ hidden by revision deletion; the value is still given to users allowed to see it
 
 UI: `open(compare, { modal?, modalOptions? }) → CustomIPEModal` (at once, filled later);
 `createLink(compare, { label?, icon? })`; `prefs` (`quickDiffUI`).
+Layout defaults to `'preferences'` (MediaWiki's `diff-type`, or side by side if absent).
 Example: `ctx.quickDiffUI.open({ fromrev: 123, torelative: 'prev' })`.
 
-| Event                       | Args                          |                                                           |
-| --------------------------- | ----------------------------- | --------------------------------------------------------- |
-| `quick-diff/before-compare` | `{ options }`                 | **intercept**                                             |
-| `quick-diff/compared`       | `{ options, compare }`        |                                                           |
-| `quick-diff-ui/loaded`      | `{ modal, options, compare }` | from the quick-edit tab, `modal` is the quick-edit window |
+| Event                         | Args                          |                                                                            |
+| ----------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
+| `quick-diff/before-compare`   | `{ options }`                 | **intercept**                                                              |
+| `quick-diff/compared`         | `{ options, compare }`        |                                                                            |
+| `quick-diff-ui/before-render` | `{ requestedLayout, result }` | Replace or update `result` before render in both history and editor views. |
+| `quick-diff-ui/loaded`        | `{ modal, options, compare }` | from the quick-edit tab, `modal` is the quick-edit window                  |
+
+The render result contains `data`, `options`, `layout`, and `inlineUnavailable`. The
+requested layout can differ from the result when the wiki rejects native inline. A plugin
+that provides an inline fallback sets the new body, `layout: 'inline'`, and
+`inlineUnavailable: false` without making another request.
 
 ---
 

@@ -17,6 +17,7 @@ import { IconQuickDiff } from '../../ui/icons'
 import { onKeyCombo } from '../../utils/key-combo'
 import { withLocales } from '../../utils/locales'
 import { DiffTable } from './components/DiffTable'
+import { compareDiffLayout, type DiffComparison, type DiffLayout } from './layout'
 import en from './locales/en.json'
 
 /** Unique ids for the buttons added to quick-edit windows */
@@ -29,11 +30,18 @@ export interface QuickDiffOpenOptions {
   modalOptions?: Partial<IPEModalOptions>
 }
 
+export interface QuickDiffBeforeRenderPayload {
+  requestedLayout: DiffLayout
+  result: Omit<DiffComparison, 'inlineOptionRejected'>
+}
+
 declare module '@inpageedit/engine' {
   interface InPageEdit {
     quickDiffUI: QuickDiffUIService
   }
   interface Events {
+    /** Replace the result that will be rendered, without changing the API response. */
+    'quick-diff-ui/before-render'(payload: QuickDiffBeforeRenderPayload): void | Promise<void>
     /** The diff window shows the comparison */
     'quick-diff-ui/loaded'(payload: {
       modal: CustomIPEModal
@@ -45,6 +53,7 @@ declare module '@inpageedit/engine' {
 
 const Preferences = Schema.object({
   keyshortcut: Schema.string().default('mod-d'),
+  layout: Schema.union(['preferences', 'table', 'inline']).default('preferences'),
 })
 
 export class QuickDiffUIService extends Service {
@@ -64,6 +73,7 @@ export class QuickDiffUIService extends Service {
   private readonly loadDiffStyles: () => Promise<unknown>
   /** The latest request of each window; a reused window shows only its latest response */
   private readonly requests = new WeakMap<CustomIPEModal, object>()
+  private nativeInline = true
 
   /** Bumped when the messages change, so labels rendered outside a modal re-translate */
   private languageVersion: () => number
@@ -86,7 +96,19 @@ export class QuickDiffUIService extends Service {
         category: 'editor',
         index: 3,
         title: '.prefs.title',
-        fields: [{ key: 'keyshortcut', type: 'keyshortcut', label: '.prefs.keyshortcut' }],
+        fields: [
+          { key: 'keyshortcut', type: 'keyshortcut', label: '.prefs.keyshortcut' },
+          {
+            key: 'layout',
+            type: 'select',
+            label: '.layout.label',
+            optionLabels: {
+              preferences: '.layout.preferences',
+              table: '.layout.table',
+              inline: '.layout.inline',
+            },
+          },
+        ],
       },
     })
     // Loaded through this service's own ctx: `this.ctx` in a method is the caller's ctx, and the
@@ -114,6 +136,61 @@ export class QuickDiffUIService extends Service {
 
   private $(key: string, params?: Record<string, unknown>) {
     return this.ctx.$(`quickDiffUI.${key}`, params)
+  }
+
+  private preferredLayout(): DiffLayout {
+    const layout = this.prefs.get('layout')
+    if (layout !== 'preferences') return layout
+    return this.ctx.wiki.userOptions?.['diff-type'] === 'inline' ? 'inline' : 'table'
+  }
+
+  private async loadComparison(compare: Partial<CompareOptions>) {
+    const preference = this.preferredLayout()
+    const requestedLayout: DiffLayout =
+      (compare.difftype ?? preference) === 'inline' ? 'inline' : 'table'
+    const { inlineOptionRejected, ...result } = await compareDiffLayout(
+      (options) => this.ctx.quickDiff.compare(options),
+      compare,
+      preference,
+      this.nativeInline
+    )
+    if (inlineOptionRejected) this.nativeInline = false
+
+    const payload: QuickDiffBeforeRenderPayload = {
+      requestedLayout,
+      result: { ...result, data: { ...result.data }, options: { ...result.options } },
+    }
+    try {
+      await this.ctx.serial('quick-diff-ui/before-render', payload)
+      return payload.result
+    } catch (error) {
+      this.ctx.logger('QUICK_DIFF').warn('Before-render hook failed', error)
+      return result
+    }
+  }
+
+  private rememberLayout(layout: DiffLayout) {
+    void this.prefs.set('layout', layout).catch(() => {})
+  }
+
+  private layoutPicker(result: DiffComparison, change: (layout: DiffLayout) => void) {
+    return (
+      <div class="ipe-diff-layout">
+        <label>
+          <input
+            class="ipe-diff-layout__switch"
+            type="checkbox"
+            role="switch"
+            checked={result.layout === 'inline'}
+            onChange={(event) => change(event.currentTarget.checked ? 'inline' : 'table')}
+          />
+          {this.$('layout.inline')}
+        </label>
+        <Show when={result.inlineUnavailable}>
+          <span role="status">{this.$('layout.unavailable')}</span>
+        </Show>
+      </div>
+    )
   }
 
   /**
@@ -165,11 +242,10 @@ export class QuickDiffUIService extends Service {
     target.bringToFront()
     void this.loadDiffStyles()
 
-    this.ctx.quickDiff
-      .compare(compare)
-      .then((data) => {
+    this.loadComparison(compare)
+      .then((result) => {
         if (isStale()) return
-        this.renderResult(target, compare, data, options)
+        this.renderResult(target, compare, result, options)
       })
       .catch((error) => {
         if (isStale()) return
@@ -192,9 +268,10 @@ export class QuickDiffUIService extends Service {
   private renderResult(
     modal: CustomIPEModal,
     compare: Partial<CompareOptions>,
-    data: CompareResult,
+    result: DiffComparison,
     options: QuickDiffOpenOptions
   ) {
+    const { data, layout } = result
     const fromIsText = compare.fromtext !== undefined
     const toIsText = compare.totext !== undefined
     const side = (title?: string, revid?: number, isText?: boolean) =>
@@ -209,13 +286,20 @@ export class QuickDiffUIService extends Service {
       modalNode(
         () => (
           <section style={{ 'min-height': '70vh' }}>
+            {this.layoutPicker(result, (difftype) => {
+              this.rememberLayout(difftype)
+              this.open({ ...compare, difftype }, { ...options, modal })
+            })}
             <DiffTable
+              layout={layout}
               ctx={this.ctx}
               data={data}
               fromIsText={fromIsText}
               toIsText={toIsText}
               font={quickEditUI?.editFont()}
-              onNavigate={(fromrev, torev) => this.open({ fromrev, torev }, { ...options, modal })}
+              onNavigate={(fromrev, torev) =>
+                this.open({ fromrev, torev, difftype: layout }, { ...options, modal })
+              }
               onEdit={quickEditUI && ((revid) => void quickEditUI.open({ revision: revid }))}
             />
           </section>
@@ -232,7 +316,7 @@ export class QuickDiffUIService extends Service {
         },
       })
     }
-    this.ctx.emit('quick-diff-ui/loaded', { modal, options: compare, compare: data })
+    this.ctx.emit('quick-diff-ui/loaded', { modal, options: result.options, compare: data })
   }
 
   /** Diff button and shortcut in the quick-edit window: saved text ⇔ text being edited */
@@ -244,13 +328,48 @@ export class QuickDiffUIService extends Service {
     const dispose = ctx.effect(() => {
       type State =
         | { status: 'loading' | 'same' }
-        | { status: 'done'; compare: Partial<CompareOptions>; data: CompareResult }
+        | { status: 'done'; result: DiffComparison }
         | { status: 'failed'; error: unknown }
       let setState!: (state: State) => void
       /** Texts of the diff shown or loading; the same pair is not compared again */
       let shown: string | undefined
       let request = {}
       const quickEditUI = this.ctx.get('quickEditUI')
+
+      const activate = (layout = this.preferredLayout(), force = false) => {
+        const fromtext = view.session.originalText
+        const totext = view.getText()
+        const pair = `${layout}\u0000${fromtext}\u0000${totext}`
+        if (!force && pair === shown) return
+        shown = pair
+        const current = (request = {})
+        if (fromtext === totext) return setState({ status: 'same' })
+        setState({ status: 'loading' })
+        void this.loadDiffStyles()
+        const title = view.session.page.title
+        this.loadComparison({
+          fromtitle: title,
+          fromtext,
+          totitle: title,
+          totext,
+          topst: true,
+          difftype: layout,
+        })
+          .then((result) => {
+            if (current !== request || view.modal.isDestroyed) return
+            setState({ status: 'done', result })
+            this.ctx.emit('quick-diff-ui/loaded', {
+              modal: view.modal,
+              options: result.options,
+              compare: result.data,
+            })
+          })
+          .catch((error) => {
+            if (current !== request || view.modal.isDestroyed) return
+            shown = undefined
+            setState({ status: 'failed', error })
+          })
+      }
 
       const removeTab = view.addTab({
         name: 'diff',
@@ -268,24 +387,26 @@ export class QuickDiffUIService extends Service {
                 <Show when={state().status === 'same'}>
                   <p class="ipe-quick-diff__same">{this.$('noChanges')}</p>
                 </Show>
-                <Show
-                  when={
-                    state().status === 'done' &&
-                    (state() as { compare: Partial<CompareOptions>; data: CompareResult })
-                  }
-                >
+                <Show when={state().status === 'done' && (state() as { result: DiffComparison })}>
                   {(done) => (
-                    <DiffTable
-                      ctx={this.ctx}
-                      data={done().data}
-                      fromIsText
-                      toIsText
-                      font={quickEditUI?.editFont()}
-                      onNavigate={(fromrev, torev) => this.open({ fromrev, torev })}
-                      onEdit={
-                        quickEditUI && ((revid) => void quickEditUI.open({ revision: revid }))
-                      }
-                    />
+                    <>
+                      {this.layoutPicker(done().result, (layout) => {
+                        this.rememberLayout(layout)
+                        activate(layout, true)
+                      })}
+                      <DiffTable
+                        ctx={this.ctx}
+                        data={done().result.data}
+                        layout={done().result.layout}
+                        fromIsText
+                        toIsText
+                        font={quickEditUI?.editFont()}
+                        onNavigate={(fromrev, torev) => this.open({ fromrev, torev })}
+                        onEdit={
+                          quickEditUI && ((revid) => void quickEditUI.open({ revision: revid }))
+                        }
+                      />
+                    </>
                   )}
                 </Show>
                 <Show when={state().status === 'failed' && (state() as { error: unknown })}>
@@ -302,35 +423,7 @@ export class QuickDiffUIService extends Service {
               </section>
             )
           }, container),
-        onActivate: () => {
-          const fromtext = view.session.originalText
-          const totext = view.getText()
-          const pair = `${fromtext}\u0000${totext}`
-          if (pair === shown) return
-          shown = pair
-          if (fromtext === totext) return setState({ status: 'same' })
-          const current = (request = {})
-          setState({ status: 'loading' })
-          void this.loadDiffStyles()
-          const title = view.session.page.title
-          const compare = { fromtitle: title, fromtext, totitle: title, totext, topst: true }
-          this.ctx.quickDiff
-            .compare(compare)
-            .then((data) => {
-              if (current !== request) return
-              setState({ status: 'done', compare, data })
-              this.ctx.emit('quick-diff-ui/loaded', {
-                modal: view.modal,
-                options: compare,
-                compare: data,
-              })
-            })
-            .catch((error) => {
-              if (current !== request) return
-              shown = undefined
-              setState({ status: 'failed', error })
-            })
-        },
+        onActivate: () => activate(),
       })
       const diff = () => view.activateTab('diff')
       const buttonId = `ipe-quick-diff__quick-edit-button-${++buttonSerial}`
@@ -346,6 +439,7 @@ export class QuickDiffUIService extends Service {
         view.activeTab() === 'diff' ? view.activateTab('edit') : diff()
       )
       return () => {
+        request = {}
         offKey()
         view.modal.removeButton(buttonId)
         removeTab()

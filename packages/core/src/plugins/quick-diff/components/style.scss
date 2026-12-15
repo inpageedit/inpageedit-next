@@ -124,3 +124,96 @@
 .ipe-quick-diff-history {
   margin-inline-start: 8px;
 }
+
+.ipe-diff-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0.5em;
+  color: var(--ipe-color-text);
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  &__switch {
+    appearance: none;
+    position: relative;
+    box-sizing: border-box;
+    width: 2.25em;
+    height: 1.25em;
+    margin: 0;
+    border: 1px solid var(--ipe-color-muted);
+    border-radius: 1em;
+    color: var(--ipe-color-muted);
+    background: var(--ipe-color-surface);
+    cursor: pointer;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(0.125em - 1px);
+      inset-inline-start: calc(0.125em - 1px);
+      width: 1em;
+      height: 1em;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    &:checked {
+      border-color: var(--ipe-color-primary);
+      color: var(--ipe-color-primary);
+    }
+
+    &:checked::after {
+      inset-inline-start: auto;
+      inset-inline-end: calc(0.125em - 1px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+
+    @media (forced-colors: active) {
+      appearance: auto;
+    }
+  }
+}
+
+.ipe-diff .ipe-diff-inline {
+  font-size: 0.95em;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  :is(
+    .mw-diff-inline-added,
+    .mw-diff-inline-changed,
+    .mw-diff-inline-context,
+    .mw-diff-inline-deleted,
+    .mw-diff-inline-moved
+  ) {
+    white-space: pre-wrap;
+    font: inherit;
+  }
+
+  ins {
+    background: var(--ipe-color-primary-soft);
+  }
+  del {
+    background: var(--ipe-color-warning-soft);
+  }
+
+  .diff-editfont-monospace & {
+    font-family: var(--ipe-font-code);
+  }
+  .diff-editfont-sans-serif & {
+    font-family: var(--ipe-font-body);
+  }
+  .diff-editfont-serif & {
+    font-family: Georgia, 'Noto Serif', 'Songti SC', serif;
+  }
+}
