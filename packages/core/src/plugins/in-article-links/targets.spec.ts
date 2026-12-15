@@ -10,6 +10,7 @@ function title(prefixed: string, special?: string): IWikiTitle {
     getMainText: () => main,
     getMainDBKey: () => main,
     isSpecial: (name: string) => !!special && special.toLowerCase() === name.toLowerCase(),
+    getNamespaceId: () => (/^Special:/i.test(prefixed) ? -1 : 0),
   } as unknown as IWikiTitle
 }
 
@@ -48,6 +49,14 @@ describe('quickEditTargetFromLink', () => {
     expect(quickEditTargetFromLink(link('action=edit&preload=X'), { redlinks: true })).toBeNull()
     expect(
       quickEditTargetFromLink(link('action=edit&undoafter=1&undo=2'), { redlinks: true })
+    ).toBeNull()
+  })
+
+  it('特殊页面自己的 action=edit 与 TemplateData 编辑器链接不处理', () => {
+    const interwiki = link('action=edit&prefix=foo', title('Special:Interwiki', 'Interwiki'))
+    expect(quickEditTargetFromLink(interwiki, { redlinks: true })).toBeNull()
+    expect(
+      quickEditTargetFromLink(link('action=edit&templatedata=edit'), { redlinks: true })
     ).toBeNull()
   })
 

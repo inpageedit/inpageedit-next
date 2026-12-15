@@ -26,9 +26,13 @@ export function quickEditTargetFromLink(
     if (title.getMainText().split('/').length < 2) return null
   } else if (!['edit', 'create'].includes(action)) {
     return null
+  } else if (title && title.getNamespaceId() < 0) {
+    // Special pages use action=edit for their own sub-actions (Special:Interwiki rows…)
+    return null
   }
-  // Preloaded text and undo need the real edit form: quick edit would open the plain page instead
-  if (params.has('preload') || params.has('undo') || params.has('undoafter')) return null
+  // Preloaded text and undo need the real edit form, and `templatedata=edit` asks for
+  // TemplateData's own editor: quick edit would open the plain page instead
+  if (['preload', 'undo', 'undoafter', 'templatedata'].some((key) => params.has(key))) return null
 
   // Sections of transcluded templates are written "T-1"; the link title is the template
   const sectionRaw = params.get('section')?.replace(/^T-/, '')
