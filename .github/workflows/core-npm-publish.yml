@@ -149,7 +149,7 @@ jobs:
 
       - name: Wait for NPM source to update
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           PKG_VERSION='${{ steps.package-version.outputs.version }}'
           NPM_TAG='${{ steps.npm-tag.outputs.tag }}'
