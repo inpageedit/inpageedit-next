@@ -688,6 +688,57 @@ export class QuickEditUIService extends Service {
     )
     modal.setContent(content)
 
+    // Some Android browsers shrink the layout viewport (100dvh) when the soft keyboard opens,
+    // squeezing the editor away. Detect it from innerHeight alone: visualViewport also shrinks
+    // where the layout does not (iOS, Edge, Firefox), and downgrading there would make the
+    // editor shorter, not taller.
+    const narrowScreen = window.matchMedia('(max-width: 600px)')
+    const $window = modal.get$window()
+    let baseInner = window.innerHeight
+    let editingInWindow = false
+    let keyboardFrame = 0
+    const isEditingInWindow = () => {
+      const active = document.activeElement as HTMLElement | null
+      return !!(
+        active &&
+        $window.contains(active) &&
+        (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)
+      )
+    }
+    const evaluateKeyboard = () => {
+      keyboardFrame = 0
+      const inner = window.innerHeight
+      // Rotating or widening leaves the narrow-fullscreen layout: refresh the baseline so the
+      // old one cannot make landscape look like an open keyboard.
+      if (!narrowScreen.matches) baseInner = inner
+      // The keyboard may already be up when the window opens; recover once it goes down.
+      if (inner > baseInner) baseInner = inner
+      const keyboard = baseInner - inner > 120 && editingInWindow
+      $window.classList.toggle('ipe-is-keyboard-open', keyboard)
+    }
+    const scheduleKeyboard = () => {
+      if (!keyboardFrame) keyboardFrame = requestAnimationFrame(evaluateKeyboard)
+    }
+    const onFocusIn = () => {
+      editingInWindow = isEditingInWindow()
+      scheduleKeyboard()
+    }
+    const onFocusOut = () => {
+      // Focus moving between the editor and the summary stays inside this window.
+      setTimeout(() => {
+        editingInWindow = isEditingInWindow()
+        scheduleKeyboard()
+      }, 0)
+    }
+    const onNarrowChange = () => scheduleKeyboard()
+    $window.addEventListener('focusin', onFocusIn)
+    $window.addEventListener('focusout', onFocusOut)
+    window.addEventListener('resize', scheduleKeyboard)
+    if (narrowScreen.addEventListener) narrowScreen.addEventListener('change', onNarrowChange)
+    else narrowScreen.addListener(onNarrowChange)
+    editingInWindow = isEditingInWindow()
+    scheduleKeyboard()
+
     let saving = false
     const submit = async (asMinor = false) => {
       // The shortcut still works while the form is disabled for saving
@@ -827,6 +878,14 @@ export class QuickEditUIService extends Service {
     // Destroy, not Close: disposing the plugin destroys the window without closing it
     modal.on(modal.Event.Destroy, () => {
       offSaveKeys.forEach((off) => off())
+      $window.classList.remove('ipe-is-keyboard-open')
+      $window.removeEventListener('focusin', onFocusIn)
+      $window.removeEventListener('focusout', onFocusOut)
+      window.removeEventListener('resize', scheduleKeyboard)
+      if (narrowScreen.removeEventListener)
+        narrowScreen.removeEventListener('change', onNarrowChange)
+      else narrowScreen.removeListener(onNarrowChange)
+      if (keyboardFrame) cancelAnimationFrame(keyboardFrame)
       this.views.delete(view)
       for (const panel of panels.values()) panel.cleanup?.()
       window.removeEventListener('beforeunload', beforeUnload)
