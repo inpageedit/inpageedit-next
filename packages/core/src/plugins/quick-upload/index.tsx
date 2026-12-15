@@ -348,6 +348,8 @@ export class QuickUploadUIService extends Service {
     const [pauseRequested, setPauseRequested] = createSignal(false)
     const [progress, setProgress] = createSignal({ done: 0, total: 0 })
     const [licenses, setLicenses] = createSignal<LicenseOption[]>([])
+    // The description is wikitext: it uses quick edit's font setting, monospace without quick edit
+    const editFont = this.ctx.get('quickEditUI')?.editFont() ?? { class: 'mw-editfont-monospace' }
     const [dragover, setDragover] = createSignal(false)
     const [canAddUrl, setCanAddUrl] = createSignal(false)
     const [urlText, setUrlText] = createSignal('')
@@ -989,6 +991,8 @@ export class QuickUploadUIService extends Service {
           <Field label={$('description')} for={`${idPrefix}-description`}>
             <textarea
               id={`${idPrefix}-description`}
+              class={editFont.class}
+              style={{ 'font-family': editFont.fontFamily }}
               placeholder={
                 shared('description') === null ? $('multipleValues') : $('descriptionPlaceholder')
               }
