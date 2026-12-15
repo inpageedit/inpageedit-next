@@ -123,9 +123,11 @@ jobs:
       # A stable release moves canary to it unless canary already holds a newer prerelease:
       # prerelease testers load @canary and would otherwise stay on the last prerelease for good.
       - name: Move canary to the stable release
-        # npm trusted publishing (OIDC) authorizes `npm publish` only, so `npm dist-tag` gets E401.
-        # The package is already out here: a failure must not skip the release notes or CDN purge.
-        # Move canary by hand then: npm dist-tag add <pkg>@<version> canary
+        # Trusted publishing (OIDC) authorizes `npm dist-tag` only from npm 11.21.0 and only with the
+        # package's "Allow npm dist-tag" permission on npmjs.com. Node 24 bundles an older npm (E401),
+        # so the tag goes through a pinned npm. The package is already out here: a failure must not
+        # skip the release notes or CDN purge. Move canary by hand then:
+        # npm dist-tag add <pkg>@<version> canary
         continue-on-error: true
         if: steps.npm-tag.outputs.tag == 'latest'
         env:
@@ -145,7 +147,7 @@ jobs:
             echo "canary stays on the newer $CANARY"
             exit 0
           fi
-          npm dist-tag add "$PKG@$VERSION" canary --registry "$NPM_REGISTRY"
+          npx -y npm@11.21.3 dist-tag add "$PKG@$VERSION" canary --registry "$NPM_REGISTRY"
 
       - name: Wait for NPM source to update
         continue-on-error: true
