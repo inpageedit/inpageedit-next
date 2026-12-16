@@ -1,16 +1,11 @@
 import { WatchlistAction, type InPageEdit } from '@inpageedit/engine'
 
-export type RemotePreferencesSource =
-  | { url: string; apiUrl?: never; title?: never }
-  | { apiUrl: string; title: string; url?: never }
-
-type RemoteRequest = { mode: 'mediawiki' | 'direct'; url: URL }
+export type RemotePreferencesSource = string
 
 const TTL = 15 * 60 * 1000
 const TIMEOUT = 2500
 const RETRY_DELAY = 60 * 1000
 const MAX_LENGTH = 256 * 1024
-const MAX_API_RESPONSE = 4 * MAX_LENGTH
 
 // Only reviewed, built-in presentation and editor settings. Remote data must not
 // install or enable plugins, change code sources, or populate secret/plugin fields.
@@ -57,30 +52,6 @@ function httpsUrl(value: string): URL {
   return url
 }
 
-function makeRequest(source: RemotePreferencesSource): RemoteRequest {
-  if ('url' in source) {
-    if (typeof source.url !== 'string' || 'apiUrl' in source || 'title' in source) {
-      throw new TypeError('Specify either a direct URL or a MediaWiki endpoint and title')
-    }
-    return { mode: 'direct', url: httpsUrl(source.url) }
-  }
-  const url = httpsUrl(source.apiUrl)
-  if (url.search || typeof source.title !== 'string' || !source.title.trim()) {
-    throw new TypeError('Expected a MediaWiki endpoint without parameters and a non-empty title')
-  }
-  url.search = new URLSearchParams({
-    action: 'query',
-    prop: 'revisions',
-    rvprop: 'content|contentmodel',
-    rvslots: 'main',
-    format: 'json',
-    formatversion: '2',
-    origin: '*',
-    titles: source.title.trim(),
-  }).toString()
-  return { mode: 'mediawiki', url }
-}
-
 async function readLimited(response: Response, limit: number): Promise<string> {
   const reader = response.body?.getReader()
   if (!reader) throw new TypeError('Missing remote preferences response body')
@@ -105,24 +76,14 @@ async function readLimited(response: Response, limit: number): Promise<string> {
   }
 }
 
-async function requestRecord({ mode, url }: RemoteRequest): Promise<RecordValue> {
+async function requestRecord(url: URL): Promise<RecordValue> {
   const response = await fetch(url, {
     credentials: 'omit',
     redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT),
   })
   if (!response.ok) throw new Error('Remote preferences request failed')
-  const result = JSON.parse(await readLimited(response, mode === 'direct' ? MAX_LENGTH : MAX_API_RESPONSE))
-  if (mode === 'direct') return filterRecord(result)
-  const pages = result?.query?.pages
-  const slot = Array.isArray(pages) && pages.length === 1
-    ? pages[0]?.revisions?.[0]?.slots?.main
-    : undefined
-  if (slot?.contentmodel !== 'json' || typeof slot.content !== 'string' ||
-    new TextEncoder().encode(slot.content).byteLength > MAX_LENGTH || result.error) {
-    throw new TypeError('Remote preference page must contain JSON')
-  }
-  return filterRecord(JSON.parse(slot.content))
+  return filterRecord(JSON.parse(await readLimited(response, MAX_LENGTH)))
 }
 
 export async function installRemotePreferences(
@@ -131,14 +92,14 @@ export async function installRemotePreferences(
   source: RemotePreferencesSource
 ): Promise<void> {
   try {
-    const request = makeRequest(source)
+    if (typeof source !== 'string') throw new TypeError('Expected a direct HTTPS JSON URL')
+    const url = httpsUrl(source)
     const db = ctx.storage.createDatabase<RecordValue>('remote-preferences', { ttl: TTL, version: 2 })
     const retry = ctx.storage.createDatabase<boolean>('remote-preferences-retry', { ttl: RETRY_DELAY })
     const key = JSON.stringify([
       ctx.wiki.userInfo.id,
       ctx.wiki.userInfo.name,
-      request.mode,
-      request.url.href,
+      url.href,
     ])
     const entry = await db.getEntry(key).catch(() => undefined)
     let record: RecordValue | undefined
@@ -152,7 +113,7 @@ export async function installRemotePreferences(
     if ((!record || !entry || Date.now() - entry.time >= TTL) &&
       !(await retry.get(key).catch(() => undefined))) {
       try {
-        record = await requestRecord(request)
+        record = await requestRecord(url)
         await db.set(key, record).catch(() => {})
       } catch {
         // Do not reset the timestamp of the last successful payload.

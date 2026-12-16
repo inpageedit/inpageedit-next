@@ -2,10 +2,7 @@ import type { InPageEdit } from '@inpageedit/engine'
 import { afterEach, expect, it, vi } from 'vitest'
 import { installRemotePreferences } from './remote-preferences'
 
-const source = {
-  apiUrl: 'https://meta.wikimedia.org/w/api.php',
-  title: 'User:Example/ipe-prefs.json',
-}
+const source = 'https://example.org/ipe-prefs.json'
 const cached = { 'theme.theme': 'dark' }
 
 function setupCache(userId = 12, userName = 'Example') {
@@ -53,20 +50,7 @@ it.each(['network error', 'invalid setting'])(
     if (failure === 'network error') {
       fetch.mockRejectedValue(new TypeError('Network unavailable'))
     } else {
-      fetch.mockResolvedValue(Response.json({
-        query: {
-          pages: [{
-            revisions: [{
-              slots: {
-                main: {
-                  contentmodel: 'json',
-                  content: JSON.stringify({ 'theme.theme': 'light', 'quickEdit.minor': 'yes' }),
-                },
-              },
-            }],
-          }],
-        },
-      }))
+      fetch.mockResolvedValue(Response.json({ 'theme.theme': 'light', 'quickEdit.minor': 'yes' }))
     }
 
     await installRemotePreferences(ctx, { lock }, source)
@@ -88,7 +72,7 @@ it('adds no locks or writes when fetching fails without a cache entry', async ()
   expect(set).not.toHaveBeenCalled()
 })
 
-it('separates cache entries across local users, API endpoints and page titles', async () => {
+it('separates cache entries across local users, origins and URL paths', async () => {
   const primary = setupCache()
   const other = setupCache(13, 'Other')
   for (const { getEntry } of [primary, other]) {
@@ -97,14 +81,8 @@ it('separates cache entries across local users, API endpoints and page titles', 
 
   await installRemotePreferences(primary.ctx, { lock: primary.lock }, source)
   await installRemotePreferences(other.ctx, { lock: other.lock }, source)
-  await installRemotePreferences(primary.ctx, { lock: primary.lock }, {
-    ...source,
-    title: 'User:Example/other.json',
-  })
-  await installRemotePreferences(primary.ctx, { lock: primary.lock }, {
-    ...source,
-    apiUrl: 'https://commons.wikimedia.org/w/api.php',
-  })
+  await installRemotePreferences(primary.ctx, { lock: primary.lock }, 'https://example.org/other.json')
+  await installRemotePreferences(primary.ctx, { lock: primary.lock }, 'https://example.com/ipe-prefs.json')
   const keys = [...primary.getEntry.mock.calls, ...other.getEntry.mock.calls].map(([key]) => key)
   expect(new Set(keys).size).toBe(4)
 })
@@ -117,7 +95,7 @@ it('accepts a direct JSON response without requiring a JSON MIME type', async ()
   const { ctx, getEntry, set, lock } = setupCache()
   getEntry.mockResolvedValue(undefined)
 
-  await installRemotePreferences(ctx, { lock }, { url: 'https://example.org/raw?file=prefs.json' })
+  await installRemotePreferences(ctx, { lock }, 'https://example.org/raw?file=prefs.json')
   expect(fetch).toHaveBeenCalledWith(
     new URL('https://example.org/raw?file=prefs.json'),
     expect.objectContaining({ credentials: 'omit', redirect: 'error' })
@@ -126,33 +104,17 @@ it('accepts a direct JSON response without requiring a JSON MIME type', async ()
   expect(lock).toHaveBeenCalledExactlyOnceWith('theme', { theme: 'dark' })
 })
 
-it('does not reuse the MediaWiki cache for an identical URL in direct mode', async () => {
-  const fetch = vi.fn(async (_url: URL) =>
-    new Response(JSON.stringify({
-      query: { pages: [{ revisions: [{ slots: { main: {
-        contentmodel: 'json', content: JSON.stringify(cached),
-      } } }] }] },
-    }))
-  )
-  vi.stubGlobal('fetch', fetch)
-  const { ctx, getEntry, lock } = setupCache()
-  getEntry.mockResolvedValue(undefined)
-  await installRemotePreferences(ctx, { lock }, source)
-  const [[apiUrl]] = fetch.mock.calls
-  await installRemotePreferences(ctx, { lock }, { url: apiUrl.href })
-  expect(getEntry.mock.calls[0][0]).not.toBe(getEntry.mock.calls[1][0])
-})
-
-it('rejects conflicting source options before making a request', async () => {
-  const fetch = vi.fn()
-  vi.stubGlobal('fetch', fetch)
-  const { ctx, lock } = setupCache()
-  const conflicting = { ...source, url: 'https://example.org/prefs.json' }
-  // @ts-expect-error Also check the runtime for plain JavaScript callers.
-  await installRemotePreferences(ctx, { lock }, conflicting)
-  expect(fetch).not.toHaveBeenCalled()
-  expect(lock).not.toHaveBeenCalled()
-})
+it.each(['http://example.org/prefs.json', 'https://user:pass@example.org/prefs.json'])(
+  'rejects insecure endpoints before making a request: %s',
+  async (url) => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    const { ctx, lock } = setupCache()
+    await installRemotePreferences(ctx, { lock }, url)
+    expect(fetch).not.toHaveBeenCalled()
+    expect(lock).not.toHaveBeenCalled()
+  }
+)
 
 it('rejects an oversized direct response and keeps the previous cache', async () => {
   const fetch = vi.fn(async () => new Response(JSON.stringify({
@@ -162,7 +124,7 @@ it('rejects an oversized direct response and keeps the previous cache', async ()
   const { ctx, getEntry, set, lock } = setupCache()
   getEntry.mockResolvedValue({ value: cached, time: Date.now() - 16 * 60 * 1000 })
 
-  await installRemotePreferences(ctx, { lock }, { url: 'https://example.org/prefs.json' })
+  await installRemotePreferences(ctx, { lock }, 'https://example.org/prefs.json')
   expect(fetch).toHaveBeenCalledOnce()
   expect(set).not.toHaveBeenCalled()
   expect(lock).toHaveBeenCalledExactlyOnceWith('theme', { theme: 'dark' })
@@ -174,7 +136,7 @@ it('refreshes a fresh cache entry if its payload fails validation', async () => 
   const { ctx, getEntry, set, lock } = setupCache()
   getEntry.mockResolvedValue({ value: { 'theme.theme': 23 }, time: Date.now() })
 
-  await installRemotePreferences(ctx, { lock }, { url: 'https://example.org/prefs.json' })
+  await installRemotePreferences(ctx, { lock }, 'https://example.org/prefs.json')
   expect(fetch).toHaveBeenCalledOnce()
   expect(set).toHaveBeenCalledWith(expect.any(String), cached)
   expect(lock).toHaveBeenCalledExactlyOnceWith('theme', { theme: 'dark' })
