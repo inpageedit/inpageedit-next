@@ -59,7 +59,7 @@ InPageEdit 的设置保存在当前浏览器里。换了电脑、换了浏览器
 
 ## 从同一份远程 JSON 读取设置
 
-可选：在 IPE-N 加载前，在个人 JS（Wikimedia 可用 Meta 的 `global.js`）中指定一个公开的 MediaWiki JSON 页：
+可选：在 IPE-N 加载前，在个人 JS（Wikimedia 可用 Meta 的 `global.js`）中指定一个公开的 MediaWiki JSON 页，或直接提供一个 JSON URL。二者任选其一：
 
 ```js
 window.__IPE_REMOTE_PREFERENCES__ = {
@@ -68,4 +68,10 @@ window.__IPE_REMOTE_PREFERENCES__ = {
 }
 ```
 
-来源应是你控制的、内容模型为 JSON 的公开页面，使用「命名空间.键」格式。IPE 匿名跨站读取，不传凭据、不回写。只有受支持的内置编辑和界面设置会被锁定；插件启停、代码来源和秘密字段均不读取。其余设置和原有本地保存不变。缓存有效期为 15 分钟，按站点、来源和用户隔离；读取失败时沿用最后一份可用缓存，没有缓存时照常使用本地设置。移除这段设置并重新加载即可停用。
+如果站点没有 Action API，或修订接口不允许匿名读，可改用指向公开 raw 页面或静态文件的 HTTPS URL：
+
+```js
+window.__IPE_REMOTE_PREFERENCES__ = { url: 'https://example.org/ipe-prefs.json' }
+```
+
+两个方式都要求来源公开，跨域时还须允许浏览器 CORS。MediaWiki 页的内容模型必须为 JSON；直接 URL 则不要求特定 MIME 类型，但正文必须是「命名空间.键」格式的 JSON。若目标既禁止匿名 API 读取又禁止 raw 请求，需要把 JSON 发布在允许匿名跨域读取的地址。IPE 匿名跨站读取，不传凭据、不回写。只有受支持的内置编辑和界面设置会被锁定；插件启停、代码来源和秘密字段均不读取。其余设置和原有本地保存不变。缓存有效期为 15 分钟，按站点、来源和用户隔离；读取失败时沿用最后一份可用缓存，没有缓存时照常使用本地设置。移除这段设置并重新加载即可停用。

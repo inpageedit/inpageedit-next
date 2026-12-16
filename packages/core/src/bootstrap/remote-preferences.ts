@@ -1,13 +1,15 @@
 import { WatchlistAction, type InPageEdit } from '@inpageedit/engine'
 
-export interface RemotePreferencesSource {
-  apiUrl: string
-  title: string
-}
+export type RemotePreferencesSource =
+  | { url: string; apiUrl?: never; title?: never }
+  | { apiUrl: string; title: string; url?: never }
+
+type RemoteRequest = { mode: 'mediawiki' | 'direct'; url: URL }
 
 const TTL = 15 * 60 * 1000
 const TIMEOUT = 2500
 const MAX_LENGTH = 256 * 1024
+const MAX_API_RESPONSE = 4 * MAX_LENGTH
 
 // Only reviewed, built-in presentation and editor settings. Remote data must not
 // install or enable plugins, change code sources, or populate secret/plugin fields.
@@ -46,13 +48,24 @@ function filterRecord(value: unknown): RecordValue {
   return Object.fromEntries(entries)
 }
 
-function requestUrl(source: RemotePreferencesSource): URL {
-  const url = new URL(source.apiUrl)
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
-    throw new TypeError('Expected an HTTPS MediaWiki API endpoint without credentials or parameters')
+function httpsUrl(value: string): URL {
+  const url = new URL(value)
+  if (url.protocol !== 'https:' || url.username || url.password || url.hash) {
+    throw new TypeError('Expected an HTTPS URL without credentials or a fragment')
   }
-  if (typeof source.title !== 'string' || !source.title.trim()) {
-    throw new TypeError('Remote preference page title is required')
+  return url
+}
+
+function makeRequest(source: RemotePreferencesSource): RemoteRequest {
+  if ('url' in source) {
+    if (typeof source.url !== 'string' || 'apiUrl' in source || 'title' in source) {
+      throw new TypeError('Specify either a direct URL or a MediaWiki endpoint and title')
+    }
+    return { mode: 'direct', url: httpsUrl(source.url) }
+  }
+  const url = httpsUrl(source.apiUrl)
+  if (url.search || typeof source.title !== 'string' || !source.title.trim()) {
+    throw new TypeError('Expected a MediaWiki endpoint without parameters and a non-empty title')
   }
   url.search = new URLSearchParams({
     action: 'query',
@@ -64,23 +77,48 @@ function requestUrl(source: RemotePreferencesSource): URL {
     origin: '*',
     titles: source.title.trim(),
   }).toString()
-  return url
+  return { mode: 'mediawiki', url }
 }
 
-async function requestRecord(url: URL): Promise<RecordValue> {
+async function readLimited(response: Response, limit: number): Promise<string> {
+  const reader = response.body?.getReader()
+  if (!reader) throw new TypeError('Missing remote preferences response body')
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  const parts: string[] = []
+  let bytes = 0
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      bytes += value.byteLength
+      if (bytes > limit) throw new RangeError('Remote preferences response is too large')
+      parts.push(decoder.decode(value, { stream: true }))
+    }
+    parts.push(decoder.decode())
+    return parts.join('')
+  } catch (error) {
+    void reader.cancel().catch(() => {})
+    throw error
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+async function requestRecord({ mode, url }: RemoteRequest): Promise<RecordValue> {
   const response = await fetch(url, {
     credentials: 'omit',
     redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT),
   })
   if (!response.ok) throw new Error('Remote preferences request failed')
-  const result = await response.json()
+  const result = JSON.parse(await readLimited(response, mode === 'direct' ? MAX_LENGTH : MAX_API_RESPONSE))
+  if (mode === 'direct') return filterRecord(result)
   const pages = result?.query?.pages
   const slot = Array.isArray(pages) && pages.length === 1
     ? pages[0]?.revisions?.[0]?.slots?.main
     : undefined
   if (slot?.contentmodel !== 'json' || typeof slot.content !== 'string' ||
-    slot.content.length > MAX_LENGTH || result.error) {
+    new TextEncoder().encode(slot.content).byteLength > MAX_LENGTH || result.error) {
     throw new TypeError('Remote preference page must contain JSON')
   }
   return filterRecord(JSON.parse(slot.content))
@@ -92,14 +130,14 @@ export async function installRemotePreferences(
   source: RemotePreferencesSource
 ): Promise<void> {
   try {
-    const url = requestUrl(source)
-    const db = ctx.storage.createDatabase<RecordValue>('remote-preferences', { ttl: TTL, version: 1 })
-    const key = JSON.stringify([ctx.wiki.userInfo.id, ctx.wiki.userInfo.name, url.href])
+    const request = makeRequest(source)
+    const db = ctx.storage.createDatabase<RecordValue>('remote-preferences', { ttl: TTL, version: 2 })
+    const key = JSON.stringify([ctx.wiki.userInfo.id, ctx.wiki.userInfo.name, request.mode, request.url.href])
     const entry = await db.getEntry(key).catch(() => undefined)
     let record = entry ? filterRecord(entry.value) : undefined
     if (!entry || Date.now() - entry.time >= TTL) {
       try {
-        record = await requestRecord(url)
+        record = await requestRecord(request)
         await db.set(key, record).catch(() => {})
       } catch {
         // Keep the last valid payload; without one the site's local preferences stay in effect.

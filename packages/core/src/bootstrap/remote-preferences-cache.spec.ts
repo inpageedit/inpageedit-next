@@ -102,3 +102,62 @@ it('separates cache entries across local users, API endpoints and page titles', 
   const keys = [...primary.getEntry.mock.calls, ...other.getEntry.mock.calls].map(([key]) => key)
   expect(new Set(keys).size).toBe(4)
 })
+
+it('accepts a direct JSON response without requiring a JSON MIME type', async () => {
+  const fetch = vi.fn(async () =>
+    new Response(JSON.stringify(cached), { headers: { 'content-type': 'text/plain' } })
+  )
+  vi.stubGlobal('fetch', fetch)
+  const { ctx, getEntry, set, lock } = setupCache()
+  getEntry.mockResolvedValue(undefined)
+
+  await installRemotePreferences(ctx, { lock }, { url: 'https://example.org/raw?file=prefs.json' })
+  expect(fetch).toHaveBeenCalledWith(
+    new URL('https://example.org/raw?file=prefs.json'),
+    expect.objectContaining({ credentials: 'omit', redirect: 'error' })
+  )
+  expect(set).toHaveBeenCalledWith(expect.any(String), cached)
+  expect(lock).toHaveBeenCalledExactlyOnceWith('theme', { theme: 'dark' })
+})
+
+it('does not reuse the MediaWiki cache for an identical URL in direct mode', async () => {
+  const fetch = vi.fn(async (_url: URL) =>
+    new Response(JSON.stringify({
+      query: { pages: [{ revisions: [{ slots: { main: {
+        contentmodel: 'json', content: JSON.stringify(cached),
+      } } }] }] },
+    }))
+  )
+  vi.stubGlobal('fetch', fetch)
+  const { ctx, getEntry, lock } = setupCache()
+  getEntry.mockResolvedValue(undefined)
+  await installRemotePreferences(ctx, { lock }, source)
+  const [[apiUrl]] = fetch.mock.calls
+  await installRemotePreferences(ctx, { lock }, { url: apiUrl.href })
+  expect(getEntry.mock.calls[0][0]).not.toBe(getEntry.mock.calls[1][0])
+})
+
+it('rejects conflicting source options before making a request', async () => {
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  const { ctx, lock } = setupCache()
+  const conflicting = { ...source, url: 'https://example.org/prefs.json' }
+  // @ts-expect-error Also check the runtime for plain JavaScript callers.
+  await installRemotePreferences(ctx, { lock }, conflicting)
+  expect(fetch).not.toHaveBeenCalled()
+  expect(lock).not.toHaveBeenCalled()
+})
+
+it('rejects an oversized direct response and keeps the previous cache', async () => {
+  const fetch = vi.fn(async () => new Response(JSON.stringify({
+    'quickEdit.summary': 'a'.repeat(256 * 1024),
+  })))
+  vi.stubGlobal('fetch', fetch)
+  const { ctx, getEntry, set, lock } = setupCache()
+  getEntry.mockResolvedValue({ value: cached, time: Date.now() - 16 * 60 * 1000 })
+
+  await installRemotePreferences(ctx, { lock }, { url: 'https://example.org/prefs.json' })
+  expect(fetch).toHaveBeenCalledOnce()
+  expect(set).not.toHaveBeenCalled()
+  expect(lock).toHaveBeenCalledExactlyOnceWith('theme', { theme: 'dark' })
+})
