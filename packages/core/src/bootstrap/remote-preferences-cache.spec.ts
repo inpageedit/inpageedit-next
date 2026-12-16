@@ -1,0 +1,104 @@
+import type { InPageEdit } from '@inpageedit/engine'
+import { afterEach, expect, it, vi } from 'vitest'
+import { installRemotePreferences } from './remote-preferences'
+
+const source = {
+  apiUrl: 'https://meta.wikimedia.org/w/api.php',
+  title: 'User:Example/ipe-prefs.json',
+}
+const cached = { 'theme.theme': 'dark' }
+
+function setupCache(userId = 12, userName = 'Example') {
+  const getEntry = vi.fn<(
+    key: string
+  ) => Promise<{ value: Record<string, unknown>; time: number } | undefined>>()
+  const set = vi.fn(async () => {})
+  const lock = vi.fn<InPageEdit['preferences']['lock']>()
+  const ctx = {
+    wiki: { userInfo: { id: userId, name: userName } },
+    storage: { createDatabase: () => ({ getEntry, set }) },
+  } as unknown as InPageEdit
+  return { ctx, getEntry, set, lock }
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+it('uses a fresh cache entry without making a network request', async () => {
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  const { ctx, getEntry, set, lock } = setupCache()
+  getEntry.mockResolvedValue({ value: cached, time: Date.now() })
+
+  await installRemotePreferences(ctx, { lock }, source)
+  expect(lock).toHaveBeenCalledExactlyOnceWith('theme', { theme: 'dark' })
+  expect(fetch).not.toHaveBeenCalled()
+  expect(set).not.toHaveBeenCalled()
+})
+
+it.each(['network error', 'invalid setting'])(
+  'retains stale cache after %s without replacing it',
+  async (failure) => {
+    const { ctx, getEntry, set, lock } = setupCache()
+    getEntry.mockResolvedValue({ value: cached, time: Date.now() - 16 * 60 * 1000 })
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    if (failure === 'network error') {
+      fetch.mockRejectedValue(new TypeError('Network unavailable'))
+    } else {
+      fetch.mockResolvedValue(Response.json({
+        query: {
+          pages: [{
+            revisions: [{
+              slots: {
+                main: {
+                  contentmodel: 'json',
+                  content: JSON.stringify({ 'theme.theme': 'light', 'quickEdit.minor': 'yes' }),
+                },
+              },
+            }],
+          }],
+        },
+      }))
+    }
+
+    await installRemotePreferences(ctx, { lock }, source)
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(lock).toHaveBeenCalledExactlyOnceWith('theme', { theme: 'dark' })
+    expect(set).not.toHaveBeenCalled()
+  }
+)
+
+it('adds no locks or writes when fetching fails without a cache entry', async () => {
+  const fetch = vi.fn().mockRejectedValue(new TypeError('Network unavailable'))
+  vi.stubGlobal('fetch', fetch)
+  const { ctx, getEntry, set, lock } = setupCache()
+  getEntry.mockResolvedValue(undefined)
+
+  await installRemotePreferences(ctx, { lock }, source)
+  expect(fetch).toHaveBeenCalledOnce()
+  expect(lock).not.toHaveBeenCalled()
+  expect(set).not.toHaveBeenCalled()
+})
+
+it('separates cache entries across local users, API endpoints and page titles', async () => {
+  const primary = setupCache()
+  const other = setupCache(13, 'Other')
+  for (const { getEntry } of [primary, other]) {
+    getEntry.mockResolvedValue({ value: cached, time: Date.now() })
+  }
+
+  await installRemotePreferences(primary.ctx, { lock: primary.lock }, source)
+  await installRemotePreferences(other.ctx, { lock: other.lock }, source)
+  await installRemotePreferences(primary.ctx, { lock: primary.lock }, {
+    ...source,
+    title: 'User:Example/other.json',
+  })
+  await installRemotePreferences(primary.ctx, { lock: primary.lock }, {
+    ...source,
+    apiUrl: 'https://commons.wikimedia.org/w/api.php',
+  })
+  const keys = [...primary.getEntry.mock.calls, ...other.getEntry.mock.calls].map(([key]) => key)
+  expect(new Set(keys).size).toBe(4)
+})

@@ -125,7 +125,12 @@ export class PreferencesService extends Service {
   private readonly stored = new Map<string, unknown>()
   private db!: Database<unknown>
 
-  constructor(public ctx: InPageEdit) {
+  constructor(
+    public ctx: InPageEdit,
+    private readonly options: {
+      initialize?: (ctx: InPageEdit, preferences: PreferencesService) => Promise<void>
+    } = {}
+  ) {
     super(ctx, 'preferences', false)
   }
 
@@ -138,7 +143,7 @@ export class PreferencesService extends Service {
     for await (const [key, value] of this.db.entries()) {
       this.stored.set(key, value)
     }
-    await this.ctx.config.initializePreferences?.(this.ctx, this)
+    await this.options.initialize?.(this.ctx, this)
   }
 
   /** The underlying store, for one-off data migrations. */

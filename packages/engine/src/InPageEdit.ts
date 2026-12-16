@@ -89,7 +89,7 @@ export class InPageEdit extends Context {
         this.plugin(WikiPageService),
         this.plugin(WikiTitleService),
         this.plugin(WikiFileService),
-        this.plugin(PreferencesService),
+        this.plugin(PreferencesService, { initialize: config.initializePreferences }),
         this.plugin(I18nService),
         this.plugin(LoaderService),
       ].map((fork) => fork.runtime)
