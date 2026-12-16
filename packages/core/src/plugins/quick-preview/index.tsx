@@ -65,6 +65,7 @@ declare module '@inpageedit/engine' {
 const Preferences = Schema.object({
   keyshortcut: Schema.string().default('mod-i'),
   linkBehavior: Schema.union(['block', 'new-tab']).default('block'),
+  reparseOnOpen: Schema.boolean().default(false),
 })
 
 const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tiff', 'ico', 'webp', 'svg', 'avif']
@@ -96,6 +97,12 @@ export class QuickPreviewUIService extends Service {
         title: '.prefs.title',
         fields: [
           { key: 'keyshortcut', type: 'keyshortcut', label: '.prefs.keyshortcut' },
+          {
+            key: 'reparseOnOpen',
+            type: 'boolean',
+            label: '.prefs.reparseOnOpen.label',
+            help: '.prefs.reparseOnOpen.help',
+          },
           {
             key: 'linkBehavior',
             type: 'select',
@@ -213,7 +220,7 @@ export class QuickPreviewUIService extends Service {
         | { status: 'failed'; error: unknown }
       let setState!: (state: State) => void
       let output: HTMLDivElement | undefined
-      /** Text of the preview shown or loading; the same text is not parsed again */
+      /** Text of the preview shown or loading, used when preview reuse is enabled */
       let shown: string | undefined
       let request = {}
 
@@ -258,7 +265,7 @@ export class QuickPreviewUIService extends Service {
           }, container),
         onActivate: () => {
           const text = textOf()
-          if (text === shown) return
+          if (text === shown && !this.prefs.get('reparseOnOpen')) return
           shown = text
           const current = (request = {})
           setState({ status: 'loading' })

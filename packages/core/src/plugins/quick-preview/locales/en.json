@@ -10,6 +10,10 @@
   "prefs": {
     "title": "Quick preview options",
     "keyshortcut": "Key shortcut to switch to quick preview in the quick edit modal; press again to return to the editor",
+    "reparseOnOpen": {
+      "label": "Reparse every time you open preview",
+      "help": "Request a new preview even if the draft has not changed, for example after uploading a file in another tab."
+    },
     "linkBehavior": {
       "label": "Preview links",
       "block": "Do not open on normal click",
