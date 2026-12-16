@@ -138,6 +138,7 @@ export class PreferencesService extends Service {
     for await (const [key, value] of this.db.entries()) {
       this.stored.set(key, value)
     }
+    await this.ctx.config.initializePreferences?.(this.ctx, this)
   }
 
   /** The underlying store, for one-off data migrations. */

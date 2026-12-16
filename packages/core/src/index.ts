@@ -11,7 +11,6 @@ import {
   InPageEdit,
   installHmrRuntime,
   installModuleQueue,
-  installRemotePreferences,
   type RemotePreferencesSource,
   OfficialFeatures,
   parseVersion,
@@ -92,7 +91,11 @@ async function autoload() {
   // report (production builds strip console.* calls) and stops the startup.
   const page = readPageContext()
 
-  const ipe = createBrowserInPageEdit({ page, previousVersion: readLastVersion() })
+  const ipe = createBrowserInPageEdit({
+    page,
+    previousVersion: readLastVersion(),
+    remotePreferences: window.__IPE_REMOTE_PREFERENCES__,
+  })
   window.ipe = ipe
   // Before the market: core's stylesheet must enter the style slot ahead of any plugin's, so a
   // plugin wins ties with core
@@ -107,9 +110,6 @@ async function autoload() {
   await ipe.start()
   await ipe.ready
   await modulesInstalled
-  if (window.__IPE_REMOTE_PREFERENCES__) {
-    await installRemotePreferences(ipe, window.__IPE_REMOTE_PREFERENCES__)
-  }
   writeLastVersion(ipe.version)
 
   // Kept for existing gadgets. Fired through RLQ because mw may not be loaded yet.

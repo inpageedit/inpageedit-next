@@ -5,6 +5,7 @@
  */
 import { InPageEdit, LoggerLevel } from '@inpageedit/engine'
 import { apiEndpointOf, bootstrapOf, type PageContext } from './bootstrap/page-context'
+import { installRemotePreferences, type RemotePreferencesSource } from './bootstrap/remote-preferences'
 import { legacyPreferencesMigration } from './bootstrap/migrate-0.19'
 import { browserApiClientProvider, createPageApiClient } from './providers/api'
 import { createBrowserStorageDriver } from './providers/storage'
@@ -51,6 +52,7 @@ export const BROWSER_BUILTIN_SERVICES = ['dom', 'resourceLoader', 'modal', 'them
 
 export interface BrowserInPageEditOptions {
   page: PageContext
+  remotePreferences?: RemotePreferencesSource
   logLevel?: LoggerLevel
   /** See {@link InPageEdit.previousVersion} */
   previousVersion?: string
@@ -67,7 +69,7 @@ export { Market } from './plugins/market/entry'
  * the autoloader installs `OfficialFeatures` and `Market`.
  */
 export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPageEdit {
-  const { page } = options
+  const { page, remotePreferences } = options
   const ipe = new InPageEdit({
     api: {
       client: createPageApiClient(apiEndpointOf(page), InPageEdit.version),
@@ -77,6 +79,9 @@ export function createBrowserInPageEdit(options: BrowserInPageEditOptions): InPa
     bootstrap: { ...bootstrapOf(page), pageOrigin: location.origin },
     logLevel: options.logLevel ?? (import.meta.env.DEV ? LoggerLevel.debug : LoggerLevel.info),
     previousVersion: options.previousVersion,
+    initializePreferences: remotePreferences
+      ? (ctx, preferences) => installRemotePreferences(ctx, preferences, remotePreferences)
+      : undefined,
   })
   ipe.plugin(DomService)
   ipe.plugin(ResourceLoaderService)

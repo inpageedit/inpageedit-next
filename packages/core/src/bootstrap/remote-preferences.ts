@@ -1,4 +1,4 @@
-import type { InPageEdit } from '@inpageedit/engine'
+import { WatchlistAction, type InPageEdit } from '@inpageedit/engine'
 
 export interface RemotePreferencesSource {
   apiUrl: string
@@ -11,23 +11,26 @@ const MAX_LENGTH = 256 * 1024
 
 // Only reviewed, built-in presentation and editor settings. Remote data must not
 // install or enable plugins, change code sources, or populate secret/plugin fields.
-const ALLOWED_KEYS = new Set([
-  'i18n.language',
-  'theme.theme',
-  'quickEdit.summary',
-  'quickEdit.summaryOldRevision',
-  'quickEdit.minor',
-  'quickEdit.watchlist',
-  'quickEditUI.floatingWindow',
-  'quickEditUI.outSideClose',
-  'quickEditUI.editFont',
-  'quickEditUI.keyshortcutSave',
-  'quickEditUI.keyshortcutSaveMinor',
-  'quickDiffUI.keyshortcut',
-  'quickDiffUI.layout',
-  'quickMove.reason',
-  'quickMove.movetalk',
-  'quickMove.movesubpages',
+const string = (value: unknown) => typeof value === 'string'
+const boolean = (value: unknown) => typeof value === 'boolean'
+const oneOf = (values: readonly unknown[]) => (value: unknown) => values.includes(value)
+const validators = new Map([
+  ['i18n.language', string],
+  ['theme.theme', oneOf(['auto', 'light', 'dark', 'site'])],
+  ['quickEdit.summary', string],
+  ['quickEdit.summaryOldRevision', string],
+  ['quickEdit.minor', boolean],
+  ['quickEdit.watchlist', oneOf(Object.values(WatchlistAction))],
+  ['quickEditUI.floatingWindow', boolean],
+  ['quickEditUI.outSideClose', boolean],
+  ['quickEditUI.editFont', string],
+  ['quickEditUI.keyshortcutSave', string],
+  ['quickEditUI.keyshortcutSaveMinor', string],
+  ['quickDiffUI.keyshortcut', string],
+  ['quickDiffUI.layout', oneOf(['preferences', 'table', 'inline'])],
+  ['quickMove.reason', string],
+  ['quickMove.movetalk', boolean],
+  ['quickMove.movesubpages', boolean],
 ])
 
 type RecordValue = Record<string, unknown>
@@ -36,7 +39,11 @@ function filterRecord(value: unknown): RecordValue {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new TypeError('Remote preferences must be a JSON object')
   }
-  return Object.fromEntries(Object.entries(value).filter(([key]) => ALLOWED_KEYS.has(key)))
+  const entries = Object.entries(value).filter(([key]) => validators.has(key))
+  if (entries.some(([key, value]) => !validators.get(key)?.(value))) {
+    throw new TypeError('Remote preferences contain an invalid setting value')
+  }
+  return Object.fromEntries(entries)
 }
 
 function requestUrl(source: RemotePreferencesSource): URL {
@@ -81,6 +88,7 @@ async function requestRecord(url: URL): Promise<RecordValue> {
 
 export async function installRemotePreferences(
   ctx: InPageEdit,
+  preferences: Pick<InPageEdit['preferences'], 'lock'>,
   source: RemotePreferencesSource
 ): Promise<void> {
   try {
@@ -106,7 +114,7 @@ export async function installRemotePreferences(
       values[qualified.slice(dot + 1)] = value
       groups.set(namespace, values)
     }
-    for (const [namespace, values] of groups) ctx.preferences.lock(namespace, values)
+    for (const [namespace, values] of groups) preferences.lock(namespace, values)
   } catch {
     // An invalid opt-in must not prevent IPE from starting.
   }

@@ -21,6 +21,8 @@ export interface InPageEditConfig {
   storage?: StorageServiceConfig
   /** Facts the host knows up front (current user etc.). See {@link WikiBootstrap}. */
   bootstrap?: WikiBootstrap
+  /** Load host-supplied preference locks before consumers of the preference service start. */
+  initializePreferences?: (ctx: InPageEdit, preferences: PreferencesService) => Promise<void>
   logLevel?: LoggerLevel
   /** The IPE version that last ran for this user and wiki, if the host records it */
   previousVersion?: string
