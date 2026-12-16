@@ -11,6 +11,7 @@ it('locks safe remote settings before consumers of preferences start', async () 
   const fetchRemote = vi.fn(async (url: URL, init: RequestInit) => {
     expect(url.href).toBe(remotePreferences)
     expect(init.credentials).toBe('omit')
+    expect(init.cache).toBe('no-cache')
     return Response.json({
       'theme.theme': 'dark',
       'market.registryMirror': 'https://example.com',

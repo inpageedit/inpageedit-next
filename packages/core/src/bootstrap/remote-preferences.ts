@@ -79,6 +79,7 @@ async function readLimited(response: Response, limit: number): Promise<string> {
 async function requestRecord(url: URL): Promise<RecordValue> {
   const response = await fetch(url, {
     credentials: 'omit',
+    cache: 'no-cache',
     redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT),
   })
