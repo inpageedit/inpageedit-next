@@ -8,6 +8,7 @@ type RemoteRequest = { mode: 'mediawiki' | 'direct'; url: URL }
 
 const TTL = 15 * 60 * 1000
 const TIMEOUT = 2500
+const RETRY_DELAY = 60 * 1000
 const MAX_LENGTH = 256 * 1024
 const MAX_API_RESPONSE = 4 * MAX_LENGTH
 
@@ -132,15 +133,30 @@ export async function installRemotePreferences(
   try {
     const request = makeRequest(source)
     const db = ctx.storage.createDatabase<RecordValue>('remote-preferences', { ttl: TTL, version: 2 })
-    const key = JSON.stringify([ctx.wiki.userInfo.id, ctx.wiki.userInfo.name, request.mode, request.url.href])
+    const retry = ctx.storage.createDatabase<boolean>('remote-preferences-retry', { ttl: RETRY_DELAY })
+    const key = JSON.stringify([
+      ctx.wiki.userInfo.id,
+      ctx.wiki.userInfo.name,
+      request.mode,
+      request.url.href,
+    ])
     const entry = await db.getEntry(key).catch(() => undefined)
-    let record = entry ? filterRecord(entry.value) : undefined
-    if (!entry || Date.now() - entry.time >= TTL) {
+    let record: RecordValue | undefined
+    if (entry) {
+      try {
+        record = filterRecord(entry.value)
+      } catch {
+        // Corrupt data is a cache miss even when its timestamp is recent.
+      }
+    }
+    if ((!record || !entry || Date.now() - entry.time >= TTL) &&
+      !(await retry.get(key).catch(() => undefined))) {
       try {
         record = await requestRecord(request)
         await db.set(key, record).catch(() => {})
       } catch {
-        // Keep the last valid payload; without one the site's local preferences stay in effect.
+        // Do not reset the timestamp of the last successful payload.
+        await retry.set(key, true).catch(() => {})
       }
     }
     if (!record) return

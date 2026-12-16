@@ -13,12 +13,18 @@ function setupCache(userId = 12, userName = 'Example') {
     key: string
   ) => Promise<{ value: Record<string, unknown>; time: number } | undefined>>()
   const set = vi.fn(async () => {})
+  const getRetry = vi.fn<(key: string) => Promise<boolean | undefined>>()
+  getRetry.mockResolvedValue(undefined)
+  const setRetry = vi.fn(async () => {})
   const lock = vi.fn<InPageEdit['preferences']['lock']>()
   const ctx = {
     wiki: { userInfo: { id: userId, name: userName } },
-    storage: { createDatabase: () => ({ getEntry, set }) },
+    storage: {
+      createDatabase: (name: string) =>
+        name === 'remote-preferences-retry' ? { get: getRetry, set: setRetry } : { getEntry, set },
+    },
   } as unknown as InPageEdit
-  return { ctx, getEntry, set, lock }
+  return { ctx, getEntry, set, lock, getRetry, setRetry }
 }
 
 afterEach(() => {
@@ -161,3 +167,33 @@ it('rejects an oversized direct response and keeps the previous cache', async ()
   expect(set).not.toHaveBeenCalled()
   expect(lock).toHaveBeenCalledExactlyOnceWith('theme', { theme: 'dark' })
 })
+
+it('refreshes a fresh cache entry if its payload fails validation', async () => {
+  const fetch = vi.fn(async () => new Response(JSON.stringify(cached)))
+  vi.stubGlobal('fetch', fetch)
+  const { ctx, getEntry, set, lock } = setupCache()
+  getEntry.mockResolvedValue({ value: { 'theme.theme': 23 }, time: Date.now() })
+
+  await installRemotePreferences(ctx, { lock }, { url: 'https://example.org/prefs.json' })
+  expect(fetch).toHaveBeenCalledOnce()
+  expect(set).toHaveBeenCalledWith(expect.any(String), cached)
+  expect(lock).toHaveBeenCalledExactlyOnceWith('theme', { theme: 'dark' })
+})
+
+it.each([true, false])(
+  'throttles repeated failed requests with stale cache = %s',
+  async (hasStale) => {
+    const fetch = vi.fn().mockRejectedValue(new TypeError('Network unavailable'))
+    vi.stubGlobal('fetch', fetch)
+    const { ctx, getEntry, getRetry, setRetry, set, lock } = setupCache()
+    getEntry.mockResolvedValue(hasStale ? { value: cached, time: Date.now() - 16 * 60 * 1000 } : undefined)
+    getRetry.mockResolvedValueOnce(undefined).mockResolvedValueOnce(true)
+
+    await installRemotePreferences(ctx, { lock }, source)
+    await installRemotePreferences(ctx, { lock }, source)
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(setRetry).toHaveBeenCalledExactlyOnceWith(getEntry.mock.calls[0][0], true)
+    expect(set).not.toHaveBeenCalled()
+    expect(lock).toHaveBeenCalledTimes(hasStale ? 2 : 0)
+  }
+)
