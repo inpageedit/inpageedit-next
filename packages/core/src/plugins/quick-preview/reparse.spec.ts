@@ -55,7 +55,14 @@ it('can reparse an unchanged draft after a referenced file becomes available', a
       expect(output()?.querySelector('img')?.getAttribute('src')).toBe('/files/Newly_uploaded.png')
       expect(requests).toHaveLength(2)
     })
-    expect(requests[1]).toBe(requests[0])
+    await ipe.quickPreviewUI.prefs.set('reparseOnOpen', false)
+    uploaded = false
+    preview()
+    await vi.waitFor(() => {
+      expect(output()?.querySelector('a.new')?.textContent).toBe('File missing')
+      expect(requests).toHaveLength(3)
+    })
+    expect(new Set(requests).size).toBe(1)
     expect(view.getText()).toBe(input)
   } finally {
     await ipe.stop()

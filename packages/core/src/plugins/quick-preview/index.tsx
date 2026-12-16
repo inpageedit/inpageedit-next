@@ -294,7 +294,11 @@ export class QuickPreviewUIService extends Service {
             })
         },
       })
-      const preview = () => view.activateTab('preview')
+      const preview = () => {
+        // Clicking the footer button on the preview itself explicitly requests a refresh.
+        if (view.activeTab() === 'preview') shown = undefined
+        view.activateTab('preview')
+      }
       const buttonId = `ipe-quick-preview__quick-edit-button-${++buttonSerial}`
       view.modal.addButton(
         {
