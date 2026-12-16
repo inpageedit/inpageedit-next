@@ -11,6 +11,8 @@ import {
   InPageEdit,
   installHmrRuntime,
   installModuleQueue,
+  installRemotePreferences,
+  type RemotePreferencesSource,
   OfficialFeatures,
   parseVersion,
   Market,
@@ -25,6 +27,7 @@ type RLQEntry = (() => void) | [string | string[], () => void]
 declare global {
   interface Window {
     ipe?: InPageEdit
+    __IPE_REMOTE_PREFERENCES__?: RemotePreferencesSource
     RLQ?: { push(entry: RLQEntry): void } | RLQEntry[]
   }
 }
@@ -104,6 +107,9 @@ async function autoload() {
   await ipe.start()
   await ipe.ready
   await modulesInstalled
+  if (window.__IPE_REMOTE_PREFERENCES__) {
+    await installRemotePreferences(ipe, window.__IPE_REMOTE_PREFERENCES__)
+  }
   writeLastVersion(ipe.version)
 
   // Kept for existing gadgets. Fired through RLQ because mw may not be loaded yet.

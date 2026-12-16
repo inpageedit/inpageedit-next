@@ -56,3 +56,16 @@ InPageEdit 的设置保存在当前浏览器里。换了电脑、换了浏览器
 ```
 
 站点还可以给所有人预装插件市场里的插件，见[插件市场](/plugins/official/market#设置)。
+
+## 从同一份远程 JSON 读取设置
+
+可选：在 IPE-N 加载前，在个人 JS（Wikimedia 可用 Meta 的 `global.js`）中指定一个公开的 MediaWiki JSON 页：
+
+```js
+window.__IPE_REMOTE_PREFERENCES__ = {
+  apiUrl: 'https://meta.wikimedia.org/w/api.php',
+  title: 'User:Example/ipe-prefs.json',
+}
+```
+
+来源应是你控制的、内容模型为 JSON 的公开页面，使用「命名空间.键」格式。IPE 匿名跨站读取，不传凭据、不回写。只有受支持的内置编辑和界面设置会被锁定；插件启停、代码来源和秘密字段均不读取。其余设置和原有本地保存不变。缓存有效期为 15 分钟，按站点、来源和用户隔离；读取失败时沿用最后一份可用缓存，没有缓存时照常使用本地设置。移除这段设置并重新加载即可停用。
