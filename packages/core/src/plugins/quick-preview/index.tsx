@@ -316,7 +316,11 @@ export class QuickPreviewUIService extends Service {
     const cached = this.contentTypes.get(url)
     if (cached) return cached
     const promise = fetch(url, { method: 'HEAD' })
-      .then((res) => res.headers.get('content-type') || '')
+      .then((res) => {
+        const type = res.ok ? (res.headers.get('content-type') ?? '').trim() : ''
+        if (!type) this.contentTypes.delete(url)
+        return type
+      })
       .catch(() => {
         this.contentTypes.delete(url)
         return ''
