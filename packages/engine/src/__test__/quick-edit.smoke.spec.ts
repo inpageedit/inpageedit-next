@@ -171,6 +171,33 @@ describe('quick-edit 全流程（Node + mock wiki）', () => {
     expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('mine')
   })
 
+  it('saves an old revision over the latest one without a conflict', async () => {
+    const wiki = new MockWiki()
+    const oldRev = wiki.write('Foo', 'v1').revisions[0].revid
+    wiki.write('Foo', 'v2')
+    const { ipe } = await boot(wiki)
+
+    const session = await ipe.quickEdit.load({ revision: oldRev })
+    await ipe.quickEdit.submit(session, { ...session.defaults, text: 'v1 again' })
+    expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('v1 again')
+  })
+
+  it('still reports a conflict when someone saves after an old revision was opened', async () => {
+    const wiki = new MockWiki()
+    const oldRev = wiki.write('Foo', 'v1').revisions[0].revid
+    wiki.write('Foo', 'v2')
+    const { ipe } = await boot(wiki)
+
+    const session = await ipe.quickEdit.load({ revision: oldRev })
+    wiki.write('Foo', 'someone else')
+    const conflict = await ipe.quickEdit
+      .submit(session, { ...session.defaults, text: 'v1 again' })
+      .catch((e) => e)
+    expect(conflict).toBeInstanceOf(QuickEditConflictError)
+    expect(wiki.pages.get('Foo')!.revisions.at(-1)!.content).toBe('someone else')
+    expect(session.revision?.isOld).toBe(false)
+  })
+
   it('页面在加载后被删除时报告 pagedeleted 冲突', async () => {
     const wiki = new MockWiki()
     wiki.write('Foo', 'base')
