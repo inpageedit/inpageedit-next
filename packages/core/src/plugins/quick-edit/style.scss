@@ -22,11 +22,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  // On a preview or diff tab, in the default window where the whole content box scrolls, the bar
-  // sticks to its top so a long panel can be left without scrolling back. Not on the edit tab:
-  // there it would cover the top of the editor. The backing reaches over the content box's 14px
-  // padding (and the form's 14px gap above it), then fades out below. Floating, resized and
-  // full-screen windows scroll the panel instead, where this stays inert.
+  // On a preview or diff tab, where the whole content box scrolls (a phone too short for its flex
+  // layout, see the end of this file), the bar sticks to its top so a long panel can be left
+  // without scrolling back. Not on the edit tab: there it would cover the top of the editor. The
+  // backing reaches over the content box's 14px padding (and the form's 14px gap above it), then
+  // fades out below. Every other window scrolls the panel inside instead, where this stays inert.
   &:has(~ .ipe-quick-edit__panels:not([hidden])) {
     position: sticky;
     top: -14px;
@@ -170,13 +170,14 @@
   flex: none;
 }
 
-// A floating window is capped at the viewport height (modal style.scss): when it runs out of room
-// the textarea (or a preview or diff) gives up height first, so summary, options and the buttons
-// stay in view
-.ipe-modal-modal.ipe-no-backdrop > .ipe-quick-edit:not(.ipe-is-resized) {
+// A window capped at the viewport height: when it runs out of room the textarea (or a preview or
+// diff) gives up height first, so summary, options and the buttons stay in view
+@mixin quick-edit-capped {
   > .ipe-modal-modal__content {
     display: flex;
     flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 0;
   }
   .ipe-quick-edit__form,
   .ipe-quick-edit__content:not([hidden]),
@@ -192,6 +193,29 @@
   .ipe-quick-edit__textarea {
     flex: 0 1 auto;
     min-height: 6em;
+  }
+}
+
+// The modal caps a floating window (modal style.scss)
+.ipe-modal-modal.ipe-no-backdrop > .ipe-quick-edit:not(.ipe-is-resized) {
+  @include quick-edit-capped;
+}
+
+// The default window is capped here, with the modal's vertical gap ($viewport-gap-y, 20px) above
+// and below it inside the safe areas, as `.ipe-is-fixed-height`. Uncapped, the notices on a short
+// screen push the buttons off it. Phones get the full-screen layout below instead.
+@media not all and (max-width: 600px) {
+  .ipe-modal-modal:not(.ipe-no-backdrop) > .ipe-quick-edit {
+    $chrome: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom) + 40px);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - #{$chrome});
+    max-height: calc(100dvh - #{$chrome});
+    > .ipe-modal-modal__header,
+    > .ipe-modal-modal__footer {
+      flex: none;
+    }
+    @include quick-edit-capped;
   }
 }
 
