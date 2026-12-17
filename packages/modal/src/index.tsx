@@ -1092,7 +1092,8 @@ export class IPEModal {
   private focusFirst() {
     const modal = this.get$modal()
     const fs = getFocusable(modal)
-    if (fs.length) fs[0].focus()
+    // Floating windows are positioned using the page scroll offset at open time.
+    if (fs.length) fs[0].focus({ preventScroll: !this.$backdrop })
     else modal.focus({ preventScroll: true })
   }
 
