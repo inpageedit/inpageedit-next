@@ -225,6 +225,26 @@ body.ipe-modal-no-scroll {
   }
 }
 
+/* A window over a backdrop is at most the viewport tall, with the vertical gap above and below it
+   inside the safe areas; a tall content scrolls inside, so the footer's buttons stay on screen.
+   Full-screen and resized windows set their own size; phones' full-screen windows reset this. */
+.ipe-modal-modal:not(.ipe-no-backdrop, .ipe-is-fullscreen)
+  > .ipe-modal-modal__window:not(.ipe-is-resized, .ipe-modal-size--full) {
+  $chrome: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom) + #{$viewport-gap-y * 2});
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - #{$chrome});
+  max-height: calc(100dvh - #{$chrome});
+  > .ipe-modal-modal__header,
+  > .ipe-modal-modal__footer {
+    flex: none;
+  }
+  > .ipe-modal-modal__content {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+}
+
 /* Draggable windows: a grab cursor on the header and a handle centred on its top edge */
 .ipe-modal-modal.ipe-is-draggable .ipe-modal-modal__header {
   position: relative;
@@ -354,6 +374,7 @@ body.ipe-modal-no-scroll {
       max-width: none;
       height: 100vh;
       height: 100dvh;
+      max-height: none;
       margin: 0;
       border: 0;
       border-radius: 0;

@@ -196,25 +196,13 @@
   }
 }
 
-// The modal caps a floating window (modal style.scss)
+// The modal caps floating and default windows at the viewport height (modal style.scss). Phones
+// get the full-screen layout below instead.
 .ipe-modal-modal.ipe-no-backdrop > .ipe-quick-edit:not(.ipe-is-resized) {
   @include quick-edit-capped;
 }
-
-// The default window is capped here, with the modal's vertical gap ($viewport-gap-y, 20px) above
-// and below it inside the safe areas, as `.ipe-is-fixed-height`. Uncapped, the notices on a short
-// screen push the buttons off it. Phones get the full-screen layout below instead.
 @media not all and (max-width: 600px) {
   .ipe-modal-modal:not(.ipe-no-backdrop) > .ipe-quick-edit {
-    $chrome: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom) + 40px);
-    display: flex;
-    flex-direction: column;
-    max-height: calc(100vh - #{$chrome});
-    max-height: calc(100dvh - #{$chrome});
-    > .ipe-modal-modal__header,
-    > .ipe-modal-modal__footer {
-      flex: none;
-    }
     @include quick-edit-capped;
   }
 }
