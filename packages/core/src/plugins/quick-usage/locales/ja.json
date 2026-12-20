@@ -1,11 +1,11 @@
 {
-  "templates": "使用されているテンプレート",
+  "templates": "参照読み込みされているページ",
   "images": "使用されているファイル",
   "backlinks": "リンク元",
   "loadMore": "さらに読み込む",
   "empty": "ありません。",
   "tab": {
-    "templates": "テンプレート",
+    "templates": "参照読み込み",
     "images": "ファイル",
     "backlinks": "リンク元"
   },
