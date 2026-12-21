@@ -475,6 +475,10 @@ body.ipe-modal-no-scroll {
   border-bottom: 2px solid var(--ipe-color-border);
 }
 .ipe-modal-modal__title {
+  /* A grid item keeps its content's width by default: an unbreakable title (a page named with a
+     long run of "!") would push the close button out of the window */
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--ipe-font-display);
   font-size: 1.125rem;
   font-weight: 800;
