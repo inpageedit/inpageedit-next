@@ -15,6 +15,7 @@ import {
   OTHER_CATEGORY,
   packageCategories,
 } from './categories'
+import { packagePeople } from './people'
 import './style.scss'
 
 type Filter = 'all' | 'installed' | 'available'
@@ -242,7 +243,7 @@ function PluginList(props: {
         p?.name,
         descriptionOf(row),
         p?.description,
-        p?.author,
+        ...packagePeople(p),
         row.registryUrl,
         ...packageCategories(p).map(categoryLabel),
       ]
@@ -476,8 +477,12 @@ function PluginList(props: {
           </Show>
           <div class="ipeps-plugin-meta">
             <span class="ipeps-plugin-id">{row.id}</span>
-            <Show when={row.pkg?.author}>
-              <span class="ipeps-author">{row.pkg!.author}</span>
+            <Show when={packagePeople(row.pkg).join(', ')}>
+              {(people) => (
+                <span class="ipeps-author" title={people()}>
+                  {people()}
+                </span>
+              )}
             </Show>
             <Show when={row.pkg?.license}>
               <span class="ipeps-license">{row.pkg!.license}</span>

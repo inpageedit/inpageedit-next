@@ -209,6 +209,7 @@ function npmPackage(info: NpmPluginInfo): MarketPackage {
     version: info.version,
     description: info.description,
     author: info.author,
+    contributors: info.contributors,
     license: info.license,
     homepage: info.homepage,
     repository: info.repository,
