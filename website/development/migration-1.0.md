@@ -616,7 +616,7 @@ npm publish
 | `name` | string | 必填，显示名称 |
 | `version` | string | 必填 |
 | `description`、`author`、`license`、`homepage`、`repository` | string? | 展示用 |
-| `categories` | string[]? | 分类，取自 `$ipe.categories`。插件市场按 `editor`（编辑器）、`toolbox`（工具盒）、`administration`（管理）、`theme`（主题，`skin` 同义）、`fun`（娱乐）筛选，一个插件可以出现在多个分类中；其他值照原样显示，归入「其他」 |
+| `categories` | string[]? | 分类，取自 `$ipe.categories`。插件市场按 `editor`（编辑器）、`toolbox`（工具盒）、`administration`（管理）、`theme`（主题，`skin` 同义）、`language-pack`（语言包）、`fun`（娱乐）筛选，一个插件可以出现在多个分类中；其他值照原样显示，归入「其他」 |
 | `category` | string? | `categories` 的第一项，供只读单个分类的 1.0.x 使用 |
 | `i18n` | `Record<string, { name?, description? }>`? | 名称和描述的翻译，按语言代码，取自 `$ipe.i18n`。插件市场按界面语言的回退链（如 `zh-tw` → `zh-hant` → `zh-hans`）选取，没有时用 `name`、`description` |
 | `verified` | boolean? | 精选。只有官方索引的包会显示认证标记 |

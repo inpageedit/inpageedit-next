@@ -1055,7 +1055,7 @@ homepage?, repository?, category?, categories?, i18n?, verified?, insecure?, dep
 peer_dependencies?, source }] }`; `source` is `{ type: 'npm', package, manifest: { entry, styles? } }`
 or `{ type: 'files', loader: { kind: 'autoload' | 'module' | 'umd' | 'styles', entry?, styles?,
 main_export? } }`. `categories` filter the market (`editor`, `toolbox`, `administration`, `theme`
-(`skin` too), `fun`); `i18n` is `{ [locale]: { name?, description? } }`. A package declares both in
+(`skin` too), `language-pack`, `fun`); `i18n` is `{ [locale]: { name?, description? } }`. A package declares both in
 `$ipe.categories` and `$ipe.i18n`.
 
 ---

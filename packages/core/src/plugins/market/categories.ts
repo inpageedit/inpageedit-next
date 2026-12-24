@@ -1,7 +1,14 @@
 import type { MarketPackage } from './schema'
 
 /** Categories with a label and a filter of their own; shared with the official registry's landing page. */
-export const KNOWN_CATEGORIES = ['editor', 'toolbox', 'administration', 'theme', 'fun'] as const
+export const KNOWN_CATEGORIES = [
+  'editor',
+  'toolbox',
+  'administration',
+  'theme',
+  'language-pack',
+  'fun',
+] as const
 export type KnownCategory = (typeof KNOWN_CATEGORIES)[number]
 /** Filter value of plugins in no known category */
 export const OTHER_CATEGORY = 'other'

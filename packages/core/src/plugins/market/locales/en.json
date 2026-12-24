@@ -168,6 +168,7 @@
     "toolbox": "Toolbox",
     "administration": "Administration",
     "theme": "Theme",
+    "language-pack": "Language pack",
     "fun": "Fun",
     "other": "Other",
     "filterBy": "Show {category} plugins"

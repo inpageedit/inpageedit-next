@@ -28,7 +28,7 @@ title: 上架官方注册表
 3. **本地调试。** 运行 `pnpm dev`，在插件市场的「插件源（高级）」中添加 `http://localhost:1029/registry.v2.json`，就能在任意装有 IPE 1.0 的 wiki 上安装、测试本地的插件。改完代码刷新页面即可。
 
 4. **填写 `package.json`。** `$ipe` 字段描述插件怎样加载，`peerDependencies` 声明兼容的 IPE 版本（见[下文](#声明兼容的版本)）。字段说明见[仓库 README](https://github.com/inpageedit/plugin-registry#插件配置)，在 VS Code 中编辑时有 JSON Schema 提示。
-   - `$ipe.categories`：分类，可以写多个，插件会出现在每个分类的筛选中。插件市场认识 `editor`、`toolbox`、`administration`、`theme`（纯外观的主题插件用它，`skin` 同义）、`fun`。
+   - `$ipe.categories`：分类，可以写多个，插件会出现在每个分类的筛选中。插件市场认识 `editor`、`toolbox`、`administration`、`theme`（纯外观的主题插件用它，`skin` 同义）、`language-pack`（语言包）、`fun`。
    - `$ipe.i18n`：名称和描述的翻译，按语言代码，例如 `{ "zh-hans": { "name": "快速巡查", "description": "……" } }`。没有对应语言时显示 `package.json` 的 `name` 和 `description`。
 
 5. **提交 PR。** `pnpm run build` 通过后向仓库提交 Pull Request。
