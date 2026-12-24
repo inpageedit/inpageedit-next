@@ -1,6 +1,8 @@
 // MediaWiki's diff table markup, coloured by the IPE tokens so it reads in both themes.
-// The wiki's own diff styles may load too; these selectors are scoped to win over them.
-.ipe-diff {
+// The wiki's own diff styles load too, and skins and site CSS colour the same classes with the
+// page's theme, which may differ from IPE's (Fandom: `.theme-… .diff td.diff-addedline .diffchange`).
+// `:not(#ipe-_)` lifts every rule to id specificity so no mix of the two is left unreadable.
+.ipe-diff:not(#ipe-_) {
   width: 100%;
   table-layout: fixed;
   border-collapse: separate;
@@ -86,6 +88,7 @@
     color: var(--ipe-color-muted);
   }
   .diffchange {
+    color: inherit;
     font-weight: 700;
     text-decoration: none;
     border-radius: calc(var(--ipe-radius) * 0.375);
@@ -184,7 +187,7 @@
   }
 }
 
-.ipe-diff .ipe-diff-inline {
+.ipe-diff:not(#ipe-_) .ipe-diff-inline {
   font-size: 0.95em;
   line-height: 1.6;
   overflow-wrap: anywhere;
