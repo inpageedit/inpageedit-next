@@ -205,7 +205,7 @@
     line-height: 1.5;
   }
   // "v1.1.0 · author · MIT": one muted line, dot-separated
-  // "id · author · MIT · registry": one muted line; only the registry name shrinks (ellipsis)
+  // "id · author · MIT · registry": one muted line; only the people and the registry name shrink (ellipsis)
   .ipeps-plugin-meta,
   .ipeps-item-meta {
     display: flex;
@@ -274,7 +274,7 @@
       color: var(--ipe-color-warning);
     }
   }
-  .ipeps-plugin-meta > .ipeps-registry {
+  .ipeps-plugin-meta > :is(.ipeps-author, .ipeps-registry) {
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
