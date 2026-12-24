@@ -515,7 +515,7 @@ import("http://localhost:5173/src/index.ts").then((m) => (window.__IPE_MODULES__
 
 - **`$ipe.entry`**：构建产物中的 ESM 入口，默认导出插件。这里是 npm 包的 `$ipe` 格式；registry monorepo 中自托管插件的写法见[registry v2 字段参考](#registry-v2-fields)。
 - **`$ipe.styles`**：随插件加载的样式表；插件没有 CSS 时省略这个字段。
-- **展示信息**：插件市场显示 `name`、`description`、`author`、`repository`、`homepage`，`$ipe` 中不需要重复。
+- **展示信息**：插件市场显示 `name`、`description`、`author`、`contributors`、`repository`、`homepage`，`$ipe` 中不需要重复。
 - **`peerDependencies`**：`@inpageedit/core` / `@inpageedit/engine` 与用户正在运行的 IPE 版本比较，其他包名与已安装插件的包名比较。规则见[声明兼容的版本](../plugins/thirdparty/contributing.md#声明兼容的版本)。注意 `^1.0.0` 不匹配 `1.0.0-alpha.0` 这样的预发布版本。
 - **命名**：包名建议用 `ipe-plugin-*`，`keywords` 中包含 `ipe-plugin`，方便在 npm 上被找到。
 
@@ -616,6 +616,7 @@ npm publish
 | `name` | string | 必填，显示名称 |
 | `version` | string | 必填 |
 | `description`、`author`、`license`、`homepage`、`repository` | string? | 展示用 |
+| `contributors` | string[]? | 贡献者的名字，取自 `package.json` 的 `contributors`。插件市场把它们列在 `author` 之后，同名只显示一次 |
 | `categories` | string[]? | 分类，取自 `$ipe.categories`。插件市场按 `editor`（编辑器）、`toolbox`（工具盒）、`administration`（管理）、`theme`（主题，`skin` 同义）、`fun`（娱乐）筛选，一个插件可以出现在多个分类中；其他值照原样显示，归入「其他」 |
 | `category` | string? | `categories` 的第一项，供只读单个分类的 1.0.x 使用 |
 | `i18n` | `Record<string, { name?, description? }>`? | 名称和描述的翻译，按语言代码，取自 `$ipe.i18n`。插件市场按界面语言的回退链（如 `zh-tw` → `zh-hant` → `zh-hans`）选取，没有时用 `name`、`description` |

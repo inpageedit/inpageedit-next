@@ -1026,12 +1026,12 @@ All default on. `setDefaults('loader', { quickMove: false })` for a site default
 }
 ```
 
-| Field                                                     | Note                                                                                                                                                                                                                        |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `$ipe.entry`                                              | ESM module whose default export is the plugin, relative to the package root                                                                                                                                                 |
-| `$ipe.styles`                                             | stylesheets loaded with it; omit when there is no CSS                                                                                                                                                                       |
-| `name`, `description`, `author`, `repository`, `homepage` | shown in the market                                                                                                                                                                                                         |
-| `peerDependencies`                                        | `@inpageedit/core` / `@inpageedit/engine` are checked against the running IPE; other names against installed plugins' package names. Unsatisfied: install refused. Prerelease IPE only matches ranges with a prerelease tag |
+| Field                                                                     | Note                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$ipe.entry`                                                              | ESM module whose default export is the plugin, relative to the package root                                                                                                                                                 |
+| `$ipe.styles`                                                             | stylesheets loaded with it; omit when there is no CSS                                                                                                                                                                       |
+| `name`, `description`, `author`, `contributors`, `repository`, `homepage` | shown in the market                                                                                                                                                                                                         |
+| `peerDependencies`                                                        | `@inpageedit/core` / `@inpageedit/engine` are checked against the running IPE; other names against installed plugins' package names. Unsatisfied: install refused. Prerelease IPE only matches ranges with a prerelease tag |
 
 ```ts
 // vite.config.ts
@@ -1050,7 +1050,8 @@ export default defineConfig({ plugins: [ipePlugin()] }) // ipePlugin({ entry: 's
 - Users get updates within the installed major (`^<version>`); a new major needs confirmation.
 
 Registry v2 (for your own market index): `{ manifest_version: 2, name, base_url?, homepage?,
-maintainers?, repository?, packages: [{ id, name, version, description?, author?, license?,
+maintainers?, repository?, packages: [{ id, name, version, description?, author?,
+contributors?, license?,
 homepage?, repository?, category?, categories?, i18n?, verified?, insecure?, deprecated?, package_name?,
 peer_dependencies?, source }] }`; `source` is `{ type: 'npm', package, manifest: { entry, styles? } }`
 or `{ type: 'files', loader: { kind: 'autoload' | 'module' | 'umd' | 'styles', entry?, styles?,

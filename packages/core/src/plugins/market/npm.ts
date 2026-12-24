@@ -1,4 +1,5 @@
 import { compareVersions, parseVersion, satisfies } from './peer-deps'
+import { personName } from './people'
 
 /** `package.json#$ipe`: how the store loads an npm package. */
 export interface IPEPackageManifest {
@@ -17,6 +18,7 @@ export interface NpmPluginInfo {
   manifest: IPEPackageManifest
   description?: string
   author?: string
+  contributors?: string[]
   license?: string
   homepage?: string
   repository?: string
@@ -75,8 +77,6 @@ interface Packument {
   versions?: Record<string, { deprecated?: string; peerDependencies?: Record<string, string> }>
 }
 
-const personName = (p: unknown) =>
-  typeof p === 'string' ? p : (p as { name?: string } | undefined)?.name
 const urlOf = (r: unknown) => (typeof r === 'string' ? r : (r as { url?: string } | undefined)?.url)
 
 /**
@@ -137,6 +137,9 @@ export function readPluginPackage(pkg: any, label: string): NpmPluginInfo {
     manifest: { entry: manifest.entry, styles: manifest.styles ?? [] },
     description: pkg.description,
     author: personName(pkg.author),
+    contributors: Array.isArray(pkg.contributors)
+      ? pkg.contributors.map(personName).filter((name: string | undefined) => !!name)
+      : undefined,
     license: pkg.license,
     homepage: pkg.homepage,
     repository: urlOf(pkg.repository),
