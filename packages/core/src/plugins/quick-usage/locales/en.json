@@ -1,11 +1,11 @@
 {
-  "templates": "Templates Used",
+  "templates": "Pages Transcluded",
   "images": "Files Used",
   "backlinks": "Pages Linking Here",
   "loadMore": "Load more",
   "empty": "None.",
   "tab": {
-    "templates": "Templates",
+    "templates": "Transclusions",
     "images": "Files",
     "backlinks": "Links here"
   },

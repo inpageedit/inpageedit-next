@@ -12,7 +12,7 @@ title: 使用情况 Quick Usage
 
 目标 `target` 可以是 `{ pageId }`、`{ title }` 或 `{ revision }`，按此优先级取用（使用情况按页面统计；只有前两者都没给时才用修订版本确定页面）。页面不存在时返回空数组。
 
-- `templates(target)`：页面嵌入的模板，返回 `{ ns, title }[]`。
+- `templates(target)`：页面嵌入的页面（不只是模板），返回 `{ ns, title }[]`。
 - `images(target)`：页面使用的文件，返回 `{ ns, title }[]`。
 - `files(target)`：页面使用的文件及其信息，按标题排序，返回 `{ title, filename, missing, fileUrl?, thumbUrl?, mime? }[]`。`missing` 表示本站和共享文件仓库都没有这个文件。
 - `filesPage(target, cursor?, limit = 50)`：分页取文件，返回 `{ files, cursor? }`。把 `cursor` 传回去取下一页，最后一页为 `undefined`。图集选项卡用它每次显示 50 个。
@@ -20,7 +20,7 @@ title: 使用情况 Quick Usage
 
 ## `quickUsageUI`（core，界面）
 
-- `show(kind, target)`：打开独立的列表窗口（无遮罩、可拖动，标题带页面名），`kind` 为 `'templates'`、`'images'` 或 `'backlinks'`，返回窗口。快速编辑窗口里的「模板」「文件」「链入」选项卡由本插件通过 [`view.addTab`](/development/api-references/features/quick-edit#选项卡) 注册，不经过此方法。
+- `show(kind, target)`：打开独立的列表窗口（无遮罩、可拖动，标题带页面名），`kind` 为 `'templates'`、`'images'` 或 `'backlinks'`，返回窗口。快速编辑窗口里的「嵌入」「文件」「链入」选项卡由本插件通过 [`view.addTab`](/development/api-references/features/quick-edit#选项卡) 注册，不经过此方法。
 - `showTemplates(target)`、`showImages(target)`、`showBacklinks(target)`：分别等价于以对应的 `kind` 调用 `show`。
 
 快速编辑在编辑旧版本时，传给使用情况的 `target` 带上 `revision`（官方实现仍显示页面当前的使用情况，与 MediaWiki 一致）。
@@ -31,14 +31,14 @@ title: 使用情况 Quick Usage
 | ------------------ | --------- | ------------------------------------------------------------------------ |
 | `quick-usage/load` | `payload` | **拦截**。`templates`、`images`、`filesPage`、`backlinks` 取数据之前触发 |
 
-`payload` 为 `{ kind, target, load }`，`kind` 是 `'templates'`、`'images'`、`'files'` 或 `'backlinks'`；`files` 另有 `cursor`、`limit`，`backlinks` 另有 `limit`。`load()` 负责取数据，返回值与对应方法相同。官方界面里，「模板」选项卡对应 `templates`，「文件」选项卡（图集）对应 `files`，「链入」选项卡对应 `backlinks`；`images`（只有文件标题的列表）不在官方界面中使用。监听器可以：
+`payload` 为 `{ kind, target, load }`，`kind` 是 `'templates'`、`'images'`、`'files'` 或 `'backlinks'`；`files` 另有 `cursor`、`limit`，`backlinks` 另有 `limit`。`load()` 负责取数据，返回值与对应方法相同。官方界面里，「嵌入」选项卡对应 `templates`，「文件」选项卡（图集）对应 `files`，「链入」选项卡对应 `backlinks`；`images`（只有文件标题的列表）不在官方界面中使用。监听器可以：
 
 - 替换 `payload.load`，用自己的方式取数据（不再请求官方接口）；
 - 包装原来的 `load`，在官方结果上加工；
 - 不处理时什么都不做，交回官方；返回 `true` 或字符串则中止，字符串作为错误信息显示在选项卡里。
 
 ```ts
-// 编辑旧版本时，「模板」显示那个版本用到的模板。
+// 编辑旧版本时，「嵌入」显示那个版本嵌入的页面。
 // 注意：action=parse 会把那个版本整页解析一遍，是较重的请求，每次打开选项卡都会发出
 ctx.on('quick-usage/load', (payload) => {
   if (payload.kind !== 'templates' || !payload.target.revision) return
