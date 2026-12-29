@@ -4,7 +4,13 @@ import type { MarketPackage } from './schema'
 export function personName(person: unknown): string | undefined {
   const raw = typeof person === 'string' ? person : (person as { name?: unknown } | null)?.name
   if (typeof raw !== 'string') return
-  return raw.replace(/\s*(<[^>]*>|\([^)]*\))\s*/g, ' ').trim() || undefined
+  // Two linear passes: `\s*(…)\s*` in one regex backtracks quadratically on long runs of spaces
+  return (
+    raw
+      .replace(/<[^>]*>|\([^)]*\)/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim() || undefined
+  )
 }
 
 /** The author, then the contributors, each name once (case-insensitive). */
