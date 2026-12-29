@@ -274,11 +274,17 @@ export class QuickDiffUIService extends Service {
     const { data, layout } = result
     const fromIsText = compare.fromtext !== undefined
     const toIsText = compare.totext !== undefined
-    const side = (title?: string, revid?: number, isText?: boolean) =>
-      `${title}${revid && !isText ? ` (${revid})` : ''}`
+    // Revisions and both titles are in the table header; the window title only names the page
     modal.setTitle(
-      data.fromtitle && data.totitle
-        ? `${side(data.fromtitle, data.fromrevid, fromIsText)} ⇔ ${side(data.totitle, data.torevid, toIsText)}`
+      data.fromtitle && data.fromtitle === data.totitle
+        ? modalNode(
+            () => [
+              this.$('differences'),
+              ': ',
+              <span class="ipe-title-page">{data.totitle}</span>,
+            ],
+            modal
+          )
         : this.$('differences')
     )
     const quickEditUI = this.ctx.get('quickEditUI')
