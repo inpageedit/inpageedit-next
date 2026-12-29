@@ -210,13 +210,20 @@ export function createWikiPageModel(api: ApiClient): WikiPageConstructor {
       })
     }
     async edit(payload: WikiPageActionEditRequest & MwApiParams) {
+      const loaded = this.revisions[0]
+      // An old revision (?oldid=) is edited on top of the latest revision at fetch time, as
+      // MediaWiki's EditPage does. Its own timestamp as basetimestamp would report every later
+      // revision as an edit conflict, so send baserevid (MW 1.35+) alone: given both,
+      // MediaWiki checks both.
+      const isOld = !!loaded?.revid && !!this.lastrevid && loaded.revid !== this.lastrevid
       const response = await this.api.postWithEditToken<{ edit: WikiPageActionEditResult }>({
         action: 'edit',
         title: this.title,
         // Must be the fetch time, not `touched`: MediaWiki reports `pagedeleted` for deletions after it.
         // Blank pages were never fetched, so they send neither timestamp.
         starttimestamp: this.fetchedAt,
-        basetimestamp: this.revisions[0]?.timestamp,
+        basetimestamp: isOld ? undefined : loaded?.timestamp,
+        baserevid: isOld ? this.lastrevid : undefined,
         ...payload,
       })
       if (response.data?.edit?.result === 'Success') {

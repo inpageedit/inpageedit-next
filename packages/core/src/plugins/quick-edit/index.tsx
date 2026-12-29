@@ -670,22 +670,22 @@ export class QuickEditUIService extends Service {
     }
     this.views.add(view)
 
-    modal.setTitle(
-      modalNode(() => {
-        version()
-        const heading = isNewSection
-          ? $('title.newSection')
-          : session.page.isNew
-            ? $('title.create')
-            : $('title.edit')
-        return [
-          heading,
-          ': ',
-          <span class="ipe-title-page">{session.page.title}</span>,
-          session.revision?.isOld ? ` (${$('revision', { id: session.revision.id })})` : '',
-        ]
-      }, modal)
-    )
+    // A component body runs once: the title is an accessor so it follows a refreshed session
+    const title = () => {
+      version()
+      const heading = isNewSection
+        ? $('title.newSection')
+        : session.page.isNew
+          ? $('title.create')
+          : $('title.edit')
+      return [
+        heading,
+        ': ',
+        <span class="ipe-title-page">{session.page.title}</span>,
+        session.revision?.isOld ? ` (${$('revision', { id: session.revision.id })})` : '',
+      ]
+    }
+    modal.setTitle(modalNode(() => <>{title()}</>, modal))
     modal.setContent(content)
 
     let saving = false
