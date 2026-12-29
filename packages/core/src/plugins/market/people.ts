@@ -4,10 +4,11 @@ import type { MarketPackage } from './schema'
 export function personName(person: unknown): string | undefined {
   const raw = typeof person === 'string' ? person : (person as { name?: unknown } | null)?.name
   if (typeof raw !== 'string') return
-  // Two linear passes: `\s*(…)\s*` in one regex backtracks quadratically on long runs of spaces
+  // Each pass is linear. Do not widen to `<[^>]*>` or wrap in `\s*(…)\s*`: they backtrack
+  // quadratically on long runs of `<` or spaces, and registry data is untrusted.
   return (
     raw
-      .replace(/<[^>]*>|\([^)]*\)/g, ' ')
+      .replace(/<[^<>]*>|\([^()]*\)/g, ' ')
       .replace(/\s+/g, ' ')
       .trim() || undefined
   )
