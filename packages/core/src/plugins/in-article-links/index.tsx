@@ -1,11 +1,5 @@
 import { onWikipageContent } from '../../bootstrap/mw-hook'
-import {
-  Service,
-  Schema,
-  type SchemaOutput,
-  type InPageEdit,
-  type WikiLinkMetadata,
-} from '@inpageedit/engine'
+import { Service, Schema, type InPageEdit, type WikiLinkMetadata } from '@inpageedit/engine'
 import { createSignal, onSettled, Show } from 'solid-js'
 import { render } from '@solidjs/web'
 import type { CustomPanelForm } from '../preferences-ui'
@@ -23,7 +17,15 @@ export interface InArticleLink extends WikiLinkMetadata {
   redlink: boolean
 }
 
-export type InArticleLinkAction = 'quickEdit' | 'quickDiff'
+/** `id` of the link kind a clicked button belongs to: the built-in two, or a registered one */
+export type InArticleLinkAction = 'quickEdit' | 'quickDiff' | (string & {})
+
+export interface InArticleLinkKind {
+  /** Passed as `action` to `in-article-links/anchor-clicked` */
+  id: string
+  /** The button to insert after the link, or null to leave this link alone */
+  create(info: InArticleLink): HTMLElement | null
+}
 
 declare module '@inpageedit/engine' {
   interface InPageEdit {
@@ -35,7 +37,7 @@ declare module '@inpageedit/engine' {
       anchor: HTMLAnchorElement
       info: InArticleLink
     }): void
-    /** A quick-edit or quick-diff link added next to `anchor` was clicked */
+    /** A button added next to `anchor` was clicked; `action` is its kind's `id` */
     'in-article-links/anchor-clicked'(payload: {
       anchor: HTMLAnchorElement
       info: InArticleLink
@@ -59,8 +61,9 @@ const CONTENT_SELECTOR = '#mw-content-text'
 const DECORATE_SELECTOR = `${CONTENT_SELECTOR}, #mw-revision-nav`
 
 /**
- * Adds quick-edit links after edit links and quick-diff links after diff links in the page
- * content. Each kind appears only while its UI plugin (`quickEditUI` / `quickDiffUI`) is loaded.
+ * Adds buttons after links in the page content: quick edit after edit links and quick diff after
+ * diff links, each while its UI plugin (`quickEditUI` / `quickDiffUI`) is loaded, and whatever
+ * other plugins add with `register()`.
  */
 export class InArticleLinksService extends Service {
   static inject = ['wikiTitle', 'currentPage', 'dom', 'preferences', 'i18n']
@@ -107,18 +110,29 @@ export class InArticleLinksService extends Service {
         render(() => this.Demo(form), container)
       )
     })
-    ctx.inject(['quickEditUI'], (ctx) =>
-      this.decorate(ctx, 'quickEdit', ['quickEdit', 'redlinks'], (info) => {
-        const target = quickEditTargetFromLink(info, { redlinks: this.prefs.get('redlinks') })
-        return target && ctx.quickEditUI.createLink(target, { label: '' })
+    ctx.inject(['quickEditUI'], (ctx) => {
+      const refresh = this.decorate(ctx, {
+        id: 'quickEdit',
+        create: (info) => {
+          if (!this.prefs.get('quickEdit')) return null
+          const target = quickEditTargetFromLink(info, { redlinks: this.prefs.get('redlinks') })
+          return target && ctx.quickEditUI.createLink(target, { label: '' })
+        },
       })
-    )
-    ctx.inject(['quickDiffUI'], (ctx) =>
-      this.decorate(ctx, 'quickDiff', ['quickDiff'], (info) => {
-        const compare = compareFromLink(info)
-        return compare && ctx.quickDiffUI.createLink(compare, { label: '' })
+      ctx.preferences.watch('inArticleLinks', 'quickEdit', refresh)
+      ctx.preferences.watch('inArticleLinks', 'redlinks', refresh)
+    })
+    ctx.inject(['quickDiffUI'], (ctx) => {
+      const refresh = this.decorate(ctx, {
+        id: 'quickDiff',
+        create: (info) => {
+          if (!this.prefs.get('quickDiff')) return null
+          const compare = compareFromLink(info)
+          return compare && ctx.quickDiffUI.createLink(compare, { label: '' })
+        },
       })
-    )
+      ctx.preferences.watch('inArticleLinks', 'quickDiff', refresh)
+    })
   }
 
   /**
@@ -216,16 +230,17 @@ export class InArticleLinksService extends Service {
   }
 
   /**
-   * Insert a link built by `create` after every matching anchor of the content, on start and
-   * after SPA navigation; rebuilt when one of `keys` (or `enable`) changes. All links belong
-   * to `ctx`, so they disappear with the UI plugin that `ctx` was injected for.
+   * Insert `kind.create(info)` after every wiki link of the content, now and again after SPA
+   * navigation, content MediaWiki replaces, and toggling `enable`. A kind registered after the
+   * first scan works the same: anchors are parsed once and cached. The buttons are removed with
+   * the caller. Returns a function that rebuilds them, for when the caller's own settings change.
    */
-  private decorate(
-    ctx: InPageEdit,
-    action: InArticleLinkAction,
-    keys: (keyof SchemaOutput<typeof Preferences>)[],
-    create: (info: InArticleLink) => HTMLElement | null
-  ) {
+  register(kind: InArticleLinkKind): () => void {
+    return this.decorate(this.ctx, kind)
+  }
+
+  /** `register()` with an explicit owner: the built-in kinds belong to their UI plugin's context */
+  private decorate(ctx: InPageEdit, { id: action, create }: InArticleLinkKind): () => void {
     let removers: (() => void)[] = []
     const clear = () => {
       removers.forEach((remove) => remove())
@@ -233,7 +248,7 @@ export class InArticleLinksService extends Service {
     }
     const refresh = () => {
       clear()
-      if (!this.prefs.get('enable') || !this.prefs.get(action)) return
+      if (!this.prefs.get('enable')) return
       for (const info of [...document.querySelectorAll(DECORATE_SELECTOR)].flatMap((parent) =>
         this.scanAnchors(parent)
       )) {
@@ -252,7 +267,7 @@ export class InArticleLinksService extends Service {
       }
     }
 
-    for (const key of ['enable', ...keys]) ctx.preferences.watch('inArticleLinks', key, refresh)
+    ctx.preferences.watch('inArticleLinks', 'enable', refresh)
     // The router may swap the content right after pushState: scan on the next frame
     let frame = 0
     ctx.effect(() => () => cancelAnimationFrame(frame))
@@ -273,6 +288,7 @@ export class InArticleLinksService extends Service {
         document.addEventListener('DOMContentLoaded', refresh, { once: true })
         return () => document.removeEventListener('DOMContentLoaded', refresh)
       })
+    return refresh
   }
 }
 

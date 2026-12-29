@@ -952,14 +952,26 @@ package name as id.
 | `parseAnchor(a)`                | `InArticleLink \| null` (cached per element): `WikiLinkMetadata` + `anchor`, `kind: 'normal' \| 'mw:File'`, `external`, `redlink` |
 | `scanAnchors(parent?, filter?)` | `InArticleLink[]` (default parent: page content)                                                                                  |
 | `prefs`                         | handle of `inArticleLinks`                                                                                                        |
+| `register({ id, create })`      | add your own kind of button: `create(info)` returns an element to insert after the link, or `null`; returns `refresh()`           |
 
-Its link buttons have class `ipe-in-article-link`. Add your own next to a link with
-`ctx.mount(anchor, ctx.quickEditUI.createLink({ title }), 'after')`.
+Its link buttons have class `ipe-in-article-link`. `register()` inserts after every wiki link
+of the content, rescans after SPA navigation, replaced content and the `enable` switch, and
+removes its buttons with the caller. Registering late (store plugins) is fine: anchors are
+parsed once and cached. Gate on your own preference inside `create` and call `refresh()` when it
+changes:
 
-| Event                             | Args                                                          |
-| --------------------------------- | ------------------------------------------------------------- |
-| `in-article-links/anchor-parsed`  | `{ anchor, info }`                                            |
-| `in-article-links/anchor-clicked` | `{ anchor, info, event, action: 'quickEdit' \| 'quickDiff' }` |
+```ts
+const refresh = ctx.inArticleLinks.register({
+  id: 'quickHistory',
+  create: (info) => (prefs.get('enable') && info.action === 'history' ? myButton(info) : null),
+})
+ctx.preferences.watch('myPlugin', 'enable', refresh)
+```
+
+| Event                             | Args                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| `in-article-links/anchor-parsed`  | `{ anchor, info }`                                                           |
+| `in-article-links/anchor-clicked` | `{ anchor, info, event, action }`: `'quickEdit'`, `'quickDiff'` or your `id` |
 
 ---
 
