@@ -44,7 +44,12 @@ export type * from './plugins/market'
 export type * from './plugins/pref-sync'
 export type * from './plugins/analytics'
 // Type-only: a value export would pull the lazily loaded plugin into the main chunk
-export type { InArticleLinksService, InArticleLink } from './plugins/in-article-links'
+export type {
+  InArticleLinksService,
+  InArticleLink,
+  InArticleLinkAction,
+  InArticleLinkKind,
+} from './plugins/in-article-links'
 
 export const BROWSER_BUILTIN_SERVICES = ['dom', 'resourceLoader', 'modal', 'theme', 'currentPage']
 
