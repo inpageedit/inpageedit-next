@@ -43,6 +43,8 @@ export const MarketPackageSchema = Schema.object({
   version: Schema.string().required(),
   description: optionalString,
   author: optionalString,
+  /** Names from package.json `contributors`; shown after the author */
+  contributors: nullish(Schema.array(Schema.string())),
   license: optionalString,
   homepage: optionalString,
   repository: optionalString,
