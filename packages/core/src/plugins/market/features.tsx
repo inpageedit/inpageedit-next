@@ -5,6 +5,7 @@ import { render, type JSX } from '@solidjs/web'
 import { Endpoints } from '../../constants/endpoints'
 import { loaderIdOf, NPM_SOURCE, type MarketService } from './index'
 import { fromScript } from './guards'
+import { localizedField } from './categories'
 import './style.scss'
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -124,6 +125,7 @@ function FeaturesApp(props: { ctx: InPageEdit; store: MarketService }) {
     ctx.$(`market.${key}`, params)
   )
   const text = (key?: string) => (key ? (version(), ctx.i18n.text(key)) : undefined)
+  const chain = () => (version(), ctx.i18n.localeChain)
 
   const [busy, setBusy] = createSignal<string>()
   const run = async (id: string, task: () => Promise<unknown>) => {
@@ -199,8 +201,8 @@ function FeaturesApp(props: { ctx: InPageEdit; store: MarketService }) {
                   <SwitchRow
                     ctx={ctx}
                     id={id}
-                    title={state()?.pkg?.name || p.id}
-                    description={state()?.pkg?.description ?? source}
+                    title={localizedField(state()?.pkg, 'name', chain()) || p.id}
+                    description={localizedField(state()?.pkg, 'description', chain()) ?? source}
                     problem={problemOf(p.registry, p.id)}
                     settings={store.settingsOf(p.registry, p.id)}
                     busy={busy() === id}
