@@ -421,7 +421,7 @@ function PreviewCategories(props: {
   const visible = () => (props.categories ?? []).filter((c) => !c.hidden)
   return (
     <Show when={visible().length}>
-      <div class="catlinks ipe-quick-preview__categories">
+      <div class="ipe-quick-preview__categories">
         {props.ctx.$('quickPreviewUI.categories')}:{' '}
         <ul>
           <For each={visible()}>
