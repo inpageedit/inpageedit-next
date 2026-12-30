@@ -178,7 +178,7 @@ export class QuickDiffUIService extends Service {
       <div class="ipe-diff-layout">
         <label>
           <input
-            class="ipe-diff-layout__switch"
+            class="ipe-switch"
             type="checkbox"
             role="switch"
             checked={result.layout === 'inline'}
