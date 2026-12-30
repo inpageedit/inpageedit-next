@@ -32,7 +32,7 @@ it('localizes installed plugin metadata and updates it when the language changes
             version: '1.0.0',
             i18n: {
               'zh-hans': { name: '插件名称', description: '插件说明' },
-              'zh-hant': { name: '外掛名稱' },
+              'zh-hant': { name: '外掛名稱', description: undefined },
             },
             source: {
               type: 'files',
