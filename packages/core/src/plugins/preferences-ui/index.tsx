@@ -16,6 +16,7 @@ import { Tabs } from '../../ui/Tabs'
 import { keyComboLabel } from '../../ui/KeyCombo'
 import { sharedKeyCombos, withoutKeyCombos } from '../../utils/key-combo'
 import { withLocales } from '../../utils/locales'
+import { localizedField } from '../market/categories'
 import { compareVersions, parseVersion } from '../market/peer-deps'
 import { PreferenceFieldView, templateProblems, type FieldModel } from './fields'
 import en from './locales/en.json'
@@ -385,7 +386,9 @@ export class PreferencesUIService extends Service {
     /** Name of the market plugin found in `scopes`, if one defined it */
     const pluginName = (scopes: object[]) => {
       const owner = store?.pluginOf(scopes)
-      return owner && (store!.getState(owner.registry, owner.id)?.pkg?.name ?? owner.id)
+      return owner && (
+        localizedField(store!.getState(owner.registry, owner.id)?.pkg, 'name', (version(), ctx.i18n.localeChain)) || owner.id
+      )
     }
     /**
      * The tab of a form: its category; without one, "general", except for a market
