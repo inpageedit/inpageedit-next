@@ -169,27 +169,14 @@ export class QuickDiffUIService extends Service {
     }
   }
 
-  private rememberLayout(layout: DiffLayout) {
-    void this.prefs.set('layout', layout).catch(() => {})
-  }
-
-  private layoutPicker(result: DiffComparison, change: (layout: DiffLayout) => void) {
+  /** The layout is chosen in the preferences: a switch here would take a line above every diff. */
+  private inlineNotice(result: DiffComparison) {
     return (
-      <div class="ipe-diff-layout">
-        <label>
-          <input
-            class="ipe-diff-layout__switch"
-            type="checkbox"
-            role="switch"
-            checked={result.layout === 'inline'}
-            onChange={(event) => change(event.currentTarget.checked ? 'inline' : 'table')}
-          />
-          {this.$('layout.inline')}
-        </label>
-        <Show when={result.inlineUnavailable}>
-          <span role="status">{this.$('layout.unavailable')}</span>
-        </Show>
-      </div>
+      <Show when={result.inlineUnavailable}>
+        <p class="ipe-diff-notice" role="status">
+          {this.$('layout.unavailable')}
+        </p>
+      </Show>
     )
   }
 
@@ -292,10 +279,7 @@ export class QuickDiffUIService extends Service {
       modalNode(
         () => (
           <section style={{ 'min-height': '70vh' }}>
-            {this.layoutPicker(result, (difftype) => {
-              this.rememberLayout(difftype)
-              this.open({ ...compare, difftype }, { ...options, modal })
-            })}
+            {this.inlineNotice(result)}
             <DiffTable
               layout={layout}
               ctx={this.ctx}
@@ -342,11 +326,12 @@ export class QuickDiffUIService extends Service {
       let request = {}
       const quickEditUI = this.ctx.get('quickEditUI')
 
-      const activate = (layout = this.preferredLayout(), force = false) => {
+      const activate = () => {
+        const layout = this.preferredLayout()
         const fromtext = view.session.originalText
         const totext = view.getText()
         const pair = `${layout}\u0000${fromtext}\u0000${totext}`
-        if (!force && pair === shown) return
+        if (pair === shown) return
         shown = pair
         const current = (request = {})
         if (fromtext === totext) return setState({ status: 'same' })
@@ -396,10 +381,7 @@ export class QuickDiffUIService extends Service {
                 <Show when={state().status === 'done' && (state() as { result: DiffComparison })}>
                   {(done) => (
                     <>
-                      {this.layoutPicker(done().result, (layout) => {
-                        this.rememberLayout(layout)
-                        activate(layout, true)
-                      })}
+                      {this.inlineNotice(done().result)}
                       <DiffTable
                         ctx={this.ctx}
                         data={done().result.data}
