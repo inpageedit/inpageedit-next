@@ -128,63 +128,10 @@
   margin-inline-start: 8px;
 }
 
-.ipe-diff-layout {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5em;
-  margin: 0.5em;
-  color: var(--ipe-color-text);
-
-  label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5em;
-  }
-
-  &__switch {
-    appearance: none;
-    position: relative;
-    box-sizing: border-box;
-    width: 2.25em;
-    height: 1.25em;
-    margin: 0;
-    border: 1px solid var(--ipe-color-muted);
-    border-radius: 1em;
-    color: var(--ipe-color-muted);
-    background: var(--ipe-color-surface);
-    cursor: pointer;
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset-block-start: calc(0.125em - 1px);
-      inset-inline-start: calc(0.125em - 1px);
-      width: 1em;
-      height: 1em;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
-    &:checked {
-      border-color: var(--ipe-color-primary);
-      color: var(--ipe-color-primary);
-    }
-
-    &:checked::after {
-      inset-inline-start: auto;
-      inset-inline-end: calc(0.125em - 1px);
-    }
-
-    &:focus-visible {
-      outline: 2px solid currentColor;
-      outline-offset: 2px;
-    }
-
-    @media (forced-colors: active) {
-      appearance: auto;
-    }
-  }
+.ipe-diff-notice {
+  // In line with the text of the table: its cells' padding and border-spacing
+  margin: 0.5em calc(0.5em + 4px);
+  color: var(--ipe-color-muted);
 }
 
 .ipe-diff:not(#ipe-_) .ipe-diff-inline {
