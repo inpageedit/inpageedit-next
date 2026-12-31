@@ -33,6 +33,8 @@ first review of a session.
    - CSS-only: compile the stylesheet (`npx sass`) and compare the new selectors' specificity with
      the rules for the other layouts; build a fixture page with the editor DOM shapes listed in The
      Art of IPE when a browser check is needed.
+   - Any visible change: look at it. Open the screenshots in the PR, or run the branch (`pnpm dev`) and
+     take them, before and after. What looks wrong is a finding like any other.
    - "Tested on a mock" is not tested on a wiki: name the paths nobody has run.
 
    Read-only on GitHub unless asked: no comments, approvals or merges.
@@ -50,7 +52,12 @@ Problem: <one sentence, in your words; say if the PR targets a symptom>
 Findings:
 - <rule> — file:line — <failure or cost>
 Verified: <what you ran; what nobody has run>
+Screenshots: <no visible change | where the maintainer has seen them | attached here>
 ```
+
+A PR that changes the interface gets **merge** only once the maintainer has seen it: in the PR, in the
+chat group, or in screenshots you took from the branch and put in this report. Until then the verdict
+is **merge after small fixes**, with the missing screenshots as the finding.
 
 For a batch, start with a table (PR, issue, verdict, one-line reason). Collect every decision for
 the maintainer in one numbered list at the end, at most three per round, each as a question with
